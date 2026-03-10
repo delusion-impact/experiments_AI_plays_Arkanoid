@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from typing import Optional, TYPE_CHECKING
 
+from .ai_player_protocol import AIPlayerProtocol
+
 if TYPE_CHECKING:
     from .game_state import GameState
     from .ai_player_models import TargetingSystem
 
 
-class AIPlayerFallbackMixin:
+class AIPlayerFallbackMixin(AIPlayerProtocol):
     """Миксин для методов fallback логики AIPlayer."""
 
     # Аннотации типов для статического анализатора

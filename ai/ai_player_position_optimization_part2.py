@@ -8,10 +8,11 @@
 import math
 from typing import List, Optional, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 from .game_state import Point
 
 
-class AIPlayerPositionOptimizationPart2Mixin:
+class AIPlayerPositionOptimizationPart2Mixin(AIPlayerProtocol):
     """Миксин для методов оптимизации позиций AIPlayer (часть 2)."""
 
     def _find_optimal_angle_for_max_destruction(self) -> Optional[Any]:

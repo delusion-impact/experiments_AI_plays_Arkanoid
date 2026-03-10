@@ -6,8 +6,10 @@
 
 from typing import Dict, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerCacheMixin:
+
+class AIPlayerCacheMixin(AIPlayerProtocol):
     """Миксин для методов кэширования AIPlayer."""
 
     # Аннотация типа для статического анализатора

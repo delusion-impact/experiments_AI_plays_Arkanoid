@@ -7,8 +7,10 @@
 import math
 from typing import List, Optional, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerTargetSelectionPart2Mixin:
+
+class AIPlayerTargetSelectionPart2Mixin(AIPlayerProtocol):
     """
     Миксин для второй части методов выбора целей.
     Добавляет методы выбора лучшей цели и расчета оптимального смещения.

@@ -8,10 +8,11 @@ import math
 import time
 from typing import Optional, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 from .exceptions import InvalidStateError, PredictionError
 
 
-class AIPlayerPositionOptimizationPart1Mixin:
+class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
     """Миксин для методов оптимизации позиций AIPlayer (часть 1)."""
 
     def get_optimal_paddle_position(self) -> int:

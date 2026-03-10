@@ -7,11 +7,12 @@ import time
 import logging
 from typing import List, Optional, Dict, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 from .game_state import GameState
 from .exceptions import PredictionError
 
 
-class AIPlayerStateMixin:
+class AIPlayerStateMixin(AIPlayerProtocol):
     """
     Миксин для методов работы с состоянием игры.
     Добавляет методы обновления состояния, кэширования и адаптивных расчетов.

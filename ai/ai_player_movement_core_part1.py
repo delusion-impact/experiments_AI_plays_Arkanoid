@@ -7,10 +7,11 @@
 import time
 from typing import Optional
 
+from .ai_player_protocol import AIPlayerProtocol
 from .game_state import Point
 
 
-class AIPlayerMovementCorePart1Mixin:
+class AIPlayerMovementCorePart1Mixin(AIPlayerProtocol):
     """Миксин для первой части метода _apply_movement_strategy AIPlayer."""
 
     def _apply_movement_strategy_part1(

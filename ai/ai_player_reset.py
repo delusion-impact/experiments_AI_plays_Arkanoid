@@ -7,10 +7,11 @@
 import time
 from typing import Any
 
+from .ai_player_protocol import AIPlayerProtocol
 from .exceptions import DataError, LearningError
 
 
-class AIPlayerResetMixin:
+class AIPlayerResetMixin(AIPlayerProtocol):
     """
     Миксин для методов сброса состояния и сохранения/загрузки данных.
     Добавляет методы для сброса состояния AI и работы с данными обучения.

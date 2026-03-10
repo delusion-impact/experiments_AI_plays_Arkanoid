@@ -15,7 +15,7 @@ class MemoryEfficientCache:
             return self.cache[key]
         return None
 
-    def put(self, key: str, value: Any):
+    def put(self, key: str, value: Any) -> None:
         if key in self.cache:
             self.access_order.remove(key)
         elif len(self.cache) >= self.max_size:

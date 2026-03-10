@@ -7,8 +7,10 @@
 import time
 from typing import Optional
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerMovementHelpersMixin:
+
+class AIPlayerMovementHelpersMixin(AIPlayerProtocol):
     """Миксин для вспомогательных методов движения AIPlayer."""
 
     def move_paddle_towards(self, current_x: int, paddle_speed: int) -> int:

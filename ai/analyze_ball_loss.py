@@ -20,7 +20,7 @@ def parse_ball_loss_log(log_text: str) -> List[Dict[str, Any]]:
     matches = re.findall(pattern, log_text, re.DOTALL)
 
     for match in matches:
-        loss_data = {}
+        loss_data: Dict[str, Any] = {}
 
         # Извлекаем данные о мяче
         ball_match = re.search(

@@ -8,10 +8,11 @@ import time
 import logging
 from typing import Dict, Optional, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 from .game_state import GameState, Point
 
 
-class AIPlayerLearningCorePart2Mixin:
+class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
     """
     Миксин для второй части методов обучения.
     Добавляет методы обработки окончания игры и сброса состояния.

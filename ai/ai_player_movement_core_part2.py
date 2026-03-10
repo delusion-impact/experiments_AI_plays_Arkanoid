@@ -7,8 +7,10 @@
 import time
 from typing import Optional
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerMovementCorePart2Mixin:
+
+class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
     """Миксин для второй части метода _apply_movement_strategy AIPlayer."""
 
     def _apply_movement_strategy_part2(

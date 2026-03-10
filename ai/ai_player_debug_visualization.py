@@ -18,8 +18,10 @@ if TYPE_CHECKING:
     from .game_state import GameState
     from .trajectory_predictor import TrajectoryPredictor
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerDebugVisualizationMixin:
+
+class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
     """
     Миксин для методов визуализации отладочной информации.
     Добавляет методы для отображения отладочной информации на экране.

@@ -7,8 +7,10 @@
 
 from typing import Optional, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerLoopPreventionMixin:
+
+class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
     """Миксин для методов предотвращения зацикливания AIPlayer."""
 
     def _detect_loop_pattern(self) -> bool:

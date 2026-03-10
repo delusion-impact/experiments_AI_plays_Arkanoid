@@ -7,11 +7,12 @@ import math
 import time
 from typing import List, Optional, Dict, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 from .game_state import Point
 from .exceptions import PredictionError
 
 
-class AIPlayerTargetingMixin:
+class AIPlayerTargetingMixin(AIPlayerProtocol):
     """
     Миксин для методов работы с целями и кирпичами.
     Добавляет методы поиска целей, обновления карты кирпичей и записи результатов ударов.

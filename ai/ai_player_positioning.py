@@ -7,10 +7,11 @@ import math
 import random
 from typing import Dict, Optional, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 from .exceptions import PredictionError
 
 
-class AIPlayerPositioningMixin:
+class AIPlayerPositioningMixin(AIPlayerProtocol):
     """
     Миксин для методов расчета позиций платформы.
     Добавляет методы расчета оптимальных позиций, предсказания траекторий и обработки зон.

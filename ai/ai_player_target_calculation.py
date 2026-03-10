@@ -7,8 +7,10 @@
 import math
 from typing import Dict, Any, Optional
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerTargetCalculationMixin:
+
+class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
     """Миксин для методов расчета целевой позиции AIPlayer."""
 
     def _calculate_target_position(

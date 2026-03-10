@@ -7,10 +7,11 @@
 import logging
 from typing import Dict, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 from .strategy import PaddleMovementStrategy
 
 
-class AIPlayerUtilsMixin:
+class AIPlayerUtilsMixin(AIPlayerProtocol):
     """Миксин для утилитарных методов AIPlayer."""
 
     def activate(self) -> None:

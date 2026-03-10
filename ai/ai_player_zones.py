@@ -7,10 +7,11 @@
 import math
 from typing import Dict, Optional
 
+from .ai_player_protocol import AIPlayerProtocol
 from .exceptions import PredictionError
 
 
-class AIPlayerZonesMixin:
+class AIPlayerZonesMixin(AIPlayerProtocol):
     """Миксин для методов обработки зон AIPlayer."""
 
     def _calculate_zones(self) -> Dict[str, float]:

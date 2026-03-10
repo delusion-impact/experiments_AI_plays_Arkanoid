@@ -3,8 +3,8 @@ name = "arkanoid-game"
 version = "2.3.161"  # Poetry формат: X.Y.Z (соответствует version.py: VERSION_MAJOR=2, VERSION_MINOR=3, VERSION_BUILD=161)
 description = "Игра Арканоид"
 authors = ["Developer <dadbarn@gmail.com>"]
-readme = "README.MD"
-packages = [{include = "src"}]
+readme = "README.md"
+packages = [{include = "ai"}, {include = "game"}]
 
 [tool.poetry.dependencies]
 python = "^3.11"
@@ -45,13 +45,10 @@ show_error_codes = true
 ignore_missing_imports = true
 # Проверка типов для всех файлов, кроме исключенных
 warn_unreachable = true
-warn_unused_coroutines = true
 # Исключаем только документацию и скомпилированные файлы
 # Тесты теперь включены для проверки типов
 exclude = [
-    "src/",
     "scripts/",
-    "src/resources/",
     "docs/",
     ".*\\.pyc$",
     "__pycache__",

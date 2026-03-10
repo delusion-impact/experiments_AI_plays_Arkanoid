@@ -7,8 +7,10 @@
 import time
 from typing import Dict, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerLearningCorePart1Mixin:
+
+class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
     """
     Миксин для первой части методов обучения.
     Добавляет методы обучения на основе результатов действий.

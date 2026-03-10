@@ -15,8 +15,10 @@ if TYPE_CHECKING:
     from .ai_player_models import TargetingSystem, SeparationZoneTracker
     from .config import AIConfig
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerBallTrackingMixin:
+
+class AIPlayerBallTrackingMixin(AIPlayerProtocol):
     """Миксин для методов отслеживания мяча AIPlayer."""
 
     # Аннотации типов для статического анализатора

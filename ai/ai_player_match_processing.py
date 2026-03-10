@@ -8,8 +8,10 @@ import time
 import logging
 from typing import Dict, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerMatchProcessingMixin:
+
+class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
     """
     Миксин для методов обработки матчей и обучения.
     Добавляет методы обработки результатов матчей, расчета эффективности и вывода метрик.

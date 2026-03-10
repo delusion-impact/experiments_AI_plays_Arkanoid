@@ -6,8 +6,10 @@
 
 from typing import Any, Dict
 
+from .ai_player_protocol import AIPlayerProtocol
 
-class AIPlayerMetricsMixin:
+
+class AIPlayerMetricsMixin(AIPlayerProtocol):
     """
     Миксин для методов вывода и сохранения метрик.
     Добавляет методы для анализа и логирования метрик производительности AI.

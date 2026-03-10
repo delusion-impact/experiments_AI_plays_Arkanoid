@@ -7,10 +7,11 @@
 import math
 from typing import List, Optional, Any
 
+from .ai_player_protocol import AIPlayerProtocol
 from .game_state import Point
 
 
-class AIPlayerTargetSelectionPart1Mixin:
+class AIPlayerTargetSelectionPart1Mixin(AIPlayerProtocol):
     """
     Миксин для первой части методов выбора целей.
     Добавляет методы поиска оптимального угла удара и анализа траекторий.
