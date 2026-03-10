@@ -14,7 +14,7 @@ set AI_ASYNC_MAX_WORKERS=2
 
 cd /d "%~dp0.."
 
-call .venv\Scripts\pip.exe install pygame-ce
+call .venv\Scripts\pip.exe install pygame-ce numpy
 call .venv\Scripts\activate.bat
 python game\PyGameBall.py
 
