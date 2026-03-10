@@ -22,6 +22,7 @@ try:
     )
     from .game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
+    from ai.reaction_time_metrics import integrate_with_game_state
 except ImportError:
     from game.game_config import (
         BRICK_ROWS,
@@ -36,6 +37,7 @@ except ImportError:
     )
     from game.game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
+    from ai.reaction_time_metrics import integrate_with_game_state
 
 
 def update_ai_logic(
@@ -194,6 +196,25 @@ def update_ai_paddle_movement(
     # (это позволяет платформе завершить движение к цели, даже если мяч близко к платформе)
     # НО только если мяч не потерян
     should_move = (ball_in_separation_zone or target_position_set) and ball_not_lost
+
+    # Инициализируем movement значением по умолчанию
+    movement = 0
+
+    # ИНТЕГРАЦИЯ С ТРЕКЕРОМ ВРЕМЕНИ РЕАКЦИИ
+    # Обновляем трекер времени реакции платформы
+    if hasattr(ai_player, "reaction_time_tracker") and ai_player.reaction_time_tracker is not None:
+        # Определяем, движется ли платформа в данный момент
+        paddle_currently_moving = movement != 0 if should_move else False
+        integrate_with_game_state(
+            tracker=ai_player.reaction_time_tracker,
+            ball=ball,
+            paddle=paddle,
+            separation_zone_top=SEPARATION_ZONE_TOP,
+            separation_zone_bottom=SEPARATION_ZONE_BOTTOM,
+            frame_number=frame_counter,
+            paddle_moving=paddle_currently_moving,
+            target_position_set=target_position_set,
+        )
 
     # КРИТИЧНО: Логируем для диагностики проблем с движением (только в файл, не в консоль)
     if should_move and pygame.time.get_ticks() % 1000 < 16:  # Каждые ~1 секунду

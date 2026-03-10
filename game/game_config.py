@@ -85,3 +85,9 @@ DIRTY_RECT_BUFFER: int = 2  # Дополнительные пиксели вок
 RANDOM_BALL_START_DIRECTION: bool = (
     True  # Рандомизировать направление мяча при старте игры
 )
+
+# Настройки генерации уровней
+ENABLE_LEVEL_GENERATION: bool = True  # Включить генерацию уровней после победы
+MIN_BRICKS_PER_LEVEL: int = 10  # Минимальное количество кирпичей
+MAX_BRICKS_PER_LEVEL: int = 50  # Максимальное количество кирпичей (по умолчанию 5x10)
+LEVEL_GENERATION_SEED: int = 0  # Seed для воспроизводимости (0 = случайно)

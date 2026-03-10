@@ -886,12 +886,14 @@ def handle_ball_loss(
                     f"  Целевая позиция AI: optimal_x={optimal_x:.1f} distance_to_optimal={distance_to_optimal:.1f}px"
                 )
                 if predicted_landing_x is not None:
+                    # Вычисляем расстояние от предсказанной позиции до платформы
+                    distance_from_prediction_to_paddle = abs(predicted_landing_x - paddle_x)
                     print(
                         f"  [ПРЕДСКАЗАНИЕ] Предсказанная позиция приземления: {predicted_landing_x:.1f}px"
                     )
-                    print(f"  [ПРЕДСКАЗАНИЕ] Фактическая позиция мяча: {ball_x:.1f}px")
+                    print(f"  [ПРЕДСКАЗАНИЕ] Позиция платформы: {paddle_x:.1f}px")
                     print(
-                        f"  [ПРЕДСКАЗАНИЕ] Ошибка предсказания: {prediction_error:.1f}px"
+                        f"  [ПРЕДСКАЗАНИЕ] Расст. предсказания до платформы: {distance_from_prediction_to_paddle:.1f}px"
                     )
                     print(
                         f"  [ПРЕДСКАЗАНИЕ] Мяч пролетел мимо на: {abs(ball_x - paddle_x):.1f}px от центра платформы"
@@ -1099,7 +1101,30 @@ def handle_game_restart_training(
         new_ball.set_speed(optimal_ball_speed, settings_manager)
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0
-    new_bricks = build_bricks()
+    
+    # Генерация кирпичей при победе или дефолтные
+    try:
+        from .level_generator import generate_new_level
+    except ImportError:
+        try:
+            from game.level_generator import generate_new_level
+        except ImportError:
+            generate_new_level = None
+    
+    try:
+        from .game_config import ENABLE_LEVEL_GENERATION
+    except ImportError:
+        try:
+            from game.game_config import ENABLE_LEVEL_GENERATION
+        except ImportError:
+            ENABLE_LEVEL_GENERATION = False
+    
+    if is_victory and ENABLE_LEVEL_GENERATION and generate_new_level is not None:
+        new_bricks = generate_new_level()
+        print(f"[LEVEL GEN] Сгенерировано кирпичей: {len(new_bricks)}")
+    else:
+        new_bricks = build_bricks()
+    
     new_score = 0
     new_lives_left = MAX_LIVES  # Восстанавливаем жизни для нового матча
     game_over = False
@@ -1120,6 +1145,13 @@ def handle_game_restart_training(
     # КРИТИЧНО: Логируем перезапуск игры
     if not getattr(sys, "frozen", False):
         restart_type = "ПОБЕДА" if is_victory else "ПОРАЖЕНИЕ"
+        
+        # Генерация нового уровня при победе
+        if is_victory:
+            # Кирпичи уже сгенерированы выше (new_bricks)
+            # Здесь только логируем информацию
+            pass
+        
         direction_info = "рандом" if RANDOM_BALL_START_DIRECTION else "фикс"
         angle_degrees = int(math.degrees(math.atan2(new_ball.vel_x, -new_ball.vel_y)))
         direction_text = (
@@ -1219,6 +1251,9 @@ def handle_paddle_side_collision(
         )
     # Мяч попал на боковую сторону платформы - это потеря мяча
     new_lives_left = lives_left - 1
+    # Уменьшаем скорость мяча при потере жизни (минимум 1)
+    if ball.current_speed > 1:
+        ball.decrease_speed()
     if new_lives_left > 0:
         # КРИТИЧНО: Правильно сбрасываем мяч после бокового удара
         ball.reset(paddle.rect)
@@ -1823,6 +1858,11 @@ def process_ball_physics_and_collisions(
     if ball_lost:
         # Мяч потерян - уменьшаем жизни
         lives_left -= 1
+        # Уменьшаем скорость мяча при потере жизни (минимум 1)
+        if ball.current_speed > 1:
+            ball.decrease_speed()
+            if training_mode:
+                logger.info(f"[SPEED REDUCTION] Скорость мяча уменьшена до {ball.get_speed()} при потере жизни")
         # КРИТИЧНО: Логируем после уменьшения жизней (только в файл, не в консоль)
         if training_mode:
             logger.info(

@@ -383,5 +383,10 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                         print(f"   Подробные логи: {log_file}")
                         break
             print()
+
+            # Вывод метрик времени реакции платформы
+            if hasattr(self, 'reaction_time_tracker'):
+                self.reaction_time_tracker.calculate_metrics()
+                self.reaction_time_tracker.print_summary()
         except Exception:
             pass

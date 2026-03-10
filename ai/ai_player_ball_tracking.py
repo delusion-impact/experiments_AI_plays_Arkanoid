@@ -1,4 +1,4 @@
-"""
+﻿"""
 Модуль отслеживания мяча AIPlayer.
 
 Содержит методы для отслеживания позиции мяча, обработки отскоков
@@ -41,6 +41,11 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
 
     def _reevaluate_after_bounce(self) -> None:
         """Переоценивает ситуацию после отбития мяча."""
+        # ИНТЕГРАЦИЯ С ТРЕКЕРОМ ВРЕМЕНИ РЕАКЦИИ
+        # Вызываем on_ball_bounce и on_ball_intercepted при успешном отскоке
+        if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+            self.reaction_time_tracker.on_ball_intercepted(True)
+            self.reaction_time_tracker.on_ball_bounce()
         if not self.current_game_state:
             return
 
@@ -271,3 +276,4 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
             required_speed *= variation
 
         return int(required_speed)
+

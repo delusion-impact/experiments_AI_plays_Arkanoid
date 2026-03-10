@@ -51,6 +51,7 @@ from .ai_player_match_processing import AIPlayerMatchProcessingMixin
 from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
 from .ai_player_reset import AIPlayerResetMixin
 from .ai_player_metrics import AIPlayerMetricsMixin
+from .reaction_time_metrics import ReactionTimeTracker, create_reaction_time_tracker
 
 
 class AIPlayer(
@@ -306,6 +307,9 @@ class AIPlayer(
 
         # КРИТИЧНО: Отслеживание входа в зону разделения для одноразового движения платформы
         self.separation_zone_tracker: SeparationZoneTracker = SeparationZoneTracker()
+
+        # Трекер времени реакции платформы
+        self.reaction_time_tracker: ReactionTimeTracker = create_reaction_time_tracker()
 
         # Отслеживание предыдущей позиции и скорости мяча для обнаружения отскоков от кирпичей
         self._last_ball_position: Optional[Point] = None

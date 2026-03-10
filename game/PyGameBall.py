@@ -72,6 +72,12 @@ except ImportError:
         apply_restart_result,
     )
 
+# Импортируем генератор уровней
+try:
+    from .level_generator import generate_new_level, generate_default_bricks
+except ImportError:
+    from game.level_generator import generate_new_level, generate_default_bricks
+
 # Импортируем функции отрисовки
 try:
     from .game_loop_rendering import (
@@ -380,6 +386,23 @@ def main() -> None:
                     pygame.quit()
                     return
                 if new_paddle is not None:
+                    # Проверяем, является ли это победой (все кирпичи уничтожены)
+                    # Если это победа и включена генерация уровней - создаем новые кирпичи
+                    if new_bricks is not None and len(new_bricks) == 0:
+                        # Это победа, пробуем сгенерировать новый уровень
+                        try:
+                            from .game_config import ENABLE_LEVEL_GENERATION
+                        except ImportError:
+                            try:
+                                from game.game_config import ENABLE_LEVEL_GENERATION
+                            except ImportError:
+                                ENABLE_LEVEL_GENERATION = False
+
+                        if ENABLE_LEVEL_GENERATION and generate_new_level is not None:
+                            print(f"[DEBUG] Генерация уровня: ENABLE={ENABLE_LEVEL_GENERATION}, func={generate_new_level}")
+                            new_bricks = generate_new_level()
+                            print(f"[DEBUG] Сгенерировано кирпичей: {len(new_bricks) if new_bricks else 0}")
+
                     (
                         paddle,
                         ball,
