@@ -17,6 +17,7 @@
 """
 
 import time
+import pygame  # pyright: ignore[reportMissingImports]
 from dataclasses import dataclass, field
 from typing import List, Dict, Optional, Any
 import statistics
@@ -127,7 +128,8 @@ class ReactionTimeTracker:
         
         # Текущее состояние отслеживания
         self._ball_in_separation_zone: bool = False
-        self._ball_entered_zone_time: Optional[float] = None
+        self._ball_entered_zone_time: Optional[float] = None  # Время входа в зону в мс
+        self._ball_entered_zone_frame: int = 0  # Номер кадра при входе в зону
         self._target_position_set: bool = False
         self._paddle_movement_started: bool = False
         self._last_ball_speed: int = 0
@@ -159,14 +161,16 @@ class ReactionTimeTracker:
         """
         if not self._ball_in_separation_zone:
             self._ball_in_separation_zone = True
-            self._ball_entered_zone_time = time.time()
+            # Используем pygame time для более точного измерения времени в игре
+            self._ball_entered_zone_time = pygame.time.get_ticks()
+            self._ball_entered_zone_frame = frame_number
             self._last_ball_speed = ball_speed
             self._last_ball_position = ball_position
             self._paddle_movement_started = False
             
             # Создаем новое событие
             self._current_event = ReactionEvent(
-                ball_entered_zone_time=self._ball_entered_zone_time,
+                ball_entered_zone_time=self._ball_entered_zone_time / 1000.0,  # Конвертируем в секунды для совместимости
                 ball_speed=ball_speed,
                 ball_position=ball_position,
                 frame_number=frame_number,
@@ -209,6 +213,7 @@ class ReactionTimeTracker:
         self,
         paddle_x: float,
         ball_speed: int,
+        current_frame: int = 0,
     ) -> None:
         """
         Обработка начала движения платформы.
@@ -219,19 +224,22 @@ class ReactionTimeTracker:
         Args:
             paddle_x: Текущая позиция платформы по оси X
             ball_speed: Скорость мяча
+            current_frame: Текущий номер кадра
         """
         if self._ball_in_separation_zone and not self._paddle_movement_started:
-            movement_start_time = time.time()
+            # Используем pygame time для более точного измерения времени в игре
+            movement_start_time = pygame.time.get_ticks()
             
             if self._ball_entered_zone_time is not None:
-                reaction_time_ms = (movement_start_time - self._ball_entered_zone_time) * 1000
+                # Вычисляем время реакции в миллисекундах
+                reaction_time_ms = movement_start_time - self._ball_entered_zone_time
             else:
                 reaction_time_ms = 0.0
             
             self._paddle_movement_started = True
             
             if self._current_event:
-                self._current_event.paddle_movement_start_time = movement_start_time
+                self._current_event.paddle_movement_start_time = movement_start_time / 1000.0  # Конвертируем в секунды
                 self._current_event.reaction_time_ms = reaction_time_ms
     
     def on_ball_intercepted(self, success: bool) -> None:
@@ -294,8 +302,8 @@ class ReactionTimeTracker:
         if not events:
             return self._metrics
         
-        # Базовые статистики
-        reaction_times = [e.reaction_time_ms for e in events if e.reaction_time_ms > 0]
+        # Базовые статистики (включаем события с реакцией >= 0 мс)
+        reaction_times = [e.reaction_time_ms for e in events if e.reaction_time_ms >= 0]
         
         if reaction_times:
             self._metrics.total_events = len(events)
@@ -307,6 +315,14 @@ class ReactionTimeTracker:
                 self._metrics.std_reaction_time_ms = statistics.stdev(reaction_times)
             else:
                 self._metrics.std_reaction_time_ms = 0.0
+        else:
+            # Даже если реакции нет (0 мс), показываем количество событий
+            self._metrics.total_events = len(events)
+            # Используем значения по умолчанию для реакции
+            self._metrics.avg_reaction_time_ms = 0.0
+            self._metrics.min_reaction_time_ms = 0.0
+            self._metrics.max_reaction_time_ms = 0.0
+            self._metrics.std_reaction_time_ms = 0.0
         
         # Средняя скорость мяча
         ball_speeds = [e.ball_speed for e in events]
@@ -438,7 +454,7 @@ class ReactionTimeTracker:
         print("           ОЦЕНКА ВРЕМЕНИ РЕАКЦИИ ПЛАТФОРМЫ")
         print("=" * 60)
         
-        if not self._metrics.events:
+        if not self._metrics.events and self._metrics.total_events == 0:
             print("\n  Нет данных о реакции платформы.")
             print("=" * 60 + "\n")
             return
@@ -549,6 +565,7 @@ def integrate_with_game_state(
             tracker.on_paddle_movement_start(
                 paddle_x=paddle_x,
                 ball_speed=ball_speed,
+                current_frame=frame_number,
             )
 
 
