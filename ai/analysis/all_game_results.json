@@ -9214,5 +9214,29 @@
     "score": 100,
     "lives_left": 2,
     "bricks_destroyed": 50
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 14.205245018005371,
+    "total_actions": 497
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 29.315924167633057,
+    "total_actions": 969
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 44.47016668319702,
+    "total_actions": 1428
   }
 ]
