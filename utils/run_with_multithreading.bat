@@ -12,7 +12,8 @@ echo.
 set AI_USE_ASYNC_TRAJECTORY=true
 set AI_ASYNC_MAX_WORKERS=2
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
+call .venv\Scripts\activate.bat
 python game\PyGameBall.py
 
 pause

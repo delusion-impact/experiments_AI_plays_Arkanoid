@@ -9,7 +9,8 @@ echo ""
 export AI_USE_ASYNC_TRAJECTORY=true
 export AI_ASYNC_MAX_WORKERS=2
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
+source .venv/bin/activate
 python game/PyGameBall.py
 
 
