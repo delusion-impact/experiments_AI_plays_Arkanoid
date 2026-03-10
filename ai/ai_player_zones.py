@@ -127,6 +127,18 @@ class AIPlayerZonesMixin(AIPlayerProtocol):
             and not self.separation_zone_tracker.ball_entered_separation_zone
         ):
             self.separation_zone_tracker.ball_entered_separation_zone = True
+            
+            # ✅ НОВОЕ: Регистрируем вход мяча в зону разделения для измерения времени реакции
+            if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+                if self.current_game_state:
+                    ball_speed = int(self.current_game_state.ball_velocity.length())
+                    ball_pos = (self.current_game_state.ball_position.x, self.current_game_state.ball_position.y)
+                    frame_num = getattr(self.current_game_state, 'frame_number', 0)
+                    self.reaction_time_tracker.on_ball_enter_separation_zone(
+                        ball_speed=ball_speed,
+                        ball_position=ball_pos,
+                        frame_number=frame_num,
+                    )
 
         return None  # Продолжаем расчет позиции
 

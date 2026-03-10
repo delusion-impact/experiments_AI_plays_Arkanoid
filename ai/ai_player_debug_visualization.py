@@ -46,10 +46,31 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         try:
             # Информация о состоянии AI
             info_lines = [
-                f"Accuracy: {self.performance_metrics['average_accuracy']:.2f}",
-                f"Learning: {self.performance_metrics['learning_progress']:.2f} (прогресс обучения)",
+                f"Accuracy: {self.performance_metrics['average_accuracy']:.2%}",
+                f"Learning: {self.performance_metrics['learning_progress']:.2%} (прогресс обучения)",
                 f"Games: {self.performance_metrics['games_played']}",
             ]
+
+            # ✅ НОВОЕ: Добавляем информацию о времени реакции
+            if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+                try:
+                    # Вычисляем метрики если еще не вычислены
+                    metrics = self.reaction_time_tracker.get_metrics()
+                    if metrics.total_events > 0:
+                        # Вычисляем метрики если нужно
+                        self.reaction_time_tracker.calculate_metrics()
+                        metrics = self.reaction_time_tracker.get_metrics()
+                        info_lines.append(f"Reaction: {metrics.avg_reaction_time_ms:.1f}ms")
+                        info_lines.append(f"Intercept: {metrics.intercept_success_rate:.1%}")
+                    else:
+                        info_lines.append("Reaction: -- (waiting for data)")
+                except Exception:
+                    pass
+
+            # ✅ НОВОЕ: Добавляем информацию о зацикливании
+            ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+            if ceiling_bounces > 0:
+                info_lines.append(f"[WARNING] Ceiling bounces: {ceiling_bounces}")
 
             # Добавляем лучшее время для матча с 50 блоками
             best_time = self.performance_metrics.get("best_time_50_bricks")
@@ -69,7 +90,7 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 return
             font = pygame.font.SysFont("arial", 16)
             line_height = 20
-            box_width = 200
+            box_width = 250  # Увеличена для отображения Reaction времени
             box_height = len(info_lines) * line_height + 10
 
             # Полупрозрачный фон
@@ -81,7 +102,11 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             # Текст
             y_offset = 15
             for line in info_lines:
-                text_surface = font.render(line, True, (255, 255, 0))
+                # Проверяем, есть ли предупреждение в строке
+                if "[WARNING]" in line:
+                    text_surface = font.render(line, True, (255, 100, 100))  # Красный для предупреждений
+                else:
+                    text_surface = font.render(line, True, (255, 255, 0))
                 screen.blit(text_surface, (15, y_offset))
                 y_offset += line_height
 

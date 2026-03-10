@@ -38,17 +38,11 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         max_count = max(movement_counts.values())
         # 80% одинаковых движений считается зацикливанием
         if max_count >= threshold * 0.8:
-            return True
-
-        # Позиционная стагнация
-        position_history = self.loop_prevention_system["position_history"]
-        if len(position_history) >= 10:
-            recent_positions = position_history[-10:]
-            # Если за последние 8 кадров платформа почти не меняла позицию
-            if len(set(recent_positions[-8:])) <= 2:
+            # Дополнительная проверка: если это 100% одинаковые движения -Definitely loop
+            if max_count >= threshold:
                 return True
 
-        # ✅ ИСПРАВЛЕНО: Улучшена детекция вертикальных траекторий мяча
+        # ✅ ИСПРАВЛЕНО: Улучшенная детекция вертикальных траекторий мяча
         # Уменьшен порог с 5 до 3 траекторий для более раннего обнаружения зацикливания
         if len(trajectory_history) >= 3 and self.current_game_state:
             recent_trajectories = trajectory_history[-3:]
@@ -80,6 +74,23 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
         if ceiling_bounces >= 2:
             return True
+
+        # ✅ НОВОЕ: Дополнительная проверка - детекция зацикливания по Y координате мяча
+        # Если мяч многократно отскакивает между платформой и потолком
+        # без существенного изменения позиции - это зацикливание
+        if len(trajectory_history) >= 5 and self.current_game_state:
+            recent_y_positions = [t.get("ball_y", 0) for t in trajectory_history[-5:]]
+            if recent_y_positions:
+                y_variance = max(recent_y_positions) - min(recent_y_positions)
+                # Если весь разброс по Y мал (мяч не поднимается высоко) - вероятно зацикливание
+                # Но это также может означать что мяч внизу - проверяем что он не внизу
+                ball_y = self.current_game_state.ball_position.y
+                paddle_y = self.current_game_state.paddle_position.y
+                # Если мяч не у платформы и разброс по Y небольшой - проблема
+                if y_variance < 50 and ball_y < paddle_y - 50:
+                    # Дополнительно проверяем что есть хотя бы 2 отскока
+                    if ceiling_bounces >= 1:
+                        return True
 
         return False
 

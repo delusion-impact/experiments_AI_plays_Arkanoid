@@ -78,9 +78,37 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
                     self._last_target_ball_x = None
                 self._last_target_ball_x = ball_x
 
-                # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ V3: В зоне разделения используем предсказанную позицию напрямую
-                # НЕ вызываем _calculate_target_position(), которая корректирует позицию для прицеливания в кирпичи
-                # В зоне разделения нужно просто отбить мяч, а не прицеливаться в кирпичи
+                # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ V4: В зоне разделения используем предсказанную позицию напрямую
+                # НО: Если остался последний блок (1-3 кирпича) или было несколько отбитий в пустоту,
+                # нужно использовать прицеливание в блок, а не простое отбитие
+                
+                # Получаем количество оставшихся блоков
+                bricks_count = (
+                    len(self.current_game_state.remaining_bricks)
+                    if self.current_game_state
+                    else 0
+                )
+                
+                # Проверяем, нужно ли использовать прицеливание в последний блок
+                use_precision_for_last_brick = (
+                    bricks_count <= 3  # Для 1-3 блоков используем прицеливание
+                    or self.empty_bounce_tracker.get("consecutive_empty_bounces", 0) >= 2  # После 2+ отбитий в пустоту
+                )
+                
+                if use_precision_for_last_brick:
+                    # КРИТИЧНО: Для последнего блока вызываем _calculate_target_position() с прицеливанием
+                    self._logger.debug(
+                        f"[LAST BRICK] Используем прицеливание в зоне разделения! "
+                        f"bricks_count={bricks_count}, empty_bounces={self.empty_bounce_tracker.get('consecutive_empty_bounces', 0)}"
+                    )
+                    if self.performance_monitor and start_time_monitor:
+                        duration = time.time() - start_time_monitor
+                        self.performance_monitor.record_metric(
+                            "get_optimal_paddle_position", duration
+                        )
+                    return self._calculate_target_position(landing_x, ball_y, zones)
+                
+                # Обычный случай: просто отбиваем мяч без прицеливания
                 # Просто ограничиваем границами экрана
                 paddle_half_width = self.paddle_width // 2
                 min_x = paddle_half_width
@@ -323,22 +351,41 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
 
         # Fallback: используем ближайший блок по координатам
         if brick_coordinates:
-            closest_brick = min(
+            # Сортируем: сначала нижние блоки (приоритет для последнего кирпича)
+            sorted_by_y = sorted(
                 brick_coordinates,
-                key=lambda b: (
-                    paddle_y - b.get("y", 0),
-                    abs(b.get("x", 0) - landing_x),
-                ),
+                key=lambda b: -b.get("y", 0),  # Нижние блоки первыми
             )
+            
+            # КРИТИЧНО: Для последнего кирпича используем более агрессивное прицеливание
+            bricks_count = len(brick_coordinates)
+            is_last_brick = bricks_count <= 1
+            
+            closest_brick = sorted_by_y[0]  # Берем самый нижний
 
             brick_center_x = float(closest_brick.get("x", 0))
+            
+            # Для последнего кирпича -更大的偏移 (больше offset)
+            if is_last_brick:
+                # Используем максимальный offset для гарантии попадания
+                offset_multiplier = 2.0  # Увеличиваем для последнего кирпича
+            else:
+                offset_multiplier = 1.5
+            
             dx = brick_center_x - landing_x
-            required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * 1.5)))
+            required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * offset_multiplier)))
             best_position = landing_x - (required_offset * paddle_half_width)
 
             min_position = paddle_half_width
             max_position = self.screen_width - paddle_half_width
             best_position = max(min_position, min(max_position, best_position))
+
+            if is_last_brick:
+                self._logger.debug(
+                    f"[LAST BRICK FALLBACK] Используем агрессивное прицеливание для последнего кирпича! "
+                    f"brick_center_x={brick_center_x:.0f}, landing_x={landing_x:.0f}, "
+                    f"offset={required_offset:.2f}, position={best_position:.0f}"
+                )
 
             return float(best_position)
 

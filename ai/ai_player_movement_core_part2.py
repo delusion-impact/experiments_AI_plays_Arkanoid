@@ -216,6 +216,16 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             self.separation_zone_tracker.paddle_moved_after_set = False
             self.separation_zone_tracker.paddle_reached_target = False
             self.separation_zone_tracker.frames_since_target_set = 0
+            
+            # ✅ НОВОЕ: Регистрируем установку целевой позиции для измерения времени реакции
+            if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+                if self.current_game_state:
+                    ball_speed = int(self.current_game_state.ball_velocity.length())
+                    self.reaction_time_tracker.on_target_position_set(
+                        target_x=int(optimal_x),
+                        paddle_x=current_x,
+                        ball_speed=ball_speed,
+                    )
             # КРИТИЧНО: Сохраняем vel_x для отслеживания отскоков от стены
             ball_vel_x_save = (
                 self.current_game_state.ball_velocity.x
@@ -268,6 +278,17 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             self.separation_zone_tracker.paddle_moved_after_set = True
             self._update_loop_tracking(movement, int(current_x), int(target_pos))
             self._update_smoothness_tracking(movement, current_x)
+            
+            # ✅ НОВОЕ: Регистрируем начало движения платформы для измерения времени реакции
+            if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+                if self.current_game_state:
+                    ball_speed = int(self.current_game_state.ball_velocity.length())
+                    frame_num = getattr(self.current_game_state, 'frame_number', 0)
+                    self.reaction_time_tracker.on_paddle_movement_start(
+                        paddle_x=current_x,
+                        ball_speed=ball_speed,
+                        current_frame=frame_num,
+                    )
             self._log_paddle_movement(
                 current_x, target_pos, "moving_to_new_target", 0.9
             )
