@@ -1005,6 +1005,10 @@ def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
     return vel_x, vel_y
 
 
+# Глобальные переменные для отслеживания последовательных побед с сохранением жизней
+_consecutive_perfect_wins: int = 0  # Количество последовательных побед без потери жизней
+
+
 def handle_game_restart_training(
     ball: Ball,
     paddle: Paddle,
@@ -1037,6 +1041,31 @@ def handle_game_restart_training(
     Returns:
         Tuple: (new_paddle, new_ball, new_bricks, new_score, new_lives_left, game_over, game_started, new_game_start_time)
     """
+    global _consecutive_perfect_wins
+    
+    # Проверяем условие для увеличения скорости мяча:
+    # - Это победа
+    # - Все жизни сохранены (lives_left == MAX_LIVES)
+    # - Уже есть хотя бы одна последовательная победа с сохранением жизней
+    if is_victory and lives_left == MAX_LIVES:
+        # Увеличиваем счетчик последовательных побед без потери жизней
+        _consecutive_perfect_wins += 1
+        logger.info(f"[PERFECT WIN] Последовательных побед без потери жизней: {_consecutive_perfect_wins}")
+    else:
+        # Сбрасываем счетчик, если условие не выполнено
+        _consecutive_perfect_wins = 0
+    
+    # Если было хотя бы 6 последовательных побед без потери жизней (2 игры по 3 матча), увеличиваем скорость мяча
+    if _consecutive_perfect_wins >= 6:
+        # Увеличиваем скорость мяча на 1 (до максимума)
+        # Получаем текущую скорость из AI и увеличиваем её
+        current_ai_speed = ai_player.get_optimal_ball_speed() if ai_player else ball.current_speed
+        if current_ai_speed < BALL_SPEED_MAX:
+            new_speed = min(BALL_SPEED_MAX, current_ai_speed + 1)
+            # Обновляем скорость в AI
+            if ai_player and hasattr(ai_player, 'training_parameters'):
+                ai_player.training_parameters['ball_speed'] = new_speed
+            logger.info(f"[SPEED RESTORE] Скорость мяча увеличена до {new_speed} после {_consecutive_perfect_wins} последовательных побед")
     if not training_mode or ai_player is None:
         # В обычном режиме не перезапускаем автоматически
         return paddle, ball, bricks, score, lives_left, True, False, game_start_time
@@ -1858,9 +1887,15 @@ def process_ball_physics_and_collisions(
     if ball_lost:
         # Мяч потерян - уменьшаем жизни
         lives_left -= 1
+        # Вызываем on_ball_lost для регистрации и уменьшения скорости платформы
+        if ai_player is not None:
+            ai_player.on_ball_lost()
         # Уменьшаем скорость мяча при потере жизни (минимум 1)
         if ball.current_speed > 1:
             ball.decrease_speed()
+            # Синхронизируем скорость мяча с AI
+            if ai_player is not None and hasattr(ai_player, 'training_parameters'):
+                ai_player.training_parameters['ball_speed'] = ball.current_speed
             if training_mode:
                 logger.info(f"[SPEED REDUCTION] Скорость мяча уменьшена до {ball.get_speed()} при потере жизни")
         # КРИТИЧНО: Логируем после уменьшения жизней (только в файл, не в консоль)

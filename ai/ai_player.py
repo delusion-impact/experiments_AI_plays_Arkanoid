@@ -562,3 +562,27 @@ class AIPlayer(
     # Методы _process_training_match, _learn_from_match_results, _get_average_efficiency,
     # get_optimal_ball_speed, get_optimal_paddle_speed_multiplier, get_adjusted_paddle_speed,
     # update_training_stats, _print_training_parameters, _print_console_summary теперь в ai_player_match_processing.py
+
+    def on_ball_lost(self) -> None:
+        """
+        Обрабатывает потерю мяча (промах платформы).
+        
+        Этот метод вызывается при каждом промахе платформы:
+        1. Регистрирует событие потери в reaction_time_tracker
+        2. Уменьшает скорость платформы для облегчения игры
+        """
+        # Регистрируем потерю мяча в трекере времени реакции
+        if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+            self.reaction_time_tracker.on_ball_lost()
+        
+        # Уменьшаем скорость платформы после промаха
+        current_paddle_mult = self.training_parameters.get("paddle_speed_multiplier", 2.0)
+        min_paddle_mult = 1.5  # Минимальный множитель
+        
+        if current_paddle_mult > min_paddle_mult:
+            # Уменьшаем множитель на 0.1, но не ниже минимума
+            new_mult = max(min_paddle_mult, current_paddle_mult - 0.1)
+            self.training_parameters["paddle_speed_multiplier"] = new_mult
+            self._logger.info(
+                f"[PADDLE SPEED] Скорость платформы уменьшена: {current_paddle_mult:.2f} -> {new_mult:.2f}"
+            )

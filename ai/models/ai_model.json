@@ -6005,7 +6005,7 @@
     "21_2_22_3_23_2": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 14
+      "pattern_frequency": 15
     },
     "35_6_34_7_33_6": {
       "accuracy_scores": [],
@@ -7105,7 +7105,7 @@
     "0_26_0_27_1_29": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 10
+      "pattern_frequency": 11
     },
     "6_3_6_5_6_3": {
       "accuracy_scores": [],
@@ -7540,7 +7540,7 @@
     "30_8_29_9_28_8": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 15
+      "pattern_frequency": 16
     },
     "19_3_18_5_16_3": {
       "accuracy_scores": [],
@@ -7565,7 +7565,7 @@
     "5_6_6_8_7_6": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 11
+      "pattern_frequency": 13
     },
     "7_6_8_8_9_6": {
       "accuracy_scores": [],
@@ -7650,7 +7650,7 @@
     "13_2_14_3_15_2": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 20
+      "pattern_frequency": 21
     },
     "19_2_20_3_22_2": {
       "accuracy_scores": [],
@@ -7930,7 +7930,7 @@
     "18_2_19_3_20_2": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 19
+      "pattern_frequency": 20
     },
     "24_2_25_3_26_2": {
       "accuracy_scores": [],
@@ -7940,7 +7940,7 @@
     "29_2_30_3_31_2": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 18
+      "pattern_frequency": 19
     },
     "35_6_34_8_33_6": {
       "accuracy_scores": [],
@@ -8170,7 +8170,7 @@
     "26_8_25_9_24_8": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 16
+      "pattern_frequency": 17
     },
     "3_8_4_9_4_8": {
       "accuracy_scores": [],
@@ -8255,7 +8255,7 @@
     "12_3_13_5_14_3": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 11
+      "pattern_frequency": 12
     },
     "22_8_23_9_24_8": {
       "accuracy_scores": [],
@@ -8295,67 +8295,67 @@
     "37_8_36_9_35_8": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "33_8_32_9_30_8": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "24_8_22_9_21_8": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "19_8_18_9_17_8": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 13
+      "pattern_frequency": 14
     },
     "17_8_15_9_14_8": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "12_7_11_7_10_7": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "9_6_7_7_6_6": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "5_5_4_6_3_5": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "5_2_6_3_7_2": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 8
+      "pattern_frequency": 9
     },
     "38_6_37_7_36_6": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "9_6_7_8_6_6": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "23_2_25_3_26_2": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "30_3_31_5_33_3": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 7
+      "pattern_frequency": 8
     },
     "32_5_32_6_31_5": {
       "accuracy_scores": [],
@@ -8685,7 +8685,7 @@
     "24_3_23_5_22_3": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 3
+      "pattern_frequency": 4
     },
     "18_3_17_5_16_3": {
       "accuracy_scores": [],
@@ -9431,14 +9431,18 @@
       "accuracy_scores": [],
       "success_rates": [],
       "pattern_frequency": 1
+    },
+    "4_26_4_27_3_29": {
+      "accuracy_scores": [],
+      "success_rates": [],
+      "pattern_frequency": 1
     }
   },
   "success_factors": {
     "ball_speed": {
-      "total_cases": 25203,
-      "successful_cases": 23976,
+      "total_cases": 25256,
+      "successful_cases": 24027,
       "factor_values": [
-        5,
         30,
         30,
         30,
@@ -9465,7 +9469,6 @@
         30,
         30,
         30,
-        5,
         30,
         30,
         30,
@@ -9478,14 +9481,7 @@
         30,
         30,
         30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
+        29,
         30,
         30,
         30,
@@ -9493,38 +9489,6 @@
         30,
         30,
         5,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        5,
-        30,
         30,
         30,
         30,
@@ -9584,122 +9548,14 @@
         30,
         30,
         30,
-        5,
         30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30,
-        30
+        5
       ]
     },
     "bricks_remaining": {
-      "total_cases": 25203,
-      "successful_cases": 23976,
+      "total_cases": 25256,
+      "successful_cases": 24027,
       "factor_values": [
-        0,
-        25,
-        24,
-        23,
-        22,
-        21,
-        20,
-        19,
-        18,
-        17,
-        16,
-        15,
-        14,
-        13,
-        12,
-        11,
-        10,
-        9,
-        8,
-        7,
-        6,
-        5,
-        4,
-        3,
-        2,
-        1,
-        0,
-        0,
-        24,
-        23,
-        22,
-        21,
-        20,
-        19,
-        18,
-        17,
-        16,
-        15,
-        14,
-        13,
-        12,
-        11,
-        10,
-        9,
-        8,
-        7,
-        6,
-        5,
-        4,
-        3,
-        3,
-        2,
-        1,
-        0,
-        0,
-        29,
-        28,
-        27,
-        26,
-        25,
-        24,
-        23,
-        22,
-        21,
-        20,
-        19,
-        18,
-        17,
-        16,
-        15,
-        14,
-        13,
-        12,
-        11,
-        10,
-        9,
-        8,
-        7,
-        6,
-        5,
-        4,
-        3,
-        2,
-        1,
-        0,
-        0,
-        9,
-        8,
-        7,
-        6,
-        5,
-        4,
-        3,
-        2,
-        49,
-        49,
-        48,
-        47,
-        46,
-        45,
-        44,
         43,
         42,
         41,
@@ -9753,61 +9609,66 @@
         5,
         4,
         3,
-        2
+        2,
+        49,
+        48,
+        47,
+        46,
+        45,
+        44,
+        43,
+        42,
+        41,
+        40,
+        39,
+        38,
+        37,
+        36,
+        35,
+        34,
+        33,
+        32,
+        31,
+        30,
+        29,
+        28,
+        27,
+        26,
+        25,
+        24,
+        23,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        1,
+        0,
+        0
       ]
     },
     "paddle_distance": {
-      "total_cases": 25203,
-      "successful_cases": 23976,
+      "total_cases": 25256,
+      "successful_cases": 24027,
       "factor_values": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
         0,
         0,
         0,
@@ -9918,10 +9779,9 @@
       ]
     },
     "prediction_confidence": {
-      "total_cases": 25203,
-      "successful_cases": 23976,
+      "total_cases": 25256,
+      "successful_cases": 24027,
       "factor_values": [
-        0.5,
         1.0,
         1.0,
         1.0,
@@ -9937,18 +9797,6 @@
         1.0,
         1.0,
         1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        0.5,
         1.0,
         1.0,
         1.0,
@@ -9975,39 +9823,11 @@
         1.0,
         1.0,
         1.0,
-        0.5,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
         1.0,
         1.0,
         1.0,
         1.0,
         0.5,
-        1.0,
         1.0,
         1.0,
         1.0,
@@ -10066,25 +9886,18 @@
         1.0,
         1.0,
         1.0,
+        0.0,
         1.0,
-        0.5,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0
+        0.5
       ]
     }
   },
   "historical_performance": [],
   "learning_stats": {
-    "total_learning_iterations": 25203,
-    "successful_adaptations": 23976,
-    "failed_adaptations": 1227,
-    "average_improvement": 0.9513045457710312
+    "total_learning_iterations": 25256,
+    "successful_adaptations": 24027,
+    "failed_adaptations": 1229,
+    "average_improvement": 0.9513636613501836
   },
   "success_prediction_model": null,
   "paddle_speed_factors": {
@@ -10276,34 +10089,17 @@
         1.0,
         1.0,
         1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
-        1.0,
         1.0
       ],
-      "success_cases": 151,
-      "total_cases": 153
+      "success_cases": 57,
+      "total_cases": 58
     },
     "25": {
       "speed_multipliers": [
-        1.0,
         1.0
       ],
-      "success_cases": 2,
-      "total_cases": 2
+      "success_cases": 1,
+      "total_cases": 1
     },
     "30": {
       "speed_multipliers": [
@@ -10337,10 +10133,28 @@
         1.0,
         1.0,
         1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
         1.0
       ],
-      "success_cases": 57,
-      "total_cases": 58
+      "success_cases": 49,
+      "total_cases": 51
     },
     "25": {
       "speed_multipliers": [
@@ -10350,11 +10164,5 @@
       "total_cases": 1
     }
   },
-  "user_prompt_destruction_control": "",
-  "model_metrics": {
-    "last_accuracy": 0.967741935483871,
-    "training_samples": 121,
-    "test_samples": 31,
-    "features_count": 1
-  }
+  "user_prompt_destruction_control": ""
 }
