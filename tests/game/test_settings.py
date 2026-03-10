@@ -15,21 +15,21 @@ class TestSettingsConstants:
 
     def test_default_ball_speed(self):
         """Тест константы скорости мяча по умолчанию."""
-        assert SettingsConstants.DEFAULT_BALL_SPEED == 8
+        assert SettingsConstants.DEFAULT_BALL_SPEED == 30
         assert SettingsConstants.MIN_BALL_SPEED == 1
-        assert SettingsConstants.MAX_BALL_SPEED == 10
+        assert SettingsConstants.MAX_BALL_SPEED == 30
 
     def test_get_max_ball_speed(self):
         """Тест метода get_max_ball_speed."""
-        assert SettingsConstants.get_max_ball_speed() == 10
+        assert SettingsConstants.get_max_ball_speed() == 30
 
     def test_validate_ball_speed_range(self):
         """Тест валидации диапазона скорости."""
         assert SettingsConstants.validate_ball_speed_range(5) is True
         assert SettingsConstants.validate_ball_speed_range(1) is True
-        assert SettingsConstants.validate_ball_speed_range(10) is True
+        assert SettingsConstants.validate_ball_speed_range(30) is True
         assert SettingsConstants.validate_ball_speed_range(0) is False
-        assert SettingsConstants.validate_ball_speed_range(11) is False
+        assert SettingsConstants.validate_ball_speed_range(31) is False
 
 
 class TestSettingsValidator:
@@ -47,7 +47,7 @@ class TestSettingsValidator:
 
     def test_validate_ball_speed_out_of_range(self):
         """Тест валидации скорости вне диапазона."""
-        speed = SettingsValidator.validate_ball_speed(20)
+        speed = SettingsValidator.validate_ball_speed(40)
         assert speed == SettingsConstants.DEFAULT_BALL_SPEED
 
     def test_validate_settings(self):
@@ -74,7 +74,7 @@ class TestSettingsManager:
         speed = manager.get_ball_speed()
 
         assert isinstance(speed, int)
-        assert 1 <= speed <= 10
+        assert 1 <= speed <= 30
 
     def test_set_ball_speed(self):
         """Тест установки скорости мяча."""

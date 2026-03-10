@@ -105,12 +105,13 @@ class TestBall:
         assert ball.current_speed != 0  # Должна остаться предыдущая
 
         # Слишком большая скорость
-        ball.set_speed(20)
-        assert ball.current_speed <= 10  # Максимум 10
+        ball.set_speed(40)
+        assert ball.current_speed <= 30  # Максимум 30
 
     def test_ball_increase_speed(self):
         """Тест увеличения скорости мяча."""
         ball = Ball()
+        ball.set_speed(20)  # Устанавливаем скорость меньше максимума
         initial_speed = ball.current_speed
         ball.increase_speed()
         assert ball.current_speed == initial_speed + 1

@@ -58,7 +58,7 @@ class TestGameConfig:
     def test_ball_config(self):
         """Тест конфигурации мяча."""
         assert BALL_SIZE == 16
-        assert BALL_SPEED_DEFAULT == 5
+        assert BALL_SPEED_DEFAULT == 30
 
     def test_brick_config(self):
         """Тест конфигурации кирпичей."""

@@ -40,33 +40,33 @@ pip install pytest pytest-cov
 ### Запуск всех тестов
 
 ```bash
-pytest
+py -3 -m pytest
 ```
 
 ### Запуск тестов для конкретного модуля
 
 ```bash
-pytest tests/ai/
-pytest tests/game/
-pytest tests/utils/
+py -3 -m pytest tests/ai/
+py -3 -m pytest tests/game/
+py -3 -m pytest tests/utils/
 ```
 
 ### Запуск конкретного тестового файла
 
 ```bash
-pytest tests/ai/test_game_state.py
+py -3 -m pytest tests/ai/test_game_state.py
 ```
 
 ### Запуск с подробным выводом
 
 ```bash
-pytest -v
+py -3 -m pytest -v
 ```
 
 ### Запуск с покрытием кода
 
 ```bash
-pytest --cov=ai --cov=game --cov-report=html
+py -3 -m pytest --cov=ai --cov=game --cov-report=html
 ```
 
 Это создаст HTML отчет в `htmlcov/index.html`.
@@ -74,7 +74,7 @@ pytest --cov=ai --cov=game --cov-report=html
 ### Запуск только быстрых тестов
 
 ```bash
-pytest -m "not slow"
+py -3 -m pytest -m "not slow"
 ```
 
 ## Структура тестов
@@ -136,7 +136,7 @@ class TestClassName:
 Проверить текущее покрытие:
 
 ```bash
-pytest --cov=ai --cov=game --cov-report=term-missing
+py -3 -m pytest --cov=ai --cov=game --cov-report=term-missing
 ```
 
 ## Отладка тестов
@@ -144,19 +144,19 @@ pytest --cov=ai --cov=game --cov-report=term-missing
 ### Запуск с выводом print
 
 ```bash
-pytest -s
+py -3 -m pytest -s
 ```
 
 ### Запуск конкретного теста
 
 ```bash
-pytest tests/ai/test_game_state.py::TestPoint::test_point_creation -v
+py -3 -m pytest tests/ai/test_game_state.py::TestPoint::test_point_creation -v
 ```
 
 ### Использование отладчика
 
 ```bash
-pytest --pdb
+py -3 -m pytest --pdb
 ```
 
 Это запустит отладчик при падении теста.

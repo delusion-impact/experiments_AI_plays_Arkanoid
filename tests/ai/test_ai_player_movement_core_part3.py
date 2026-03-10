@@ -39,6 +39,12 @@ class TestAIPlayerMovementCorePart3Mixin:
         player.current_game_stats = {"total_moves": 0, "optimal_moves": 0}
         player._last_adjusted_paddle_speed = 15
 
+        # Empty bounce tracker (новый атрибут)
+        player.empty_bounce_tracker = {
+            "ceiling_bounces": 0,
+            "wall_bounces": 0,
+        }
+
         # Separation zone tracker
         player.separation_zone_tracker = Mock()
         player.separation_zone_tracker.separation_zone_start = 250.0

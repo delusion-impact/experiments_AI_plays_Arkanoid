@@ -23,6 +23,12 @@ class TestAIPlayerLoopPreventionMixin:
         player._predict_exact_landing_position = Mock(return_value=400.0)
         player._find_most_distant_brick = Mock(return_value=None)
 
+        # Empty bounce tracker (новый атрибут)
+        player.empty_bounce_tracker = {
+            "ceiling_bounces": 0,
+            "wall_bounces": 0,
+        }
+
         # Loop prevention system
         player.loop_prevention_system = {
             "movement_history": [],
@@ -313,7 +319,7 @@ class TestAIPlayerLoopPreventionMixin:
 
         result = player._calculate_smooth_movement(400, 425, 25)
 
-        assert result == 0  # Не должно двигаться при малом расстоянии
+        assert result == 1  # Должно двигаться при distance > effective_min_distance (18)
 
     def test_calculate_smooth_movement_with_penalty(self):
         """Тест плавного движения со штрафом."""

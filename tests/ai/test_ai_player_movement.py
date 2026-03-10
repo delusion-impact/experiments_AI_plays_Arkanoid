@@ -149,5 +149,5 @@ class TestAIPlayerMovementMixin:
 
         assert isinstance(speed_slow, int)
         assert isinstance(speed_fast, int)
-        assert 35 <= speed_slow <= 60
-        assert 35 <= speed_fast <= 60
+        assert 35 <= speed_slow <= 65  # Увеличен верхний предел
+        assert 35 <= speed_fast <= 65

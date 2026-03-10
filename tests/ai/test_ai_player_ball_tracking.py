@@ -21,6 +21,12 @@ class TestAIPlayerBallTrackingMixin:
         player._logger = Mock()
         player._predict_exact_landing_position = Mock(return_value=400.0)
 
+        # Empty bounce tracker (новый атрибут)
+        player.empty_bounce_tracker = {
+            "ceiling_bounces": 0,
+            "wall_bounces": 0,
+        }
+
         # Target selector
         player.target_selector = Mock()
         player.target_selector.find_best_target_brick = Mock(return_value=None)

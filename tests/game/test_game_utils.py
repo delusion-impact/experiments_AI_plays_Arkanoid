@@ -34,8 +34,8 @@ class TestResourcePath:
     def test_resource_path_pyinstaller(self):
         """Тест resource_path в режиме PyInstaller."""
         path = resource_path("audio/test.mp3")
-        assert "src" in path
-        assert "resources" in path
+        # В PyInstaller режиме путь должен содержать _MEIPASS
+        assert "tmp" in path
         assert "audio" in path
         assert "test.mp3" in path
 

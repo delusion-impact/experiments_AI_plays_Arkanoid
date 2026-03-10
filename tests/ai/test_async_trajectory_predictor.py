@@ -28,8 +28,7 @@ class TestAsyncTrajectoryPredictor:
         assert predictor.executor is not None
         assert predictor.trajectory_predictor is not None
 
-    @pytest.mark.asyncio
-    async def test_predict_trajectory_async(self):
+    def test_predict_trajectory_async(self):
         """Тест асинхронного предсказания траектории."""
         predictor = AsyncTrajectoryPredictor(800, 600, max_workers=2)
 
@@ -44,8 +43,14 @@ class TestAsyncTrajectoryPredictor:
             ball_speed=5,
         )
 
-        # Асинхронный вызов
-        trajectory = await predictor.predict_trajectory_async(state, max_points=10)
+        # Вызов async метода через run_until_complete
+        loop = asyncio.new_event_loop()
+        try:
+            trajectory = loop.run_until_complete(
+                predictor.predict_trajectory_async(state, max_points=10)
+            )
+        finally:
+            loop.close()
 
         assert isinstance(trajectory, list)
         assert len(trajectory) > 0
@@ -71,8 +76,7 @@ class TestAsyncTrajectoryPredictor:
         assert isinstance(trajectory, list)
         assert len(trajectory) > 0
 
-    @pytest.mark.asyncio
-    async def test_predict_paddle_intersection_async(self):
+    def test_predict_paddle_intersection_async(self):
         """Тест асинхронного поиска точки пересечения."""
         predictor = AsyncTrajectoryPredictor(800, 600, max_workers=2)
 
@@ -87,7 +91,14 @@ class TestAsyncTrajectoryPredictor:
             ball_speed=5,
         )
 
-        intersection = await predictor.predict_paddle_intersection_async(state, 550.0)
+        # Вызов async метода через run_until_complete
+        loop = asyncio.new_event_loop()
+        try:
+            intersection = loop.run_until_complete(
+                predictor.predict_paddle_intersection_async(state, 550.0)
+            )
+        finally:
+            loop.close()
 
         # Может быть None, но если есть значение, должно быть Point
         if intersection is not None:
