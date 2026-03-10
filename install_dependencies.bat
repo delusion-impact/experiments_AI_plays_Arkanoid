@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 setlocal EnableDelayedExpansion
 
 REM Change to script directory
@@ -9,85 +10,80 @@ echo DEPENDENCY INSTALLATION FOR ARKANOID
 echo ========================================
 echo.
 
-REM Check for Python
-python --version >nul 2>&1
-if !ERRORLEVEL! NEQ 0 (
-    echo Python not found! Install Python 3.11-3.13
-    echo Make sure Python is in PATH
-    pause
-    exit /b 1
+REM Check for Python using py launcher (works with Python 3.14+)
+py --version >nul 2>&1
+if %ERRORLEVEL% NEQ 0 (
+    python --version >nul 2>&1
+    if %ERRORLEVEL% NEQ 0 (
+        echo Python not found! Install Python 3.11-3.14
+        echo Make sure Python is in PATH
+        pause
+        exit /b 1
+    ) else (
+        set "PY_CMD=python"
+    )
+) else (
+    set "PY_CMD=py"
 )
 
 echo Using Python:
-python --version
+%PY_CMD% --version
 echo.
 
-REM [STEP 1] Create .venv if missing
-if exist ".venv\Scripts\python.exe" (
-    echo Virtual environment .venv already exists
-) else (
-    echo [STEP 1] Creating virtual environment .venv...
-    python -m venv .venv
+echo [STEP 1] Upgrading pip...
+%PY_CMD% -m pip install --upgrade pip --quiet 2>nul
+echo pip up to date.
+
+echo.
+echo [STEP 2] Installing pygame-ce (better Windows support)...
+%PY_CMD% -m pip install pygame-ce --quiet 2>nul
+if !ERRORLEVEL! NEQ 0 (
+    %PY_CMD% -m pip install pygame --quiet
     if !ERRORLEVEL! NEQ 0 (
-        echo Failed to create virtual environment!
+        echo Failed to install pygame!
         goto error_exit
     )
-    echo Virtual environment .venv created.
 )
+echo pygame installed.
 
 echo.
-echo [STEP 2] Activating virtual environment...
-call .venv\Scripts\activate.bat
+echo [STEP 3] Installing numpy and pillow...
+%PY_CMD% -m pip install numpy pillow --quiet
 if !ERRORLEVEL! NEQ 0 (
-    echo Failed to activate virtual environment!
+    echo Failed to install numpy or pillow!
     goto error_exit
 )
+echo numpy and pillow installed.
 
 echo.
-echo [STEP 3] Check/install Poetry in .venv...
-.venv\Scripts\python.exe -m poetry --version >nul 2>&1
+echo [STEP 4] Installing scikit-learn (optional, for AI learning)...
+%PY_CMD% -m pip install scikit-learn --quiet 2>nul
 if !ERRORLEVEL! EQU 0 (
-    echo Poetry already installed in .venv
+    echo scikit-learn installed.
 ) else (
-    echo Installing Poetry in .venv...
-    .venv\Scripts\python.exe -m pip install poetry --quiet
-    if !ERRORLEVEL! NEQ 0 (
-        echo Failed to install Poetry!
-        goto error_exit
-    )
-    echo Poetry installed in .venv.
+    echo scikit-learn not installed (optional for basic gameplay)
 )
 
 echo.
-echo [STEP 4] Configure Poetry to use .venv...
-.venv\Scripts\python.exe -m poetry env use .venv\Scripts\python.exe --quiet
+echo [STEP 5] Verifying installation...
+%PY_CMD% -c "import pygame; print('pygame OK!')" 2>nul
 if !ERRORLEVEL! NEQ 0 (
-    echo Warning: could not set Poetry to use .venv
-    echo Continuing...
-)
-
-echo.
-echo [STEP 5] Updating dependencies with Poetry...
-echo    (updating to latest compatible versions)
-.venv\Scripts\python.exe -m poetry update --no-root
-if !ERRORLEVEL! NEQ 0 (
-    echo Warning: could not update dependencies
-    echo Trying install from poetry.lock...
-    .venv\Scripts\python.exe -m poetry install --no-root
-    if !ERRORLEVEL! NEQ 0 (
-        echo Failed to install dependencies!
-        goto error_exit
-    )
-) else (
-    echo Dependencies updated successfully.
-)
-
-echo.
-echo [STEP 6] Verifying installation...
-.venv\Scripts\python.exe -c "import pygame, numpy, sklearn; print('All dependencies OK!')"
-if !ERRORLEVEL! NEQ 0 (
-    echo Libraries failed after install!
+    echo pygame verification failed!
     goto error_exit
+)
+%PY_CMD% -c "import numpy; print('numpy OK!')" 2>nul
+if !ERRORLEVEL! NEQ 0 (
+    echo numpy verification failed!
+    goto error_exit
+)
+%PY_CMD% -c "import PIL; print('pillow OK!')" 2>nul
+if !ERRORLEVEL! NEQ 0 (
+    echo pillow verification failed!
+    goto error_exit
+)
+%PY_CMD% -c "import sklearn; print('scikit-learn OK!')" 2>nul
+if !ERRORLEVEL! NEQ 0 (
+    echo scikit-learn not available (optional for AI)
 )
 
 echo.
@@ -97,25 +93,11 @@ echo ========================================
 echo.
 echo Game is ready to run!
 echo.
-echo NOTE: .venv activation in this script is only for this run.
-echo    To run the game later, activate .venv again or use full path to Python.
-echo.
 echo HOW TO RUN:
+echo    py game\PyGameBall.py
 echo.
-echo 1. Use run_game.bat (recommended):
-echo    run_game.bat
-echo.
-echo 2. Manual with .venv:
-echo    .venv\Scripts\activate.bat
-echo    python game\PyGameBall.py
-echo.
-echo 3. Without activating (full path):
-echo    "%~dp0.venv\Scripts\python.exe" "%~dp0game\PyGameBall.py"
-echo.
-echo Virtual env: .venv\
-echo Poetry is installed locally in .venv
-echo.
-goto success_exit
+pause
+exit /b 0
 
 :error_exit
 echo.
@@ -124,24 +106,12 @@ echo INSTALLATION FAILED
 echo ========================================
 echo.
 echo TROUBLESHOOTING:
-echo 1. Install Python 3.11-3.13
+echo 1. Install Python 3.11-3.14
 echo 2. Add Python to PATH
 echo 3. Run this script as Administrator
 echo 4. Or run manually:
-echo    python -m venv .venv
-echo    .venv\Scripts\activate.bat
-echo    .venv\Scripts\python.exe -m pip install poetry
-echo    .venv\Scripts\python.exe -m poetry update --no-root
-echo    (or .venv\Scripts\python.exe -m poetry install --no-root)
+echo    py -m pip install --upgrade pip
+echo    py -m pip install pygame-ce numpy pillow scikit-learn
 echo.
 pause
 exit /b 1
-
-:success_exit
-echo Supported features:
-echo    - Normal game
-echo    - High scores
-echo    - Difficulty settings
-echo.
-pause
-exit /b 0

@@ -212,8 +212,7 @@ pygame.Rect сериализация:
 ```
 .
 ├── PyGameBall.py              # Основной файл игры
-├── pyproject.toml             # Конфигурация Poetry
-├── poetry.lock                # Зафиксированные версии зависимостей
+├── pyproject.toml             # Конфигурация проекта (setuptools)
 ├── install_dependencies.bat   # Скрипт для установки зависимостей
 ├── README.MD                  # Основная документация
 ├── src/                       # Основной исходный код

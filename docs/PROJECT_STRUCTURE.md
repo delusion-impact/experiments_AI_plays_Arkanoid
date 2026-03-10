@@ -124,8 +124,7 @@ CURSOR_AI/
 │   ├── LOGGING_FREEZE_ANALYSIS.md  # Анализ фризов из-за логирования
 │   └── ASYNC_LOGGING_IMPLEMENTATION.md # Реализация асинхронного логирования
 │
-├── 📄 pyproject.toml               # Конфигурация Poetry
-├── 📄 poetry.lock                  # Зафиксированные зависимости
+├── 📄 pyproject.toml               # Конфигурация проекта (setuptools)
 ├── 📄 install_dependencies.bat     # Установка зависимостей
 ├── 📁 tests/                       # Тесты проекта
 │   ├── conftest.py                # Общие фикстуры pytest
@@ -183,22 +182,15 @@ CURSOR_AI/
 ### Корневые файлы конфигурации
 
 #### `pyproject.toml`
-**Назначение**: Конфигурация проекта Poetry с зависимостями и настройками типизации.
+**Назначение**: Конфигурация проекта (setuptools) с зависимостями и настройками типизации.
 
 **Содержит**:
 - Метаданные проекта (название, версия, автор)
-- Зависимости (pygame, numpy, scikit-learn, pyglet, pillow)
+- Зависимости (pygame-ce, numpy, scikit-learn, pyglet, pillow)
 - Настройки mypy и pyright для проверки типов
 - Конфигурация сборки
 
-**Связан с**: `poetry.lock`, `install_dependencies.bat`
-
----
-
-#### `poetry.lock`
-**Назначение**: Зафиксированные версии всех зависимостей проекта.
-
-**Связан с**: `pyproject.toml`
+**Связан с**: `install_dependencies.bat`
 
 ---
 
@@ -215,9 +207,9 @@ CURSOR_AI/
 ### Скрипты запуска и установки
 
 #### `install_dependencies.bat`
-**Назначение**: Скрипт для установки зависимостей через Poetry.
+**Назначение**: Скрипт для установки зависимостей через pip.
 
-**Связан с**: `pyproject.toml`, `poetry.lock`
+**Связан с**: `pyproject.toml`
 
 ---
 
