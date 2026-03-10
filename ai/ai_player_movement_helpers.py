@@ -5,7 +5,6 @@
 """
 
 import time
-from typing import Optional
 
 from .ai_player_protocol import AIPlayerProtocol
 

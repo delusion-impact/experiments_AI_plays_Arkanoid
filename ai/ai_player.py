@@ -3,41 +3,25 @@
 """
 
 import time
-import math
-import random
-import os
-import logging
 from typing import List, Optional, Dict, Any
-from dataclasses import dataclass, field
 
 from .game_state import GameState, Point
 from .trajectory_predictor import TrajectoryPredictor
 from .async_trajectory_predictor import AsyncTrajectoryPredictor
 from .position_optimizer import PositionOptimizer
 from .learning_system import LearningSystem
-from .lazy_learning_system import LazyLearningSystem, get_lazy_learning_system
+from .lazy_learning_system import get_lazy_learning_system
 from .performance_logger import PerformanceLogger
-from .performance_monitor import PerformanceMonitor, get_performance_monitor
+from .performance_monitor import get_performance_monitor
 from .config import AIConfig
 from .exceptions import (
     InvalidStateError,
     PredictionError,
-    LearningError,
-    DataError,
 )
 from .debug_logger import DebugLogger
-from .platform_utils import is_frozen
 from .targeting import TargetSelector, PositionCalculator
 from .strategy import PaddleMovementStrategy, ZoneHandler, TargetTracker
-from .logging_config import get_log_level, setup_root_logger
-
-# КРИТИЧНО: Настраиваем root logger для всех модулей проекта при импорте AIPlayer
-# Это гарантирует, что ВСЕ модули используют централизованную конфигурацию логирования
-setup_root_logger()
-
-import pygame
-
-from .ai_player_models import BrickInfo, TargetingSystem, SeparationZoneTracker
+from .ai_player_models import TargetingSystem, SeparationZoneTracker
 from .ai_player_state import AIPlayerStateMixin
 from .ai_player_targeting import AIPlayerTargetingMixin
 from .ai_player_target_selection_part1 import AIPlayerTargetSelectionPart1Mixin

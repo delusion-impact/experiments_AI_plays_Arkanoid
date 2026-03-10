@@ -3,8 +3,7 @@
 """
 
 import pygame
-from typing import List, Tuple, Optional, Any
-import math
+from typing import List, Optional, Any
 from .game_state import GameState, Point
 
 

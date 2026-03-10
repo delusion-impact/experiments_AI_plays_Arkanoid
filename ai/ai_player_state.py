@@ -4,7 +4,6 @@
 """
 
 import time
-import logging
 from typing import List, Optional, Dict, Any
 
 from .ai_player_protocol import AIPlayerProtocol

@@ -5,7 +5,6 @@
 """
 
 import logging
-from typing import Dict, Any
 
 from .ai_player_protocol import AIPlayerProtocol
 from .strategy import PaddleMovementStrategy

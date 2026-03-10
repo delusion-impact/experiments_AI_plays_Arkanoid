@@ -4,11 +4,9 @@
 Содержит методы расчета зон и обработки различных зон игры.
 """
 
-import math
 from typing import Dict, Optional
 
 from .ai_player_protocol import AIPlayerProtocol
-from .exceptions import PredictionError
 
 
 class AIPlayerZonesMixin(AIPlayerProtocol):

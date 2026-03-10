@@ -8,7 +8,6 @@ import time
 from typing import List, Optional, Dict, Any
 
 from .ai_player_protocol import AIPlayerProtocol
-from .game_state import Point
 from .exceptions import PredictionError
 
 

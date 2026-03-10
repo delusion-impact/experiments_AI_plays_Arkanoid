@@ -6,9 +6,8 @@
 
 import os
 import logging
-from typing import Optional
 
-from .logging_config import get_log_level, setup_root_logger
+from .logging_config import get_log_level
 from .platform_utils import is_frozen, get_ai_directory
 from .rotating_file_handler import RotatingLinesFileHandler
 

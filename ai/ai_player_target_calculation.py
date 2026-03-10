@@ -4,8 +4,7 @@
 Содержит методы расчета оптимальной позиции платформы на основе траектории мяча и оставшихся кубиков.
 """
 
-import math
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 
 from .ai_player_protocol import AIPlayerProtocol
 

@@ -5,10 +5,9 @@
 
 import math
 import random
-from typing import Dict, Optional, Any
+from typing import Optional
 
 from .ai_player_protocol import AIPlayerProtocol
-from .exceptions import PredictionError
 
 
 class AIPlayerPositioningMixin(AIPlayerProtocol):

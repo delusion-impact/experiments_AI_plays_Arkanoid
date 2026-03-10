@@ -5,9 +5,9 @@
 """
 
 import math
-from typing import List, Optional, Any
+from typing import Optional, Any
 
-from ..game_state import GameState, Point
+from ..game_state import GameState
 from ..trajectory_predictor import TrajectoryPredictor
 from ..config import AIConfig
 

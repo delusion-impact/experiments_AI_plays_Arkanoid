@@ -5,10 +5,8 @@
 
 import time
 import random
-from typing import Dict, Optional, Any
 
 from .ai_player_protocol import AIPlayerProtocol
-from .game_state import Point
 
 
 class AIPlayerMovementMixin(AIPlayerProtocol):

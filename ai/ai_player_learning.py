@@ -3,12 +3,7 @@
 Содержит методы обучения, обновления метрик и обработки результатов игры.
 """
 
-import time
-import logging
-from typing import Dict, Optional, Any
 
-from .game_state import GameState, Point
-from .exceptions import PredictionError
 from .ai_player_learning_core_part1 import AIPlayerLearningCorePart1Mixin
 from .ai_player_learning_core_part2 import AIPlayerLearningCorePart2Mixin
 from .ai_player_match_processing import AIPlayerMatchProcessingMixin

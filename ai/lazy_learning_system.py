@@ -4,7 +4,6 @@
 """
 
 from typing import Optional, Any
-from .platform_utils import is_frozen
 
 
 class LazyLearningSystem:

@@ -4,9 +4,8 @@
 Содержит методы для расчета оптимальной позиции платформы и принудительного прицеливания.
 """
 
-import math
 import time
-from typing import Optional, Any
+from typing import Optional
 
 from .ai_player_protocol import AIPlayerProtocol
 from .exceptions import InvalidStateError, PredictionError

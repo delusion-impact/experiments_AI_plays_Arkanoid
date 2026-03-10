@@ -5,7 +5,6 @@
 """
 
 import time
-from typing import Any
 
 from .ai_player_protocol import AIPlayerProtocol
 from .exceptions import DataError, LearningError

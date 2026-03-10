@@ -15,7 +15,6 @@ import pygame  # pyright: ignore[reportMissingImports]
 from .game_config import (
     BALL_SIZE,
     BALL_SPEED_DEFAULT,
-    BALL_SPEED_MAX,
     PADDLE_HEIGHT,
     PADDLE_SPEED,
     PADDLE_WIDTH,

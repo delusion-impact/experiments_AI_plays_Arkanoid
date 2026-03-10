@@ -7,7 +7,6 @@ import json
 import os
 from collections import defaultdict
 from typing import Dict, List, Any
-from datetime import datetime
 
 
 def load_game_results() -> List[Dict[str, Any]]:

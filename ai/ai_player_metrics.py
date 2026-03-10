@@ -4,7 +4,7 @@
 Содержит методы для вывода метрик ML системы, сохранения сессий и сравнения прогресса обучения.
 """
 
-from typing import Any, Dict
+from typing import Dict
 
 from .ai_player_protocol import AIPlayerProtocol
 

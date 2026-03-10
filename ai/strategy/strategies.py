@@ -6,7 +6,6 @@
 """
 
 from abc import ABC, abstractmethod
-from typing import Optional
 from ..game_state import GameState
 
 
@@ -24,7 +23,6 @@ class PaddleMovementStrategy(ABC):
         Returns:
             Направление движения (-1, 0, 1)
         """
-        pass
 
 
 class AggressiveStrategy(PaddleMovementStrategy):
