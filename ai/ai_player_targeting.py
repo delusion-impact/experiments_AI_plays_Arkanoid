@@ -327,10 +327,11 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
 
         Приоритеты:
         1. На поздних этапах (<= 15 блоков) - максимизация разрушений в следующем цикле.
-        2. Кубики, видимые для текущей траектории.
-        3. Кубики в нижних рядах (ближе к платформе).
-        4. Кубики ближе к центру экрана (стабильнее).
-        5. Кубики с хорошей историей попаданий.
+        2. При наличии коридоров - выбор блока по краю коридора для изменения траектории.
+        3. Кубики, видимые для текущей траектории.
+        4. Кубики в нижних рядах (ближе к платформе).
+        5. Кубики ближе к центру экрана (стабильнее).
+        6. Кубики с хорошей историей попаданий.
         """
         if not self.current_game_state or not self.current_game_state.remaining_bricks:
             return None
@@ -340,6 +341,18 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
         # На поздних этапах используем стратегию максимизации разрушений
         if bricks_count <= 15:
             return self._find_optimal_angle_for_max_destruction()
+
+        # ✅ НОВОЕ: Проверяем наличие коридоров и выбираем цель с учетом этого
+        corridor_info = self._detect_corridors()
+        if corridor_info and corridor_info["has_corridors"]:
+            # Если есть коридоры, приоритетно выбираем блок по краю коридора
+            edge_brick = self._find_corridor_edge_brick(corridor_info)
+            if edge_brick:
+                self._logger.debug(
+                    f"[CORRIDOR] Выбираем блок по краю коридора: "
+                    f"x={getattr(edge_brick, 'x', 0)}, y={getattr(edge_brick, 'y', 0)}"
+                )
+                return edge_brick
 
         visible_targets = self.targeting_system.visible_targets
         paddle_y = self.current_game_state.paddle_position.y
@@ -513,3 +526,178 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
 
     # Методы _find_best_target_for_few_bricks, _calculate_optimal_offset,
     # _adjust_offset_from_history теперь в ai_player_target_selection_part2.py
+
+    def _detect_corridors(self) -> Optional[Dict[str, Any]]:
+        """
+        Обнаруживает вертикальные коридоры между блоками.
+        
+        Коридор - это вертикальный проход, где мяч может лететь не задевая блоки.
+        
+        Returns:
+            Словарь с информацией о коридорах или None, если коридоров нет.
+        """
+        if not self.current_game_state or not self.current_game_state.remaining_bricks:
+            return None
+            
+        bricks = self.current_game_state.remaining_bricks
+        if len(bricks) < 3:
+            return None
+        
+        # Определяем ширину колонки (все блоки примерно одинаковой ширины)
+        brick_width = self.config.brick.default_width  # обычно 60
+        brick_height = self.config.brick.default_height  # обычно 30
+        
+        # Группируем блоки по Y-координате (рядам)
+        rows: dict[int, list] = {}
+        for brick in bricks:
+            brick_y = getattr(brick, "y", 0)
+            row_key = int(brick_y / brick_height)
+            if row_key not in rows:
+                rows[row_key] = []
+            rows[row_key].append(brick)
+        
+        if len(rows) < 2:
+            return None
+        
+        # Находим X-координаты всех блоков
+        brick_x_positions = set()
+        for brick in bricks:
+            brick_x = getattr(brick, "x", 0)
+            brick_x_positions.add(brick_x)
+        
+        # Сортируем позиции блоков
+        sorted_x_positions = sorted(brick_x_positions)
+        
+        # Ищем коридоры - промежутки между блоками больше обычного
+        corridors = []
+        min_corridor_width = brick_width * 0.8  # Минимальная ширина коридора
+        
+        for i in range(len(sorted_x_positions) - 1):
+            gap = sorted_x_positions[i + 1] - sorted_x_positions[i]
+            if gap >= min_corridor_width:
+                # Нашли коридор
+                corridor_start = sorted_x_positions[i] + brick_width
+                corridor_end = sorted_x_positions[i + 1]
+                corridors.append({
+                    "start": corridor_start,
+                    "end": corridor_end,
+                    "width": corridor_end - corridor_start,
+                    "center": (corridor_start + corridor_end) / 2
+                })
+        
+        if not corridors:
+            return None
+        
+        # Проверяем, есть ли коридоры, которые проходят через несколько рядов
+        # (это настоящие вертикальные коридоры)
+        vertical_corridors = []
+        for corridor in corridors:
+            # Проверяем, есть ли блоки слева и справа от коридора в большинстве рядов
+            left_count = 0
+            right_count = 0
+            
+            for row_bricks in rows.values():
+                left_bricks = [b for b in row_bricks if getattr(b, "x", 0) < corridor["start"]]
+                right_bricks = [b for b in row_bricks if getattr(b, "x", 0) > corridor["end"]]
+                
+                if left_bricks:
+                    left_count += 1
+                if right_bricks:
+                    right_count += 1
+            
+            # Если коридор имеет блоки с обеих сторон в большинстве рядов - это вертикальный коридор
+            if left_count >= len(rows) * 0.5 and right_count >= len(rows) * 0.5:
+                vertical_corridors.append(corridor)
+        
+        if not vertical_corridors:
+            return None
+        
+        return {
+            "has_corridors": True,
+            "corridors": vertical_corridors,
+            "total_rows": len(rows)
+        }
+
+    def _find_corridor_edge_brick(self, corridor_info: Dict[str, Any]) -> Optional[Any]:
+        """
+        Находит блок по краю коридора для изменения траектории мяча.
+        
+        Принцип: мяч летит вдоль коридора, поэтому нужно ударить в блок 
+        с краю коридора, чтобы изменить его траекторию.
+        
+        Args:
+            corridor_info: Информация о коридорах из _detect_corridors
+            
+        Returns:
+            Ближайший к платформе блок по краю коридора или None.
+        """
+        if not self.current_game_state or not self.current_game_state.remaining_bricks:
+            return None
+        
+        bricks = self.current_game_state.remaining_bricks
+        paddle_y = self.current_game_state.paddle_position.y
+        ball_x = self.current_game_state.ball_position.x
+        
+        corridors = corridor_info.get("corridors", [])
+        
+        # Находим ближайший к мячу коридор
+        nearest_corridor = None
+        min_distance = float("inf")
+        
+        for corridor in corridors:
+            distance = abs(ball_x - corridor["center"])
+            if distance < min_distance:
+                min_distance = distance
+                nearest_corridor = corridor
+        
+        if not nearest_corridor:
+            return None
+        
+        # Выбираем блоки слева или справа от коридора
+        # Приоритет - ближайший к платформе
+        left_candidates = []
+        right_candidates = []
+        
+        for brick in bricks:
+            brick_x = getattr(brick, "x", 0)
+            brick_y = getattr(brick, "y", 0)
+            
+            if brick_x + self.config.brick.default_width <= nearest_corridor["start"]:
+                # Блок слева от коридора
+                left_candidates.append({
+                    "brick": brick,
+                    "distance_to_paddle": paddle_y - brick_y,
+                    "distance_to_corridor": nearest_corridor["start"] - (brick_x + self.config.brick.default_width)
+                })
+            elif brick_x >= nearest_corridor["end"]:
+                # Блок справа от коридора
+                right_candidates.append({
+                    "brick": brick,
+                    "distance_to_paddle": paddle_y - brick_y,
+                    "distance_to_corridor": brick_x - nearest_corridor["end"]
+                })
+        
+        # Выбираем лучший candidate_brick
+        best_brick = None
+        best_score = -float("inf")
+        
+        for candidate in left_candidates + right_candidates:
+            brick = candidate["brick"]
+            brick_y = getattr(brick, "y", 0)
+            
+            # Скоринг: приоритет ближайшим к платформе, но также учитываем близость к коридору
+            score = 10000.0 / max(candidate["distance_to_paddle"], 1)
+            
+            # Бонус за близость к коридору (чтобы изменить траекторию)
+            score += 1000.0 / max(candidate["distance_to_corridor"], 1)
+            
+            # Штраф за далекие от платформы блоки
+            if brick_y < 100:
+                score *= 0.5
+            
+            if score > best_score:
+                best_score = score
+                best_brick = brick
+        
+        return best_brick
+
