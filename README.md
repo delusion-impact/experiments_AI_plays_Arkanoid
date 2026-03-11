@@ -110,10 +110,16 @@ pytest tests/ -v --tb=short
 
 ### Утилиты (`utils/`)
 
+- `logging.py` — консолидированный модуль логирования и метрик
 - `find_unused_imports.py` — поиск неиспользуемых импортов
 - `reset_learning.py` — сброс обучения
 - `build_exe.bat` — сборка в исполняемый файл
 - Скрипты для многопоточности: `run_with_multithreading.bat`, `run_with_multithreading.sh`
+
+### Утилиты AI (`ai/utils/`)
+
+- `loggers.py` — AI-специфичные логгеры (AsyncLogger, PerformanceLogger)
+- `__init__.py` — пакет утилит AI
 
 ### Документация (`docs/`)
 
@@ -159,6 +165,22 @@ pytest tests/ -v --tb=short
 - **Система зон** — продвинутое позиционирование на основе зон
 
 ## 🛠️ Последние изменения
+
+### v1.6.0 (2026-03-11)
+
+- **Консолидация логгеров/метрик** — созданы центральные модули:
+  - [`utils/logging.py`](utils/logging.py) — единый модуль с AsyncLogger, BufferedLogger, PerformanceLogger, ReactionTimeTracker, ReactionMetrics, PerformanceAnalyzer
+  - [`ai/utils/loggers.py`](ai/utils/loggers.py) — AI-специфичные классы AsyncLogger и PerformanceLogger
+  - [`ai/utils/__init__.py`](ai/utils/__init__.py) — пакет утилит AI
+- **Упрощение тестов** — рефакторинг тестов движения:
+  - [`tests/ai/test_ai_player_movement.py`](tests/ai/test_ai_player_movement.py) — объединены тесты из part1, part2, part3
+  - Добавлены fixtures и `@pytest.mark.parametrize` для параметризации
+  - Используется `importlib.import_module()` для динамической загрузки модулей
+- **Обратная совместимость** — старые файлы реэкспортируют из новых модулей:
+  - [`ai/async_logging_handler.py`](ai/async_logging_handler.py)
+  - [`ai/buffered_logger.py`](ai/buffered_logger.py)
+  - [`ai/performance_logger.py`](ai/performance_logger.py)
+  - [`ai/reaction_time_metrics.py`](ai/reaction_time_metrics.py)
 
 ### v1.5.2 (2026-03-11)
 
