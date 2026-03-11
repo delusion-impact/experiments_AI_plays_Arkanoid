@@ -274,7 +274,41 @@ This document outlines the plan to split large files (>200 lines) into smaller, 
 - `ai/targeting/target_calculation.py` (~350 lines)
 - `ai/targeting/target_fallback.py` (~350 lines)
 
-**Status:** ⏳ Not started
+**Status:** ✅ COMPLETED (2026-03-11)
+
+**Выполнено (2026-03-11):**
+
+#### Структура модулей:
+- **`ai/targeting/target_calculation.py`** (~420 строк) ✅
+  - `AIPlayerTargetCalculationMixin` - основные методы расчёта целевой позиции
+  - `_calculate_target_position` - главный метод расчёта
+  - `_calculate_precision_position` - точный расчёт для малого количества блоков
+  - `_calculate_position_with_target_brick` - расчёт с учётом целевого кирпича
+  - `_ensure_safe_paddle_position` - защита от попадания в углы платформы
+
+- **`ai/targeting/target_fallback.py`** (~120 строк) ✅
+  - `AIPlayerTargetFallbackMixin` - fallback методы расчёта
+  - `_calculate_fallback_position` - резервная позиция
+  - `_set_target_position_if_needed` - установка целевой позиции
+
+- **`ai/ai_player_target_calculation.py`** (фасад, ~15 строк) ✅
+  - Реэкспортирует `AIPlayerTargetCalculationMixin` и `AIPlayerTargetFallbackMixin`
+  - Обеспечивает обратную совместимость
+
+- **`ai/targeting/__init__.py`** ✅
+  - Обновлён для экспорта новых миксинов
+
+- **`ai/ai_player.py`** ✅
+  - Добавлен импорт `AIPlayerTargetFallbackMixin`
+  - Добавлен в наследование класса
+
+**Удалённые файлы:**
+- Нет (файл сохранён для обратной совместимости)
+
+**Целевое состояние достигнуто:**
+- Логика расчёта позиции разделена на логические модули
+- Обратная совместимость сохранена: `from ai.ai_player_target_calculation import AIPlayerTargetCalculationMixin` работает
+- Новые импорты: `from ai.targeting import AIPlayerTargetCalculationMixin, AIPlayerTargetFallbackMixin`
 
 ---
 
@@ -398,7 +432,10 @@ ai/
 │   ├── __init__.py
 │   ├── position_calculator.py (needs split)
 │   ├── target_selector.py
-│   └── ...
+│   ├── targeting_main.py ✅
+│   ├── targeting_calculation.py ✅
+│   ├── target_calculation.py ✅ NEW
+│   └── target_fallback.py ✅ NEW
 ├── performance/
 │   ├── __init__.py
 │   ├── logging_core.py

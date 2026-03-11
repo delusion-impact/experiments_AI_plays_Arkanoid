@@ -35,6 +35,7 @@ from .ai_player_utils import AIPlayerUtilsMixin
 from .ai_player_cache import AIPlayerCacheMixin
 from .ai_player_zones import AIPlayerZonesMixin
 from .ai_player_target_calculation import AIPlayerTargetCalculationMixin
+from .targeting.target_fallback import AIPlayerTargetFallbackMixin
 from .ai_player_position_optimization_part1 import (
     AIPlayerPositionOptimizationPart1Mixin,
 )
@@ -61,6 +62,7 @@ class AIPlayer(
     AIPlayerCacheMixin,
     AIPlayerZonesMixin,
     AIPlayerTargetCalculationMixin,
+    AIPlayerTargetFallbackMixin,
     AIPlayerPositionOptimizationPart1Mixin,
     AIPlayerPositionOptimizationPart2Mixin,
     AIPlayerLoopPreventionMixin,
