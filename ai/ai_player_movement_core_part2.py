@@ -245,12 +245,32 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             # Если target_pos == current_x, не двигаемся
             if target_pos == current_x:
                 self.separation_zone_tracker.paddle_reached_target = True
+                # ✅ Регистрируем начало движения (фактически - отсутствие движения) для измерения времени реакции
+                if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+                    if self.current_game_state:
+                        ball_speed = int(self.current_game_state.ball_velocity.length())
+                        frame_num = getattr(self.current_game_state, 'frame_number', 0)
+                        self.reaction_time_tracker.on_paddle_movement_start(
+                            paddle_x=current_x,
+                            ball_speed=ball_speed,
+                            current_frame=frame_num,
+                        )
                 return 0
 
             # КРИТИЧНО: В зоне разделения останавливаемся только если ОЧЕНЬ близко к цели
             # Увеличено до 25 пикселей для предотвращения дрожания
             if distance_to_target <= 25:
                 self.separation_zone_tracker.paddle_reached_target = True
+                # ✅ Регистрируем начало движения (платформа близко к цели) для измерения времени реакции
+                if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+                    if self.current_game_state:
+                        ball_speed = int(self.current_game_state.ball_velocity.length())
+                        frame_num = getattr(self.current_game_state, 'frame_number', 0)
+                        self.reaction_time_tracker.on_paddle_movement_start(
+                            paddle_x=current_x,
+                            ball_speed=ball_speed,
+                            current_frame=frame_num,
+                        )
                 # КРИТИЧНО: Логируем для диагностики
                 # Фильтрация по уровню выполняется автоматически системой логирования Python
                 self._logger.debug(
@@ -280,6 +300,8 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             self._update_smoothness_tracking(movement, current_x)
             
             # ✅ НОВОЕ: Регистрируем начало движения платформы для измерения времени реакции
+            # Регистрируем даже если movement = 0 (платформа уже на месте), 
+            # чтобы замерить время реакции в обоих случаях
             if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
                 if self.current_game_state:
                     ball_speed = int(self.current_game_state.ball_velocity.length())

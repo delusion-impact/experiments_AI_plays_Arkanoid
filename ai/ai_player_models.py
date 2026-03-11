@@ -73,7 +73,11 @@ class SeparationZoneTracker:
     ball_moving_downward_last_frame: bool = (
         False  # КРИТИЧНО: Флаг движения мяча вниз на предыдущем кадре
     )
-
+    # ✅ НОВОЕ: Защита от зацикливания
+    target_reset_count: int = 0  # Количество сбросов позиции
+    target_reset_frame: int = 0  # Кадр последнего сброса
+    MIN_RESET_INTERVAL: int = 10  # Минимальный интервал между сбросами (кадров)
+    
     def reset(self) -> None:
         """Сбрасывает состояние."""
         self.ball_entered_separation_zone = False
@@ -87,3 +91,6 @@ class SeparationZoneTracker:
         self.game_restart_required = False
         self.last_ball_vel_y = None
         self.ball_moving_downward_last_frame = False
+        # ✅ НОВОЕ: Сбрасываем счётчики защиты от зацикливания
+        self.target_reset_count = 0
+        self.target_reset_frame = 0

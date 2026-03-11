@@ -74,7 +74,12 @@
 ### Игровой движок (`game/`)
 
 - `PyGameBall.py` — главный файл игры
-- `game_loop_physics.py` — физика игры
+- `game_loop_physics.py` — фасад модуля физики/столкновений
+- `game_loop_physics_ball.py` — обновление мяча и базовая физика
+- `game_loop_physics_paddle.py` — столкновения и взаимодействие с платформой
+- `game_loop_physics_bricks.py` — столкновения с кирпичами
+- `game_loop_physics_loss.py` — потеря мяча и позиционирование на платформе
+- `game_loop_physics_restart.py` — рестарт игры, жизни и победа
 - `game_loop_ai.py` — AI интеграция в игровой цикл
 - `game_loop_events.py` — обработка событий
 - `game_loop_initialization.py` — инициализация
@@ -147,6 +152,10 @@ pytest tests/ -v --tb=short
 - **Система зон** — продвинутое позиционирование на основе зон
 
 ## 🛠️ Последние изменения
+
+### v1.5.1 (2026-03-11)
+
+- **Рефакторинг физики** — большой модуль `game_loop_physics.py` разбит на несколько логических модулей (`game_loop_physics_ball.py`, `game_loop_physics_paddle.py`, `game_loop_physics_bricks.py`, `game_loop_physics_loss.py`, `game_loop_physics_restart.py`) с фасадом `game_loop_physics.py` для совместимости и удобства анализа.
 
 ### v1.5.0 (2026-03-10)
 

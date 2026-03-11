@@ -82,22 +82,41 @@ class TargetTracker:
                     return  # Игнорируем - позиция уже установлена
 
                 # КРИТИЧНО: Если позиция отличается значительно - это нарушение правила
-                # Вместо перезапуска игры просто сбрасываем целевую позицию и устанавливаем новую
-                if logger:
-                    logger.warning(
-                        f"[RULE VIOLATION] Попытка установить ДРУГУЮ позицию ({reason})! "
-                        f"Старая позиция={old_pos:.1f}, Новая позиция={position:.1f}, "
-                        f"Разница={position_diff:.1f}px - сбрасываем и устанавливаем новую"
-                    )
-                # Сбрасываем старую позицию и устанавливаем новую
-                self.reset_target_position()
-                self.separation_zone_tracker.target_position = position
-                self.separation_zone_tracker.target_position_set = True
-                if logger:
-                    logger.debug(
-                        f"[POSITION RESET] Позиция сброшена и установлена заново ({reason})! "
-                        f"target_position={position:.1f}"
-                    )
+                # ✅ НОВОЕ: Добавляем защиту от зацикливания
+                # Если сброс был недавно - игнорируем новое нарушение
+                should_allow_violation = True
+                if hasattr(self.separation_zone_tracker, 'target_reset_frame'):
+                    current_frame = 0
+                    try:
+                        import pygame
+                        current_frame = pygame.time.get_ticks()
+                    except:
+                        pass
+                    frames_since_last_reset = current_frame - self.separation_zone_tracker.target_reset_frame
+                    if frames_since_last_reset < self.separation_zone_tracker.MIN_RESET_INTERVAL:
+                        should_allow_violation = False
+                        if logger:
+                            logger.debug(
+                                f"[RULE VIOLATION BLOCKED] Слишком частый сброс позиции! "
+                                f"Разница={position_diff:.1f}px, кадров={frames_since_last_reset} - игнорируем"
+                            )
+                
+                if should_allow_violation:
+                    if logger:
+                        logger.warning(
+                            f"[RULE VIOLATION] Попытка установить ДРУГУЮ позицию ({reason})! "
+                            f"Старая позиция={old_pos:.1f}, Новая позиция={position:.1f}, "
+                            f"Разница={position_diff:.1f}px - сбрасываем и устанавливаем новую"
+                        )
+                    # Сбрасываем старую позицию и устанавливаем новую
+                    self.reset_target_position()
+                    self.separation_zone_tracker.target_position = position
+                    self.separation_zone_tracker.target_position_set = True
+                    if logger:
+                        logger.debug(
+                            f"[POSITION RESET] Позиция сброшена и установлена заново ({reason})! "
+                            f"target_position={position:.1f}"
+                        )
             else:
                 # Старая позиция была None - просто устанавливаем новую
                 self.separation_zone_tracker.target_position = position
@@ -118,12 +137,32 @@ class TargetTracker:
 
     def reset_target_position(self) -> None:
         """✅ ИСПРАВЛЕНО: Сбрасывает целевую позицию И сохраненную скорость."""
+        # ✅ НОВОЕ: Защита от зацикливания - проверяем минимальный интервал между сбросами
+        current_frame = 0
+        try:
+            import pygame
+            current_frame = pygame.time.get_ticks()
+        except:
+            pass
+        
+        # Если сброс был недавно - игнорируем
+        if hasattr(self.separation_zone_tracker, 'target_reset_frame'):
+            frames_since_last_reset = current_frame - self.separation_zone_tracker.target_reset_frame
+            if frames_since_last_reset < self.separation_zone_tracker.MIN_RESET_INTERVAL:
+                # Слишком частый сброс - игнорируем
+                return
+        
         self.separation_zone_tracker.target_position_set = False
         self.separation_zone_tracker.target_position = None
         self.separation_zone_tracker.paddle_moved_after_set = False
         self.separation_zone_tracker.paddle_reached_target = False
         # ✅ ДОБАВЛЕНО: Также сбрасываем сохраненную скорость для переобнаружения отскоков
         self.separation_zone_tracker.saved_ball_vel_x = None
+        
+        # ✅ НОВОЕ: Обновляем счётчик и время сброса
+        if hasattr(self.separation_zone_tracker, 'target_reset_count'):
+            self.separation_zone_tracker.target_reset_count += 1
+            self.separation_zone_tracker.target_reset_frame = current_frame
 
     def get_target_position(self) -> Optional[int]:
         """

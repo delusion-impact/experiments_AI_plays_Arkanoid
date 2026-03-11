@@ -77,6 +77,10 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self.targeting_system.reset()
         self.separation_zone_tracker.reset()
         self.learning_system.reset_learning_data()
+        
+        # Сброс трекера времени реакции
+        if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+            self.reaction_time_tracker.reset()
 
         # Сброс метрик
         self.performance_metrics = {

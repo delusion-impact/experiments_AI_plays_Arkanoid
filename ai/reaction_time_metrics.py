@@ -302,8 +302,9 @@ class ReactionTimeTracker:
         if not events:
             return self._metrics
         
-        # Базовые статистики (включаем события с реакцией >= 0 мс)
-        reaction_times = [e.reaction_time_ms for e in events if e.reaction_time_ms >= 0]
+        # Базовые статистики (фильтруем события с временем реакции > 0)
+        # События с reaction_time_ms = 0 означают, что платформа была уже на целевой позиции
+        reaction_times = [e.reaction_time_ms for e in events if e.reaction_time_ms > 0]
         
         if reaction_times:
             self._metrics.total_events = len(events)

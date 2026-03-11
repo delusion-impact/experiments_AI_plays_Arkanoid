@@ -28,6 +28,9 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo Using Python:
 %PY_CMD% --version
+REM Get full path to Python executable
+for /f "delims=" %%i in ('%PY_CMD% -c "import sys; print(sys.executable)"') do set "PYTHON_PATH=%%i"
+echo Python path: !PYTHON_PATH!
 echo.
 
 echo [STEP 1] Upgrading pip...
@@ -94,7 +97,10 @@ echo.
 echo Game is ready to run!
 echo.
 echo HOW TO RUN:
-echo    py game\PyGameBall.py
+echo    !PYTHON_PATH! game\PyGameBall.py
+echo.
+echo OR using Python launcher:
+echo    py -3 game\PyGameBall.py
 echo.
 pause
 exit /b 0
