@@ -4,7 +4,7 @@
 
 import pytest
 from unittest.mock import Mock
-from ai.ai_player_positioning import AIPlayerPositioningMixin
+from ai.positioning.positioning_main import PositioningMainMixin
 from ai.game_state import GameState, Point
 
 
@@ -14,7 +14,7 @@ class TestAIPlayerPositioningMixin:
     def test_predict_exact_landing_position_no_state(self):
         """Тест предсказания позиции без состояния."""
 
-        class TestPlayer(AIPlayerPositioningMixin):
+        class TestPlayer(PositioningMainMixin):
             def __init__(self):
                 self.current_game_state = None
                 self.screen_width = 800
@@ -28,7 +28,7 @@ class TestAIPlayerPositioningMixin:
     def test_predict_exact_landing_position_ball_rising(self):
         """Тест предсказания когда мяч поднимается."""
 
-        class TestPlayer(AIPlayerPositioningMixin):
+        class TestPlayer(PositioningMainMixin):
             def __init__(self):
                 self.current_game_state = GameState(
                     ball_position=Point(400, 200),
@@ -55,7 +55,7 @@ class TestAIPlayerPositioningMixin:
     def test_predict_exact_landing_position_ball_falling(self):
         """Тест предсказания когда мяч падает."""
 
-        class TestPlayer(AIPlayerPositioningMixin):
+        class TestPlayer(PositioningMainMixin):
             def __init__(self):
                 self.current_game_state = GameState(
                     ball_position=Point(400, 500),
@@ -82,7 +82,7 @@ class TestAIPlayerPositioningMixin:
     def test_predict_exact_landing_position_with_wall_bounce(self):
         """Тест предсказания с учетом отскока от стен."""
 
-        class TestPlayer(AIPlayerPositioningMixin):
+        class TestPlayer(PositioningMainMixin):
             def __init__(self):
                 self.current_game_state = GameState(
                     ball_position=Point(10, 500),  # Близко к левой стене
@@ -110,7 +110,7 @@ class TestAIPlayerPositioningMixin:
     def test_handle_ceiling_bounce_positioning_no_state(self):
         """Тест обработки отскока от потолка без состояния."""
 
-        class TestPlayer(AIPlayerPositioningMixin):
+        class TestPlayer(PositioningMainMixin):
             def __init__(self):
                 self.current_game_state = None
                 self.screen_width = 800
@@ -125,7 +125,7 @@ class TestAIPlayerPositioningMixin:
     def test_handle_ceiling_bounce_positioning_with_bounce(self):
         """Тест обработки отскока от потолка."""
 
-        class TestPlayer(AIPlayerPositioningMixin):
+        class TestPlayer(PositioningMainMixin):
             def __init__(self):
                 self.current_game_state = GameState(
                     ball_position=Point(400, 20),  # Близко к потолку
@@ -152,7 +152,7 @@ class TestAIPlayerPositioningMixin:
     def test_handle_ceiling_bounce_positioning_low_velocity(self):
         """Тест обработки отскока при низкой скорости."""
 
-        class TestPlayer(AIPlayerPositioningMixin):
+        class TestPlayer(PositioningMainMixin):
             def __init__(self):
                 self.current_game_state = GameState(
                     ball_position=Point(400, 20),

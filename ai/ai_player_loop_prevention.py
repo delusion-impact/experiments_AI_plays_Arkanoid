@@ -29,10 +29,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if len(history) < threshold * 2:
             return False
 
-        # Проверяем последние движения
-        recent_movements = history[-threshold:]
+        # Проверяем повторяющиеся движения по ВСЕЙ истории
         movement_counts: dict[int, int] = {}
-        for movement in recent_movements:
+        for movement in history:
             movement_counts[movement] = movement_counts.get(movement, 0) + 1
 
         max_count = max(movement_counts.values())

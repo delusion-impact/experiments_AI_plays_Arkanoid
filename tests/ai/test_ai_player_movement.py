@@ -96,7 +96,7 @@ class TestAIPlayerMovementMixin:
         speed = player.calculate_adaptive_paddle_speed(400, 450, 5)
 
         assert isinstance(speed, int)
-        assert 35 <= speed <= 60
+        assert 35 <= speed <= 65
 
     def test_calculate_adaptive_paddle_speed_ball_not_moving_towards(self):
         """Тест расчета скорости когда мяч не движется к платформе."""

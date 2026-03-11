@@ -5,7 +5,7 @@
 import pytest
 import pygame
 from unittest.mock import Mock
-from ai.ai_player_targeting import AIPlayerTargetingMixin
+from ai.targeting.targeting_main import AIPlayerTargetingMixin
 from ai.game_state import GameState, Point
 from ai.ai_player_models import TargetingSystem
 

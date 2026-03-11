@@ -24,6 +24,7 @@ class TestAIPlayerTargetCalculationMixin:
         player._force_target_brick_from_coordinates = Mock(return_value=None)
         player._predict_exact_landing_position = Mock(return_value=400.0)
         player._set_target_position_if_needed = Mock()
+        player._calculate_fallback_position = Mock(return_value=400)
 
         # Learning system
         player.learning_system = Mock()

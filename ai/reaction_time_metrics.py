@@ -142,6 +142,22 @@ class ReactionTimeTracker:
         # Текущее событие
         self._current_event: Optional[ReactionEvent] = None
     
+    def _get_current_time_ms(self) -> float:
+        """
+        Получает текущее время в миллисекундах.
+        Использует time.time() для совместимости с тестами,
+        pygame.time.get_ticks() - в реальной игре.
+        """
+        # Сначала пробуем использовать pygame, если он инициализирован
+        try:
+            import pygame
+            if pygame.get_init():
+                return float(pygame.time.get_ticks())
+        except (ImportError, RuntimeError):
+            pass
+        # Используем time.time() как fallback
+        return time.time() * 1000
+
     def on_ball_enter_separation_zone(
         self,
         ball_speed: int,
@@ -161,8 +177,7 @@ class ReactionTimeTracker:
         """
         if not self._ball_in_separation_zone:
             self._ball_in_separation_zone = True
-            # Используем pygame time для более точного измерения времени в игре
-            self._ball_entered_zone_time = pygame.time.get_ticks()
+            self._ball_entered_zone_time = self._get_current_time_ms()
             self._ball_entered_zone_frame = frame_number
             self._last_ball_speed = ball_speed
             self._last_ball_position = ball_position
@@ -227,8 +242,7 @@ class ReactionTimeTracker:
             current_frame: Текущий номер кадра
         """
         if self._ball_in_separation_zone and not self._paddle_movement_started:
-            # Используем pygame time для более точного измерения времени в игре
-            movement_start_time = pygame.time.get_ticks()
+            movement_start_time = self._get_current_time_ms()
             
             if self._ball_entered_zone_time is not None:
                 # Вычисляем время реакции в миллисекундах
