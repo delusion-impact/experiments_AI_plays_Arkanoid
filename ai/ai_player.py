@@ -9,7 +9,7 @@ from .game_state import GameState, Point
 from .trajectory_predictor import TrajectoryPredictor
 from .async_trajectory_predictor import AsyncTrajectoryPredictor
 from .position_optimizer import PositionOptimizer
-from .learning_system import LearningSystem
+from .learning import LearningSystem
 from .lazy_learning_system import get_lazy_learning_system
 from .performance_logger import PerformanceLogger
 from .performance_monitor import get_performance_monitor

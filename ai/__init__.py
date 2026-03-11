@@ -8,7 +8,7 @@ AI-система для авторежима игры Арканоид
 from .ai_player import AIPlayer
 from .trajectory_predictor import TrajectoryPredictor
 from .position_optimizer import PositionOptimizer
-from .learning_system import LearningSystem
+from .learning import LearningSystem
 from .performance_logger import PerformanceLogger
 from .game_state import GameState
 

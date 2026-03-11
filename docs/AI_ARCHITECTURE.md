@@ -224,16 +224,23 @@ pygame.Rect сериализация:
 │       ├── ai_player.py       # Основной класс AIPlayer
 │       ├── trajectory_predictor.py # Предсказание траектории
 │       ├── position_optimizer.py  # Оптимизация позиции
-│       ├── learning_system.py     # Система обучения
-│       ├── performance_logger.py  # Логирование
+│       ├── learning/                 # Система обучения
+│       │   ├── __init__.py
+│       │   ├── learning_core.py      # Основной класс LearningSystem
+│       │   ├── learning_analysis.py  # Анализ траекторий
+│       │   └── learning_interface.py  # Интерфейс пользователя
+│       ├── performance_logger.py     # Логирование
 │       └── models/            # Обученные модели
 │           └── ai_model.json  # Обученная модель
 ├── ai/                        # AI система (дубликат)
 │   ├── ai_player.py           # Основной класс AIPlayer
 │   ├── trajectory_predictor.py # Предсказание траектории
 │   ├── position_optimizer.py  # Оптимизация позиции
-│   ├── learning_system.py     # Система обучения
-│   ├── performance_logger.py  # Логирование
+│   ├── learning/               # Система обучения
+│   │   ├── learning_core.py    # Основной класс LearningSystem
+│   │   ├── learning_analysis.py
+│   │   └── learning_interface.py
+│   ├── performance_logger.py   # Логирование
 │   └── models/                # Обученные модели
 │       └── ai_model.json      # Обученная модель
 ├── resources/                 # Ресурсы

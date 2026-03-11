@@ -38,9 +38,17 @@ CURSOR_AI/
 │   ├── trajectory_predictor.py     # Предсказание траектории мяча
 │   ├── async_trajectory_predictor.py # Асинхронное предсказание траекторий
 │   ├── position_optimizer.py       # Оптимизация позиции платформы
-│   ├── learning_system.py          # Система машинного обучения
+│   ├── learning/                   # Система машинного обучения
+│   │   ├── __init__.py
+│   │   ├── learning_core.py        # Основной класс LearningSystem
+│   │   ├── learning_analysis.py
+│   │   └── learning_interface.py
 │   ├── lazy_learning_system.py     # Ленивая система обучения
 │   ├── performance_logger.py       # Логирование производительности
+│   ├── performance/                # Пакет логирования
+│   │   ├── __init__.py
+│   │   ├── logging_core.py
+│   │   └── logging_analytics.py
 │   ├── performance_monitor.py      # Мониторинг производительности
 │   ├── game_state.py               # Модель состояния игры
 │   ├── config.py                    # Конфигурация AI

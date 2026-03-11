@@ -12,7 +12,7 @@ from typing import Optional, Dict, Any
 from ..game_state import GameState, Point
 from ..config import AIConfig
 from ..position_optimizer import PositionOptimizer
-from ..learning_system import LearningSystem
+from ..learning import LearningSystem
 from .zone_handler import ZoneHandler
 from .target_tracker import TargetTracker
 

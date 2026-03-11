@@ -29,7 +29,7 @@ class LazyLearningSystem:
         """
         if cls._instance is None:
             # Импорт только при первом использовании
-            from .learning_system import LearningSystem
+            from .learning import LearningSystem
 
             cls._instance = LearningSystem(model_path=model_path)
             cls._initialized = True

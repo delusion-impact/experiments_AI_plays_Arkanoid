@@ -40,17 +40,24 @@
   - `ai_player_state.py` — управление состоянием
 
 - **Предсказание траекторий:**
-  - `trajectory_predictor.py` — предсказание траектории мяча
+  - `ai/trajectory/` — модули предсказания траекторий
+    - `trajectory_prediction.py` — основной класс TrajectoryPredictor
   - `async_trajectory_predictor.py` — асинхронное предсказание
 
 - **Система обучения:**
-  - `learning_system.py` — основная система машинного обучения
+  - `ai/learning/` — пакет системы машинного обучения
+    - `learning_core.py` — основной класс LearningSystem
+    - `learning_analysis.py` — анализ траекторий
+    - `learning_interface.py` — интерфейс пользователя
   - `lazy_learning_system.py` — ленивое обучение
   - `ai_player_learning.py` — интеграция обучения
   - `ai_player_models.py` — модели ML
 
 - **Оптимизация и производительность:**
-  - `performance_logger.py` — логирование производительности
+  - `ai/performance/` — пакет логирования и аналитики
+    - `logging_core.py` — основное логирование
+    - `logging_analytics.py` — аналитика
+  - `performance_logger.py` — логирование производительности (фасад)
   - `performance_monitor.py` — мониторинг производительности
   - `ai_player_cache.py` — кэширование
   - `position_optimizer.py` — оптимизация позиции
@@ -152,6 +159,13 @@ pytest tests/ -v --tb=short
 - **Система зон** — продвинутое позиционирование на основе зон
 
 ## 🛠️ Последние изменения
+
+### v1.5.2 (2026-03-11)
+
+- **Исправление импортов** — исправлены неправильные импорты после рефакторинга модуля learning:
+  - `ai/learning_system.py` → `ai/learning/` (пакет)
+  - Обновлены импорты в `ai_player.py`, `lazy_learning_system.py`, `paddle_movement.py` и других модулях
+  - Игра успешно запускается без ошибок
 
 ### v1.5.1 (2026-03-11)
 

@@ -7,7 +7,7 @@ import tempfile
 import os
 import json
 from unittest.mock import Mock, patch, MagicMock
-from ai.learning_system import LearningSystem
+from ai.learning.learning_core import LearningSystem
 from ai.game_state import GameState, Point
 
 
@@ -16,7 +16,7 @@ class TestLearningSystem:
 
     def test_init_default(self):
         """Тест инициализации с параметрами по умолчанию."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -41,7 +41,7 @@ class TestLearningSystem:
 
     def test_update_strategy_success(self):
         """Тест обновления стратегии при успешном действии."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir, patch.object(
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir, patch.object(
             LearningSystem, "save_model"
         ) as mock_save:
             mock_dir.return_value = tempfile.gettempdir()
@@ -62,7 +62,7 @@ class TestLearningSystem:
 
     def test_update_strategy_failure(self):
         """Тест обновления стратегии при неуспешном действии."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir, patch.object(
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir, patch.object(
             LearningSystem, "save_model"
         ) as mock_save:
             mock_dir.return_value = tempfile.gettempdir()
@@ -83,7 +83,7 @@ class TestLearningSystem:
 
     def test_update_strategy_invalid_input(self):
         """Тест обновления стратегии с некорректными данными."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -96,7 +96,7 @@ class TestLearningSystem:
 
     def test_determine_strategy_type_aggressive(self):
         """Тест определения агрессивной стратегии."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -109,7 +109,7 @@ class TestLearningSystem:
 
     def test_determine_strategy_type_precision(self):
         """Тест определения стратегии точности."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -122,7 +122,7 @@ class TestLearningSystem:
 
     def test_determine_strategy_type_conservative(self):
         """Тест определения консервативной стратегии."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -139,7 +139,7 @@ class TestLearningSystem:
             model_path = f.name
 
         try:
-            with patch("ai.learning_system.get_ai_directory") as mock_dir:
+            with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
                 mock_dir.return_value = os.path.dirname(model_path)
 
                 system = LearningSystem(model_path=model_path)
@@ -175,7 +175,7 @@ class TestLearningSystem:
             json.dump(model_data, f)
 
         try:
-            with patch("ai.learning_system.get_ai_directory") as mock_dir:
+            with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
                 mock_dir.return_value = os.path.dirname(model_path)
 
                 system = LearningSystem(model_path=model_path)
@@ -191,7 +191,7 @@ class TestLearningSystem:
 
     def test_get_strategy_recommendation(self):
         """Тест получения рекомендации стратегии."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -210,7 +210,7 @@ class TestLearningSystem:
 
     def test_predict_success_probability(self):
         """Тест предсказания вероятности успеха."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -228,7 +228,7 @@ class TestLearningSystem:
 
     def test_reset_learning_data(self):
         """Тест сброса данных обучения."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -241,7 +241,7 @@ class TestLearningSystem:
 
     def test_get_learning_progress_no_iterations(self):
         """Тест получения прогресса обучения без итераций."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -253,7 +253,7 @@ class TestLearningSystem:
 
     def test_get_learning_progress_with_iterations(self):
         """Тест получения прогресса обучения с итерациями."""
-        with patch("ai.learning_system.get_ai_directory") as mock_dir:
+        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir:
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
