@@ -9,35 +9,17 @@ This document outlines the plan to split large files (>200 lines) into smaller, 
 
 ### CRITICAL - Over 1000 lines
 
-#### 1. game/game_loop_physics.py (2058 lines, 14 functions)
-**Current Structure:**
-- Lines 49-190: `update_ball_physics()`
-- Lines 191-368: `check_paddle_collisions()`
-- Lines 369-566: `handle_paddle_top_bounce()`
-- Lines 567-637: `handle_ball_stuck()`
-- Lines 638-732: `check_brick_collisions()`
-- Lines 733-957: `handle_ball_loss()`
-- Lines 958-1011: `set_random_ball_angle()`
-- Lines 1012-1223: `handle_game_restart_training()`
-- Lines 1224-1368: `handle_paddle_side_collision()`
-- Lines 1369-1515: `handle_all_lives_lost_after_ball_loss()`
-- Lines 1516-1609: `apply_restart_result()`
-- Lines 1610-1627: `position_ball_on_paddle()`
-- Lines 1628-1716: `handle_victory_check()`
-- Lines 1717+: `process_ball_physics_and_collisions()`
-
-**Recommended Split:**
-- `game/physics/ball_physics.py` - Basic ball movement and paddle collision (~400 lines)
-- `game/physics/brick_collisions.py` - Brick collision detection (~300 lines)  
-- `game/physics/game_state.py` - Lives, ball loss, restart logic (~500 lines)
-- `game/physics/main_physics.py` - Main processing function (~300 lines)
-
----
-
-#### 2. ai/strategy/paddle_movement.py (1697+ lines, 1 class + 22 functions)
-**Current Structure:**
+#### 1. ai/strategy/paddle_movement.py (~1900+ lines, 1 class)
+**Current Structure (общее):**
 - Class: `PaddleMovementStrategy`
-- Methods: __init__, _get_adaptive_early_zone_start, _detect_brick_bounce, move_paddle_towards, etc.
+- Основные группы методов:
+  - Инициализация и общие поля (`__init__`, `_clamp_paddle_position`, трекинг состояния)
+  - Основное движение (`move_paddle_towards`, `_handle_normal_movement`)
+  - Работа с зонами/адаптивной логикой (`_get_adaptive_early_zone_start`, `_set_new_target`, `_handle_fixed_target`, `_proactive_center_movement`)
+  - Потеря мяча и fallback (`_handle_lost_ball`, `_fallback_movement`)
+  - Предотвращение зацикливания (`_detect_loop_pattern`, `_change_strategy_if_looping`, `_apply_alternative_strategy`)
+  - Плавность движения (`_detect_jitter`, `_calculate_smooth_movement`, `_update_smoothness_tracking`)
+  - Валидация и вспомогательные функции (`_validate_state`, `_validate_movement`, `_get_adaptive_tolerance`, `_update_loop_tracking`)
 
 **Сделано: разбиение на части по ~200 строк для удобства правок**
 - `ai/strategy/paddle_movement_part1.py` … `paddle_movement_part10.py` — фрагменты исходного файла (~200 строк каждый).
@@ -45,11 +27,31 @@ This document outlines the plan to split large files (>200 lines) into smaller, 
   - **Разбить заново:** `python utils/split_paddle_movement.py`
   - **Собрать из частей:** `python utils/merge_paddle_movement.py`
 
-**Recommended Split (альтернатива — логические модули):**
-- `ai/strategy/paddle_movement_core.py` - Core movement logic (~500 lines)
-- `ai/strategy/paddle_movement_adaptive.py` - Adaptive movement strategies (~500 lines)
-- `ai/strategy/paddle_movement_fallback.py` - Fallback and loop detection (~500 lines)
-- `ai/strategy/paddle_movement_validation.py` - Validation and smoothing (~400 lines)
+**План логического разбиения (по аналогии с game_loop_physics):**
+- Создать новые модули:
+  - `ai/strategy/paddle_movement_core.py`
+    - `__init__`, базовые поля и атрибуты
+    - `move_paddle_towards`
+    - `_validate_state`, `_validate_movement`
+    - `_clamp_paddle_position`, `_proactive_center_movement`
+  - `ai/strategy/paddle_movement_adaptive.py`
+    - `_get_adaptive_early_zone_start`
+    - `_set_new_target`
+    - `_handle_fixed_target`
+    - Логика зон / работы с `ZoneHandler` и `TargetTracker`
+  - `ai/strategy/paddle_movement_fallback.py`
+    - `_handle_lost_ball`
+    - `_fallback_movement`
+    - `_detect_loop_pattern`, `_change_strategy_if_looping`, `_apply_alternative_strategy`
+  - `ai/strategy/paddle_movement_validation.py`
+    - `_detect_jitter`, `_calculate_smooth_movement`
+    - `_update_smoothness_tracking`, `_update_loop_tracking`
+    - `_get_adaptive_tolerance`
+
+**Целевое состояние:**
+- `ai/strategy/paddle_movement.py` становится фасадом:
+  - Содержит только класс-обёртку `PaddleMovementStrategy`, собирающий поведение из подмодулей (через миксины или композицию).
+  - Реэкспортирует `PaddleMovementStrategy` для обратной совместимости (`from ai.strategy.paddle_movement import PaddleMovementStrategy` остаётся валидным).
 
 ---
 
