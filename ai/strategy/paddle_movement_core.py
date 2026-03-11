@@ -17,7 +17,7 @@ from .zone_handler import ZoneHandler
 from .target_tracker import TargetTracker
 
 
-class PaddleMovementStrategy:
+class PaddleMovementStrategyBase:
     """Класс для стратегии движения платформы с разделенной логикой."""
 
     def __init__(
@@ -123,6 +123,32 @@ class PaddleMovementStrategy:
             return True
 
         return False
+
+    def _validate_state(self) -> bool:
+        """
+        Проверяет валидность состояния для движения платформы.
+
+        Returns:
+            True, если состояние валидно
+        """
+        if not self.current_game_state:
+            return False
+
+        ball_vel_y = (
+            self.current_game_state.ball_velocity.y
+            if hasattr(self.current_game_state, "ball_velocity")
+            else 0
+        )
+
+        if ball_vel_y == 0:
+            self._log_paddle_movement(
+                self.current_game_state.paddle_position.x,
+                self.current_game_state.paddle_position.x,
+                "ball_vel_y_zero_warning",
+                0.5,
+            )
+
+        return True
 
     # Остальная реализация остаётся в исходном модуле до следующего шага переноса.
 
