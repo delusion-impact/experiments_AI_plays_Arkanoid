@@ -317,7 +317,38 @@ This document outlines the plan to split large files (>200 lines) into smaller, 
 - `ai/metrics/reaction_metrics.py` (~350 lines)
 - `ai/metrics/performance_metrics.py` (~350 lines)
 
-**Status:** ⏳ Not started
+**Status:** ✅ COMPLETED (2026-03-11)
+
+**Выполнено (2026-03-11):**
+
+#### Структура модулей:
+- **`ai/metrics/reaction_metrics.py`** (~400 строк) ✅
+  - Константы: `HUMAN_REACTION_TIME_MIN_MS`, `HUMAN_REACTION_TIME_AVG_MS`, `HUMAN_REACTION_TIME_MAX_MS`, `DEFAULT_FPS`
+  - Датаклассы: `ReactionEvent`, `ReactionMetrics`
+  - Класс `ReactionTimeTracker` - основной трекер времени реакции
+    - Методы отслеживания: `on_ball_enter_separation_zone`, `on_target_position_set`, `on_paddle_movement_start`
+    - Методы событий: `on_ball_intercepted`, `on_ball_lost`, `on_ball_bounce`
+    - Методы расчёта: `calculate_metrics`, `_calculate_reaction_score`, `_calculate_relative_performance`, `_get_performance_grade`
+    - Утилиты: `get_metrics`, `reset`, `print_summary`
+  - Фабричная функция: `create_reaction_time_tracker`
+
+- **`ai/metrics/performance_metrics.py`** (~150 строк) ✅
+  - Константы: `SEPARATION_ZONE_TOP_DEFAULT`, `SEPARATION_ZONE_BOTTOM_DEFAULT`
+  - Функция `integrate_with_game_state` - интеграция трекера с игровым состоянием
+  - Функция `calculate_performance_score` - расчёт оценки производительности
+  - Функция `get_performance_grade` - определение оценки
+  - Функция `compare_to_human` - сравнение с человеком
+  - Класс `PerformanceAnalyzer` - анализатор производительности за несколько игр
+
+- **`ai/metrics/__init__.py`** ✅
+  - Экспортирует все публичные классы и функции
+  - Обеспечивает удобный доступ через `from ai.metrics import ...`
+
+**Целевое состояние достигнуто:**
+- Логика реакции платформы разделена на два логических модуля
+- Импорт `from ai.metrics import ReactionTimeTracker` работает
+- Импорт `from ai.metrics import PerformanceAnalyzer` работает
+- Обратная совместимость: старый файл `ai/reaction_time_metrics.py` сохранён (может потребоваться обновить импорты)
 
 ---
 
