@@ -34,12 +34,18 @@ This document outlines the plan to split large files (>200 lines) into smaller, 
 
 ---
 
-#### 2. ai/strategy/paddle_movement.py (1933 lines, 1 class + 22 functions)
+#### 2. ai/strategy/paddle_movement.py (1697+ lines, 1 class + 22 functions)
 **Current Structure:**
 - Class: `PaddleMovementStrategy`
 - Methods: __init__, _get_adaptive_early_zone_start, _detect_brick_bounce, move_paddle_towards, etc.
 
-**Recommended Split:**
+**Сделано: разбиение на части по ~200 строк для удобства правок**
+- `ai/strategy/paddle_movement_part1.py` … `paddle_movement_part10.py` — фрагменты исходного файла (~200 строк каждый).
+- Редактировать части, затем выполнять слияние в один файл:
+  - **Разбить заново:** `python utils/split_paddle_movement.py`
+  - **Собрать из частей:** `python utils/merge_paddle_movement.py`
+
+**Recommended Split (альтернатива — логические модули):**
 - `ai/strategy/paddle_movement_core.py` - Core movement logic (~500 lines)
 - `ai/strategy/paddle_movement_adaptive.py` - Adaptive movement strategies (~500 lines)
 - `ai/strategy/paddle_movement_fallback.py` - Fallback and loop detection (~500 lines)
