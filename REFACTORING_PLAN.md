@@ -217,11 +217,44 @@ This document outlines the plan to split large files (>200 lines) into smaller, 
 ---
 
 #### 6. ai/ai_player_targeting.py (725 lines)
+**Status:** ✅ COMPLETED (2026-03-11)
+
 **Recommended Split:**
 - `ai/targeting/targeting_main.py` - Main targeting logic (~350 lines)
 - `ai/targeting/targeting_calculation.py` - Target calculations (~400 lines)
 
-**Status:** ⏳ Not started
+**Выполнено (2026-03-11):**
+
+#### Структура модулей:
+- **`ai/targeting/targeting_main.py`** (~320 строк) ✅
+  - `AIPlayerTargetingMixin` - основная логика наведения
+  - `_generate_brick_cache_key` - генерация ключа кэша кирпичей
+  - `_update_brick_map` - обновление карты кирпичей с кэшированием
+  - `get_brick_cache_stats` - статистика использования кэша
+  - `_update_visible_targets` - обновление видимых целей
+  - `record_hit_result` - запись результатов ударов
+
+- **`ai/targeting/targeting_calculation.py`** (~350 строк) ✅
+  - `AIPlayerTargetingCalculationMixin` - вычисления целей
+  - `_find_best_target_brick` - поиск лучшей цели
+  - `_detect_corridors` - обнаружение коридоров
+  - `_find_corridor_edge_brick` - поиск кирпича по краю коридора
+
+- **`ai/targeting/__init__.py`** ✅
+  - Экспортирует `AIPlayerTargetingMixin`, `AIPlayerTargetingCalculationMixin`
+
+- **`ai/ai_player.py`** ✅
+  - Обновлены импорты:
+    - `from .targeting.targeting_main import AIPlayerTargetingMixin`
+    - `from .targeting.targeting_calculation import AIPlayerTargetingCalculationMixin`
+  - Добавлен `AIPlayerTargetingCalculationMixin` в наследование класса
+
+**Удалённые файлы:**
+- `ai/ai_player_targeting.py` (старый монолитный файл)
+
+**Целевое состояние достигнуто:**
+- Функциональность наведения разделена на логические модули
+- Обратная совместимость сохранена через обновлённые импорты
 
 ---
 

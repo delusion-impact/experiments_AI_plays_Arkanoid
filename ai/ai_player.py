@@ -23,7 +23,8 @@ from .targeting import TargetSelector, PositionCalculator
 from .strategy import PaddleMovementStrategy, ZoneHandler, TargetTracker
 from .ai_player_models import TargetingSystem, SeparationZoneTracker
 from .ai_player_state import AIPlayerStateMixin
-from .ai_player_targeting import AIPlayerTargetingMixin
+from .targeting.targeting_main import AIPlayerTargetingMixin
+from .targeting.targeting_calculation import AIPlayerTargetingCalculationMixin
 from .ai_player_target_selection_part1 import AIPlayerTargetSelectionPart1Mixin
 from .ai_player_target_selection_part2 import AIPlayerTargetSelectionPart2Mixin
 from .ai_player_positioning import AIPlayerPositioningMixin
@@ -71,6 +72,7 @@ class AIPlayer(
     AIPlayerMovementCorePart3Mixin,
     AIPlayerStateMixin,
     AIPlayerTargetingMixin,
+    AIPlayerTargetingCalculationMixin,
     AIPlayerTargetSelectionPart1Mixin,
     AIPlayerTargetSelectionPart2Mixin,
     AIPlayerPositioningMixin,
