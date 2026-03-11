@@ -352,12 +352,44 @@ This document outlines the plan to split large files (>200 lines) into smaller, 
 
 ---
 
-#### 10. game/settings.py (658 lines)
+#### 10. game/settings.py (661 lines)
 **Recommended Split:**
-- `game/config/game_settings.py` (~350 lines)
-- `game/config/level_settings.py` (~350 lines)
+- `game/config/game_settings.py` (~380 lines)
+- `game/config/level_settings.py` (~330 lines)
 
-**Status:** ⏳ Not started
+**Status:** ✅ COMPLETED (2026-03-11)
+
+**Выполнено (2026-03-11):**
+
+#### Структура модулей:
+- **`game/config/__init__.py`** (~2 строки) ✅
+  - Пустой файл для пакета
+
+- **`game/config/game_settings.py`** (~380 строк) ✅
+  - Импорты и логирование
+  - `SettingsConstants` - константы настроек (скорость мяча, версии)
+  - `SettingsValidator` - валидация настроек
+  - `FileSystemInterface` / `RealFileSystem` - интерфейс для файловой системы
+  - `safe_join_path`, `get_game_directory`, `get_settings_file_path` - утилиты для путей
+  - `SettingsManager` - менеджер настроек с сохранением/загрузкой
+
+- **`game/config/level_settings.py`** (~330 строк) ✅
+  - Импорты и логирование
+  - `LevelSettingsConstants` - константы уровней (сложность, кирпичи)
+  - `LevelSettingsValidator` - валидация настроек уровней
+  - `LevelFileSystemInterface` / `LevelRealFileSystem` - интерфейс для уровней
+  - `get_levels_directory`, `get_level_file_path` - утилиты для уровней
+  - `LevelSettingsManager` - менеджер настроек уровней
+
+- **`game/settings.py`** (фасад, ~45 строк) ✅
+  - Реэкспортирует из `game.config.game_settings` для обратной совместимости
+  - Также реэкспортирует константы из `game_config`
+
+**Целевое состояние достигнуто:**
+- Настройки игры разделены на логические модули
+- Обратная совместимость сохранена: `from game.settings import SettingsManager` работает
+- Новые импорты: `from game.config.game_settings import SettingsManager`
+- Новые импорты: `from game.config.level_settings import LevelSettingsManager`
 
 ---
 
