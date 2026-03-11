@@ -27,7 +27,8 @@ from .targeting.targeting_main import AIPlayerTargetingMixin
 from .targeting.targeting_calculation import AIPlayerTargetingCalculationMixin
 from .ai_player_target_selection_part1 import AIPlayerTargetSelectionPart1Mixin
 from .ai_player_target_selection_part2 import AIPlayerTargetSelectionPart2Mixin
-from .ai_player_positioning import AIPlayerPositioningMixin
+from .positioning.positioning_main import PositioningMainMixin
+from .positioning.positioning_optimization import PositioningOptimizationMixin
 from .ai_player_movement import AIPlayerMovementMixin
 from .ai_player_learning import AIPlayerLearningMixin
 from .ai_player_init import AIPlayerInitMixin
@@ -77,7 +78,8 @@ class AIPlayer(
     AIPlayerTargetingCalculationMixin,
     AIPlayerTargetSelectionPart1Mixin,
     AIPlayerTargetSelectionPart2Mixin,
-    AIPlayerPositioningMixin,
+    PositioningMainMixin,
+    PositioningOptimizationMixin,
     AIPlayerMovementMixin,
     AIPlayerLearningMixin,
     AIPlayerMatchProcessingMixin,
@@ -396,7 +398,7 @@ class AIPlayer(
     # Выбор целевого кирпича
     # ==========================
     # Метод _find_best_target_brick теперь в ai_player_targeting.py
-    # Метод _calculate_precise_position_for_few_bricks теперь в ai_player_positioning.py
+    # Метод _calculate_precise_position_for_few_bricks теперь в ai/positioning/positioning_main.py
     # Метод get_optimal_paddle_position теперь в ai_player_position_optimization_part1.py
     # Методы _force_target_brick_from_coordinates, _calculate_position_for_max_destruction
     # теперь в ai_player_position_optimization_part1.py
@@ -448,7 +450,9 @@ class AIPlayer(
     # Предсказание траектории и позиционирование
     # ==========================
     # Методы _predict_exact_landing_position, _calculate_precise_position_for_few_bricks
-    # теперь в ai_player_positioning.py
+    # теперь в ai/positioning/positioning_main.py
+    # Методы _force_target_brick_from_coordinates, _calculate_position_for_max_destruction
+    # теперь в ai/positioning/positioning_optimization.py
     # Методы _reevaluate_after_bounce, _handle_ceiling_bounce_positioning, _track_ball_position,
     # calculate_adaptive_paddle_speed теперь в ai_player_ball_tracking.py
 
