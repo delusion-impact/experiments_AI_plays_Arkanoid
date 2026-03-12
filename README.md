@@ -115,6 +115,13 @@ pytest tests/ -v --tb=short
 - `reset_learning.py` — сброс обучения
 - `build_exe.bat` — сборка в исполняемый файл
 - Скрипты для многопоточности: `run_with_multithreading.bat`, `run_with_multithreading.sh`
+- `dupa.py` — генерация визуализации зависимостей проекта
+
+## 📈 Визуализация проекта
+
+![Block Cloud](resources/blockcloud.png)
+
+Визуализация связей между модулями проекта, сгенерированная модулем [`dupa.py`](dupa.py).
 
 ### Утилиты AI (`ai/utils/`)
 
@@ -151,6 +158,8 @@ pytest tests/ -v --tb=short
 - Настройки обучения
 
 ## 📊 Возможности AI
+
+![AI Capabilities](resources/5000.png)
 
 - Предсказание траектории мяча с использованием ML
 - Адаптивное позиционирование ракетки

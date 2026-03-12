@@ -413,6 +413,71 @@ class PerformanceLogger:
         }
         self.log_action(movement_data)
 
+    def log_ball_paddle_positions(
+        self,
+        ball_x: float,
+        ball_y: float,
+        ball_vel_x: float,
+        ball_vel_y: float,
+        paddle_x: float,
+        paddle_y: float,
+        paddle_width: float,
+        paddle_height: float,
+        reason: str,
+    ):
+        """
+        Логирует позиции мяча и платформы.
+
+        Args:
+            ball_x: X координата центра мяча
+            ball_y: Y координата центра мяча
+            ball_vel_x: Скорость мяча по X
+            ball_vel_y: Скорость мяча по Y
+            paddle_x: X координата платформы
+            paddle_y: Y координата платформы
+            paddle_width: Ширина платформы
+            paddle_height: Высота платформы
+            reason: Причина логирования
+        """
+        try:
+            position_data = {
+                "type": "ball_paddle_positions",
+                "ball": {
+                    "x": ball_x,
+                    "y": ball_y,
+                    "vel_x": ball_vel_x,
+                    "vel_y": ball_vel_y,
+                },
+                "paddle": {
+                    "x": paddle_x,
+                    "y": paddle_y,
+                    "width": paddle_width,
+                    "height": paddle_height,
+                },
+                "reason": reason,
+            }
+            self.log_action(position_data)
+        except Exception:
+            pass
+
+    def log_trajectory_prediction(self, trajectory: List[Dict[str, float]]):
+        """
+        Логирует предсказание траектории мяча.
+
+        Args:
+            trajectory: Список точек предсказанной траектории
+                       Каждая точка должна быть словарём с ключами 'x' и 'y'
+        """
+        try:
+            trajectory_data = {
+                "type": "trajectory_prediction",
+                "trajectory": trajectory,
+                "points_count": len(trajectory) if trajectory else 0,
+            }
+            self.log_action(trajectory_data)
+        except Exception:
+            pass
+
     def log_performance_metrics(self, metrics: Dict[str, float]):
         """Логирует метрики производительности."""
         metrics_data = {"type": "performance_metrics", **metrics}
