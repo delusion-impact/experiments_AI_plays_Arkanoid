@@ -126,7 +126,6 @@ pytest tests/ -v --tb=short
 ### Утилиты AI (`ai/utils/`)
 
 - `loggers.py` — AI-специфичные логгеры (AsyncLogger, PerformanceLogger)
-- `__init__.py` — пакет утилит AI
 
 ### Документация (`docs/`)
 
