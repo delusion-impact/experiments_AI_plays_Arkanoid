@@ -10,24 +10,31 @@ echo DEPENDENCY INSTALLATION FOR ARKANOID
 echo ========================================
 echo.
 
-REM Check for Python using py launcher (works with Python 3.14+)
-py --version >nul 2>&1
-if %ERRORLEVEL% NEQ 0 (
-    python --version >nul 2>&1
-    if %ERRORLEVEL% NEQ 0 (
-        echo Python not found! Install Python 3.11-3.14
-        echo Make sure Python is in PATH
-        pause
-        exit /b 1
-    ) else (
-        set "PY_CMD=python"
-    )
+REM Check for .venv first (local virtual environment)
+if exist ".venv\Scripts\python.exe" (
+    set "PY_CMD=.venv\Scripts\python.exe"
+    echo Using local .venv Python:
+    .venv\Scripts\python.exe --version
 ) else (
-    set "PY_CMD=py"
+    REM Check for Python using py launcher (works with Python 3.14+)
+    py --version >nul 2>&1
+    if %ERRORLEVEL% NEQ 0 (
+        python --version >nul 2>&1
+        if %ERRORLEVEL% NEQ 0 (
+            echo Python not found! Install Python 3.11-3.14
+            echo Make sure Python is in PATH
+            pause
+            exit /b 1
+        ) else (
+            set "PY_CMD=python"
+        )
+    ) else (
+        set "PY_CMD=py"
+    )
+    echo Using system Python:
+    %PY_CMD% --version
 )
 
-echo Using Python:
-%PY_CMD% --version
 REM Get full path to Python executable
 for /f "delims=" %%i in ('%PY_CMD% -c "import sys; print(sys.executable)"') do set "PYTHON_PATH=%%i"
 echo Python path: !PYTHON_PATH!
