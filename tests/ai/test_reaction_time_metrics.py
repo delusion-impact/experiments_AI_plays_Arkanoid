@@ -60,6 +60,10 @@ class TestReactionTimeTracker:
     
     def test_paddle_movement_start(self):
         """Тест начала движения платформы."""
+        # Инициализируем pygame для работы с time.get_ticks()
+        import pygame
+        pygame.init()
+        
         tracker = ReactionTimeTracker()
         
         # Мяч входит в зону
@@ -132,6 +136,9 @@ class TestReactionMetrics:
     
     def test_calculate_metrics_with_data(self):
         """Тест вычисления метрик с данными."""
+        import pygame
+        pygame.init()
+        
         tracker = ReactionTimeTracker()
         
         # Добавляем несколько событий
@@ -172,6 +179,9 @@ class TestReactionMetrics:
     
     def test_relative_performance(self):
         """Тест вычисления относительной производительности."""
+        import pygame
+        pygame.init()
+        
         tracker = ReactionTimeTracker()
         
         # Добавляем событие со средним временем реакции

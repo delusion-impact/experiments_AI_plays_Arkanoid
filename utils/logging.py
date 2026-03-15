@@ -537,6 +537,18 @@ class PerformanceLogger:
         """Останавливает логирование."""
         self._async_logger.stop()
 
+    def get_recent_actions(self, count: int = 10) -> List[Dict[str, Any]]:
+        """
+        Возвращает последние действия.
+
+        Args:
+            count: Количество последних действий для возврата
+
+        Returns:
+            Список последних действий
+        """
+        return self.actions_log[-count:] if self.actions_log else []
+
 
 # ============================================================================
 # Reaction Metrics - Метрики времени реакции
@@ -624,14 +636,15 @@ class ReactionTimeTracker:
             # Fallback если pygame не доступен
             if not self._ball_in_separation_zone:
                 self._ball_in_separation_zone = True
-                self._ball_entered_zone_time = time.time() * 1000
+                current_time_ms = time.time() * 1000
+                self._ball_entered_zone_time = current_time_ms
                 self._ball_entered_zone_frame = frame_number
                 self._last_ball_speed = ball_speed
                 self._last_ball_position = ball_position
                 self._paddle_movement_started = False
 
                 self._current_event = ReactionEvent(
-                    ball_entered_zone_time=time.time(),
+                    ball_entered_zone_time=current_time_ms / 1000.0,
                     ball_speed=ball_speed,
                     ball_position=ball_position,
                     frame_number=frame_number,
@@ -686,7 +699,7 @@ class ReactionTimeTracker:
                     reaction_time_ms = 0.0
                 self._paddle_movement_started = True
                 if self._current_event:
-                    self._current_event.paddle_movement_start_time = time.time()
+                    self._current_event.paddle_movement_start_time = movement_start_time / 1000.0
                     self._current_event.reaction_time_ms = reaction_time_ms
 
     def on_ball_intercepted(self, success: bool) -> None:
@@ -816,6 +829,19 @@ class ReactionTimeTracker:
         self._metrics = ReactionMetrics()
         self._current_event = None
         self._reset_state()
+
+    def print_summary(self) -> None:
+        """Выводит сводку метрик в консоль."""
+        metrics = self.calculate_metrics()
+        print("=== Reaction Time Summary ===")
+        print(f"Total Events: {metrics.total_events}")
+        print(f"Avg Reaction Time: {metrics.avg_reaction_time_ms:.2f} ms")
+        print(f"Min Reaction Time: {metrics.min_reaction_time_ms:.2f} ms")
+        print(f"Max Reaction Time: {metrics.max_reaction_time_ms:.2f} ms")
+        print(f"Intercept Success Rate: {metrics.intercept_success_rate * 100:.1f}%")
+        print(f"Reaction Score: {metrics.reaction_score:.1f}")
+        print(f"Performance Grade: {metrics.performance_grade}")
+        print("=" * 30)
 
 
 # ============================================================================

@@ -6,19 +6,45 @@
 
 ```
 tests/
-├── conftest.py          # Общие фикстуры и настройки
-├── ai/                  # Тесты для AI модулей
-│   ├── test_game_state.py
+├── conftest.py              # Общие фикстуры и настройки
+├── ai/                     # Тесты для AI модулей
+│   ├── test_ai_player_ball_tracking.py
+│   ├── test_ai_player_basic.py
+│   ├── test_ai_player_cache.py
+│   ├── test_ai_player_init.py
+│   ├── test_ai_player_loop_prevention.py
+│   ├── test_ai_player_models.py
+│   ├── test_ai_player_movement_core_part1.py
+│   ├── test_ai_player_movement_core_part2.py
+│   ├── test_ai_player_movement_core_part3.py
+│   ├── test_ai_player_movement.py
+│   ├── test_ai_player_position_optimization_part1.py
+│   ├── test_ai_player_position_optimization_part2.py
+│   ├── test_ai_player_positioning.py
+│   ├── test_ai_player_target_calculation.py
+│   ├── test_ai_player_targeting.py
+│   ├── test_ai_player_utils.py
+│   ├── test_async_trajectory_predictor.py
 │   ├── test_config.py
 │   ├── test_exceptions.py
-│   ├── test_platform_utils.py
+│   ├── test_game_state.py
+│   ├── test_lazy_learning_system.py
+│   ├── test_learning_system.py
 │   ├── test_logging_config.py
-│   └── test_ai_player_init.py
-├── game/                # Тесты для game модулей
-│   ├── test_game_models.py
+│   ├── test_performance_logger.py
+│   ├── test_performance_monitor.py
+│   ├── test_platform_utils.py
+│   ├── test_position_optimizer.py
+│   ├── test_reaction_time_metrics.py
+│   ├── test_rotating_file_handler.py
+│   └── test_trajectory_predictor.py
+├── game/                   # Тесты для game модулей
 │   ├── test_game_config.py
-│   └── test_game_utils.py
-└── utils/               # Тесты для utils модулей
+│   ├── test_game_models.py
+│   ├── test_game_models_extended.py
+│   ├── test_game_utils.py
+│   └── test_settings.py
+└── utils/                 # Тесты для utils модулей
 ```
 
 ## Установка зависимостей
@@ -37,36 +63,56 @@ pip install pytest pytest-cov
 
 ## Запуск тестов
 
+### Вариант 1: С абсолютным путём
+
+```bash
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests
+```
+
+### Вариант 2: Перейдя в директорию проекта
+
+```cmd
+cd C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid
+.venv\Scripts\python.exe -m pytest tests
+```
+
+### Вариант 3: С активацией venv
+
+```cmd
+cd C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid
+.venv\Scripts\activate.bat
+python -m pytest tests
+```
+
 ### Запуск всех тестов
 
 ```bash
-py -3 -m pytest
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests
 ```
 
 ### Запуск тестов для конкретного модуля
 
 ```bash
-py -3 -m pytest tests/ai/
-py -3 -m pytest tests/game/
-py -3 -m pytest tests/utils/
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests\ai\
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests\game\
 ```
 
 ### Запуск конкретного тестового файла
 
 ```bash
-py -3 -m pytest tests/ai/test_game_state.py
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests\ai\test_game_state.py
 ```
 
 ### Запуск с подробным выводом
 
 ```bash
-py -3 -m pytest -v
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests -v
 ```
 
 ### Запуск с покрытием кода
 
 ```bash
-py -3 -m pytest --cov=ai --cov=game --cov-report=html
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests --cov=ai --cov=game --cov-report=html
 ```
 
 Это создаст HTML отчет в `htmlcov/index.html`.
@@ -74,7 +120,7 @@ py -3 -m pytest --cov=ai --cov=game --cov-report=html
 ### Запуск только быстрых тестов
 
 ```bash
-py -3 -m pytest -m "not slow"
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests -m "not slow"
 ```
 
 ## Структура тестов
@@ -136,7 +182,7 @@ class TestClassName:
 Проверить текущее покрытие:
 
 ```bash
-py -3 -m pytest --cov=ai --cov=game --cov-report=term-missing
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests --cov=ai --cov=game --cov-report=term-missing
 ```
 
 ## Отладка тестов
@@ -144,19 +190,19 @@ py -3 -m pytest --cov=ai --cov=game --cov-report=term-missing
 ### Запуск с выводом print
 
 ```bash
-py -3 -m pytest -s
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests -s
 ```
 
 ### Запуск конкретного теста
 
 ```bash
-py -3 -m pytest tests/ai/test_game_state.py::TestPoint::test_point_creation -v
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests\ai\test_game_state.py::TestGameState::test_game_state_creation -v
 ```
 
 ### Использование отладчика
 
 ```bash
-py -3 -m pytest --pdb
+.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests --pdb
 ```
 
 Это запустит отладчик при падении теста.
