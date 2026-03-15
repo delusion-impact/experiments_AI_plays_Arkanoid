@@ -349,6 +349,7 @@ class AIPlayer(
             screen_height=self.screen_height,
             config=self.config,
             separation_zone_tracker=self.separation_zone_tracker,
+            reaction_time_tracker=self.reaction_time_tracker,  # ✅ ДОБАВЛЕНО
         )
 
         # TargetTracker для отслеживания целевой позиции

@@ -54,17 +54,23 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             # ✅ НОВОЕ: Добавляем информацию о времени реакции
             if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
                 try:
-                    # Вычисляем метрики если еще не вычислены
+                    # Всегда вычисляем метрики, чтобы получить актуальные данные
+                    self.reaction_time_tracker.calculate_metrics()
                     metrics = self.reaction_time_tracker.get_metrics()
-                    if metrics.total_events > 0:
-                        # Вычисляем метрики если нужно
-                        self.reaction_time_tracker.calculate_metrics()
-                        metrics = self.reaction_time_tracker.get_metrics()
+                    
+                    # Также проверяем напрямую длину списка событий
+                    events_count = len(self.reaction_time_tracker._metrics.events)
+                    
+                    # ДЛЯ ОТЛАДКИ: выводим информацию о событиях
+                    print(f"[VISUALIZATION] total_events={metrics.total_events}, events_count={events_count}")
+                    
+                    if metrics.total_events > 0 or events_count > 0:
                         info_lines.append(f"Reaction: {metrics.avg_reaction_time_ms:.1f}ms")
                         info_lines.append(f"Intercept: {metrics.intercept_success_rate:.1%}")
                     else:
                         info_lines.append("Reaction: -- (waiting for data)")
-                except Exception:
+                except Exception as e:
+                    print(f"[REACTION ERROR] {e}")
                     pass
 
             # ✅ НОВОЕ: Добавляем информацию о зацикливании

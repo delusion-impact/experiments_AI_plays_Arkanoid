@@ -175,6 +175,7 @@ class ReactionTimeTracker:
                 ball_position=ball_position,
                 frame_number=frame_number,
             )
+            print(f"[REACTION] Ball entered separation zone: ball_speed={ball_speed}")
     
     def on_target_position_set(
         self,
@@ -254,7 +255,10 @@ class ReactionTimeTracker:
         if self._current_event:
             self._current_event.successful_intercept = success
             self._metrics.events.append(self._current_event)
+            print(f"[REACTION] Event added! Total events now: {len(self._metrics.events)}, success={success}")
             self._current_event = None
+        else:
+            print(f"[REACTION] on_ball_intercepted called but _current_event is None!")
         
         # Сбрасываем состояние
         self._reset_state()

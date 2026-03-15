@@ -19,6 +19,7 @@ class ZoneHandler:
         screen_height: int,
         config: AIConfig,
         separation_zone_tracker: Any,  # SeparationZoneTracker dataclass
+        reaction_time_tracker: Any = None,  # ReactionTimeTracker для callback
     ):
         """
         Инициализация ZoneHandler.
@@ -28,11 +29,13 @@ class ZoneHandler:
             screen_height: Высота экрана
             config: Конфигурация AI
             separation_zone_tracker: Трекер зоны разделения (dataclass)
+            reaction_time_tracker: Трекер времени реакции для callback
         """
         self.screen_width = screen_width
         self.screen_height = screen_height
         self.config = config
         self.separation_zone_tracker = separation_zone_tracker
+        self.reaction_time_tracker = reaction_time_tracker  # ✅ ДОБАВЛЕНО
 
     def calculate_zones(self) -> Dict[str, float]:
         """
@@ -128,9 +131,38 @@ class ZoneHandler:
                     # Иначе возвращаем None, чтобы paddle_movement.py обработал движение к зафиксированной позиции
                     return None
 
-            # Если мяч только что вошел в зону разделения, отмечаем это
+            # Если мяч только что вошел в зону разделения, отмечаем это И вызываем callback
             if not self.separation_zone_tracker.ball_entered_separation_zone:
                 self.separation_zone_tracker.ball_entered_separation_zone = True
+                
+                print(f"[REACTION CALLBACK] ball_entered_separation_zone becoming True!")
+                
+                # ✅ Вызываем callback для reaction_time_tracker
+                print(f"[REACTION CALLBACK] reaction_time_tracker={self.reaction_time_tracker}")
+                
+                if (
+                    self.reaction_time_tracker is not None
+                    and hasattr(self.reaction_time_tracker, 'on_ball_enter_separation_zone')
+                ):
+                    ball_speed = int(game_state.ball_velocity.length()) if game_state else 30
+                    ball_pos = (
+                        int(game_state.ball_position.x),
+                        int(game_state.ball_position.y)
+                    ) if game_state else (0, 0)
+                    frame_num = getattr(game_state, 'frame_number', 0) if game_state else 0
+                    
+                    print(f"[REACTION CALLBACK] Calling on_ball_enter_separation_zone with ball_pos={ball_pos}, ball_speed={ball_speed}")
+                    
+                    self.reaction_time_tracker.on_ball_enter_separation_zone(
+                        ball_speed=ball_speed,
+                        ball_position=ball_pos,
+                        separation_zone_top=int(separation_zone_start),
+                        separation_zone_bottom=int(paddle_zone_start),
+                        frame_number=frame_num,
+                    )
+                    print(f"[REACTION CALLBACK] Callback completed!")
+                else:
+                    print(f"[REACTION CALLBACK] SKIPPED - tracker={self.reaction_time_tracker}, has_method={hasattr(self.reaction_time_tracker, 'on_ball_enter_separation_zone') if self.reaction_time_tracker else 'N/A'}")
 
             return None  # Продолжаем расчет позиции
 
