@@ -614,8 +614,11 @@ class ReactionTimeTracker:
         ball_speed: int,
         ball_position: tuple,
         frame_number: int = 0,
+        separation_zone_top: int = 0,
+        separation_zone_bottom: int = 0,
     ) -> None:
         """Обработка входа мяча в зону разделения."""
+        print(f"[REACTION] on_ball_enter_separation_zone called: ball_speed={ball_speed}, ball_position={ball_position}, frame={frame_number}, _ball_in_sep_zone={self._ball_in_separation_zone}")
         try:
             import pygame
             if not self._ball_in_separation_zone:
@@ -657,6 +660,7 @@ class ReactionTimeTracker:
         ball_speed: int,
     ) -> None:
         """Обработка установки целевой позиции."""
+        print(f"[REACTION] on_target_position_set called: target_x={target_x}, ball_speed={ball_speed}, _ball_in_sep_zone={self._ball_in_separation_zone}, _target_position_set={self._target_position_set}, _current_event={self._current_event}")
         if self._ball_in_separation_zone and not self._target_position_set:
             self._target_position_set = True
             self._last_target_position = target_x
@@ -675,6 +679,7 @@ class ReactionTimeTracker:
         current_frame: int = 0,
     ) -> None:
         """Обработка начала движения платформы."""
+        print(f"[REACTION] on_paddle_movement_start called: _ball_in_sep_zone={self._ball_in_separation_zone}, _target_position_set={self._target_position_set}, _paddle_movement_started={self._paddle_movement_started}, _current_event={self._current_event}")
         try:
             import pygame
             if self._ball_in_separation_zone and not self._paddle_movement_started:
@@ -704,23 +709,36 @@ class ReactionTimeTracker:
 
     def on_ball_intercepted(self, success: bool) -> None:
         """Обработка результата перехвата мяча."""
+        print(f"[REACTION] on_ball_intercepted called: success={success}")
+        print(f"[REACTION] _current_event before append: {self._current_event}")
+        print(f"[REACTION] _metrics.events count before: {len(self._metrics.events)}")
         if self._current_event:
             self._current_event.successful_intercept = success
             self._metrics.events.append(self._current_event)
+            print(f"[REACTION] Event added! Total events now: {len(self._metrics.events)}")
             self._current_event = None
+        else:
+            print(f"[REACTION] on_ball_intercepted called but _current_event is None!")
         self._reset_state()
 
     def on_ball_lost(self) -> None:
         """Обработка потери мяча."""
+        print(f"[REACTION] on_ball_lost called, current_event={self._current_event}")
         if self._current_event:
             self._current_event.successful_intercept = False
             self._metrics.events.append(self._current_event)
+            print(f"[REACTION] Lost event added! Total events now: {len(self._metrics.events)}")
             self._current_event = None
         self._reset_state()
 
     def on_ball_bounce(self) -> None:
         """Обработка отскока мяча."""
-        self._reset_state()
+        print("[REACTION] on_ball_bounce called - resetting zone state")
+        self._ball_in_separation_zone = False
+        self._ball_entered_zone_time = None
+        self._target_position_set = False
+        self._paddle_movement_started = False
+        self._last_target_position = None
 
     def _reset_state(self) -> None:
         """Сбрасывает состояние отслеживания."""
