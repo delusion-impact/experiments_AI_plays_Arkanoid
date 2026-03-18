@@ -138,25 +138,38 @@ class ZoneHandler:
             # Если мяч только что вошел в зону разделения, отмечаем это И вызываем callback
             if not self.separation_zone_tracker.ball_entered_separation_zone:
                 self.separation_zone_tracker.ball_entered_separation_zone = True
-                
-                _logger.debug(f"[REACTION CALLBACK] ball_entered_separation_zone becoming True!")
-                
+
+                _logger.debug(
+                    f"[REACTION CALLBACK] ball_entered_separation_zone becoming True!"
+                )
+
                 # ✅ Вызываем callback для reaction_time_tracker
-                _logger.debug(f"[REACTION CALLBACK] reaction_time_tracker={self.reaction_time_tracker}")
-                
-                if (
-                    self.reaction_time_tracker is not None
-                    and hasattr(self.reaction_time_tracker, 'on_ball_enter_separation_zone')
+                _logger.debug(
+                    f"[REACTION CALLBACK] reaction_time_tracker={self.reaction_time_tracker}"
+                )
+
+                if self.reaction_time_tracker is not None and hasattr(
+                    self.reaction_time_tracker, "on_ball_enter_separation_zone"
                 ):
-                    ball_speed = int(game_state.ball_velocity.length()) if game_state else 30
+                    ball_speed = (
+                        int(game_state.ball_velocity.length()) if game_state else 30
+                    )
                     ball_pos = (
-                        int(game_state.ball_position.x),
-                        int(game_state.ball_position.y)
-                    ) if game_state else (0, 0)
-                    frame_num = getattr(game_state, 'frame_number', 0) if game_state else 0
-                    
-                    _logger.debug(f"[REACTION CALLBACK] Calling on_ball_enter_separation_zone with ball_pos={ball_pos}, ball_speed={ball_speed}")
-                    
+                        (
+                            int(game_state.ball_position.x),
+                            int(game_state.ball_position.y),
+                        )
+                        if game_state
+                        else (0, 0)
+                    )
+                    frame_num = (
+                        getattr(game_state, "frame_number", 0) if game_state else 0
+                    )
+
+                    _logger.debug(
+                        f"[REACTION CALLBACK] Calling on_ball_enter_separation_zone with ball_pos={ball_pos}, ball_speed={ball_speed}"
+                    )
+
                     self.reaction_time_tracker.on_ball_enter_separation_zone(
                         ball_speed=ball_speed,
                         ball_position=ball_pos,
@@ -166,7 +179,9 @@ class ZoneHandler:
                     )
                     _logger.debug(f"[REACTION CALLBACK] Callback completed!")
                 else:
-                    _logger.debug(f"[REACTION CALLBACK] SKIPPED - tracker={self.reaction_time_tracker}, has_method={hasattr(self.reaction_time_tracker, 'on_ball_enter_separation_zone') if self.reaction_time_tracker else 'N/A'}")
+                    _logger.debug(
+                        f"[REACTION CALLBACK] SKIPPED - tracker={self.reaction_time_tracker}, has_method={hasattr(self.reaction_time_tracker, 'on_ball_enter_separation_zone') if self.reaction_time_tracker else 'N/A'}"
+                    )
 
             return None  # Продолжаем расчет позиции
 

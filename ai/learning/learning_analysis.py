@@ -9,6 +9,7 @@ from typing import Dict, List, Any, Optional
 # Условный импорт sklearn
 try:
     from sklearn.cluster import KMeans
+
     SKLEARN_AVAILABLE = True
 except ImportError:
     SKLEARN_AVAILABLE = False
@@ -18,11 +19,11 @@ except ImportError:
 def analyze_trajectory_pattern(
     trajectory_data: Optional[Dict[str, Any]],
     success: bool,
-    trajectory_patterns: Dict[str, Any]
+    trajectory_patterns: Dict[str, Any],
 ) -> None:
     """
     Анализирует паттерны траекторий и обновляет хранилище паттернов.
-    
+
     Args:
         trajectory_data: Данные о предсказанной и фактической траектории
         success: Успешность действия
@@ -59,16 +60,14 @@ def analyze_trajectory_pattern(
             pattern["success_rates"] = pattern["success_rates"][-50:]
 
 
-def calculate_trajectory_accuracy(
-    predicted: List[Dict], actual: List[Dict]
-) -> float:
+def calculate_trajectory_accuracy(predicted: List[Dict], actual: List[Dict]) -> float:
     """
     Рассчитывает точность предсказания траектории.
-    
+
     Args:
         predicted: Список предсказанных точек
         actual: Список фактических точек
-        
+
     Returns:
         Точность предсказания от 0.0 до 1.0
     """
@@ -84,9 +83,7 @@ def calculate_trajectory_accuracy(
     for pred_point, actual_point in zip(predicted, actual):
         pred_x, pred_y = pred_point.get("x", 0), pred_point.get("y", 0)
         actual_x, actual_y = actual_point.get("x", 0), actual_point.get("y", 0)
-        distance_error = math.sqrt(
-            (pred_x - actual_x) ** 2 + (pred_y - actual_y) ** 2
-        )
+        distance_error = math.sqrt((pred_x - actual_x) ** 2 + (pred_y - actual_y) ** 2)
         total_distance_error += distance_error
 
     average_error = total_distance_error / len(predicted)
@@ -98,10 +95,10 @@ def calculate_trajectory_accuracy(
 def create_trajectory_pattern_key(initial_points: List[Dict]) -> str:
     """
     Создает ключ для паттерна траектории на основе начальных точек.
-    
+
     Args:
         initial_points: Список начальных точек траектории
-        
+
     Returns:
         Строковый ключ паттерна
     """
@@ -120,16 +117,16 @@ def create_trajectory_pattern_key(initial_points: List[Dict]) -> str:
 def cluster_trajectories(
     trajectory_patterns: Dict[str, Any],
     n_clusters: int = 5,
-    logger: Optional[Any] = None
+    logger: Optional[Any] = None,
 ) -> List[Dict[str, Any]]:
     """
     Кластеризует траектории на основе начальных точек.
-    
+
     Args:
         trajectory_patterns: Словарь паттернов траекторий
         n_clusters: Количество кластеров
         logger: Логгер для вывода сообщений
-        
+
     Returns:
         Список кластеризованных паттернов
     """
@@ -155,9 +152,7 @@ def cluster_trajectories(
 
     if not SKLEARN_AVAILABLE:
         if logger:
-            logger.warning(
-                "sklearn недоступен, пропускаем кластеризацию траекторий"
-            )
+            logger.warning("sklearn недоступен, пропускаем кластеризацию траекторий")
         return []
 
     try:
@@ -177,12 +172,12 @@ def cluster_trajectories(
 def calculate_cluster_diversity(trajectory_clusters: List[Dict]) -> float:
     """
     Рассчитывает разнообразие кластеров траекторий.
-    
+
     Использует нормализованную энтропию для оценки разнообразия.
-    
+
     Args:
         trajectory_clusters: Список кластеров траекторий
-        
+
     Returns:
         Значение разнообразия от 0.0 до 1.0
     """
@@ -208,15 +203,13 @@ def calculate_cluster_diversity(trajectory_clusters: List[Dict]) -> float:
     return diversity
 
 
-def analyze_trajectory_trends(
-    trajectory_patterns: Dict[str, Any]
-) -> Dict[str, Any]:
+def analyze_trajectory_trends(trajectory_patterns: Dict[str, Any]) -> Dict[str, Any]:
     """
     Анализирует тренды в паттернах траекторий.
-    
+
     Args:
         trajectory_patterns: Словарь паттернов траекторий
-        
+
     Returns:
         Словарь с анализом трендов
     """
@@ -230,23 +223,23 @@ def analyze_trajectory_trends(
         }
 
     patterns = list(trajectory_patterns.items())
-    
+
     # Наиболее частый паттерн
     most_common = max(patterns, key=lambda x: x[1].get("pattern_frequency", 0))
-    
+
     # Средняя точность
     accuracies = []
     for _, data in patterns:
         if data.get("accuracy_scores"):
             accuracies.extend(data["accuracy_scores"])
     average_accuracy = sum(accuracies) / len(accuracies) if accuracies else 0.0
-    
+
     # Лучший и худший паттерны по success_rates
     best_pattern = None
     worst_pattern = None
     best_rate = -1.0
     worst_rate = 2.0
-    
+
     for name, data in patterns:
         if data.get("success_rates"):
             rate = sum(data["success_rates"]) / len(data["success_rates"])
@@ -269,29 +262,23 @@ def analyze_trajectory_trends(
     }
 
 
-def get_trajectory_statistics(
-    trajectory_patterns: Dict[str, Any]
-) -> Dict[str, Any]:
+def get_trajectory_statistics(trajectory_patterns: Dict[str, Any]) -> Dict[str, Any]:
     """
     Возвращает статистику по паттернам траекторий.
-    
+
     Args:
         trajectory_patterns: Словарь паттернов траекторий
-        
+
     Returns:
         Словарь со статистикой
     """
     if not trajectory_patterns:
-        return {
-            "total_patterns": 0,
-            "total_observations": 0,
-            "patterns": []
-        }
+        return {"total_patterns": 0, "total_observations": 0, "patterns": []}
 
     total_observations = sum(
         p.get("pattern_frequency", 0) for p in trajectory_patterns.values()
     )
-    
+
     patterns_info = []
     for name, data in trajectory_patterns.items():
         pattern_info = {
@@ -300,15 +287,19 @@ def get_trajectory_statistics(
             "avg_accuracy": None,
             "success_rate": None,
         }
-        
+
         if data.get("accuracy_scores"):
-            pattern_info["avg_accuracy"] = sum(data["accuracy_scores"]) / len(data["accuracy_scores"])
-        
+            pattern_info["avg_accuracy"] = sum(data["accuracy_scores"]) / len(
+                data["accuracy_scores"]
+            )
+
         if data.get("success_rates"):
-            pattern_info["success_rate"] = sum(data["success_rates"]) / len(data["success_rates"])
-        
+            pattern_info["success_rate"] = sum(data["success_rates"]) / len(
+                data["success_rates"]
+            )
+
         patterns_info.append(pattern_info)
-    
+
     # Сортируем по частоте
     patterns_info.sort(key=lambda x: x["frequency"], reverse=True)
 

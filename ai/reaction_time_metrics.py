@@ -52,51 +52,59 @@ def integrate_with_game_state(
 ) -> None:
     """
     Интегрирует трекер с состоянием игры.
-    
+
     Вызывается каждый кадр для обновления состояния трекера.
     """
     ball_y = ball.rect.centery
     ball_speed = ball.get_speed()
     ball_pos = (ball.rect.centerx, ball_y)
     paddle_x = paddle.rect.centerx
-    
+
     in_separation_zone = (
-        separation_zone_top <= ball_y <= separation_zone_bottom
-        and ball.vel_y > 0
+        separation_zone_top <= ball_y <= separation_zone_bottom and ball.vel_y > 0
     )
-    
+
     # Используем атрибут экземпляра для отслеживания предыдущего состояния
-    if not hasattr(integrate_with_game_state, '_last_in_zone'):
+    if not hasattr(integrate_with_game_state, "_last_in_zone"):
         integrate_with_game_state._last_in_zone = False
-    
+
     # ДЛЯ ОТЛАДКИ: логируем информацию о состоянии зоны
     if in_separation_zone or integrate_with_game_state._last_in_zone:
-        _logger.debug(f"[INTEGRATE] frame={frame_number}, in_zone={in_separation_zone}, last_in_zone={integrate_with_game_state._last_in_zone}, events_count={len(tracker._metrics.events)}")
-    
+        _logger.debug(
+            f"[INTEGRATE] frame={frame_number}, in_zone={in_separation_zone}, last_in_zone={integrate_with_game_state._last_in_zone}, events_count={len(tracker._metrics.events)}"
+        )
+
     # Если мяч ВХОДИТ в зону разделения
     if in_separation_zone and not integrate_with_game_state._last_in_zone:
-        _logger.debug(f"[INTEGRATE] Ball ENTERING zone! Calling on_ball_enter_separation_zone")
+        _logger.debug(
+            f"[INTEGRATE] Ball ENTERING zone! Calling on_ball_enter_separation_zone"
+        )
         tracker.on_ball_enter_separation_zone(
             ball_speed=ball_speed,
             ball_position=ball_pos,
             frame_number=frame_number,
         )
-        
+
         # СРАЗУ создаём событие в списке, чтобы его можно было обновить при потере мяча
         # Это критически важно: событие должно быть доступно для on_ball_lost()
-        if tracker._current_event and tracker._current_event not in tracker._metrics.events:
+        if (
+            tracker._current_event
+            and tracker._current_event not in tracker._metrics.events
+        ):
             tracker._metrics.events.append(tracker._current_event)
-            _logger.debug(f"[INTEGRATE] Event created on zone ENTER! Total events: {len(tracker._metrics.events)}")
-        
+            _logger.debug(
+                f"[INTEGRATE] Event created on zone ENTER! Total events: {len(tracker._metrics.events)}"
+            )
+
         # Check if paddle is already moving or target is set - record this as immediate reaction
         current_time = time.time()
-        if target_position_set and hasattr(paddle, 'target_x'):
+        if target_position_set and hasattr(paddle, "target_x"):
             tracker.on_target_position_set(
                 target_x=paddle.target_x,
                 paddle_x=paddle_x,
                 ball_speed=ball_speed,
             )
-        
+
         if paddle_moving:
             tracker.on_paddle_movement_start(
                 paddle_x=paddle_x,
@@ -104,10 +112,15 @@ def integrate_with_game_state(
                 current_frame=frame_number,
             )
             # Also update the event time immediately since movement already started
-            if tracker._current_event and tracker._current_event.paddle_movement_start_time == 0:
+            if (
+                tracker._current_event
+                and tracker._current_event.paddle_movement_start_time == 0
+            ):
                 tracker._current_event.paddle_movement_start_time = current_time
-                tracker._current_event.reaction_time_ms = (current_time - tracker._current_event.ball_entered_zone_time) * 1000
-    
+                tracker._current_event.reaction_time_ms = (
+                    current_time - tracker._current_event.ball_entered_zone_time
+                ) * 1000
+
     # Если мяч ВЫХОДИТ из зоны разделения (движется к платформе)
     elif not in_separation_zone and integrate_with_game_state._last_in_zone:
         _logger.debug(f"[INTEGRATE] Ball EXITING zone!")
@@ -119,7 +132,7 @@ def integrate_with_game_state(
         tracker._paddle_movement_started = False
         tracker._last_target_position = None
         tracker._current_event = None
-        
+
     # Если мяч входит в зону разделения (в первый раз)
     elif in_separation_zone and not integrate_with_game_state._last_in_zone:
         # Сбрасываем состояние для нового события
@@ -129,14 +142,14 @@ def integrate_with_game_state(
         tracker._paddle_movement_started = False
         tracker._last_target_position = None
         tracker._current_event = None
-        
+
         # Теперь создаём новое событие
         tracker.on_ball_enter_separation_zone(
             ball_speed=ball_speed,
             ball_position=ball_pos,
             frame_number=frame_number,
         )
-    
+
     # Обновляем состояние для следующего кадра
     integrate_with_game_state._last_in_zone = in_separation_zone
 
@@ -150,45 +163,55 @@ def on_ball_intercepted(ball_x: float, ball_y: float, paddle_x: float, paddle_y:
     global _tracker_ref
     if _tracker_ref is None:
         return
-    
+
     tracker = _tracker_ref
-    
+
     # Ищем последнее событие со successful_intercept=None и обновляем его
     for event in reversed(tracker._metrics.events):
         if event.successful_intercept is None:
             event.successful_intercept = True
-            _logger.debug(f"[REACTION] Ball intercepted! Updated event to SUCCESS. Total events: {len(tracker._metrics.events)}")
+            _logger.debug(
+                f"[REACTION] Ball intercepted! Updated event to SUCCESS. Total events: {len(tracker._metrics.events)}"
+            )
             return
-    
+
     # Если не нашли событие с None, создаём новое (на всякий случай)
     if tracker._current_event:
         tracker._current_event.successful_intercept = True
         if tracker._current_event not in tracker._metrics.events:
             tracker._metrics.events.append(tracker._current_event)
-            _logger.debug(f"[REACTION] Created new event on intercept. Total events: {len(tracker._metrics.events)}")
+            _logger.debug(
+                f"[REACTION] Created new event on intercept. Total events: {len(tracker._metrics.events)}"
+            )
 
 
-def on_ball_lost_callback(ball_x: float, ball_y: float, paddle_x: float, paddle_y: float):
+def on_ball_lost_callback(
+    ball_x: float, ball_y: float, paddle_x: float, paddle_y: float
+):
     """Вызывается при потере мяча. Обновляет последнее событие."""
     global _tracker_ref
     if _tracker_ref is None:
         return
-    
+
     tracker = _tracker_ref
-    
+
     # Ищем последнее событие со successful_intercept=None и обновляем его
     for event in reversed(tracker._metrics.events):
         if event.successful_intercept is None:
             event.successful_intercept = False
-            _logger.debug(f"[REACTION] Ball LOST! Updated event to FAIL. Total events: {len(tracker._metrics.events)}")
+            _logger.debug(
+                f"[REACTION] Ball LOST! Updated event to FAIL. Total events: {len(tracker._metrics.events)}"
+            )
             return
-    
+
     # Если не нашли событие с None, создаём новое (на всякий случай)
     if tracker._current_event:
         tracker._current_event.successful_intercept = False
         if tracker._current_event not in tracker._metrics.events:
             tracker._metrics.events.append(tracker._current_event)
-            _logger.debug(f"[REACTION] Created new event on loss. Total events: {len(tracker._metrics.events)}")
+            _logger.debug(
+                f"[REACTION] Created new event on loss. Total events: {len(tracker._metrics.events)}"
+            )
 
 
 def set_tracker_reference(tracker):
@@ -196,7 +219,7 @@ def set_tracker_reference(tracker):
     global _tracker_ref
     _tracker_ref = tracker
     # Сбрасываем состояние отслеживания зоны при смене трекера
-    if hasattr(integrate_with_game_state, '_last_in_zone'):
+    if hasattr(integrate_with_game_state, "_last_in_zone"):
         integrate_with_game_state._last_in_zone = False
 
 

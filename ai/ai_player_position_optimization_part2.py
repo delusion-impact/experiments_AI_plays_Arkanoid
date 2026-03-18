@@ -374,25 +374,27 @@ class AIPlayerPositionOptimizationPart2Mixin(AIPlayerProtocol):
             # КРИТИЧНО: Улучшенный расчет для последнего кирпича
             # Используем прямую формулу без ограничений угла
             paddle_half_width = self.paddle_width / 2
-            
+
             # Рассчитываем горизонтальное расстояние от точки приземления до центра кирпича
             horizontal_distance_needed = brick_center_x - landing_x
-            
+
             # Используем более простой и надежный расчет:
             # offset = горизонтальное смещение / половина ширины платформы
             # Это дает более предсказуемый результат
             offset = horizontal_distance_needed / paddle_half_width
-            
+
             # Ограничиваем offset до разумного диапазона
-            max_offset = 1.8  # Позволяем немного выходить за границы для крайних случаев
+            max_offset = (
+                1.8  # Позволяем немного выходить за границы для крайних случаев
+            )
             offset = max(-max_offset, min(max_offset, offset))
-            
+
             # КРИТИЧНО: Дополнительная корректировка на основе направления мяча
             # Если мяч уже движется в сторону кирпича, уменьшаем коррекцию
             if abs(vel_x) > 0.1:
                 direction_to_brick = 1.0 if (brick_center_x - ball_x) > 0 else -1.0
                 ball_direction = 1.0 if vel_x > 0 else -1.0
-                
+
                 # Если направления совпадают - мяч уже летит в сторону кирпича
                 if direction_to_brick == ball_direction:
                     # Уменьшаем offset на 20%, т.к. мяч уже движется правильно

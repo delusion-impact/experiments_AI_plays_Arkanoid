@@ -2,110 +2,33 @@
 Module: game_state_victory
 """
 
+
 def handle_victory_check(
-
-
-
     bricks: list,
-
-
-
     ball: Ball,
-
-
-
     paddle: Paddle,
-
-
-
     score: int,
-
-
-
     lives_left: int,
-
-
-
     game_start_time: float,
-
-
-
     frame_counter: int,
-
-
-
     training_mode: bool,
-
-
-
     ai_player: Optional[AIPlayer],
-
-
-
     logger: Any,
-
-
-
     settings_manager: Any,
-
-
-
     training_rounds: int,
-
-
-
 ) -> Tuple[
-
-
-
     bool,
-
-
-
     Optional[Paddle],
-
-
-
     Optional[Ball],
-
-
-
     Optional[list],
-
-
-
     Optional[int],
-
-
-
     Optional[int],
-
-
-
     Optional[bool],
-
-
-
     Optional[bool],
-
-
-
     Optional[float],
-
-
-
     Optional[AIPlayer],
-
-
-
     Optional[int],
-
-
-
 ]:
-
-
-
     """
 
 
@@ -188,173 +111,47 @@ def handle_victory_check(
 
     """
 
-
-
     if bricks:
-
-
 
         return False, None, None, None, None, None, None, None, None, None, None
 
-
-
-
-
-
-
     # В режиме обучения не показываем экран результатов, сразу перезапускаем
-
-
 
     # Перезапускаем игру в режиме обучения используя модуль game_loop_physics
 
-
-
     (
-
-
-
         new_paddle,
-
-
-
         new_ball,
-
-
-
         new_bricks,
-
-
-
         new_score,
-
-
-
         new_lives_left,
-
-
-
         new_game_over,
-
-
-
         new_game_started,
-
-
-
         new_game_start_time,
-
-
-
     ) = handle_game_restart_training(
-
-
-
         ball,
-
-
-
         paddle,
-
-
-
         bricks,
-
-
-
         score,
-
-
-
         lives_left,
-
-
-
         game_start_time,
-
-
-
         training_mode,
-
-
-
         ai_player,
-
-
-
         settings_manager,
-
-
-
         logger,
-
-
-
         is_victory=True,
-
-
-
     )
-
-
 
     return (
-
-
-
         False,
-
-
-
         new_paddle,
-
-
-
         new_ball,
-
-
-
         new_bricks,
-
-
-
         new_score,
-
-
-
         new_lives_left,
-
-
-
         new_game_over,
-
-
-
         new_game_started,
-
-
-
         new_game_start_time,
-
-
-
         ai_player,
-
-
-
         training_rounds + 1,
-
-
-
     )
-
-
-
-
-
-
-
-
-
-
-

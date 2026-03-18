@@ -3,6 +3,7 @@
 Запуск: python utils/merge_paddle_movement.py
 Использование: после правок в part-файлах выполните merge, чтобы обновить paddle_movement.py.
 """
+
 import os
 import glob
 

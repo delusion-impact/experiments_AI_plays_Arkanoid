@@ -253,7 +253,10 @@ def update_ai_paddle_movement(
     # Обновляем трекер времени реакции платформы ПОСЛЕ вычисления движения
     # ВАЖНО: Вызываем всегда, не только когда should_move=True,
     # чтобы отслеживать вход мяча в зону разделения
-    if hasattr(ai_player, "reaction_time_tracker") and ai_player.reaction_time_tracker is not None:
+    if (
+        hasattr(ai_player, "reaction_time_tracker")
+        and ai_player.reaction_time_tracker is not None
+    ):
         integrate_with_game_state(
             tracker=ai_player.reaction_time_tracker,
             ball=ball,
@@ -261,7 +264,9 @@ def update_ai_paddle_movement(
             separation_zone_top=SEPARATION_ZONE_TOP,
             separation_zone_bottom=SEPARATION_ZONE_BOTTOM,
             frame_number=frame_counter,
-            paddle_moving=movement != 0 if should_move else False,  # Правильно вычисляем движение платформы
+            paddle_moving=(
+                movement != 0 if should_move else False
+            ),  # Правильно вычисляем движение платформы
             target_position_set=target_position_set,
         )
 

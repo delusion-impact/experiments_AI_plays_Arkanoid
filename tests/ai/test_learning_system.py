@@ -41,9 +41,10 @@ class TestLearningSystem:
 
     def test_update_strategy_success(self):
         """Тест обновления стратегии при успешном действии."""
-        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir, patch.object(
-            LearningSystem, "save_model"
-        ) as mock_save:
+        with (
+            patch("ai.learning.learning_core.get_ai_directory") as mock_dir,
+            patch.object(LearningSystem, "save_model") as mock_save,
+        ):
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()
@@ -62,9 +63,10 @@ class TestLearningSystem:
 
     def test_update_strategy_failure(self):
         """Тест обновления стратегии при неуспешном действии."""
-        with patch("ai.learning.learning_core.get_ai_directory") as mock_dir, patch.object(
-            LearningSystem, "save_model"
-        ) as mock_save:
+        with (
+            patch("ai.learning.learning_core.get_ai_directory") as mock_dir,
+            patch.object(LearningSystem, "save_model") as mock_save,
+        ):
             mock_dir.return_value = tempfile.gettempdir()
 
             system = LearningSystem()

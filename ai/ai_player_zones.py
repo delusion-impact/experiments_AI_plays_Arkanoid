@@ -88,11 +88,13 @@ class AIPlayerZonesMixin(AIPlayerProtocol):
         in_separation_zone = (
             separation_zone_start <= ball_y < paddle_zone_start and ball_vel_y > 0
         )
-        
+
         # ДЛЯ ОТЛАДКИ: логируем информацию о зоне
         if in_separation_zone:
             ball_entered = self.separation_zone_tracker.ball_entered_separation_zone
-            self._logger.debug(f"[ZONES] in_separation_zone=True, ball_entered_separation_zone={ball_entered}")
+            self._logger.debug(
+                f"[ZONES] in_separation_zone=True, ball_entered_separation_zone={ball_entered}"
+            )
 
         # Если позиция уже зафиксирована в зоне разделения - возвращаем её БЕЗ пересчета
         if in_separation_zone and self.separation_zone_tracker.target_position_set:
@@ -132,13 +134,19 @@ class AIPlayerZonesMixin(AIPlayerProtocol):
             and not self.separation_zone_tracker.ball_entered_separation_zone
         ):
             self.separation_zone_tracker.ball_entered_separation_zone = True
-            
+
             # ✅ НОВОЕ: Регистрируем вход мяча в зону разделения для измерения времени реакции
-            if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+            if (
+                hasattr(self, "reaction_time_tracker")
+                and self.reaction_time_tracker is not None
+            ):
                 if self.current_game_state:
                     ball_speed = int(self.current_game_state.ball_velocity.length())
-                    ball_pos = (self.current_game_state.ball_position.x, self.current_game_state.ball_position.y)
-                    frame_num = getattr(self.current_game_state, 'frame_number', 0)
+                    ball_pos = (
+                        self.current_game_state.ball_position.x,
+                        self.current_game_state.ball_position.y,
+                    )
+                    frame_num = getattr(self.current_game_state, "frame_number", 0)
                     self.reaction_time_tracker.on_ball_enter_separation_zone(
                         ball_speed=ball_speed,
                         ball_position=ball_pos,

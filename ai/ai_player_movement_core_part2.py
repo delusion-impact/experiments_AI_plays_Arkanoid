@@ -216,12 +216,17 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             self.separation_zone_tracker.paddle_moved_after_set = False
             self.separation_zone_tracker.paddle_reached_target = False
             self.separation_zone_tracker.frames_since_target_set = 0
-            
+
             # ✅ НОВОЕ: Регистрируем установку целевой позиции для измерения времени реакции
-            if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+            if (
+                hasattr(self, "reaction_time_tracker")
+                and self.reaction_time_tracker is not None
+            ):
                 if self.current_game_state:
                     ball_speed = int(self.current_game_state.ball_velocity.length())
-                    print(f"[MOVEMENT DEBUG] Calling on_target_position_set: optimal_x={optimal_x}, ball_speed={ball_speed}")
+                    print(
+                        f"[MOVEMENT DEBUG] Calling on_target_position_set: optimal_x={optimal_x}, ball_speed={ball_speed}"
+                    )
                     self.reaction_time_tracker.on_target_position_set(
                         target_x=int(optimal_x),
                         paddle_x=current_x,
@@ -247,10 +252,13 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             if target_pos == current_x:
                 self.separation_zone_tracker.paddle_reached_target = True
                 # ✅ Регистрируем начало движения (фактически - отсутствие движения) для измерения времени реакции
-                if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+                if (
+                    hasattr(self, "reaction_time_tracker")
+                    and self.reaction_time_tracker is not None
+                ):
                     if self.current_game_state:
                         ball_speed = int(self.current_game_state.ball_velocity.length())
-                        frame_num = getattr(self.current_game_state, 'frame_number', 0)
+                        frame_num = getattr(self.current_game_state, "frame_number", 0)
                         self.reaction_time_tracker.on_paddle_movement_start(
                             paddle_x=current_x,
                             ball_speed=ball_speed,
@@ -263,10 +271,13 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             if distance_to_target <= 25:
                 self.separation_zone_tracker.paddle_reached_target = True
                 # ✅ Регистрируем начало движения (платформа близко к цели) для измерения времени реакции
-                if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+                if (
+                    hasattr(self, "reaction_time_tracker")
+                    and self.reaction_time_tracker is not None
+                ):
                     if self.current_game_state:
                         ball_speed = int(self.current_game_state.ball_velocity.length())
-                        frame_num = getattr(self.current_game_state, 'frame_number', 0)
+                        frame_num = getattr(self.current_game_state, "frame_number", 0)
                         self.reaction_time_tracker.on_paddle_movement_start(
                             paddle_x=current_x,
                             ball_speed=ball_speed,
@@ -299,14 +310,17 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             self.separation_zone_tracker.paddle_moved_after_set = True
             self._update_loop_tracking(movement, int(current_x), int(target_pos))
             self._update_smoothness_tracking(movement, current_x)
-            
+
             # ✅ НОВОЕ: Регистрируем начало движения платформы для измерения времени реакции
-            # Регистрируем даже если movement = 0 (платформа уже на месте), 
+            # Регистрируем даже если movement = 0 (платформа уже на месте),
             # чтобы замерить время реакции в обоих случаях
-            if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+            if (
+                hasattr(self, "reaction_time_tracker")
+                and self.reaction_time_tracker is not None
+            ):
                 if self.current_game_state:
                     ball_speed = int(self.current_game_state.ball_velocity.length())
-                    frame_num = getattr(self.current_game_state, 'frame_number', 0)
+                    frame_num = getattr(self.current_game_state, "frame_number", 0)
                     self.reaction_time_tracker.on_paddle_movement_start(
                         paddle_x=current_x,
                         ball_speed=ball_speed,

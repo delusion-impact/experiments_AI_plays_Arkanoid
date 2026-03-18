@@ -15,9 +15,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 @pytest.fixture
 def mock_pygame():
     """Фикстура для мокирования pygame."""
-    with patch("pygame.init"), patch("pygame.display.set_mode"), patch(
-        "pygame.font.Font"
-    ), patch("pygame.time.Clock"):
+    with (
+        patch("pygame.init"),
+        patch("pygame.display.set_mode"),
+        patch("pygame.font.Font"),
+        patch("pygame.time.Clock"),
+    ):
         yield
 
 

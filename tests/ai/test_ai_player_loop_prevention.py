@@ -319,7 +319,9 @@ class TestAIPlayerLoopPreventionMixin:
 
         result = player._calculate_smooth_movement(400, 425, 25)
 
-        assert result == 1  # Должно двигаться при distance > effective_min_distance (18)
+        assert (
+            result == 1
+        )  # Должно двигаться при distance > effective_min_distance (18)
 
     def test_calculate_smooth_movement_with_penalty(self):
         """Тест плавного движения со штрафом."""

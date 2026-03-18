@@ -6,5 +6,5 @@ Contains trajectory prediction, bounce calculations, and caching.
 from ai.trajectory.trajectory_prediction import TrajectoryPredictor
 
 __all__ = [
-    'TrajectoryPredictor',
+    "TrajectoryPredictor",
 ]

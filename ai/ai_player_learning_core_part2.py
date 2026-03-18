@@ -4,7 +4,6 @@
 Содержит методы обработки окончания игры, сброса состояния и вспомогательные методы.
 """
 
-
 from .ai_player_protocol import AIPlayerProtocol
 from .game_state import GameState, Point
 
@@ -101,7 +100,10 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
         self.separation_zone_tracker.last_movement_frame = 0
 
         # СОХРАНЯЕМ метрики реакции ПЕРЕД сбросом
-        if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+        if (
+            hasattr(self, "reaction_time_tracker")
+            and self.reaction_time_tracker is not None
+        ):
             # Сбрасываем только состояние отслеживания, не метрики (сохранение происходит в _print_console_summary)
             self.reaction_time_tracker._reset_state()
 

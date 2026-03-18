@@ -294,7 +294,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             print()
 
             # Вывод метрик времени реакции платформы
-            if hasattr(self, 'reaction_time_tracker'):
+            if hasattr(self, "reaction_time_tracker"):
                 self.reaction_time_tracker.calculate_metrics()
                 self.reaction_time_tracker.print_summary()
                 # Сохраняем метрики в JSON файл

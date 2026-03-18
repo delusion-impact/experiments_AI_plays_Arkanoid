@@ -70,7 +70,7 @@ class TargetTracker:
 
         # ✅ ДОБАВЛЕНО: Сохраняем источник целевой позиции
         self._target_source = reason
-        
+
         if self.separation_zone_tracker.target_position_set:
             old_pos = self.separation_zone_tracker.target_position
             if old_pos is not None:
@@ -90,22 +90,28 @@ class TargetTracker:
                 # ✅ НОВОЕ: Добавляем защиту от зацикливания
                 # Если сброс был недавно (менее MIN_RESET_INTERVAL мс назад) - игнорируем новое нарушение
                 should_allow_violation = True
-                if hasattr(self.separation_zone_tracker, 'target_reset_frame'):
+                if hasattr(self.separation_zone_tracker, "target_reset_frame"):
                     current_frame = 0
                     try:
                         import pygame
+
                         current_frame = pygame.time.get_ticks()
                     except:
                         pass
-                    ms_since_last_reset = current_frame - self.separation_zone_tracker.target_reset_frame
-                    if ms_since_last_reset < self.separation_zone_tracker.MIN_RESET_INTERVAL:
+                    ms_since_last_reset = (
+                        current_frame - self.separation_zone_tracker.target_reset_frame
+                    )
+                    if (
+                        ms_since_last_reset
+                        < self.separation_zone_tracker.MIN_RESET_INTERVAL
+                    ):
                         should_allow_violation = False
                         if logger:
                             logger.debug(
                                 f"[RULE VIOLATION BLOCKED] Слишком частый сброс позиции! "
                                 f"Разница={position_diff:.1f}px, мс={ms_since_last_reset} - игнорируем"
                             )
-                
+
                 if should_allow_violation:
                     if logger:
                         logger.warning(
@@ -146,17 +152,20 @@ class TargetTracker:
         current_frame = 0
         try:
             import pygame
+
             current_frame = pygame.time.get_ticks()
         except:
             pass
-        
+
         # Если сброс был недавно (менее MIN_RESET_INTERVAL мс назад) - игнорируем
-        if hasattr(self.separation_zone_tracker, 'target_reset_frame'):
-            ms_since_last_reset = current_frame - self.separation_zone_tracker.target_reset_frame
+        if hasattr(self.separation_zone_tracker, "target_reset_frame"):
+            ms_since_last_reset = (
+                current_frame - self.separation_zone_tracker.target_reset_frame
+            )
             if ms_since_last_reset < self.separation_zone_tracker.MIN_RESET_INTERVAL:
                 # Слишком частый сброс - игнорируем
                 return
-        
+
         self._target_source = None
         self.separation_zone_tracker.target_position_set = False
         self.separation_zone_tracker.target_position = None
@@ -164,16 +173,16 @@ class TargetTracker:
         self.separation_zone_tracker.paddle_reached_target = False
         # ✅ ДОБАВЛЕНО: Также сбрасываем сохраненную скорость для переобнаружения отскоков
         self.separation_zone_tracker.saved_ball_vel_x = None
-        
+
         # ✅ НОВОЕ: Обновляем счётчик и время сброса
-        if hasattr(self.separation_zone_tracker, 'target_reset_count'):
+        if hasattr(self.separation_zone_tracker, "target_reset_count"):
             self.separation_zone_tracker.target_reset_count += 1
             self.separation_zone_tracker.target_reset_frame = current_frame
 
     def get_target_source(self) -> Optional[str]:
         """
         ✅ ДОБАВЛЕНО: Получает источник целевой позиции.
-        
+
         Returns:
             Источник позиции или None
         """

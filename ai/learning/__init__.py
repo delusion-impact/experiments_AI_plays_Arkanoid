@@ -15,20 +15,18 @@ from ai.learning import learning_interface
 # Re-export commonly used functions for convenience
 __all__ = [
     # Core learning system
-    'LearningSystem',
-    'get_ai_directory',
-    
+    "LearningSystem",
+    "get_ai_directory",
     # Analysis functions
-    'learning_analysis',
-    
+    "learning_analysis",
     # Interface functions
-    'learning_interface',
+    "learning_interface",
 ]
 
 # Version info
-__version__ = '2.0.0'
+__version__ = "2.0.0"
 __all_members__ = {
-    'LearningSystem': LearningSystem,
-    'learning_analysis': learning_analysis,
-    'learning_interface': learning_interface,
+    "LearningSystem": LearningSystem,
+    "learning_analysis": learning_analysis,
+    "learning_interface": learning_interface,
 }

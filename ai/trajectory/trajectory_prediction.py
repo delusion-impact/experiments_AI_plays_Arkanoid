@@ -114,7 +114,9 @@ class TrajectoryPredictor:
                     # Проверяем, попадает ли мяч в область блока (с учетом радиуса)
                     if (
                         brick_left - ball_radius <= next_x <= brick_right + ball_radius
-                        and brick_top - ball_radius <= next_y <= brick_bottom + ball_radius
+                        and brick_top - ball_radius
+                        <= next_y
+                        <= brick_bottom + ball_radius
                     ):
                         # Дополнительная проверка: мяч действительно попадает в блок
                         center_in_brick = (
@@ -180,7 +182,8 @@ class TrajectoryPredictor:
             return self._full_trajectory_simulation(game_state, paddle_y)
 
         # Упрощенный расчет только при безопасных условиях
-        use_simple = ball_speed >= 25 and bricks_count >= 10 and ball_y < 300
+        # Увеличили порог с 25 до 40 для более точных предсказаний
+        use_simple = ball_speed >= 40 and bricks_count >= 10 and ball_y < 300
 
         if use_simple:
             return self._simple_intersection_calculation(game_state, paddle_y)
@@ -357,7 +360,9 @@ class TrajectoryPredictor:
 
                     if (
                         brick_top >= sim_y
-                        and brick_left - ball_radius <= sim_x <= brick_right + ball_radius
+                        and brick_left - ball_radius
+                        <= sim_x
+                        <= brick_right + ball_radius
                     ):
                         distance_to_brick_y = brick_top - ball_radius - sim_y
                         if distance_to_brick_y > 0 and sim_vel_y > 0:
@@ -384,11 +389,12 @@ class TrajectoryPredictor:
                 remaining_time -= time_to_brick
                 sim_vel_y = -abs(sim_vel_y)
 
-                # Добавляем небольшой шум для реализма
-                if abs(sim_vel_x) > 0.1:
-                    import random
-                    noise = random.choice([-1, 1]) * random.uniform(0, 1)
-                    sim_vel_x = sim_vel_x * 0.95 + noise
+                # Убираем случайный шум - он приводит к ошибкам предсказания
+                # Шум должен быть 0 для точного предсказания
+                # if abs(sim_vel_x) > 0.1:
+                #     import random
+                #     noise = random.choice([-1, 1]) * random.uniform(0, 1)
+                #     sim_vel_x = sim_vel_x * 0.95 + noise
 
                 # Удаляем блок из симуляции
                 if hit_brick and hit_brick in sim_bricks:
@@ -430,7 +436,9 @@ class TrajectoryPredictor:
             Траектория после отскока
         """
         # Создаем ключ кэша
-        cache_key = self._create_after_bounce_cache_key(game_state, bounce_point, bounce_x)
+        cache_key = self._create_after_bounce_cache_key(
+            game_state, bounce_point, bounce_x
+        )
 
         # Проверяем кэш
         if cache_key in self._after_bounce_cache:
@@ -483,6 +491,7 @@ class TrajectoryPredictor:
         # Добавляем случайность для избежания слишком предсказуемого поведения
         if abs(relative_offset) < 0.2:
             import random
+
             new_vel_x += random.choice([-1, 1]) * random.randint(1, 2)
 
         # Ограничиваем горизонтальную скорость
@@ -550,7 +559,9 @@ class TrajectoryPredictor:
                     continue
 
                 # Точные границы кубика
-                brick_left = getattr(brick, "left", brick.x if hasattr(brick, "x") else 0)
+                brick_left = getattr(
+                    brick, "left", brick.x if hasattr(brick, "x") else 0
+                )
                 brick_right = getattr(
                     brick, "right", brick_left + getattr(brick, "width", 60)
                 )
@@ -632,7 +643,9 @@ class TrajectoryPredictor:
         bounce_y_rounded = round(bounce_point.y / 5) * 5
         bounce_x_pos = round(bounce_x / 5) * 5
         vel_y = round(game_state.ball_velocity.y)
-        return f"after_bounce_{bounce_x_rounded}_{bounce_y_rounded}_{bounce_x_pos}_{vel_y}"
+        return (
+            f"after_bounce_{bounce_x_rounded}_{bounce_y_rounded}_{bounce_x_pos}_{vel_y}"
+        )
 
     def _cache_result(self, cache_dict: Dict[str, Any], key: str, value: Any) -> None:
         """Сохраняет результат в кэш с ограничением размера (LRU стратегия)"""

@@ -44,16 +44,21 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
         # ИНТЕГРАЦИЯ С ТРЕКЕРОМ ВРЕМЕНИ РЕАКЦИИ
         # Вызываем on_ball_bounce при успешном отскоке
         self._logger.debug("[REACTION] _reevaluate_after_bounce called!")
-        if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
-            self._logger.debug("[REACTION] reaction_time_tracker found, calling on_ball_bounce...")
+        if (
+            hasattr(self, "reaction_time_tracker")
+            and self.reaction_time_tracker is not None
+        ):
+            self._logger.debug(
+                "[REACTION] reaction_time_tracker found, calling on_ball_bounce..."
+            )
             # on_ball_bounce записывает событие как successful_intercept = True
             self.reaction_time_tracker.on_ball_bounce()
         else:
             self._logger.debug("[REACTION] reaction_time_tracker not found!")
-        
+
         if not self.current_game_state:
             return
-        
+
         # Переносим код обработки target_brick сюда (был недостижим после return)
         target_brick = self.targeting_system.target_brick
         if target_brick is not None:
@@ -277,4 +282,3 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
             required_speed *= variation
 
         return int(required_speed)
-

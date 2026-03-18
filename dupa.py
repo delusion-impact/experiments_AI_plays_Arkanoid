@@ -9,29 +9,37 @@ py_files = {}
 modules_by_dir = defaultdict(list)
 imports_graph = defaultdict(set)  # ← SET для уникальных связей
 
-AI_DIRS = {'ai', 'ai_player', 'ai_plays', 'ai'}
-GAME_DIRS = {'game', 'arkanoid', 'game_core', 'game'}
+AI_DIRS = {"ai", "ai_player", "ai_plays", "ai"}
+GAME_DIRS = {"game", "arkanoid", "game_core", "game"}
 
-for root, dirs, files in os.walk('.'):
-    if any(skip in root for skip in ['tests', 'utils', 'docs', '__pycache__', '.git']):
+for root, dirs, files in os.walk("."):
+    if any(skip in root for skip in ["tests", "utils", "docs", "__pycache__", ".git"]):
         continue
 
     dir_name = os.path.basename(root)
     for f in files:
-        if f.endswith('.py') and not f.startswith('_'):
+        if f.endswith(".py") and not f.startswith("_"):
             mod_name = f[:-3]
             modules_by_dir[dir_name].append(mod_name)
 
             path = os.path.join(root, f)
             try:
-                with open(path, 'r', encoding='utf-8-sig') as file:
+                with open(path, "r", encoding="utf-8-sig") as file:
                     content = file.read()
 
-                    patterns = [r'from\s+([\w\.]+)\s+import', r'import\s+([\w\.]+?)(?:,|$)']
+                    patterns = [
+                        r"from\s+([\w\.]+)\s+import",
+                        r"import\s+([\w\.]+?)(?:,|$)",
+                    ]
                     for pattern in patterns:
                         for match in re.finditer(pattern, content, re.IGNORECASE):
-                            imp = match.group(1).split('.')[0]
-                            if imp in modules_by_dir and imp not in ['pip', 'os', 'sys', 'time']:
+                            imp = match.group(1).split(".")[0]
+                            if imp in modules_by_dir and imp not in [
+                                "pip",
+                                "os",
+                                "sys",
+                                "time",
+                            ]:
                                 imports_graph[mod_name].add(imp)  # ← UNIQUE
 
             except:
@@ -62,13 +70,15 @@ nodes_json = []
 for node in all_nodes:
     degree = node_degrees[node]
     size = min_size + (max_size - min_size) * (degree / max_degree)
-    group = "ai" if any(x in node.lower() for x in ['ai', 'player']) else "game"
-    nodes_json.append({"id": node, "group": group, "size": round(size, 1), "degree": degree})
+    group = "ai" if any(x in node.lower() for x in ["ai", "player"]) else "game"
+    nodes_json.append(
+        {"id": node, "group": group, "size": round(size, 1), "degree": degree}
+    )
 
 edges_json = [{"source": e[0], "target": e[1], "value": 1} for e in edges_list]
 
 # 3. HTML с панелью управления модулями
-html = r'''<!DOCTYPE html>
+html = r"""<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
@@ -555,16 +565,16 @@ html = r'''<!DOCTYPE html>
         updateGraphVisibility();
     </script>
 </body>
-</html>'''
+</html>"""
 
 # Подставляем данные
-html = html.replace('NUM_NODES', str(len(all_nodes)))
-html = html.replace('NUM_EDGES', str(len(edges_list)))
-html = html.replace('MAX_DEGREE', str(max_degree))
-html = html.replace('NODES_JSON', str(nodes_json).replace("'", '"'))
-html = html.replace('LINKS_JSON', str(edges_json).replace("'", '"'))
+html = html.replace("NUM_NODES", str(len(all_nodes)))
+html = html.replace("NUM_EDGES", str(len(edges_list)))
+html = html.replace("MAX_DEGREE", str(max_degree))
+html = html.replace("NODES_JSON", str(nodes_json).replace("'", '"'))
+html = html.replace("LINKS_JSON", str(edges_json).replace("'", '"'))
 
-with open('dependency_graph.html', 'w', encoding='utf-8') as f:
+with open("dependency_graph.html", "w", encoding="utf-8") as f:
     f.write(html)
 
 print("✅ dependency_graph.html С ПАНЕЛЬЮ МОДУЛЕЙ!")

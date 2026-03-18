@@ -129,18 +129,22 @@ def handle_ball_loss(
                 ball_offset_from_paddle_center = ball_x - paddle_x
                 paddle_zone_size = PADDLE_WIDTH / 3
                 if ball_offset_from_paddle_center < -paddle_zone_size:
-                    loss_reason = f"Мяч слева: offset={ball_offset_from_paddle_center:.0f}px"
+                    loss_reason = (
+                        f"Мяч слева: offset={ball_offset_from_paddle_center:.0f}px"
+                    )
                 elif ball_offset_from_paddle_center > paddle_zone_size:
-                    loss_reason = f"Мяч справа: offset={ball_offset_from_paddle_center:.0f}px"
+                    loss_reason = (
+                        f"Мяч справа: offset={ball_offset_from_paddle_center:.0f}px"
+                    )
                 else:
                     loss_reason = f"Мяч над платформой: offset={ball_offset_from_paddle_center:.0f}px"
-                
+
                 # Всегда добавляем информацию о расстоянии до оптимальной позиции
                 loss_reason += f", расст. до цели={distance_to_optimal:.0f}px"
-                
+
                 # Выводим краткую причину в консоль
                 print(f"[BALL LOST] {loss_reason}")
-                
+
                 # Детальная информация в лог
                 logger.info(
                     f"[BALL LOST DIAGNOSIS] "
@@ -186,4 +190,3 @@ def position_ball_on_paddle(ball: Ball, paddle: Paddle, game_started: bool) -> N
     if not game_started:
         ball.rect.center = paddle.rect.midtop
         ball.rect.y -= BALL_SIZE
-

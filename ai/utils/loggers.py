@@ -2,7 +2,7 @@
 Консолидированный модуль логирования для AI системы.
 
 Содержит классы AsyncLogger и PerformanceLogger для устранения дублирования
-кода из нескольких файлов (async_logging_handler.py, buffered_logger.py, 
+кода из нескольких файлов (async_logging_handler.py, buffered_logger.py,
 performance_logger.py).
 
 Основные классы:
@@ -24,10 +24,11 @@ from typing import List, Dict, Any, Optional
 # Async Logger - Основная обёртка для асинхронного логирования
 # ============================================================================
 
+
 class AsyncLogger:
     """
     Обёртка для всех async логирования.
-    
+
     Использует QueueHandler и QueueListener для записи логов в отдельном потоке,
     что предотвращает блокировку основного игрового цикла.
     """
@@ -117,11 +118,13 @@ class AsyncLogger:
 # Performance Logger - Логирование производительности с метриками
 # ============================================================================
 
+
 def _get_ai_directory() -> str:
     """Определяет каталог для AI файлов (логи и модели)."""
+
     def is_frozen():
-        return getattr(sys, 'frozen', False)
-    
+        return getattr(sys, "frozen", False)
+
     # Для разработки (запуск из IDE) всегда используем ai в корне проекта
     if not is_frozen():
         current_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -158,13 +161,15 @@ class _CustomJSONEncoder(json.JSONEncoder):
     def default(self, obj: Any) -> Any:
         try:
             from ai.game_state import Point
+
             if isinstance(obj, Point):
                 return {"x": obj.x, "y": obj.y}
         except ImportError:
             pass
-        
+
         try:
             import pygame
+
             if isinstance(obj, pygame.Rect):
                 return {
                     "x": obj.x,
@@ -176,14 +181,14 @@ class _CustomJSONEncoder(json.JSONEncoder):
                 }
         except ImportError:
             pass
-            
+
         return super().default(obj)
 
 
 class PerformanceLogger(AsyncLogger):
     """
     Наследник AsyncLogger для метрик производительности.
-    
+
     Добавляет функциональность логирования действий AI, результатов игр
     и различных метрик производительности с сохранением асинхронного логирования.
     """
@@ -193,7 +198,7 @@ class PerformanceLogger(AsyncLogger):
     ):
         # Инициализация базового класса AsyncLogger
         super().__init__()
-        
+
         # Данные сессии
         self.session_id = session_id or self._generate_session_id()
         self.session_start_time = time.time()
@@ -226,6 +231,7 @@ class PerformanceLogger(AsyncLogger):
     def _generate_session_id(self) -> str:
         """Генерирует уникальный ID сессии."""
         from datetime import datetime
+
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         return f"{timestamp}_{int(time.time() % 1000)}"
 
@@ -290,14 +296,34 @@ class PerformanceLogger(AsyncLogger):
         try:
             start_data = {
                 "type": "game_start",
-                "initial_bricks_count": len(game_state.remaining_bricks) if hasattr(game_state, 'remaining_bricks') else 0,
+                "initial_bricks_count": (
+                    len(game_state.remaining_bricks)
+                    if hasattr(game_state, "remaining_bricks")
+                    else 0
+                ),
                 "initial_ball_position": {
-                    "x": game_state.ball_position.x if hasattr(game_state, 'ball_position') else 0,
-                    "y": game_state.ball_position.y if hasattr(game_state, 'ball_position') else 0,
+                    "x": (
+                        game_state.ball_position.x
+                        if hasattr(game_state, "ball_position")
+                        else 0
+                    ),
+                    "y": (
+                        game_state.ball_position.y
+                        if hasattr(game_state, "ball_position")
+                        else 0
+                    ),
                 },
                 "initial_ball_velocity": {
-                    "x": game_state.ball_velocity.x if hasattr(game_state, 'ball_velocity') else 0,
-                    "y": game_state.ball_velocity.y if hasattr(game_state, 'ball_velocity') else 0,
+                    "x": (
+                        game_state.ball_velocity.x
+                        if hasattr(game_state, "ball_velocity")
+                        else 0
+                    ),
+                    "y": (
+                        game_state.ball_velocity.y
+                        if hasattr(game_state, "ball_velocity")
+                        else 0
+                    ),
                 },
             }
             self.log_action(start_data)
@@ -310,7 +336,11 @@ class PerformanceLogger(AsyncLogger):
             if success:
                 bricks_remaining = 0
             else:
-                bricks_remaining = len(game_state.remaining_bricks) if hasattr(game_state, 'remaining_bricks') else 0
+                bricks_remaining = (
+                    len(game_state.remaining_bricks)
+                    if hasattr(game_state, "remaining_bricks")
+                    else 0
+                )
 
             end_data = {
                 "type": "game_end",
@@ -428,7 +458,13 @@ class PerformanceLogger(AsyncLogger):
 
         try:
             with open(self.session_log_file, "w", encoding="utf-8") as f:
-                json.dump(session_data, f, cls=_CustomJSONEncoder, ensure_ascii=False, indent=2)
+                json.dump(
+                    session_data,
+                    f,
+                    cls=_CustomJSONEncoder,
+                    ensure_ascii=False,
+                    indent=2,
+                )
         except Exception:
             pass
 
@@ -457,7 +493,13 @@ class PerformanceLogger(AsyncLogger):
 
         try:
             with open(results_file, "w", encoding="utf-8") as f:
-                json.dump(existing_results, f, cls=_CustomJSONEncoder, ensure_ascii=False, indent=2)
+                json.dump(
+                    existing_results,
+                    f,
+                    cls=_CustomJSONEncoder,
+                    ensure_ascii=False,
+                    indent=2,
+                )
         except Exception:
             pass
 

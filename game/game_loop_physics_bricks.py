@@ -85,4 +85,3 @@ def check_brick_collisions(
             ai_player.empty_bounce_tracker["ceiling_bounces"] = 0
 
     return 0, None
-

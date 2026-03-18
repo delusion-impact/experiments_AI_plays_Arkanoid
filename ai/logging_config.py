@@ -89,7 +89,7 @@ def get_logger(name: str) -> logging.Logger:
     # Устанавливаем уровень для всех существующих handlers
     # ВАЖНО: console_handler должен оставаться на уровне ERROR
     for handler in logger.handlers:
-        if hasattr(handler, '_is_console_handler'):
+        if hasattr(handler, "_is_console_handler"):
             # console_handler уже настроен на уровень ERROR, не меняем
             continue
         handler.setLevel(logging.DEBUG)  # Файловый handler получает все сообщения
@@ -137,7 +137,9 @@ def setup_root_logger() -> None:
     console_handler = logging.StreamHandler(sys.stderr)
     console_handler.setLevel(logging.ERROR)  # Только ошибки в консоль
     console_handler.setFormatter(
-        logging.Formatter("%(asctime)s - %(levelname)s - %(message)s", datefmt="%H:%M:%S")
+        logging.Formatter(
+            "%(asctime)s - %(levelname)s - %(message)s", datefmt="%H:%M:%S"
+        )
     )
     # ✅ УСТАНАВЛИВАЕМ флаг для идентификации console_handler
     console_handler._is_console_handler = True
@@ -146,7 +148,7 @@ def setup_root_logger() -> None:
     # Обновляем уровень для всех handlers root logger
     # ВАЖНО: console_handler должен оставаться на уровне ERROR
     for handler in root_logger.handlers:
-        if hasattr(handler, '_is_console_handler'):
+        if hasattr(handler, "_is_console_handler"):
             # console_handler уже настроен на уровень ERROR, не меняем
             continue
         handler.setLevel(log_level)

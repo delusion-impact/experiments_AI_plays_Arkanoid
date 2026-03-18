@@ -105,7 +105,10 @@ class LearningSystem:
                 f"Предупреждение: не удалось создать каталог модели {os.path.dirname(self.model_path)}: {e}"
             )
             self.model_path = os.path.join(
-                os.path.dirname(os.path.abspath(__file__)), "..", "models", "ai_model.json"
+                os.path.dirname(os.path.abspath(__file__)),
+                "..",
+                "models",
+                "ai_model.json",
             )
             os.makedirs(os.path.dirname(self.model_path), exist_ok=True)
 
@@ -693,15 +696,11 @@ class LearningSystem:
             avg_multiplier = sum(factors["speed_multipliers"]) / len(
                 factors["speed_multipliers"]
             )
-            distance_factor = min(
-                10.0, distance_to_target / 100.0
-            )
+            distance_factor = min(10.0, distance_to_target / 100.0)
             result = max(0.5, min(10.0, avg_multiplier * distance_factor))
             return float(result)
 
-        base_multiplier = max(
-            1.0, ball_speed / 10.0
-        )
+        base_multiplier = max(1.0, ball_speed / 10.0)
         distance_factor = min(10.0, distance_to_target / 100.0)
         return max(0.5, min(10.0, base_multiplier * distance_factor))
 

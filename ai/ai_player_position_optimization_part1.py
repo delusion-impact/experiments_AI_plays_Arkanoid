@@ -81,20 +81,21 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
                 # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ V4: В зоне разделения используем предсказанную позицию напрямую
                 # НО: Если остался последний блок (1-3 кирпича) или было несколько отбитий в пустоту,
                 # нужно использовать прицеливание в блок, а не простое отбитие
-                
+
                 # Получаем количество оставшихся блоков
                 bricks_count = (
                     len(self.current_game_state.remaining_bricks)
                     if self.current_game_state
                     else 0
                 )
-                
+
                 # Проверяем, нужно ли использовать прицеливание в последний блок
                 use_precision_for_last_brick = (
                     bricks_count <= 3  # Для 1-3 блоков используем прицеливание
-                    or self.empty_bounce_tracker.get("consecutive_empty_bounces", 0) >= 2  # После 2+ отбитий в пустоту
+                    or self.empty_bounce_tracker.get("consecutive_empty_bounces", 0)
+                    >= 2  # После 2+ отбитий в пустоту
                 )
-                
+
                 if use_precision_for_last_brick:
                     # КРИТИЧНО: Для последнего блока вызываем _calculate_target_position() с прицеливанием
                     self._logger.debug(
@@ -107,13 +108,30 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
                             "get_optimal_paddle_position", duration
                         )
                     return self._calculate_target_position(landing_x, ball_y, zones)
-                
+
                 # Обычный случай: просто отбиваем мяч без прицеливания
                 # Просто ограничиваем границами экрана
                 paddle_half_width = self.paddle_width // 2
                 min_x = paddle_half_width
                 max_x = self.screen_width - paddle_half_width
                 optimal_position = max(min_x, min(max_x, int(landing_x)))
+
+                # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Для высоких скоростей добавляем safety margin
+                # При скорости >= 15 добавляем небольшую коррекцию к центру для гарантированного перехвата
+                ball_speed = self.current_game_state.ball_speed if hasattr(self.current_game_state, 'ball_speed') else 0
+                if ball_speed >= 15:
+                    # Добавляем safety margin - смещаем цель к центру платформы
+                    # Это компенсирует погрешность предсказания
+                    safety_margin = int(paddle_half_width * 0.3)  # 30% от ширины платформы
+                    # Смещаем к центру если мяч летит к краю
+                    if optimal_position < paddle_half_width + safety_margin:
+                        optimal_position = paddle_half_width + safety_margin
+                    elif optimal_position > self.screen_width - paddle_half_width - safety_margin:
+                        optimal_position = self.screen_width - paddle_half_width - safety_margin
+                    self._logger.debug(
+                        f"[HIGH SPEED SAFETY] ball_speed={ball_speed}, safety_margin={safety_margin}, "
+                        f"adjusted_position={optimal_position:.1f}px"
+                    )
 
                 self._logger.debug(
                     f"[OPTIMAL POSITION] Мяч в зоне разделения (y={ball_y:.1f}), "
@@ -356,24 +374,26 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
                 brick_coordinates,
                 key=lambda b: -b.get("y", 0),  # Нижние блоки первыми
             )
-            
+
             # КРИТИЧНО: Для последнего кирпича используем более агрессивное прицеливание
             bricks_count = len(brick_coordinates)
             is_last_brick = bricks_count <= 1
-            
+
             closest_brick = sorted_by_y[0]  # Берем самый нижний
 
             brick_center_x = float(closest_brick.get("x", 0))
-            
+
             # Для последнего кирпича -更大的偏移 (больше offset)
             if is_last_brick:
                 # Используем максимальный offset для гарантии попадания
                 offset_multiplier = 2.0  # Увеличиваем для последнего кирпича
             else:
                 offset_multiplier = 1.5
-            
+
             dx = brick_center_x - landing_x
-            required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * offset_multiplier)))
+            required_offset = max(
+                -1.0, min(1.0, dx / (paddle_half_width * offset_multiplier))
+            )
             best_position = landing_x - (required_offset * paddle_half_width)
 
             min_position = paddle_half_width

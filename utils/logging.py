@@ -28,10 +28,11 @@ import statistics
 # Async Logger - Асинхронное логирование с использованием QueueHandler
 # ============================================================================
 
+
 class AsyncLogger:
     """
     Обёртка для асинхронного логирования с использованием QueueHandler и QueueListener.
-    
+
     Логи записываются в очередь и обрабатываются в отдельном потоке,
     что предотвращает блокировку основного потока игры.
     """
@@ -99,10 +100,11 @@ class AsyncLogger:
 # Buffered Logger - Буферизованный логгер для оптимизации I/O
 # ============================================================================
 
+
 class BufferedLogger:
     """
     Буферизованный логгер для оптимизации производительности.
-    
+
     Накапливает сообщения в буфере и записывает их в файл за один раз,
     уменьшая количество операций ввода-вывода.
     """
@@ -157,7 +159,9 @@ class BufferedLogger:
         except Exception as e:
             self.buffer.clear()
             if self._logger is not None:
-                self._logger.error(f"Ошибка при сбросе буферизованного логгера: {e}", exc_info=True)
+                self._logger.error(
+                    f"Ошибка при сбросе буферизованного логгера: {e}", exc_info=True
+                )
 
     def debug(self, message: str, *args, **kwargs) -> None:
         self.log(logging.DEBUG, message, *args, **kwargs)
@@ -211,11 +215,13 @@ class BufferedLoggerAdapter(logging.LoggerAdapter):
 # Performance Logger - Логирование производительности
 # ============================================================================
 
+
 def get_ai_directory() -> str:
     """Определяет каталог для AI файлов (логи и модели)."""
+
     def is_frozen():
-        return getattr(sys, 'frozen', False)
-    
+        return getattr(sys, "frozen", False)
+
     if not is_frozen():
         current_dir = os.path.dirname(os.path.abspath(__file__))
         ai_dir = os.path.join(current_dir, "ai")
@@ -250,13 +256,15 @@ class CustomJSONEncoder(json.JSONEncoder):
         # Пробуем импортировать Point если возможно
         try:
             from ai.game_state import Point
+
             if isinstance(obj, Point):
                 return {"x": obj.x, "y": obj.y}
         except ImportError:
             pass
-        
+
         try:
             import pygame
+
             if isinstance(obj, pygame.Rect):
                 return {
                     "x": obj.x,
@@ -268,14 +276,14 @@ class CustomJSONEncoder(json.JSONEncoder):
                 }
         except ImportError:
             pass
-            
+
         return super().default(obj)
 
 
 class PerformanceLogger:
     """
     Класс для логирования производительности AI системы.
-    
+
     Наследует функциональность AsyncLogger для асинхронного логирования
     и добавляет специфичные методы для метрик производительности.
     """
@@ -285,7 +293,7 @@ class PerformanceLogger:
     ):
         # Асинхронное логирование
         self._async_logger = AsyncLogger()
-        
+
         # Данные сессии
         self.session_id = session_id or self._generate_session_id()
         self.session_start_time = time.time()
@@ -315,6 +323,7 @@ class PerformanceLogger:
 
     def _generate_session_id(self) -> str:
         from datetime import datetime
+
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         return f"{timestamp}_{int(time.time() % 1000)}"
 
@@ -369,10 +378,22 @@ class PerformanceLogger:
         try:
             start_data = {
                 "type": "game_start",
-                "initial_bricks_count": len(game_state.remaining_bricks) if hasattr(game_state, 'remaining_bricks') else 0,
+                "initial_bricks_count": (
+                    len(game_state.remaining_bricks)
+                    if hasattr(game_state, "remaining_bricks")
+                    else 0
+                ),
                 "initial_ball_position": {
-                    "x": game_state.ball_position.x if hasattr(game_state, 'ball_position') else 0,
-                    "y": game_state.ball_position.y if hasattr(game_state, 'ball_position') else 0,
+                    "x": (
+                        game_state.ball_position.x
+                        if hasattr(game_state, "ball_position")
+                        else 0
+                    ),
+                    "y": (
+                        game_state.ball_position.y
+                        if hasattr(game_state, "ball_position")
+                        else 0
+                    ),
                 },
             }
             self.log_action(start_data)
@@ -382,7 +403,15 @@ class PerformanceLogger:
     def log_game_end(self, game_state: Any, success: bool, final_score: int):
         """Логирует окончание игры."""
         try:
-            bricks_remaining = 0 if success else (len(game_state.remaining_bricks) if hasattr(game_state, 'remaining_bricks') else 0)
+            bricks_remaining = (
+                0
+                if success
+                else (
+                    len(game_state.remaining_bricks)
+                    if hasattr(game_state, "remaining_bricks")
+                    else 0
+                )
+            )
 
             end_data = {
                 "type": "game_end",
@@ -500,7 +529,9 @@ class PerformanceLogger:
 
         try:
             with open(self.session_log_file, "w", encoding="utf-8") as f:
-                json.dump(session_data, f, cls=CustomJSONEncoder, ensure_ascii=False, indent=2)
+                json.dump(
+                    session_data, f, cls=CustomJSONEncoder, ensure_ascii=False, indent=2
+                )
         except Exception:
             pass
 
@@ -529,7 +560,13 @@ class PerformanceLogger:
 
         try:
             with open(results_file, "w", encoding="utf-8") as f:
-                json.dump(existing_results, f, cls=CustomJSONEncoder, ensure_ascii=False, indent=2)
+                json.dump(
+                    existing_results,
+                    f,
+                    cls=CustomJSONEncoder,
+                    ensure_ascii=False,
+                    indent=2,
+                )
         except Exception:
             pass
 
@@ -564,6 +601,7 @@ DEFAULT_FPS = 60
 @dataclass
 class ReactionEvent:
     """Событие реакции платформы на мяч."""
+
     ball_entered_zone_time: float = 0.0
     paddle_movement_start_time: float = 0.0
     reaction_time_ms: float = 0.0
@@ -571,17 +609,20 @@ class ReactionEvent:
     ball_position: tuple = (0, 0)
     distance_to_target: float = 0.0
     time_to_intercept: float = 0.0
-    successful_intercept: Optional[bool] = None  # None = неизвестно, True = перехвачено, False = потеряно
+    successful_intercept: Optional[bool] = (
+        None  # None = неизвестно, True = перехвачено, False = потеряно
+    )
     frame_number: int = 0
 
 
 @dataclass
 class ReactionMetrics:
     """Агрегированные метрики реакции за игру."""
+
     total_events: int = 0
     events: List[ReactionEvent] = field(default_factory=list)
     avg_reaction_time_ms: float = 0.0
-    min_reaction_time_ms: float = float('inf')
+    min_reaction_time_ms: float = float("inf")
     max_reaction_time_ms: float = 0.0
     std_reaction_time_ms: float = 0.0
     avg_ball_speed: float = 0.0
@@ -664,7 +705,9 @@ class ReactionTimeTracker:
         movement_start_time = time.time()
         if self._ball_in_separation_zone and not self._paddle_movement_started:
             if self._ball_entered_zone_time is not None:
-                reaction_time_ms = (movement_start_time - self._ball_entered_zone_time) * 1000
+                reaction_time_ms = (
+                    movement_start_time - self._ball_entered_zone_time
+                ) * 1000
             else:
                 reaction_time_ms = 0.0
 
@@ -683,14 +726,14 @@ class ReactionTimeTracker:
                 event.successful_intercept = success
                 updated = True
                 break
-        
+
         if not updated:
             # Если нет событий с None, записываем новое
             if self._current_event:
                 self._current_event.successful_intercept = success
                 self._metrics.events.append(self._current_event)
                 self._current_event = None
-        
+
         self._reset_state()
 
     def on_ball_lost(self) -> None:
@@ -702,7 +745,7 @@ class ReactionTimeTracker:
                 event.successful_intercept = False
                 updated = True
                 break
-        
+
         if not updated:
             # Если нет событий с None, пробуем найти первое не-True
             for event in reversed(self._metrics.events):
@@ -710,7 +753,7 @@ class ReactionTimeTracker:
                     event.successful_intercept = False
                     updated = True
                     break
-        
+
         self._reset_state()
 
     def on_ball_bounce(self) -> None:
@@ -722,7 +765,7 @@ class ReactionTimeTracker:
                 event.successful_intercept = True
                 updated = True
                 break
-        
+
         if not updated:
             # Если нет событий с None, возможно событие ещё не записано
             if self._current_event:
@@ -730,7 +773,7 @@ class ReactionTimeTracker:
                 if self._current_event not in self._metrics.events:
                     self._metrics.events.append(self._current_event)
                 self._current_event = None
-        
+
         self._reset_state()
 
     def _reset_state(self) -> None:
@@ -781,9 +824,13 @@ class ReactionTimeTracker:
         else:
             self._metrics.intercept_success_rate = 0.0
 
-        time_to_intercept_list = [e.time_to_intercept for e in events if e.time_to_intercept > 0]
+        time_to_intercept_list = [
+            e.time_to_intercept for e in events if e.time_to_intercept > 0
+        ]
         if time_to_intercept_list:
-            self._metrics.avg_time_to_intercept = statistics.mean(time_to_intercept_list)
+            self._metrics.avg_time_to_intercept = statistics.mean(
+                time_to_intercept_list
+            )
 
         self._metrics.reaction_score = self._calculate_reaction_score()
         self._metrics.relative_performance = self._calculate_relative_performance()
@@ -797,11 +844,15 @@ class ReactionTimeTracker:
             return 0.0
 
         # Фильтруем только определённые события (True или False)
-        defined_events = [e for e in self._metrics.events if e.successful_intercept is not None]
+        defined_events = [
+            e for e in self._metrics.events if e.successful_intercept is not None
+        ]
         if not defined_events:
             return 0.0
-        
-        successful_count = sum(1 for e in defined_events if e.successful_intercept is True)
+
+        successful_count = sum(
+            1 for e in defined_events if e.successful_intercept is True
+        )
         failure_rate = 1.0 - (successful_count / len(defined_events))
 
         score = 100.0
@@ -866,22 +917,22 @@ class ReactionTimeTracker:
         print(f"Reaction Score: {metrics.reaction_score:.1f}")
         print(f"Performance Grade: {metrics.performance_grade}")
         print("=" * 30)
-    
+
     def save_to_json(self, filepath: str = None) -> str:
         """
         Сохраняет метрики в JSON файл.
-        
+
         Args:
             filepath: Путь к файлу. Если None, создаётся автоматически.
-            
+
         Returns:
             Путь к сохранённому файлу.
         """
         import os
         from datetime import datetime
-        
+
         metrics = self.calculate_metrics()
-        
+
         # Создаём директорию если не существует
         if filepath is None:
             # Используем корневую директорию проекта
@@ -889,13 +940,13 @@ class ReactionTimeTracker:
             base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             logs_dir = os.path.join(base_dir, "game", "logs", "reaction_metrics")
             os.makedirs(logs_dir, exist_ok=True)
-            
+
             # Формат: reaction_2026-03-18_02-41-24.json
             timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
             filepath = os.path.join(logs_dir, f"reaction_{timestamp}.json")
         else:
             os.makedirs(os.path.dirname(filepath), exist_ok=True)
-        
+
         # Подготавливаем данные для JSON
         data = {
             "session_info": {
@@ -922,25 +973,28 @@ class ReactionTimeTracker:
                 "relative_performance": round(metrics.relative_performance, 3),
                 "grade": metrics.performance_grade,
             },
-            "events": []
+            "events": [],
         }
-        
+
         # Добавляем детали каждого события
         for event in metrics.events:
-            data["events"].append({
-                "frame_number": event.frame_number,
-                "ball_position": event.ball_position,
-                "ball_speed": event.ball_speed,
-                "reaction_time_ms": round(event.reaction_time_ms, 3),
-                "distance_to_target": round(event.distance_to_target, 3),
-                "time_to_intercept": round(event.time_to_intercept, 3),
-                "successful_intercept": event.successful_intercept,
-            })
-        
+            data["events"].append(
+                {
+                    "frame_number": event.frame_number,
+                    "ball_position": event.ball_position,
+                    "ball_speed": event.ball_speed,
+                    "reaction_time_ms": round(event.reaction_time_ms, 3),
+                    "distance_to_target": round(event.distance_to_target, 3),
+                    "time_to_intercept": round(event.time_to_intercept, 3),
+                    "successful_intercept": event.successful_intercept,
+                }
+            )
+
         # Сохраняем в файл
         try:
             import json
-            with open(filepath, 'w', encoding='utf-8') as f:
+
+            with open(filepath, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
             print(f"Reaction metrics saved to: {filepath}")
         except Exception as e:
@@ -951,77 +1005,78 @@ class ReactionTimeTracker:
         """Возвращает список всех файлов с метриками."""
         import os
         from datetime import datetime
-        
+
         # Используем корневую директорию проекта
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         logs_dir = os.path.join(base_dir, "game", "logs", "reaction_metrics")
-        
+
         if not os.path.exists(logs_dir):
             return []
-        
+
         files = []
         for f in os.listdir(logs_dir):
             if f.startswith("reaction_") and f.endswith(".json"):
                 files.append(os.path.join(logs_dir, f))
-        
+
         return sorted(files)
 
     def print_total_summary(self) -> None:
         """Выводит суммарную статистику по всем файлам метрик."""
         import json
         import statistics
-        
+
         files = self.get_all_metrics_files()
-        
+
         if not files:
             print("=== No reaction metrics files found ===")
             return
-        
+
         print("\n" + "=" * 50)
         print("=== TOTAL REACTION METRICS SUMMARY ===")
         print(f"Total sessions: {len(files)}")
-        
+
         all_reaction_times = []
         all_success_rates = []
         all_scores = []
         all_total_events = []
-        
+
         for filepath in files:
             try:
-                with open(filepath, 'r', encoding='utf-8') as f:
+                with open(filepath, "r", encoding="utf-8") as f:
                     data = json.load(f)
-                    
-                    if data.get('reaction_times', {}).get('avg_ms', 0) > 0:
-                        all_reaction_times.append(data['reaction_times']['avg_ms'])
-                    all_success_rates.append(data['intercept']['success_rate'])
-                    all_scores.append(data['score']['reaction_score'])
-                    all_total_events.append(data['session_info']['total_events'])
+
+                    if data.get("reaction_times", {}).get("avg_ms", 0) > 0:
+                        all_reaction_times.append(data["reaction_times"]["avg_ms"])
+                    all_success_rates.append(data["intercept"]["success_rate"])
+                    all_scores.append(data["score"]["reaction_score"])
+                    all_total_events.append(data["session_info"]["total_events"])
             except Exception as e:
                 print(f"Error reading {filepath}: {e}")
-        
+
         if all_reaction_times:
             print(f"\nReaction Time:")
             print(f"  Avg: {statistics.mean(all_reaction_times):.2f} ms")
             print(f"  Min: {min(all_reaction_times):.2f} ms")
             print(f"  Max: {max(all_reaction_times):.2f} ms")
-        
+
         if all_success_rates:
             print(f"\nIntercept Success Rate:")
             print(f"  Avg: {statistics.mean(all_success_rates) * 100:.1f}%")
-        
+
         if all_scores:
             print(f"\nReaction Score:")
             print(f"  Avg: {statistics.mean(all_scores):.1f}")
-        
+
         if all_total_events:
             print(f"\nTotal Events Across All Sessions: {sum(all_total_events)}")
-        
+
         print("=" * 50 + "\n")
 
 
 # ============================================================================
 # Performance Metrics - Метрики производительности платформы
 # ============================================================================
+
 
 def calculate_performance_score(
     reaction_time_ms: float,
@@ -1139,6 +1194,7 @@ class PerformanceAnalyzer:
 # ============================================================================
 # Фабричные функции для обратной совместимости
 # ============================================================================
+
 
 def create_reaction_time_tracker(fps: int = DEFAULT_FPS) -> ReactionTimeTracker:
     """Фабричная функция для создания трекера времени реакции."""

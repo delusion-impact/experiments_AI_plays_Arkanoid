@@ -3,11 +3,13 @@
 Создаёт paddle_movement_part1.py ... part9 в ai/strategy/.
 Запуск: python utils/split_paddle_movement.py
 """
+
 import os
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(REPO_ROOT, "ai", "strategy", "paddle_movement.py")
 LINES_PER_PART = 200
+
 
 def main():
     with open(SRC, "r", encoding="utf-8") as f:
@@ -27,6 +29,7 @@ def main():
         start = end
         part += 1
     print(f"Done. Total {part - 1} parts.")
+
 
 if __name__ == "__main__":
     main()

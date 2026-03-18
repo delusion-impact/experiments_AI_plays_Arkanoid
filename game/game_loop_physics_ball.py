@@ -65,14 +65,20 @@ def update_ball_physics(
             ball.vel_y = -ball.get_speed()
         ball._just_bounced = True
         ball._bounce_frame = frame_counter
-        
+
         # КРИТИЧНО: Регистрируем успешный перехват для метрик реакции
         # Это необходимо, потому что основной обработчик может не вызваться
-        if ai_player is not None and hasattr(ai_player, 'reaction_time_tracker') and ai_player.reaction_time_tracker is not None:
+        if (
+            ai_player is not None
+            and hasattr(ai_player, "reaction_time_tracker")
+            and ai_player.reaction_time_tracker is not None
+        ):
             try:
                 ai_player.reaction_time_tracker.on_ball_bounce()
             except Exception as e:
-                print(f"[REACTION ERROR] Failed to call on_ball_bounce in update_ball_physics: {e}")
+                print(
+                    f"[REACTION ERROR] Failed to call on_ball_bounce in update_ball_physics: {e}"
+                )
 
     # Сбрасываем флаг отскока через несколько кадров
     if just_bounced and frame_counter - bounce_frame > 3:
@@ -133,4 +139,3 @@ def update_ball_physics(
             ai_player.empty_bounce_tracker["ceiling_bounces"] += 1
 
     return ball_was_at_top, True
-

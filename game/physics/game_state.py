@@ -12,9 +12,15 @@ from typing import Tuple, Optional, Any
 
 try:
     from .game_config import (
-        BALL_SIZE, BRICK_COLS, BRICK_ROWS, MAX_LIVES,
-        PADDLE_SPEED, PADDLE_WIDTH, SCREEN_WIDTH,
-        SEPARATION_ZONE_TOP, BALL_SPEED_MAX,
+        BALL_SIZE,
+        BRICK_COLS,
+        BRICK_ROWS,
+        MAX_LIVES,
+        PADDLE_SPEED,
+        PADDLE_WIDTH,
+        SCREEN_WIDTH,
+        SEPARATION_ZONE_TOP,
+        BALL_SPEED_MAX,
         RANDOM_BALL_START_DIRECTION,
     )
     from .game_models import Ball, Paddle
@@ -22,35 +28,32 @@ try:
     from ai.ai_player import AIPlayer
 except ImportError:
     from game.game_config import (
-        BALL_SIZE, BRICK_COLS, BRICK_ROWS, MAX_LIVES,
-        PADDLE_SPEED, PADDLE_WIDTH, SCREEN_WIDTH,
-        SEPARATION_ZONE_TOP, BALL_SPEED_MAX,
+        BALL_SIZE,
+        BRICK_COLS,
+        BRICK_ROWS,
+        MAX_LIVES,
+        PADDLE_SPEED,
+        PADDLE_WIDTH,
+        SCREEN_WIDTH,
+        SEPARATION_ZONE_TOP,
+        BALL_SPEED_MAX,
         RANDOM_BALL_START_DIRECTION,
     )
     from game.game_models import Ball, Paddle
     from game.game_utils import build_bricks
     from ai.ai_player import AIPlayer
 
+
 def handle_ball_loss(
-
     ball: Ball,
-
     paddle: Paddle,
-
     ball_hits_paddle_top: bool,
-
     frame_counter: int,
-
     training_mode: bool,
-
     ai_player: Optional[AIPlayer],
-
     logger: Any,
-
     bricks: list,
-
 ) -> Tuple[bool, bool]:
-
     """
 
     Обрабатывает потерю мяча (мяч ниже платформы).
@@ -97,8 +100,6 @@ def handle_ball_loss(
 
             logger.debug(f"[AI DEBUG] Мяч потерян! Обрабатываем...")
 
-
-
         # КРИТИЧНО: Подробное логирование потери мяча для диагностики
 
         if training_mode and ai_player is not None:
@@ -127,27 +128,17 @@ def handle_ball_loss(
 
                 ball_speed = ball.get_speed()
 
-
-
                 # Получаем информацию от AI о целевой позиции
 
                 optimal_x = (
-
                     ai_player.get_optimal_paddle_position()
-
                     if hasattr(ai_player, "get_optimal_paddle_position")
-
                     else paddle_x
-
                 )
 
                 distance_to_optimal = (
-
                     abs(paddle_x - optimal_x) if optimal_x is not None else 0
-
                 )
-
-
 
                 # Получаем предсказанную позицию приземления мяча
 
@@ -158,9 +149,7 @@ def handle_ball_loss(
                 try:
 
                     if hasattr(ai_player, "trajectory_predictor") and hasattr(
-
                         ai_player, "current_game_state"
-
                     ):
 
                         current_state = ai_player.current_game_state
@@ -170,9 +159,7 @@ def handle_ball_loss(
                             try:
 
                                 intersection_point = ai_player.trajectory_predictor.predict_paddle_intersection(
-
                                     current_state, paddle.rect.centery
-
                                 )
 
                                 if intersection_point:
@@ -186,21 +173,15 @@ def handle_ball_loss(
                                 try:
 
                                     if hasattr(
-
                                         ai_player, "_predict_exact_landing_position"
-
                                     ):
 
                                         predicted_landing_x = (
-
                                             ai_player._predict_exact_landing_position()
-
                                         )
 
                                         prediction_error = abs(
-
                                             ball_x - predicted_landing_x
-
                                         )
 
                                 except:
@@ -211,63 +192,39 @@ def handle_ball_loss(
 
                     pass
 
-
-
                 # Получаем информацию о зонах
 
                 separation_zone_start = (
-
                     ai_player.separation_zone_tracker.separation_zone_start
-
                     if hasattr(ai_player, "separation_zone_tracker")
-
                     else 226
-
                 )
 
                 paddle_zone_start = (
-
                     ai_player.separation_zone_tracker.paddle_zone_start
-
                     if hasattr(ai_player, "separation_zone_tracker")
-
                     else 540
-
                 )
-
-
 
                 # Получаем информацию о скорости платформы
 
                 base_speed = PADDLE_SPEED
 
                 adjusted_speed = (
-
                     ai_player.get_adjusted_paddle_speed(base_speed)
-
                     if hasattr(ai_player, "get_adjusted_paddle_speed")
-
                     else base_speed
-
                 )
-
-
 
                 # Рассчитываем, где должна была быть платформа
 
                 ball_was_in_separation_zone = (
-
                     separation_zone_start <= ball_y < paddle_zone_start
-
                 )
-
-
 
                 # Рассчитываем расстояние от мяча до платформы по горизонтали
 
                 horizontal_distance = abs(ball_x - paddle_x)
-
-
 
                 # Определяем, в какую зону относительно платформы находится мяч
 
@@ -287,84 +244,60 @@ def handle_ball_loss(
 
                     ball_zone = "CENTER (над платформой)"
 
-
-
                 # Проверяем, действительно ли мяч попал в платформу
 
                 ball_hit_paddle = (
-
                     paddle_left <= ball_x <= paddle_right
-
                     and ball_bottom >= paddle_top
-
                     and ball_bottom <= paddle_top + 5
-
                 )
-
-
 
                 print(f"[BALL LOST] ========== ДИАГНОСТИКА ПОТЕРИ МЯЧА ==========")
 
                 print(
-
                     f"  Мяч: pos=({ball_x:.1f}, {ball_y:.1f}) bottom={ball_bottom:.1f} vel=({ball_vel_x:.1f}, {ball_vel_y:.1f}) speed={ball_speed:.1f}"
-
                 )
 
                 print(
-
                     f"  Платформа: center_x={paddle_x:.1f} top={paddle_top:.1f} left={paddle_left:.1f} right={paddle_right:.1f}"
-
                 )
 
                 print(
-
                     f"  Расстояние: horizontal={horizontal_distance:.1f}px vertical={ball_bottom - paddle_top:.1f}px"
-
                 )
 
                 print(
-
                     f"  Мяч относительно платформы: {ball_zone} (offset={ball_offset_from_paddle_center:.1f}px)"
-
                 )
 
                 print(
-
                     f"  Мяч ударился о платформу: {ball_hit_paddle} (если False - мяч пролетел мимо)"
-
                 )
 
                 print(
-
                     f"  Целевая позиция AI: optimal_x={optimal_x:.1f} distance_to_optimal={distance_to_optimal:.1f}px"
-
                 )
 
                 if predicted_landing_x is not None:
 
                     # Вычисляем расстояние от предсказанной позиции до платформы
 
-                    distance_from_prediction_to_paddle = abs(predicted_landing_x - paddle_x)
+                    distance_from_prediction_to_paddle = abs(
+                        predicted_landing_x - paddle_x
+                    )
 
                     print(
-
                         f"  [ПРЕДСКАЗАНИЕ] Предсказанная позиция приземления: {predicted_landing_x:.1f}px"
-
                     )
 
                     print(f"  [ПРЕДСКАЗАНИЕ] Позиция платформы: {paddle_x:.1f}px")
 
                     print(
-
                         f"  [ПРЕДСКАЗАНИЕ] Расст. предсказания до платформы: {distance_from_prediction_to_paddle:.1f}px"
-
                     )
 
                     print(
-
                         f"  [ПРЕДСКАЗАНИЕ] Мяч пролетел мимо на: {abs(ball_x - paddle_x):.1f}px от центра платформы"
-
                     )
 
                 else:
@@ -372,29 +305,20 @@ def handle_ball_loss(
                     print(f"  [ПРЕДСКАЗАНИЕ] Предсказанная позиция НЕ ДОСТУПНА")
 
                 print(
-
                     f"  Скорость платформы: base={base_speed} adjusted={adjusted_speed}"
-
                 )
 
                 print(
-
                     f"  Зоны: separation_start={separation_zone_start} paddle_start={paddle_zone_start} ball_was_in_zone={ball_was_in_separation_zone}"
-
                 )
 
                 print(
-
                     f"  Целевая позиция установлена: {ai_player.separation_zone_tracker.target_position_set if hasattr(ai_player, 'separation_zone_tracker') else False}"
-
                 )
 
                 if (
-
                     hasattr(ai_player, "separation_zone_tracker")
-
                     and ai_player.separation_zone_tracker.target_position
-
                 ):
 
                     target_pos = ai_player.separation_zone_tracker.target_position
@@ -402,88 +326,55 @@ def handle_ball_loss(
                     if target_pos is not None:
 
                         print(
-
                             f"  Сохраненная целевая позиция: {target_pos:.1f} distance={abs(paddle_x - target_pos):.1f}px"
-
                         )
 
                 print(f"========================================================")
-
-
 
                 # Логирование в файл для анализа
 
                 if hasattr(ai_player, "_logger"):
 
                     ai_player._logger.warning(
-
                         f"[BALL LOST PREDICTION] "
-
                         f"Фактическая позиция мяча: {ball_x:.1f}px, "
-
                         f"Предсказанная позиция: {predicted_landing_x:.1f}px (ошибка: {prediction_error:.1f}px), "
-
                         f"Позиция платформы: {paddle_x:.1f}px, "
-
                         f"Целевая позиция: {optimal_x:.1f}px, "
-
                         f"Мяч пролетел мимо на: {abs(ball_x - paddle_x):.1f}px"
-
                     )
-
-
 
         # Обучаем AI на результате потери мяча
 
         if training_mode and ai_player is not None:
 
             ai_result = {
-
                 "action_type": "ball_lost",
-
                 "success": False,
-
                 "confidence": 0.0,
-
                 "ball_speed": ball.get_speed(),
-
                 "remaining_bricks": len(bricks),
-
             }
 
             ai_player.learn_from_result(ai_result)
 
             ai_player._log_paddle_movement(
-
                 paddle.rect.centerx,
-
                 paddle.rect.centerx,
-
                 f"ПОТЕРЯ МЯЧА: мяч ниже платформы. Мяч Y={ball.rect.bottom}, Платформа top={paddle.rect.top}",
-
                 0.0,
-
             )
 
             # КРИТИЧНО: Сбрасываем все трекеры после потери мяча
 
             ai_player._reset_game_state_trackers()
 
-
-
         return True, True  # Мяч потерян, нужно сбросить
-
-
 
     return False, False  # Мяч не потерян
 
 
-
-
-
-
 def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
-
     """
 
     Устанавливает рандомный угол для мяча.
@@ -518,13 +409,9 @@ def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
 
     # Исключен: от -30° до +30° (почти вертикально)
 
-
-
     # Выбираем случайно левый или правый сектор
 
     use_left_sector = random.choice([True, False])
-
-
 
     if use_left_sector:
 
@@ -537,8 +424,6 @@ def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
         # Правый сектор: от +30° до +60°
 
         angle_degrees = random.uniform(30, 60)
-
-
 
     # Конвертируем в радианы
 
@@ -556,15 +441,11 @@ def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
 
     vel_y = int(-speed * math.cos(angle_radians))
 
-
-
     # Убеждаемся, что vel_y всегда отрицательный (мяч движется вверх)
 
     if vel_y > 0:
 
         vel_y = -vel_y
-
-
 
     # Убеждаемся, что скорость не равна нулю
 
@@ -574,49 +455,29 @@ def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
 
         vel_y = -speed
 
-
-
     return vel_x, vel_y
-
-
-
 
 
 # Глобальные переменные для отслеживания последовательных побед с сохранением жизней
 
-_consecutive_perfect_wins: int = 0  # Количество последовательных побед без потери жизней
-
-
-
-
+_consecutive_perfect_wins: int = (
+    0  # Количество последовательных побед без потери жизней
+)
 
 
 def handle_game_restart_training(
-
     ball: Ball,
-
     paddle: Paddle,
-
     bricks: list,
-
     score: int,
-
     lives_left: int,
-
     game_start_time: float,
-
     training_mode: bool,
-
     ai_player: Optional[AIPlayer],
-
     settings_manager: Any,
-
     logger: Any,
-
     is_victory: bool = False,
-
 ) -> Tuple[Paddle, Ball, list, int, int, bool, bool, float]:
-
     """
 
     Обрабатывает перезапуск игры в режиме обучения.
@@ -657,8 +518,6 @@ def handle_game_restart_training(
 
     global _consecutive_perfect_wins
 
-    
-
     # Проверяем условие для увеличения скорости мяча:
 
     # - Это победа
@@ -673,15 +532,15 @@ def handle_game_restart_training(
 
         _consecutive_perfect_wins += 1
 
-        logger.info(f"[PERFECT WIN] Последовательных побед без потери жизней: {_consecutive_perfect_wins}")
+        logger.info(
+            f"[PERFECT WIN] Последовательных побед без потери жизней: {_consecutive_perfect_wins}"
+        )
 
     else:
 
         # Сбрасываем счетчик, если условие не выполнено
 
         _consecutive_perfect_wins = 0
-
-    
 
     # Если было хотя бы 6 последовательных побед без потери жизней (2 игры по 3 матча), увеличиваем скорость мяча
 
@@ -691,7 +550,9 @@ def handle_game_restart_training(
 
         # Получаем текущую скорость из AI и увеличиваем её
 
-        current_ai_speed = ai_player.get_optimal_ball_speed() if ai_player else ball.current_speed
+        current_ai_speed = (
+            ai_player.get_optimal_ball_speed() if ai_player else ball.current_speed
+        )
 
         if current_ai_speed < BALL_SPEED_MAX:
 
@@ -699,11 +560,13 @@ def handle_game_restart_training(
 
             # Обновляем скорость в AI
 
-            if ai_player and hasattr(ai_player, 'training_parameters'):
+            if ai_player and hasattr(ai_player, "training_parameters"):
 
-                ai_player.training_parameters['ball_speed'] = new_speed
+                ai_player.training_parameters["ball_speed"] = new_speed
 
-            logger.info(f"[SPEED RESTORE] Скорость мяча увеличена до {new_speed} после {_consecutive_perfect_wins} последовательных побед")
+            logger.info(
+                f"[SPEED RESTORE] Скорость мяча увеличена до {new_speed} после {_consecutive_perfect_wins} последовательных побед"
+            )
 
     if not training_mode or ai_player is None:
 
@@ -711,13 +574,9 @@ def handle_game_restart_training(
 
         return paddle, ball, bricks, score, lives_left, True, False, game_start_time
 
-
-
     # Рассчитываем время игры
 
     game_time_seconds = int(time.time() - game_start_time)
-
-
 
     # В режиме обучения считаем кубики за весь матч
 
@@ -725,43 +584,25 @@ def handle_game_restart_training(
 
     lives_lost = MAX_LIVES - lives_left if not is_victory else MAX_LIVES - lives_left
 
-
-
     # Обновляем финальную статистику обучения
 
     ai_player.update_training_stats(
-
         total_bricks_destroyed,
-
         game_time_seconds,
-
         MAX_LIVES if not is_victory else lives_lost,
-
     )
-
-
 
     # Обучаем AI на результате игры
 
     ai_result = {
-
         "action_type": "game_end",
-
         "success": is_victory,
-
         "final_score": score,
-
         "game_duration": game_time_seconds,
-
         "bricks_remaining": len(bricks) if not is_victory else 0,
-
         "bricks_destroyed": total_bricks_destroyed,
-
         "lives_lost": MAX_LIVES if not is_victory else lives_lost,
-
     }
-
-
 
     try:
 
@@ -775,11 +616,7 @@ def handle_game_restart_training(
 
             import traceback
 
-
-
             traceback.print_exc()
-
-
 
     try:
 
@@ -795,17 +632,11 @@ def handle_game_restart_training(
 
             import traceback
 
-
-
             traceback.print_exc()
-
-
 
     # КРИТИЧНО: Сбрасываем все трекеры состояния AI перед новой игрой
 
     ai_player._reset_game_state_trackers()
-
-
 
     # Автоматически перезапускаем игру в режиме обучения
 
@@ -833,8 +664,6 @@ def handle_game_restart_training(
 
     new_ball.vel_y = 0
 
-    
-
     # Генерация кирпичей при победе или дефолтные
 
     try:
@@ -851,8 +680,6 @@ def handle_game_restart_training(
 
             generate_new_level = None
 
-    
-
     try:
 
         from .game_config import ENABLE_LEVEL_GENERATION
@@ -867,8 +694,6 @@ def handle_game_restart_training(
 
             ENABLE_LEVEL_GENERATION = False
 
-    
-
     if is_victory and ENABLE_LEVEL_GENERATION and generate_new_level is not None:
 
         new_bricks = generate_new_level()
@@ -878,8 +703,6 @@ def handle_game_restart_training(
     else:
 
         new_bricks = build_bricks()
-
-    
 
     new_score = 0
 
@@ -903,25 +726,17 @@ def handle_game_restart_training(
 
     new_game_start_time = time.time()
 
-
-
     # КРИТИЧНО: Сразу обновляем состояние игры для AI после перезапуска
 
     ai_player.update_game_state(
-
         new_ball, new_paddle, new_bricks, new_score, int(new_game_start_time)
-
     )
-
-
 
     # КРИТИЧНО: Логируем перезапуск игры
 
     if not getattr(sys, "frozen", False):
 
         restart_type = "ПОБЕДА" if is_victory else "ПОРАЖЕНИЕ"
-
-        
 
         # Генерация нового уровня при победе
 
@@ -933,55 +748,33 @@ def handle_game_restart_training(
 
             pass
 
-        
-
         direction_info = "рандом" if RANDOM_BALL_START_DIRECTION else "фикс"
 
         angle_degrees = int(math.degrees(math.atan2(new_ball.vel_x, -new_ball.vel_y)))
 
         direction_text = (
-
             "влево"
-
             if new_ball.vel_x < 0
-
             else "вправо" if new_ball.vel_x > 0 else "прямо"
-
         )
 
         print(f"[GAME RESTART] Игра перезапущена после {restart_type}!")
 
         print(
-
             f"[GAME RESTART] Мяч: скорость={new_ball.get_speed()}, направление={direction_text} ({direction_info}), угол={angle_degrees}°, vel_x={new_ball.vel_x}, vel_y={new_ball.vel_y} | Платформа: x={new_paddle.rect.x} | Кирпичей: {len(new_bricks)}"
-
         )
 
-
-
     ai_player.performance_logger.log_ball_paddle_positions(
-
         new_ball.rect.centerx,
-
         new_ball.rect.centery,
-
         new_ball.vel_x,
-
         new_ball.vel_y,
-
         new_paddle.rect.x,
-
         new_paddle.rect.y,
-
         new_paddle.rect.width,
-
         new_paddle.rect.height,
-
         "GAME_RESTART_AFTER_WIN" if is_victory else "GAME_RESTART_AFTER_LOSS",
-
     )
-
-
 
     # Логируем начало новой игры
 
@@ -989,81 +782,42 @@ def handle_game_restart_training(
 
         ai_player.performance_logger.log_game_start(ai_player.current_game_state)
 
-
-
     return (
-
         new_paddle,
-
         new_ball,
-
         new_bricks,
-
         new_score,
-
         new_lives_left,
-
         game_over,
-
         game_started,
-
         new_game_start_time,
-
     )
 
 
-
-
-
-
 def handle_paddle_side_collision(
-
     ball: Ball,
-
     paddle: Paddle,
-
     lives_left: int,
-
     game_over: bool,
-
     frame_counter: int,
-
     training_mode: bool,
-
     ai_player: Optional[AIPlayer],
-
     logger: Any,
-
     bricks: list,
-
     score: int,
-
     game_start_time: float,
-
     settings_manager: Any,
-
 ) -> Tuple[
-
     bool,
-
     int,
-
     bool,
-
     Optional[Paddle],
-
     Optional[Ball],
-
     Optional[list],
-
     Optional[int],
-
     Optional[AIPlayer],
-
     Optional[float],
-
 ]:
-
     """
 
     Обрабатывает боковое столкновение мяча с платформой (потеря мяча).
@@ -1125,9 +879,7 @@ def handle_paddle_side_collision(
     if frame_counter <= 3:
 
         logger.debug(
-
             f"[AI DEBUG] ball_hits_paddle_side=True, обрабатываем боковое столкновение"
-
         )
 
     # Мяч попал на боковую сторону платформы - это потеря мяча
@@ -1164,41 +916,26 @@ def handle_paddle_side_collision(
 
             ai_player._reset_game_state_trackers()
 
-
-
         # Логируем потерю мяча из-за бокового удара
 
         if training_mode and ai_player is not None:
 
             ai_result = {
-
                 "action_type": "paddle_side_hit",
-
                 "success": False,
-
                 "confidence": 0.0,
-
                 "ball_speed": ball.get_speed(),
-
                 "remaining_bricks": len(bricks),
-
             }
 
             ai_player.learn_from_result(ai_result)
 
             ai_player._log_paddle_movement(
-
                 paddle.rect.centerx,
-
                 paddle.rect.centerx,
-
                 f"ПОТЕРЯ МЯЧА: боковой удар о платформу. Мяч X={ball.rect.centerx}, Платформа X={paddle.rect.centerx}, Платформа left={paddle.rect.left}, right={paddle.rect.right}",
-
                 0.0,
-
             )
-
-
 
         return True, new_lives_left, False, None, None, None, None, None, None
 
@@ -1213,148 +950,79 @@ def handle_paddle_side_collision(
             # Перезапускаем игру в режиме обучения
 
             (
-
                 new_paddle,
-
                 new_ball,
-
                 new_bricks,
-
                 new_score,
-
                 new_lives_left,
-
                 new_game_over,
-
                 _,
-
                 new_game_start_time,
-
             ) = handle_game_restart_training(
-
                 ball,
-
                 paddle,
-
                 bricks,
-
                 score,
-
                 new_lives_left,
-
                 game_start_time,
-
                 training_mode,
-
                 ai_player,
-
                 settings_manager,
-
                 logger,
-
                 is_victory=False,
-
             )
 
             return (
-
                 False,
-
                 new_lives_left,
-
                 new_game_over,
-
                 new_paddle,
-
                 new_ball,
-
                 new_bricks,
-
                 new_score,
-
                 ai_player,
-
                 new_game_start_time,
-
             )
 
         else:
 
             return (
-
                 True,
-
                 new_lives_left,
-
                 new_game_over,
-
                 None,
-
                 None,
-
                 None,
-
                 None,
-
                 None,
-
                 None,
-
             )
 
 
-
-
-
-
 def handle_all_lives_lost_after_ball_loss(
-
     ball: Ball,
-
     paddle: Paddle,
-
     bricks: list,
-
     score: int,
-
     lives_left: int,
-
     game_start_time: float,
-
     frame_counter: int,
-
     training_mode: bool,
-
     ai_player: Optional[AIPlayer],
-
     logger: Any,
-
     settings_manager: Any,
-
 ) -> Tuple[
-
     bool,
-
     Optional[Paddle],
-
     Optional[Ball],
-
     Optional[list],
-
     Optional[int],
-
     Optional[int],
-
     Optional[bool],
-
     Optional[bool],
-
     Optional[float],
-
     Optional[AIPlayer],
-
 ]:
-
     """
 
     Обрабатывает потерю всех жизней после потери мяча (ball.rect.bottom > paddle.rect.top).
@@ -1417,8 +1085,6 @@ def handle_all_lives_lost_after_ball_loss(
 
         return True, None, None, None, None, None, None, None, None, None
 
-
-
     # КРИТИЧНО: Логируем окончание жизней
 
     if training_mode:
@@ -1426,9 +1092,7 @@ def handle_all_lives_lost_after_ball_loss(
         if not getattr(sys, "frozen", False):
 
             print(
-
                 f"[GAME END] Все жизни потрачены (ball.rect.bottom > paddle.rect.top)! lives_left={lives_left}, training_mode={training_mode}"
-
             )
 
     new_game_over = True
@@ -1436,8 +1100,6 @@ def handle_all_lives_lost_after_ball_loss(
     # Рассчитываем время игры и сохраняем результат
 
     game_time_seconds = int(time.time() - game_start_time)
-
-
 
     # Обучаем AI на результате игры (проигрыш)
 
@@ -1447,38 +1109,22 @@ def handle_all_lives_lost_after_ball_loss(
 
         total_bricks_destroyed = (BRICK_ROWS * BRICK_COLS) - len(bricks)
 
-
-
         # Обновляем финальную статистику обучения
 
         ai_player.update_training_stats(
-
             total_bricks_destroyed,
-
             game_time_seconds,
-
             MAX_LIVES,  # Все жизни потрачены
-
         )
 
-
-
         ai_result = {
-
             "action_type": "game_end",
-
             "success": False,  # Игра проиграна
-
             "final_score": score,
-
             "game_duration": game_time_seconds,
-
             "bricks_remaining": len(bricks),
-
             "bricks_destroyed": total_bricks_destroyed,
-
             "lives_lost": MAX_LIVES,  # Все жизни потрачены
-
         }
 
         try:
@@ -1493,11 +1139,7 @@ def handle_all_lives_lost_after_ball_loss(
 
                 import traceback
 
-
-
                 traceback.print_exc()
-
-
 
         try:
 
@@ -1513,11 +1155,7 @@ def handle_all_lives_lost_after_ball_loss(
 
                 import traceback
 
-
-
                 traceback.print_exc()
-
-
 
     # В режиме обучения не показываем экран результатов, сразу перезапускаем
 
@@ -1526,122 +1164,64 @@ def handle_all_lives_lost_after_ball_loss(
         # Перезапускаем игру в режиме обучения используя модуль game_loop_physics
 
         (
-
             new_paddle,
-
             new_ball,
-
             new_bricks,
-
             new_score,
-
             new_lives_left,
-
             new_game_over,
-
             new_game_started,
-
             new_game_start_time,
-
         ) = handle_game_restart_training(
-
             ball,
-
             paddle,
-
             bricks,
-
             score,
-
             lives_left,
-
             game_start_time,
-
             training_mode,
-
             ai_player,
-
             settings_manager,
-
             logger,
-
             is_victory=False,
-
         )
 
         return (
-
             False,
-
             new_paddle,
-
             new_ball,
-
             new_bricks,
-
             new_score,
-
             new_lives_left,
-
             new_game_over,
-
             new_game_started,
-
             new_game_start_time,
-
             ai_player,
-
         )
-
-
 
     return False, None, None, None, None, None, new_game_over, None, None, None
 
 
-
-
-
-
 def apply_restart_result(
-
     new_paddle: Optional[Paddle],
-
     new_ball: Optional[Ball],
-
     new_bricks: Optional[list],
-
     new_score: Optional[int],
-
     new_lives_left: Optional[int],
-
     new_game_over: Optional[bool],
-
     new_game_started: Optional[bool],
-
     new_game_start_time: Optional[float],
-
     new_ai_player: Optional[AIPlayer],
-
     paddle: Paddle,
-
     ball: Ball,
-
     bricks: list,
-
     score: int,
-
     lives_left: int,
-
     game_over: bool,
-
     game_started: bool,
-
     game_start_time: float,
-
     ai_player: Optional[AIPlayer],
-
 ) -> Tuple[Paddle, Ball, list, int, int, bool, bool, float, Optional[AIPlayer]]:
-
     """
 
     Применяет результаты перезапуска игры.
@@ -1701,106 +1281,63 @@ def apply_restart_result(
         # This is guaranteed by the calling code (handle_game_restart_training returns all values together)
 
         assert (
-
             new_ball is not None
-
         ), "new_ball must not be None when new_paddle is not None"
 
         assert (
-
             new_bricks is not None
-
         ), "new_bricks must not be None when new_paddle is not None"
 
         assert (
-
             new_score is not None
-
         ), "new_score must not be None when new_paddle is not None"
 
         assert (
-
             new_lives_left is not None
-
         ), "new_lives_left must not be None when new_paddle is not None"
 
         assert (
-
             new_game_over is not None
-
         ), "new_game_over must not be None when new_paddle is not None"
 
         assert (
-
             new_game_started is not None
-
         ), "new_game_started must not be None when new_paddle is not None"
 
         assert (
-
             new_game_start_time is not None
-
         ), "new_game_start_time must not be None when new_paddle is not None"
 
         return (
-
             new_paddle,
-
             new_ball,
-
             new_bricks,
-
             new_score,
-
             new_lives_left,
-
             new_game_over,
-
             new_game_started,
-
             new_game_start_time,
-
             new_ai_player,
-
         )
 
     return (
-
         paddle,
-
         ball,
-
         bricks,
-
         score,
-
         lives_left,
-
         game_over,
-
         game_started,
-
         game_start_time,
-
         ai_player,
-
     )
 
 
-
-
-
-
 def position_ball_on_paddle(
-
     ball: Ball,
-
     paddle: Paddle,
-
     game_started: bool,
-
 ) -> None:
-
     """
 
     Позиционирует мяч на платформе, если игра не запущена.
@@ -1824,62 +1361,32 @@ def position_ball_on_paddle(
         ball.rect.y -= BALL_SIZE
 
 
-
-
-
-
 def handle_victory_check(
-
     bricks: list,
-
     ball: Ball,
-
     paddle: Paddle,
-
     score: int,
-
     lives_left: int,
-
     game_start_time: float,
-
     frame_counter: int,
-
     training_mode: bool,
-
     ai_player: Optional[AIPlayer],
-
     logger: Any,
-
     settings_manager: Any,
-
     training_rounds: int,
-
 ) -> Tuple[
-
     bool,
-
     Optional[Paddle],
-
     Optional[Ball],
-
     Optional[list],
-
     Optional[int],
-
     Optional[int],
-
     Optional[bool],
-
     Optional[bool],
-
     Optional[float],
-
     Optional[AIPlayer],
-
     Optional[int],
-
 ]:
-
     """
 
     Обрабатывает проверку победы (все кирпичи сбиты).
@@ -1926,83 +1433,43 @@ def handle_victory_check(
 
         return False, None, None, None, None, None, None, None, None, None, None
 
-
-
     # В режиме обучения не показываем экран результатов, сразу перезапускаем
 
     # Перезапускаем игру в режиме обучения используя модуль game_loop_physics
 
     (
-
         new_paddle,
-
         new_ball,
-
         new_bricks,
-
         new_score,
-
         new_lives_left,
-
         new_game_over,
-
         new_game_started,
-
         new_game_start_time,
-
     ) = handle_game_restart_training(
-
         ball,
-
         paddle,
-
         bricks,
-
         score,
-
         lives_left,
-
         game_start_time,
-
         training_mode,
-
         ai_player,
-
         settings_manager,
-
         logger,
-
         is_victory=True,
-
     )
 
     return (
-
         False,
-
         new_paddle,
-
         new_ball,
-
         new_bricks,
-
         new_score,
-
         new_lives_left,
-
         new_game_over,
-
         new_game_started,
-
         new_game_start_time,
-
         ai_player,
-
         training_rounds + 1,
-
     )
-
-
-
-
-

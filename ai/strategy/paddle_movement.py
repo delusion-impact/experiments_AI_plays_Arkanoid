@@ -35,13 +35,13 @@ class PaddleMovementStrategy(
 ):
     """
     Класс стратегии движения платформы.
-    
+
     Наследует функциональность от миксинов:
     - _CoreStrategy: базовые методы и конструктор
     - PaddleMovementFallbackMixin: fallback и анти-луп логика
     - PaddleMovementValidationMixin: валидация и сглаживание
     - PaddleMovementAdaptiveMixin: адаптивная логика
-    
+
     Публичный API:
     - move_paddle_towards(current_x, paddle_speed) -> int
     """
@@ -69,7 +69,7 @@ class PaddleMovementStrategy(
     ):
         """
         Инициализация PaddleMovementStrategy.
-        
+
         Args:
             screen_width: Ширина экрана
             screen_height: Высота экрана
@@ -116,24 +116,24 @@ class PaddleMovementStrategy(
     def move_paddle_towards(self, current_x: int, paddle_speed: int) -> int:
         """
         Двигает платформу к оптимальной позиции.
-        
+
         Основная логика перенесена в миксины.
         Этот метод обеспечивает обратную совместимость.
-        
+
         Args:
             current_x: Текущая X-координата платформы
             paddle_speed: Базовая скорость движения платформы
-            
+
         Returns:
             Смещение платформы (-1, 0, 1)
         """
         # Валидация входных параметров
         current_x = self._clamp_paddle_position(current_x)
-        
+
         self._logger.debug(
             f"[MOVE_PADDLE_CALL] move_paddle_towards вызван: current_x={current_x}, paddle_speed={paddle_speed}"
         )
-        
+
         # Проверка состояния
         if not self._validate_state():
             self._logger.debug(
@@ -142,7 +142,7 @@ class PaddleMovementStrategy(
             return self._validate_movement(
                 self._fallback_movement(current_x, paddle_speed)
             )
-        
+
         try:
             self._logger.debug(
                 "[MOVE_PADDLE_CALL] Начинаем обработку движения платформы"
@@ -156,7 +156,7 @@ class PaddleMovementStrategy(
             self._logger.debug(
                 f"[MOVE_PADDLE_CALL] ball_y={ball_y:.1f}, ball_vel_y={ball_vel_y:.1f}"
             )
-            
+
             # Инициализируем отслеживание в первый раз
             if self._last_ball_position is None and self.current_game_state:
                 ball_x = self.current_game_state.ball_position.x
@@ -170,7 +170,7 @@ class PaddleMovementStrategy(
                 self._logger.debug(
                     "[MOVE_PADDLE_CALL] Инициализировано отслеживание позиции/скорости"
                 )
-            
+
             # НЕМЕДЛЕННАЯ проверка отскоков
             brick_bounce_detected = self._detect_brick_bounce()
             if brick_bounce_detected:
@@ -178,7 +178,7 @@ class PaddleMovementStrategy(
                     "[IMMEDIATE BOUNCE] Отскок обнаружен НЕМЕДЛЕННО в начале!"
                 )
                 self.target_tracker.on_ball_bounce(self._logger)
-            
+
             # Обновляем отслеживание для СЛЕДУЮЩЕГО кадра
             if self.current_game_state:
                 ball_x = self.current_game_state.ball_position.x
@@ -189,34 +189,30 @@ class PaddleMovementStrategy(
                 )
                 self._last_ball_position = Point(ball_x, ball_y)
                 self._last_ball_velocity = Point(current_vel_x, ball_vel_y)
-            
+
             # Проверяем отскок от верхней границы
             last_vel_y = self.separation_zone_tracker.last_ball_vel_y
-            if (
-                last_vel_y is not None
-                and last_vel_y > 0
-                and ball_vel_y < 0
-            ):
+            if last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
                 self._logger.debug(
                     f"[EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы!"
                 )
                 self.target_tracker.on_ball_bounce(self._logger)
                 self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
                 self.separation_zone_tracker.ball_moving_downward_last_frame = False
-                
+
                 zones = self.zone_handler.calculate_zones()
                 emergency_result = self._set_new_target(
                     current_x, paddle_speed, ball_y, ball_vel_y, zones
                 )
                 if emergency_result is not None:
                     return self._validate_movement(emergency_result)
-                
+
                 center_movement = self._proactive_center_movement(current_x, ball_y)
                 if center_movement != 0:
                     return self._validate_movement(center_movement)
-                
+
                 return self._validate_movement(0)
-            
+
             # Проверяем отскоки от блоков
             if brick_bounce_detected:
                 self._logger.debug(f"[BRICK BOUNCE RECOVERY] Мяч отскочил от блока!")
@@ -225,20 +221,20 @@ class PaddleMovementStrategy(
                 self.separation_zone_tracker.ball_moving_downward_last_frame = (
                     ball_vel_y > 0
                 )
-                
+
                 zones = self.zone_handler.calculate_zones()
                 emergency_result = self._set_new_target(
                     current_x, paddle_speed, ball_y, ball_vel_y, zones
                 )
                 if emergency_result is not None:
                     return self._validate_movement(emergency_result)
-                
+
                 center_movement = self._proactive_center_movement(current_x, ball_y)
                 if center_movement != 0:
                     return self._validate_movement(center_movement)
-                
+
                 return self._validate_movement(0)
-            
+
             # Обработка зоны кубиков
             zones = self.zone_handler.calculate_zones()
             if ball_y < zones["separation_zone_start"]:
@@ -253,83 +249,83 @@ class PaddleMovementStrategy(
                         ball_y, self.current_game_state
                     )
                     return self._validate_movement(result)
-            
+
             # Обработка потерянного мяча
             lost_ball_result = self._handle_lost_ball(ball_y, current_x)
             if lost_ball_result is not None:
                 return self._validate_movement(lost_ball_result)
-            
+
             # Обработка зоны разделения
             separation_result = self.zone_handler.handle_separation_zone(
                 ball_y, ball_vel_y, zones, self.current_game_state
             )
             if separation_result is not None:
                 return self._validate_movement(separation_result)
-            
+
             # DEBUG: Логируем информацию о зоне разделения
-            in_sep_zone = zones["separation_zone_start"] <= ball_y < zones["paddle_zone_start"]
+            in_sep_zone = (
+                zones["separation_zone_start"] <= ball_y < zones["paddle_zone_start"]
+            )
             self._logger.debug(
                 f"[ZONES DEBUG] ball_y={ball_y:.1f}, ball_vel_y={ball_vel_y:.1f}, "
                 f"sep_start={zones['separation_zone_start']:.1f}, paddle_start={zones['paddle_zone_start']:.1f}, "
                 f"in_zone={in_sep_zone}, target_set={self.separation_zone_tracker.target_position_set}"
             )
-            
+
             # Фиксация целевой позиции
             fixed_target_result = self._handle_fixed_target(
                 current_x, paddle_speed, ball_y, ball_vel_y, zones
             )
             if fixed_target_result is not None:
                 return self._validate_movement(fixed_target_result)
-            
+
             # Установка новой цели
             new_target_result = self._set_new_target(
                 current_x, paddle_speed, ball_y, ball_vel_y, zones
             )
             if new_target_result is not None:
                 return self._validate_movement(new_target_result)
-            
+
             # Обычная логика движения
             return self._validate_movement(
                 self._handle_normal_movement(current_x, paddle_speed)
             )
-        
+
         except Exception as e:
             self._logger.error(f"Ошибка при движении платформы: {e}", exc_info=True)
             return self._validate_movement(
                 self._fallback_movement(current_x, paddle_speed)
             )
-    
+
     def _handle_normal_movement(self, current_x: int, paddle_speed: int) -> int:
         """
         Обычное движение платформы к оптимальной позиции.
-        
+
         Args:
             current_x: Текущая X-координата платформы
             paddle_speed: Скорость движения платформы
-            
+
         Returns:
             Смещение платформы (-1, 0, 1)
         """
         optimal_x = self.get_optimal_paddle_position()
-        
+
         if optimal_x is None:
             self._logger.debug(
                 "[NORMAL MOVEMENT] optimal_x is None, используем fallback"
             )
             return self._fallback_movement(current_x, paddle_speed)
-        
+
         # Проверяем зацикливание
         self._change_strategy_if_looping()
-        
+
         # Применяем альтернативную стратегию при необходимости
         if self._detect_loop_pattern():
             optimal_x = self._apply_alternative_strategy(optimal_x)
-        
+
         # Адаптивный tolerance
         ball_vel_y = (
-            self.current_game_state.ball_velocity.y
-            if self.current_game_state
-            else 5.0
+            self.current_game_state.ball_velocity.y if self.current_game_state else 5.0
         )
         is_critical = True  # Всегда критично для normal movement
         precision_tolerance = self._get_adaptive_tolerance(
@@ -338,7 +334,7 @@ class PaddleMovementStrategy(
             paddle_speed,
             is_critical,
         )
-        
+
         # Обновляем плавность
         if self._detect_jitter():
             self.smoothness_system["smoothness_penalty"] = min(
@@ -348,15 +344,15 @@ class PaddleMovementStrategy(
             self.smoothness_system["smoothness_penalty"] = max(
                 0.0, self.smoothness_system["smoothness_penalty"] - 0.05
             )
-        
+
         distance_to_optimal = abs(optimal_x - current_x)
         min_movement_distance = self.smoothness_system["min_movement_distance"]
-        
+
         self._logger.debug(
             f"[NORMAL MOVEMENT] current_x={current_x:.1f}, optimal_x={optimal_x:.1f}, "
             f"distance={distance_to_optimal:.1f}px"
         )
-        
+
         if distance_to_optimal < min_movement_distance:
             if distance_to_optimal <= precision_tolerance:
                 return 0
@@ -372,24 +368,26 @@ class PaddleMovementStrategy(
             adjusted_paddle_speed = paddle_speed
             if self.current_game_state:
                 ball_speed = self.current_game_state.ball_speed
-                base_speed_multiplier = 15.0 if distance_to_optimal > 150 else (
-                    12.0 if distance_to_optimal > 100 else 10.0
+                base_speed_multiplier = (
+                    15.0
+                    if distance_to_optimal > 150
+                    else (12.0 if distance_to_optimal > 100 else 10.0)
                 )
                 adjusted_paddle_speed = int(paddle_speed * base_speed_multiplier)
                 adjusted_paddle_speed = max(
                     int(paddle_speed * 0.8), adjusted_paddle_speed
                 )
-            
+
             movement = self.position_optimizer.calculate_paddle_movement(
                 current_x, optimal_x, adjusted_paddle_speed
             )
-            
+
             if movement == 0 and optimal_x != current_x:
                 movement = self._fallback_movement(current_x, paddle_speed)
-            
+
             self._update_loop_tracking(movement, current_x, optimal_x)
             self._update_smoothness_tracking(movement, current_x)
-            
+
             return movement
 
 

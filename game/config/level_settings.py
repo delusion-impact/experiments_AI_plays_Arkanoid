@@ -152,9 +152,7 @@ class LevelSettingsValidator:
         """Валидирует все настройки уровня."""
         validated: Dict[str, Any] = {
             "version": int(
-                settings.get(
-                    "version", LevelSettingsConstants.LEVEL_SETTINGS_VERSION
-                )
+                settings.get("version", LevelSettingsConstants.LEVEL_SETTINGS_VERSION)
             ),
             "difficulty": LevelSettingsValidator.validate_difficulty(
                 settings.get(
@@ -162,9 +160,7 @@ class LevelSettingsValidator:
                 )
             ),
             "brick_count": LevelSettingsValidator.validate_brick_count(
-                settings.get(
-                    "brick_count", LevelSettingsConstants.DEFAULT_BRICK_COUNT
-                )
+                settings.get("brick_count", LevelSettingsConstants.DEFAULT_BRICK_COUNT)
             ),
             "min_distance_to_paddle": int(
                 settings.get(
@@ -330,9 +326,7 @@ class LevelSettingsManager:
         try:
             file_size = self._fs.get_size(self._level_file)
             if file_size > LevelSettingsConstants.MAX_LEVEL_FILE_SIZE:
-                logger.error(
-                    f"Файл настроек уровня слишком большой: {file_size} байт"
-                )
+                logger.error(f"Файл настроек уровня слишком большой: {file_size} байт")
                 return
 
             loaded_settings = self._fs.read_json(self._level_file)
@@ -347,7 +341,9 @@ class LevelSettingsManager:
                 f"Ошибка парсинга JSON в файле настроек уровня {self._level_file}: {e}"
             )
         except OSError as e:
-            logger.error(f"Ошибка доступа к файлу настроек уровня {self._level_file}: {e}")
+            logger.error(
+                f"Ошибка доступа к файлу настроек уровня {self._level_file}: {e}"
+            )
 
     def save_settings(self, force: bool = False) -> None:
         """Сохраняет настройки уровня в файл."""
@@ -363,6 +359,7 @@ class LevelSettingsManager:
                 temp_file.replace(self._level_file)
             except AttributeError:
                 import shutil
+
                 shutil.move(str(temp_file), str(self._level_file))
 
             self._dirty = False

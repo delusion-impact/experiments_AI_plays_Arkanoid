@@ -387,9 +387,13 @@ def main() -> None:
                                 ENABLE_LEVEL_GENERATION = False
 
                         if ENABLE_LEVEL_GENERATION and generate_new_level is not None:
-                            print(f"[DEBUG] Генерация уровня: ENABLE={ENABLE_LEVEL_GENERATION}, func={generate_new_level}")
+                            print(
+                                f"[DEBUG] Генерация уровня: ENABLE={ENABLE_LEVEL_GENERATION}, func={generate_new_level}"
+                            )
                             new_bricks = generate_new_level()
-                            print(f"[DEBUG] Сгенерировано кирпичей: {len(new_bricks) if new_bricks else 0}")
+                            print(
+                                f"[DEBUG] Сгенерировано кирпичей: {len(new_bricks) if new_bricks else 0}"
+                            )
 
                     (
                         paddle,
@@ -464,7 +468,7 @@ def main() -> None:
 
     # Выводим общую статистику по времени реакции перед выходом
     if training_mode and ai_player is not None:
-        if hasattr(ai_player, 'reaction_time_tracker'):
+        if hasattr(ai_player, "reaction_time_tracker"):
             ai_player.reaction_time_tracker.print_total_summary()
 
     # Закрываем игру

@@ -14,16 +14,16 @@ import importlib
 from unittest.mock import Mock, MagicMock
 from ai.game_state import GameState, Point
 
-
 # ============================================================================
 # Fixtures для импорта модулей movement core
 # ============================================================================
+
 
 @pytest.fixture(params=["part1", "part2", "part3"])
 def movement_core(request):
     """
     Fixture для динамического импорта модулей movement_core_part1, part2, part3.
-    
+
     Позволяет запускать одни и те же тесты для всех частей movement core.
     """
     module_name = f"ai.ai_player_movement_core_{request.param}"
@@ -35,12 +35,15 @@ def get_mixin_class(part_name: str):
     """Возвращает класс миксина для указанной части."""
     if part_name == "part1":
         from ai.ai_player_movement_core_part1 import AIPlayerMovementCorePart1Mixin
+
         return AIPlayerMovementCorePart1Mixin
     elif part_name == "part2":
         from ai.ai_player_movement_core_part2 import AIPlayerMovementCorePart2Mixin
+
         return AIPlayerMovementCorePart2Mixin
     elif part_name == "part3":
         from ai.ai_player_movement_core_part3 import AIPlayerMovementCorePart3Mixin
+
         return AIPlayerMovementCorePart3Mixin
     else:
         raise ValueError(f"Unknown part: {part_name}")
@@ -50,7 +53,7 @@ def get_mixin_class(part_name: str):
 def mock_player_part1():
     """Создает мок AIPlayer для part1."""
     from ai.ai_player_movement_core_part1 import AIPlayerMovementCorePart1Mixin
-    
+
     player = type("TestPlayer", (AIPlayerMovementCorePart1Mixin,), {})()
     player.screen_width = 800
     player.screen_height = 600
@@ -84,7 +87,7 @@ def mock_player_part1():
 def mock_player_part2():
     """Создает мок AIPlayer для part2."""
     from ai.ai_player_movement_core_part2 import AIPlayerMovementCorePart2Mixin
-    
+
     player = type("TestPlayer", (AIPlayerMovementCorePart2Mixin,), {})()
     player.screen_width = 800
     player.screen_height = 600
@@ -119,7 +122,7 @@ def mock_player_part2():
 def mock_player_part3():
     """Создает мок AIPlayer для part3."""
     from ai.ai_player_movement_core_part3 import AIPlayerMovementCorePart3Mixin
-    
+
     player = type("TestPlayer", (AIPlayerMovementCorePart3Mixin,), {})()
     player.screen_width = 800
     player.screen_height = 600
@@ -176,6 +179,7 @@ def mock_player_part3():
 # ============================================================================
 # Тесты Part 1 - Основная логика движения
 # ============================================================================
+
 
 class TestAIPlayerMovementCorePart1:
     """Тесты для AIPlayerMovementCorePart1Mixin."""
@@ -257,6 +261,7 @@ class TestAIPlayerMovementCorePart1:
 # Тесты Part 2 - Установка целевой позиции
 # ============================================================================
 
+
 class TestAIPlayerMovementCorePart2:
     """Тесты для AIPlayerMovementCorePart2Mixin."""
 
@@ -284,8 +289,17 @@ class TestAIPlayerMovementCorePart2:
         start_time_monitor = None
 
         result = mock_player_part2._apply_movement_strategy_part2(
-            400, 450, 15, ball_y, ball_vel_y, separation_zone_start,
-            paddle_zone_start, paddle_y, ball_lost, in_separation_zone, start_time_monitor
+            400,
+            450,
+            15,
+            ball_y,
+            ball_vel_y,
+            separation_zone_start,
+            paddle_zone_start,
+            paddle_y,
+            ball_lost,
+            in_separation_zone,
+            start_time_monitor,
         )
 
         assert mock_player_part2.separation_zone_tracker.target_position_set is True
@@ -340,6 +354,7 @@ class TestAIPlayerMovementCorePart2:
 # ============================================================================
 # Тесты Part 3 - Дополнительная логика движения
 # ============================================================================
+
 
 class TestAIPlayerMovementCorePart3:
     """Тесты для AIPlayerMovementCorePart3Mixin."""
@@ -437,6 +452,7 @@ class TestAIPlayerMovementCorePart3:
 # Параметризованные тесты - унифицированные тесты для всех частей
 # ============================================================================
 
+
 @pytest.mark.parametrize("part", ["part1", "part2", "part3"])
 class TestMovementCoreAllParts:
     """Параметризованные тесты для всех частей movement core."""
@@ -453,11 +469,14 @@ class TestMovementCoreAllParts:
         assert MixinClass is not None
 
 
-@pytest.mark.parametrize("test_case", [
-    {"ball_y": 400, "ball_vel_y": 5, "expected_zone": True},
-    {"ball_y": 200, "ball_vel_y": -5, "expected_zone": False},
-    {"ball_y": 540, "ball_vel_y": 10, "expected_zone": True},
-])
+@pytest.mark.parametrize(
+    "test_case",
+    [
+        {"ball_y": 400, "ball_vel_y": 5, "expected_zone": True},
+        {"ball_y": 200, "ball_vel_y": -5, "expected_zone": False},
+        {"ball_y": 540, "ball_vel_y": 10, "expected_zone": True},
+    ],
+)
 class TestBallZoneDetection:
     """Тесты детекции зоны разделения."""
 
@@ -472,11 +491,16 @@ class TestBallZoneDetection:
 # Дополнительные тесты
 # ============================================================================
 
+
 def test_movement_core_fixture():
     """Тест работы fixture для movement core."""
     # Этот тест проверяет, что fixture работает корректно
-    from tests.ai.test_ai_player_movement import mock_player_part1, mock_player_part2, mock_player_part3
-    
+    from tests.ai.test_ai_player_movement import (
+        mock_player_part1,
+        mock_player_part2,
+        mock_player_part3,
+    )
+
     # Проверяем, что моки созданы
     assert mock_player_part1 is not None
     assert mock_player_part2 is not None

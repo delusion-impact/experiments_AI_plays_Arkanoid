@@ -54,7 +54,11 @@ from .ai_player_match_processing import AIPlayerMatchProcessingMixin
 from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
 from .ai_player_reset import AIPlayerResetMixin
 from .ai_player_metrics import AIPlayerMetricsMixin
-from .reaction_time_metrics import ReactionTimeTracker, create_reaction_time_tracker, set_tracker_reference
+from .reaction_time_metrics import (
+    ReactionTimeTracker,
+    create_reaction_time_tracker,
+    set_tracker_reference,
+)
 
 
 class AIPlayer(
@@ -578,19 +582,24 @@ class AIPlayer(
     def on_ball_lost(self) -> None:
         """
         Обрабатывает потерю мяча (промах платформы).
-        
+
         Этот метод вызывается при каждом промахе платформы:
         1. Регистрирует событие потери в reaction_time_tracker
         2. Уменьшает скорость платформы для облегчения игры
         """
         # Регистрируем потерю мяча в трекере времени реакции
-        if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+        if (
+            hasattr(self, "reaction_time_tracker")
+            and self.reaction_time_tracker is not None
+        ):
             self.reaction_time_tracker.on_ball_lost()
-        
+
         # Уменьшаем скорость платформы после промаха
-        current_paddle_mult = self.training_parameters.get("paddle_speed_multiplier", 2.0)
+        current_paddle_mult = self.training_parameters.get(
+            "paddle_speed_multiplier", 2.0
+        )
         min_paddle_mult = 1.5  # Минимальный множитель
-        
+
         if current_paddle_mult > min_paddle_mult:
             # Уменьшаем множитель на 0.1, но не ниже минимума
             new_mult = max(min_paddle_mult, current_paddle_mult - 0.1)

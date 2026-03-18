@@ -80,19 +80,27 @@ class LevelGenerator:
         pattern = self._rng.randint(0, 4)
 
         if pattern == 0:
-            return self._generate_grid_pattern(target_brick_count, min_distance_to_paddle)
+            return self._generate_grid_pattern(
+                target_brick_count, min_distance_to_paddle
+            )
         elif pattern == 1:
-            return self._generate_rows_pattern(target_brick_count, min_distance_to_paddle)
+            return self._generate_rows_pattern(
+                target_brick_count, min_distance_to_paddle
+            )
         elif pattern == 2:
-            return self._generate_columns_pattern(target_brick_count, min_distance_to_paddle)
+            return self._generate_columns_pattern(
+                target_brick_count, min_distance_to_paddle
+            )
         elif pattern == 3:
-            return self._generate_diagonal_pattern(target_brick_count, min_distance_to_paddle)
+            return self._generate_diagonal_pattern(
+                target_brick_count, min_distance_to_paddle
+            )
         else:
-            return self._generate_scattered_pattern(target_brick_count, min_distance_to_paddle)
+            return self._generate_scattered_pattern(
+                target_brick_count, min_distance_to_paddle
+            )
 
-    def _calculate_brick_offset_top(
-        self, min_distance_to_paddle: int
-    ) -> int:
+    def _calculate_brick_offset_top(self, min_distance_to_paddle: int) -> int:
         """
         Вычисляет BRICK_OFFSET_TOP для сохранения нужного расстояния до платформы.
 
@@ -104,7 +112,9 @@ class LevelGenerator:
         """
         paddle_top = SEPARATION_ZONE_BOTTOM - PADDLE_HEIGHT
         default_offset = 60
-        default_lowest_y = default_offset + 4 * (BRICK_HEIGHT + BRICK_PADDING) + BRICK_HEIGHT
+        default_lowest_y = (
+            default_offset + 4 * (BRICK_HEIGHT + BRICK_PADDING) + BRICK_HEIGHT
+        )
         default_distance = paddle_top - default_lowest_y
 
         new_distance = min_distance_to_paddle
@@ -145,7 +155,9 @@ class LevelGenerator:
         max_cols = (SCREEN_WIDTH - 40) // (BRICK_WIDTH + BRICK_PADDING)
         cols = min(max_cols, target_count)
 
-        start_x = (SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)) // 2
+        start_x = (
+            SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)
+        ) // 2
         rows = (target_count + cols - 1) // cols
         rows = min(rows, 5)
 
@@ -167,7 +179,9 @@ class LevelGenerator:
 
         bricks = []
         cols = 10
-        start_x = (SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)) // 2
+        start_x = (
+            SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)
+        ) // 2
         row_lengths = self._distribute_bricks_across_rows(target_count, 5)
 
         for row, length in enumerate(row_lengths):
@@ -192,7 +206,9 @@ class LevelGenerator:
         if len(available_cols) < 3:
             available_cols = list(range(cols))
 
-        start_x = (SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)) // 2
+        start_x = (
+            SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)
+        ) // 2
 
         for col_idx in available_cols:
             if len(bricks) >= target_count:
@@ -216,7 +232,9 @@ class LevelGenerator:
         offset_top = self._calculate_brick_offset_top(min_distance_to_paddle)
 
         cols = 10
-        start_x = (SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)) // 2
+        start_x = (
+            SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)
+        ) // 2
         bricks = []
 
         diagonal_offset = self._rng.randint(0, 3)
@@ -230,7 +248,10 @@ class LevelGenerator:
             x = start_x + col * (BRICK_WIDTH + BRICK_PADDING)
             y = offset_top + row * (BRICK_HEIGHT + BRICK_PADDING)
 
-            if not any(b.colliderect(pygame.Rect(x, y, BRICK_WIDTH, BRICK_HEIGHT)) for b in bricks):
+            if not any(
+                b.colliderect(pygame.Rect(x, y, BRICK_WIDTH, BRICK_HEIGHT))
+                for b in bricks
+            ):
                 bricks.append(pygame.Rect(x, y, BRICK_WIDTH, BRICK_HEIGHT))
 
         return bricks
@@ -242,7 +263,9 @@ class LevelGenerator:
         offset_top = self._calculate_brick_offset_top(min_distance_to_paddle)
 
         cols = 10
-        start_x = (SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)) // 2
+        start_x = (
+            SCREEN_WIDTH - (cols * BRICK_WIDTH + (cols - 1) * BRICK_PADDING)
+        ) // 2
 
         positions = []
         for row in range(5):

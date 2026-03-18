@@ -31,7 +31,7 @@ class Point:
 
     def length(self) -> float:
         """Вычисляет длину вектора (скорости)"""
-        return math.sqrt(self.x ** 2 + self.y ** 2)
+        return math.sqrt(self.x**2 + self.y**2)
 
 
 @dataclass

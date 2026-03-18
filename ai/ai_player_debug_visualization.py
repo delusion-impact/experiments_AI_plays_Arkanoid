@@ -52,18 +52,25 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             ]
 
             # ✅ НОВОЕ: Добавляем информацию о времени реакции
-            if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+            if (
+                hasattr(self, "reaction_time_tracker")
+                and self.reaction_time_tracker is not None
+            ):
                 try:
                     # Всегда вычисляем метрики, чтобы получить актуальные данные
                     self.reaction_time_tracker.calculate_metrics()
                     metrics = self.reaction_time_tracker.get_metrics()
-                    
+
                     # Также проверяем напрямую длину списка событий
                     events_count = len(self.reaction_time_tracker._metrics.events)
-                    
+
                     if metrics.total_events > 0 or events_count > 0:
-                        info_lines.append(f"Reaction: {metrics.avg_reaction_time_ms:.3f}ms")
-                        info_lines.append(f"Intercept: {metrics.intercept_success_rate:.1%}")
+                        info_lines.append(
+                            f"Reaction: {metrics.avg_reaction_time_ms:.3f}ms"
+                        )
+                        info_lines.append(
+                            f"Intercept: {metrics.intercept_success_rate:.1%}"
+                        )
                     else:
                         info_lines.append("Reaction: -- (waiting for data)")
                 except Exception as e:
@@ -107,7 +114,9 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             for line in info_lines:
                 # Проверяем, есть ли предупреждение в строке
                 if "[WARNING]" in line:
-                    text_surface = font.render(line, True, (255, 100, 100))  # Красный для предупреждений
+                    text_surface = font.render(
+                        line, True, (255, 100, 100)
+                    )  # Красный для предупреждений
                 else:
                     text_surface = font.render(line, True, (255, 255, 0))
                 screen.blit(text_surface, (15, y_offset))
@@ -160,7 +169,9 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                         color = (255, 255, 0)  # Желтый - конец траектории
 
                     if pygame is not None:
-                        pygame.draw.circle(screen, color, (int(point.x), int(point.y)), 2)
+                        pygame.draw.circle(
+                            screen, color, (int(point.x), int(point.y)), 2
+                        )
 
             # Рисуем точку пересечения с платформой
             intersection = self.trajectory_predictor.predict_paddle_intersection(

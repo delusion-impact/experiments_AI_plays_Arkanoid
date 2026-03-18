@@ -76,8 +76,10 @@ class SeparationZoneTracker:
     # ✅ НОВОЕ: Защита от зацикливания
     target_reset_count: int = 0  # Количество сбросов позиции
     target_reset_frame: int = 0  # Кадр последнего сброса
-    MIN_RESET_INTERVAL: int = 150  # Минимальный интервал между сбросами (мс) - защита от зацикливания
-    
+    MIN_RESET_INTERVAL: int = (
+        150  # Минимальный интервал между сбросами (мс) - защита от зацикливания
+    )
+
     def reset(self) -> None:
         """Сбрасывает состояние."""
         self.ball_entered_separation_zone = False

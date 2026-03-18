@@ -96,7 +96,6 @@ class TestPerformanceMonitor:
 
         assert stats == {}
 
-
     def test_record_frame_time(self):
         """Тест записи времени кадра."""
         monitor = PerformanceMonitor()

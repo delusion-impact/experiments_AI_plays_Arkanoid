@@ -77,9 +77,12 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self.targeting_system.reset()
         self.separation_zone_tracker.reset()
         self.learning_system.reset_learning_data()
-        
+
         # СОХРАНЯЕМ метрики реакции ПЕРЕД сбросом, чтобы накапливать между играми
-        if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
+        if (
+            hasattr(self, "reaction_time_tracker")
+            and self.reaction_time_tracker is not None
+        ):
             # НЕ сбрасываем трекер полностью - только состояние, не метрики (сохранение происходит в _print_console_summary)
             # self.reaction_time_tracker.reset()  # УБРАНО - накапливаем метрики
             self.reaction_time_tracker._reset_state()  # Сбрасываем только состояние отслеживания
@@ -156,6 +159,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         # При победе: +1, при проигрыше: -1, диапазон 1-30
         try:
             from game.game_config import BALL_SPEED_DEFAULT
+
             initial_ball_speed = 15  # Начальная скорость = 15
         except ImportError:
             initial_ball_speed = 15  # Fallback значение

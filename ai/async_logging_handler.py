@@ -15,14 +15,17 @@ from ai.utils.loggers import (
     __all__ as _utils_all,
 )
 
+
 # Устаревший класс для обратной совместимости
 class AsyncLoggingSetup(AsyncLogger):
     """
     Устаревший класс настройки асинхронного логирования.
-    
+
     Используйте ai.utils.loggers.AsyncLogger
     """
+
     pass
+
 
 # Обновляем __all__ для обратной совместимости
 __all__ = _utils_all + [

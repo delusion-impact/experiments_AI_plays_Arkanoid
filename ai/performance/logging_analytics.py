@@ -22,7 +22,7 @@ class PerformanceAnalytics:
     def __init__(self, logger_instance=None):
         """
         Инициализирует аналитику.
-        
+
         Args:
             logger_instance: Опциональный экземпляр PerformanceLogger для доступа к данным
         """
@@ -166,7 +166,11 @@ class PerformanceAnalytics:
         report = {
             "session_info": {
                 "session_id": self.session_id,
-                "duration": time.time() - self.session_start_time if self.session_start_time else 0,
+                "duration": (
+                    time.time() - self.session_start_time
+                    if self.session_start_time
+                    else 0
+                ),
                 "total_actions": len(self.actions_log),
             },
             "game_performance": {},
@@ -261,18 +265,18 @@ class PerformanceAnalytics:
         self.session_start_time = time.time()
 
 
-def generate_performance_report_static(actions_log: List[Dict], 
-                                       session_id: str = None,
-                                       session_start_time: float = None) -> Dict[str, Any]:
+def generate_performance_report_static(
+    actions_log: List[Dict], session_id: str = None, session_start_time: float = None
+) -> Dict[str, Any]:
     """
     Статическая функция для генерации отчета о производительности.
     Используется без создания экземпляра класса.
-    
+
     Args:
         actions_log: Список действий для анализа
         session_id: ID сессии
         session_start_time: Время начала сессии
-        
+
     Returns:
         Словарь с отчетом о производительности
     """
@@ -307,13 +311,9 @@ def generate_performance_report_static(actions_log: List[Dict],
         }
 
     # Анализ движений платформы
-    movement_actions = [
-        a for a in actions_log if a.get("type") == "paddle_movement"
-    ]
+    movement_actions = [a for a in actions_log if a.get("type") == "paddle_movement"]
     if movement_actions:
-        total_distance = sum(
-            a.get("movement_distance", 0) for a in movement_actions
-        )
+        total_distance = sum(a.get("movement_distance", 0) for a in movement_actions)
         report["paddle_movements"] = {
             "total_movements": len(movement_actions),
             "total_distance": total_distance,
@@ -346,10 +346,10 @@ def generate_performance_report_static(actions_log: List[Dict],
 def analyze_trends_static(actions_log: List[Dict]) -> Dict[str, Any]:
     """
     Статическая функция для анализа трендов производительности.
-    
+
     Args:
         actions_log: Список действий для анализа
-        
+
     Returns:
         Словарь с трендами
     """

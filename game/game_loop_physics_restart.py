@@ -94,7 +94,9 @@ def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
 
 
 # Глобальные переменные для отслеживания последовательных побед с сохранением жизней
-_consecutive_perfect_wins: int = 0  # Количество последовательных побед без потери жизней
+_consecutive_perfect_wins: int = (
+    0  # Количество последовательных побед без потери жизней
+)
 
 
 def handle_game_restart_training(
@@ -254,9 +256,7 @@ def handle_game_restart_training(
     game_started = True  # Автоматически запускаем
     # ✅ Рандомизация направления мяча при перезапуске (если включена)
     if RANDOM_BALL_START_DIRECTION:
-        new_ball.vel_x, new_ball.vel_y = set_random_ball_angle(
-            new_ball, angle_range=50
-        )
+        new_ball.vel_x, new_ball.vel_y = set_random_ball_angle(new_ball, angle_range=50)
     else:
         new_ball.vel_x = new_ball.get_speed()  # Направление вправо (по умолчанию)
         new_ball.vel_y = -new_ball.get_speed()
@@ -792,4 +792,3 @@ def handle_victory_check(
         ai_player,
         training_rounds + 1,
     )
-

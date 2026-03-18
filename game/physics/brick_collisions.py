@@ -12,9 +12,15 @@ from typing import Tuple, Optional, Any
 
 try:
     from .game_config import (
-        BALL_SIZE, BRICK_COLS, BRICK_ROWS, MAX_LIVES,
-        PADDLE_SPEED, PADDLE_WIDTH, SCREEN_WIDTH,
-        SEPARATION_ZONE_TOP, BALL_SPEED_MAX,
+        BALL_SIZE,
+        BRICK_COLS,
+        BRICK_ROWS,
+        MAX_LIVES,
+        PADDLE_SPEED,
+        PADDLE_WIDTH,
+        SCREEN_WIDTH,
+        SEPARATION_ZONE_TOP,
+        BALL_SPEED_MAX,
         RANDOM_BALL_START_DIRECTION,
     )
     from .game_models import Ball, Paddle
@@ -22,31 +28,30 @@ try:
     from ai.ai_player import AIPlayer
 except ImportError:
     from game.game_config import (
-        BALL_SIZE, BRICK_COLS, BRICK_ROWS, MAX_LIVES,
-        PADDLE_SPEED, PADDLE_WIDTH, SCREEN_WIDTH,
-        SEPARATION_ZONE_TOP, BALL_SPEED_MAX,
+        BALL_SIZE,
+        BRICK_COLS,
+        BRICK_ROWS,
+        MAX_LIVES,
+        PADDLE_SPEED,
+        PADDLE_WIDTH,
+        SCREEN_WIDTH,
+        SEPARATION_ZONE_TOP,
+        BALL_SPEED_MAX,
         RANDOM_BALL_START_DIRECTION,
     )
     from game.game_models import Ball, Paddle
     from game.game_utils import build_bricks
     from ai.ai_player import AIPlayer
 
+
 def check_brick_collisions(
-
     ball: Ball,
-
     bricks: list,
-
     frame_counter: int,
-
     training_mode: bool,
-
     ai_player: Optional[AIPlayer],
-
     logger: Any,
-
 ) -> Tuple[int, Optional[Any]]:
-
     """
 
     Проверяет столкновения мяча с кирпичами.
@@ -107,13 +112,9 @@ def check_brick_collisions(
 
                 import traceback
 
-
-
                 traceback.print_exc()
 
             hit_index = -1
-
-
 
     if hit_index != -1:
 
@@ -125,8 +126,6 @@ def check_brick_collisions(
 
         destroyed_brick = bricks.pop(hit_index)
 
-
-
         # КРИТИЧНО: При попадании в кубик сбрасываем счетчик отбитий в пустоту
 
         if training_mode and ai_player is not None:
@@ -135,8 +134,6 @@ def check_brick_collisions(
 
             ai_player.empty_bounce_tracker["ceiling_bounces"] = 0
 
-
-
         # Обучаем AI на результате попадания в кубик
 
         if training_mode and ai_player is not None:
@@ -144,23 +141,14 @@ def check_brick_collisions(
             try:
 
                 ai_result = {
-
                     "action_type": "brick_hit",
-
                     "success": True,
-
                     "confidence": 1.0,
-
                     "bricks_destroyed": [
-
                         {"x": destroyed_brick.x, "y": destroyed_brick.y}
-
                     ],
-
                     "remaining_bricks": len(bricks),
-
                     "ball_speed": ball.get_speed(),
-
                 }
 
                 ai_player.learn_from_result(ai_result)
@@ -173,11 +161,7 @@ def check_brick_collisions(
 
                     import traceback
 
-
-
                     traceback.print_exc()
-
-
 
         return 1, destroyed_brick
 
@@ -194,9 +178,7 @@ def check_brick_collisions(
         if training_mode and ai_player is not None:
 
             ceiling_bounces = (
-
                 ai_player.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
-
             )
 
             if ceiling_bounces > 0:
@@ -213,11 +195,4 @@ def check_brick_collisions(
 
                 ai_player.empty_bounce_tracker["ceiling_bounces"] = 0
 
-
-
         return 0, None
-
-
-
-
-

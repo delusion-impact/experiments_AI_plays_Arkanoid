@@ -231,10 +231,13 @@ class AIPlayerInitMixin:
             # Это обеспечивает вывод логов ПО НАСТУПЛЕНИЮ СОБЫТИЯ, а не после закрытия
             # Используем stderr для ошибок
             import sys
+
             console_handler = logging.StreamHandler(sys.stderr)
             console_handler.setLevel(logging.ERROR)  # Только ошибки в консоль
             console_handler.setFormatter(
-                logging.Formatter("%(asctime)s - %(levelname)s - %(message)s", datefmt="%H:%M:%S")
+                logging.Formatter(
+                    "%(asctime)s - %(levelname)s - %(message)s", datefmt="%H:%M:%S"
+                )
             )
             # ✅ УСТАНАВЛИВАЕМ флаг для идентификации console_handler
             console_handler._is_console_handler = True
@@ -261,7 +264,7 @@ class AIPlayerInitMixin:
         # ВАЖНО: Файловый handler должен получать ВСЕ сообщения (DEBUG) для отладки!
         # Консольный handler показывает только ERROR
         for handler in logger.handlers:
-            if hasattr(handler, '_is_console_handler'):
+            if hasattr(handler, "_is_console_handler"):
                 # console_handler уже настроен на уровень ERROR, не меняем
                 continue
             else:
@@ -275,7 +278,7 @@ class AIPlayerInitMixin:
             root_logger.setLevel(log_level)
         # Обновляем уровень ТОЛЬКО для файловых handlers в root logger
         for root_handler in root_logger.handlers:
-            if hasattr(root_handler, '_is_console_handler'):
+            if hasattr(root_handler, "_is_console_handler"):
                 # console_handler уже настроен на уровень ERROR, не меняем
                 continue
             if root_handler.level > log_level:

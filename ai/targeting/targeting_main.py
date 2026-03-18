@@ -213,6 +213,7 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
                     # Проверяем пересечение траектории с кубиком
                     # Используем более частую проверку для точности
                     import math
+
                     for point in after_bounce_trajectory:
                         if not hasattr(point, "x") or not hasattr(point, "y"):
                             continue

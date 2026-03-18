@@ -100,20 +100,12 @@ class PaddleMovementAdaptiveMixin:
                             brick_bounce_detected_here = True
 
             last_vel_y = self.separation_zone_tracker.last_ball_vel_y
-            if (
-                last_vel_y is not None
-                and last_vel_y <= 0
-                and ball_vel_y > 0
-            ):
+            if last_vel_y is not None and last_vel_y <= 0 and ball_vel_y > 0:
                 self._logger.debug(
                     f"[NEW TARGET] Мяч сменил направление, сбрасываем старую цель и устанавливаем новую"
                 )
                 self.target_tracker.reset_target_position()
-            elif (
-                last_vel_y is not None
-                and last_vel_y > 0
-                and ball_vel_y < 0
-            ):
+            elif last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
                 self._logger.debug(
                     f"[NEW TARGET] Мяч отскочил от кирпича! vel_y изменился с {last_vel_y:.1f} (вниз) на {ball_vel_y:.1f} (вверх), "
                     f"сбрасываем цель и пересчитываем"
@@ -278,13 +270,18 @@ class PaddleMovementAdaptiveMixin:
         # КРИТИЧНО: Защита от зацикливания - если защищённый source, не перезаписываем его
         # Проверяем текущий источник позиции
         current_source = None
-        if hasattr(self.target_tracker, 'get_target_source'):
+        if hasattr(self.target_tracker, "get_target_source"):
             current_source = self.target_tracker.get_target_source()
-        
+
         # Защищённые источники - их нельзя перезаписывать без явной причины
-        protected_sources = ("last_brick_precision", "few_bricks", "precision", "final_brick")
+        protected_sources = (
+            "last_brick_precision",
+            "few_bricks",
+            "precision",
+            "final_brick",
+        )
         is_protected = current_source in protected_sources
-        
+
         use_original_source = False
         if is_protected:
             current_target = self.target_tracker.get_target_position()
@@ -299,15 +296,21 @@ class PaddleMovementAdaptiveMixin:
                     use_original_source = True
                 else:
                     # Если разница большая - проверяем, был ли сброс недавно
-                    reset_interval = getattr(self.separation_zone_tracker, 'MIN_RESET_INTERVAL', 150)
+                    reset_interval = getattr(
+                        self.separation_zone_tracker, "MIN_RESET_INTERVAL", 150
+                    )
                     frames_since = 0
-                    if hasattr(self.separation_zone_tracker, 'target_reset_frame'):
+                    if hasattr(self.separation_zone_tracker, "target_reset_frame"):
                         try:
                             import pygame
-                            frames_since = pygame.time.get_ticks() - self.separation_zone_tracker.target_reset_frame
+
+                            frames_since = (
+                                pygame.time.get_ticks()
+                                - self.separation_zone_tracker.target_reset_frame
+                            )
                         except:
                             pass
-                    
+
                     if frames_since < reset_interval:
                         self._logger.debug(
                             f"[NEW TARGET] Защита от зацикливания: игнорируем новую позицию {optimal_x:.1f}, "
@@ -316,10 +319,10 @@ class PaddleMovementAdaptiveMixin:
                         optimal_x = current_target
                         use_original_source = True
                     # Если сброс был давно - разрешаем новую позицию и source
-        
+
         # Используем либо original source, либо new_target
         source_to_use = current_source if use_original_source else "new_target"
-        
+
         optimal_x = self._clamp_paddle_position(int(optimal_x))
 
         self.target_tracker.set_target_position(
@@ -390,11 +393,7 @@ class PaddleMovementAdaptiveMixin:
                 return None
 
         last_vel_y = self.separation_zone_tracker.last_ball_vel_y
-        if (
-            last_vel_y is not None
-            and last_vel_y > 0
-            and ball_vel_y < 0
-        ):
+        if last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
             self._logger.debug(
                 f"[FIXED TARGET] [EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы! "
                 f"vel_y изменился с {last_vel_y:.1f} (вниз) на {ball_vel_y:.1f} (вверх), "
@@ -446,12 +445,20 @@ class PaddleMovementAdaptiveMixin:
 
             # КРИТИЧНО: Не перезаписываем позицию для последнего кирпича (last_brick_precision)
             # Это предотвращает зацикливание между direct_prediction и last_brick_precision
-            current_source = self.target_tracker.get_target_source() if hasattr(self.target_tracker, 'get_target_source') else None
+            current_source = (
+                self.target_tracker.get_target_source()
+                if hasattr(self.target_tracker, "get_target_source")
+                else None
+            )
             is_last_brick_target = current_source == "last_brick_precision"
-            
+
             # Также защищаем позиции few_bricks и precision от перезаписи
-            is_precision_target = current_source in ("last_brick_precision", "few_bricks", "precision")
-            
+            is_precision_target = current_source in (
+                "last_brick_precision",
+                "few_bricks",
+                "precision",
+            )
+
             if abs(current_target - predicted_landing_x) > 50:
                 if is_last_brick_target or is_precision_target:
                     self._logger.debug(
@@ -465,7 +472,9 @@ class PaddleMovementAdaptiveMixin:
                         f"предсказанной позиции приземления ({predicted_landing_x:.1f}px, разница: {abs(current_target - predicted_landing_x):.1f}px), "
                         f"используем предсказанную позицию напрямую"
                     )
-                    corrected_target = self._clamp_paddle_position(int(predicted_landing_x))
+                    corrected_target = self._clamp_paddle_position(
+                        int(predicted_landing_x)
+                    )
                     self.target_tracker.set_target_position(
                         corrected_target, "direct_prediction", self._logger, current_x
                     )
@@ -680,15 +689,11 @@ class PaddleMovementAdaptiveMixin:
                 return movement
         elif distance_to_target <= tolerance:
             if ball_y >= paddle_y:
-                self._logger.debug(
-                    f"[FIXED TARGET] Мяч достиг платформы, возвращаем 0"
-                )
+                self._logger.debug(f"[FIXED TARGET] Мяч достиг платформы, возвращаем 0")
                 return 0
 
             if time_to_paddle < 1 and distance_to_target <= tolerance:
-                self._logger.debug(
-                    f"[FIXED TARGET] Мяч очень близко, возвращаем 0"
-                )
+                self._logger.debug(f"[FIXED TARGET] Мяч очень близко, возвращаем 0")
                 return 0
 
             movement = (
@@ -708,9 +713,7 @@ class PaddleMovementAdaptiveMixin:
                 )
                 if movement != 0:
                     return movement
-            self._logger.debug(
-                f"[FIXED TARGET] В буферной зоне, останавливаемся"
-            )
+            self._logger.debug(f"[FIXED TARGET] В буферной зоне, останавливаемся")
             return 0
 
         return None

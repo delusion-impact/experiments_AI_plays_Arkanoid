@@ -151,5 +151,3 @@ class PaddleMovementStrategyBase:
         return True
 
     # Остальная реализация остаётся в исходном модуле до следующего шага переноса.
-
-

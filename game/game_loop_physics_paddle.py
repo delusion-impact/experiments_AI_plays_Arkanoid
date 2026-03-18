@@ -46,10 +46,7 @@ def check_paddle_collisions(
             ball_hits_paddle_top = (
                 ball.rect.colliderect(paddle.rect)
                 and ball.vel_y > 0
-                and paddle.rect.left - 5
-                <= ball.rect.centerx
-                <= paddle.rect.right
-                + 5
+                and paddle.rect.left - 15 <= ball.rect.centerx <= paddle.rect.right + 15
                 and ball.rect.bottom >= paddle.rect.top
                 and ball.rect.bottom <= paddle.rect.top + 15
                 and ball.rect.top < paddle.rect.top + 10
@@ -173,7 +170,9 @@ def handle_paddle_top_bounce(
                         predicted_landing_x = intersection_point.x
                 except Exception:
                     try:
-                        predicted_landing_x = ai_player._predict_exact_landing_position()
+                        predicted_landing_x = (
+                            ai_player._predict_exact_landing_position()
+                        )
                     except Exception:
                         pass
 
@@ -260,15 +259,25 @@ def handle_paddle_top_bounce(
             "ball_speed": ball.get_speed(),
             "remaining_bricks": len(bricks),
         }
-        print(f"[PHYSICS DEBUG] Calling learn_from_result and _reevaluate_after_bounce, training_mode={training_mode}, ai_player is not None={ai_player is not None}")
+        print(
+            f"[PHYSICS DEBUG] Calling learn_from_result and _reevaluate_after_bounce, training_mode={training_mode}, ai_player is not None={ai_player is not None}"
+        )
         ai_player.learn_from_result(ai_result)
         ai_player._reevaluate_after_bounce()
     else:
-        logger.debug(f"[PHYSICS] NOT calling _reevaluate_after_bounce! training_mode={training_mode}, ai_player is not None={ai_player is not None}")
+        logger.debug(
+            f"[PHYSICS] NOT calling _reevaluate_after_bounce! training_mode={training_mode}, ai_player is not None={ai_player is not None}"
+        )
 
     # Регистрируем успешный перехват мяча для метрик реакции
-    logger.debug(f"[REACTION] Checking intercept: ai_player={ai_player is not None}, has_tracker={hasattr(ai_player, 'reaction_time_tracker') if ai_player else False}")
-    if ai_player is not None and hasattr(ai_player, 'reaction_time_tracker') and ai_player.reaction_time_tracker is not None:
+    logger.debug(
+        f"[REACTION] Checking intercept: ai_player={ai_player is not None}, has_tracker={hasattr(ai_player, 'reaction_time_tracker') if ai_player else False}"
+    )
+    if (
+        ai_player is not None
+        and hasattr(ai_player, "reaction_time_tracker")
+        and ai_player.reaction_time_tracker is not None
+    ):
         # Вызываем правильный метод on_ball_bounce() - он обновит successful_intercept до True
         ai_player.reaction_time_tracker.on_ball_bounce()
     else:
@@ -320,4 +329,3 @@ def handle_ball_stuck(
             paddle.rect.height,
             "BALL_STUCK_FIXED",
         )
-
