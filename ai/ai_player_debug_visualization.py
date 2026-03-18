@@ -63,7 +63,7 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                     
                     if metrics.total_events > 0 or events_count > 0:
                         info_lines.append(f"Reaction: {metrics.avg_reaction_time_ms:.3f}ms")
-                        info_lines.append(f"Intercept: {metrics.intercept_success_rate:.3f}")
+                        info_lines.append(f"Intercept: {metrics.intercept_success_rate:.1%}")
                     else:
                         info_lines.append("Reaction: -- (waiting for data)")
                 except Exception as e:
