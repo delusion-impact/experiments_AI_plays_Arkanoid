@@ -100,9 +100,14 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
         self.separation_zone_tracker.paddle_reached_target = False
         self.separation_zone_tracker.last_movement_frame = 0
 
-        # Сброс трекера времени реакции
+        # СОХРАНЯЕМ метрики реакции ПЕРЕД сбросом
         if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
-            self.reaction_time_tracker.reset()
+            try:
+                self.reaction_time_tracker.save_to_json()
+            except Exception as e:
+                print(f"[REACTION] Error saving metrics: {e}")
+            # Сбрасываем только состояние отслеживания, не метрики
+            self.reaction_time_tracker._reset_state()
 
         self.empty_bounce_tracker["consecutive_empty_bounces"] = 0
         self.empty_bounce_tracker["ceiling_bounces"] = 0

@@ -61,12 +61,9 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                     # Также проверяем напрямую длину списка событий
                     events_count = len(self.reaction_time_tracker._metrics.events)
                     
-                    # ДЛЯ ОТЛАДКИ: выводим информацию о событиях
-                    print(f"[VISUALIZATION] total_events={metrics.total_events}, events_count={events_count}")
-                    
                     if metrics.total_events > 0 or events_count > 0:
-                        info_lines.append(f"Reaction: {metrics.avg_reaction_time_ms:.1f}ms")
-                        info_lines.append(f"Intercept: {metrics.intercept_success_rate:.1%}")
+                        info_lines.append(f"Reaction: {metrics.avg_reaction_time_ms:.3f}ms")
+                        info_lines.append(f"Intercept: {metrics.intercept_success_rate:.3f}")
                     else:
                         info_lines.append("Reaction: -- (waiting for data)")
                 except Exception as e:

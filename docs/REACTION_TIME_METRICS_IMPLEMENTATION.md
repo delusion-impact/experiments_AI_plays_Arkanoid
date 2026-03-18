@@ -635,6 +635,20 @@ Performance Grade: Хорошо
 
 ## История изменений
 
+### Версия 1.2 (18.03.2026) - Исправления багов и улучшения
+
+**Исправления:**
+1. Исправлена критическая ошибка в [`ai/ai_player_ball_tracking.py`](ai/ai_player_ball_tracking.py:53) - недостижимый код после return
+2. Удалены избыточные print() из [`utils/logging.py`](utils/logging.py) - класс ReactionTimeTracker
+3. Изменён формат отображения reaction в HUD: 3 знака после запятой
+
+**Изменённые файлы:**
+- `ai/ai_player_ball_tracking.py`
+- `ai/ai_player_debug_visualization.py`
+- `utils/logging.py`
+
+---
+
 ### Версия 1.1 (18.03.2026) - Исправление бага successful_intercept: null
 
 **Проблема:**

@@ -1,0 +1,40 @@
+{
+  "session_info": {
+    "timestamp": "2026-03-18T02:50:52.693389",
+    "total_events": 1
+  },
+  "reaction_times": {
+    "avg_ms": 0.0152587890625,
+    "min_ms": 0.0152587890625,
+    "max_ms": 0.0152587890625,
+    "std_ms": 0.0
+  },
+  "intercept": {
+    "success_rate": 1.0
+  },
+  "ball_speed": {
+    "avg": 29
+  },
+  "time_to_intercept": {
+    "avg": 0.0
+  },
+  "score": {
+    "reaction_score": 100.0,
+    "relative_performance": 16384.0,
+    "grade": "Отлично"
+  },
+  "events": [
+    {
+      "frame_number": 944,
+      "ball_position": [
+        150,
+        240
+      ],
+      "ball_speed": 29,
+      "reaction_time_ms": 0.0152587890625,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    }
+  ]
+}

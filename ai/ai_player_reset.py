@@ -6,7 +6,7 @@
 
 import time
 
-from .ai_player_protocol import AIPlayerProtocol
+from ai.ai_player_protocol import AIPlayerProtocol
 from .exceptions import DataError, LearningError
 
 
@@ -78,9 +78,16 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self.separation_zone_tracker.reset()
         self.learning_system.reset_learning_data()
         
-        # Сброс трекера времени реакции
+        # СОХРАНЯЕМ метрики реакции ПЕРЕД сбросом, чтобы накапливать между играми
         if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
-            self.reaction_time_tracker.reset()
+            # Сохраняем в файл (накапливаем)
+            try:
+                self.reaction_time_tracker.save_to_json()
+            except Exception as e:
+                print(f"[REACTION] Error saving metrics: {e}")
+            # НЕ сбрасываем трекер полностью - только состояние, не метрики
+            # self.reaction_time_tracker.reset()  # УБРАНО - накапливаем метрики
+            self.reaction_time_tracker._reset_state()  # Сбрасываем только состояние отслеживания
 
         # Сброс метрик
         self.performance_metrics = {

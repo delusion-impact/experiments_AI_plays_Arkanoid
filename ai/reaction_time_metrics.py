@@ -78,6 +78,12 @@ def integrate_with_game_state(
             frame_number=frame_number,
         )
         
+        # СРАЗУ создаём событие в списке, чтобы его можно было обновить при потере мяча
+        # Это критически важно: событие должно быть доступно для on_ball_lost()
+        if tracker._current_event and tracker._current_event not in tracker._metrics.events:
+            tracker._metrics.events.append(tracker._current_event)
+            print(f"[INTEGRATE] Event created on zone ENTER! Total events: {len(tracker._metrics.events)}")
+        
         # Check if paddle is already moving or target is set - record this as immediate reaction
         current_time = time.time()
         if target_position_set and hasattr(paddle, 'target_x'):
@@ -100,18 +106,9 @@ def integrate_with_game_state(
     
     # Если мяч ВЫХОДИТ из зоны разделения (движется к платформе)
     elif not in_separation_zone and integrate_with_game_state._last_in_zone:
-        print(f"[INTEGRATE] Ball EXITING zone! Adding event to list...")
-        # Мяч покинул зону - записываем событие с successful_intercept=None
-        # Позже оно будет обновлено при отскоке или потере мяча
-        if tracker._current_event:
-            # Убеждаемся, что событие не было уже добавлено
-            if tracker._current_event not in tracker._metrics.events:
-                tracker._metrics.events.append(tracker._current_event)
-                print(f"[REACTION] Event added to list on zone exit. Total events: {len(tracker._metrics.events)}")
-        else:
-            print(f"[INTEGRATE] WARNING: _current_event is None when exiting zone!")
-        
-        # Сбрасываем состояние для следующего цикла
+        print(f"[INTEGRATE] Ball EXITING zone! Event already exists in list.")
+        # Событие уже создано при входе в зону, не нужно добавлять снова
+        # Просто сбрасываем состояние для следующего цикла
         tracker._ball_in_separation_zone = False
         tracker._ball_entered_zone_time = None
         tracker._target_position_set = False

@@ -54,7 +54,7 @@ from .ai_player_match_processing import AIPlayerMatchProcessingMixin
 from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
 from .ai_player_reset import AIPlayerResetMixin
 from .ai_player_metrics import AIPlayerMetricsMixin
-from .reaction_time_metrics import ReactionTimeTracker, create_reaction_time_tracker
+from .reaction_time_metrics import ReactionTimeTracker, create_reaction_time_tracker, set_tracker_reference
 
 
 class AIPlayer(
@@ -316,6 +316,8 @@ class AIPlayer(
 
         # Трекер времени реакции платформы
         self.reaction_time_tracker: ReactionTimeTracker = create_reaction_time_tracker()
+        # КРИТИЧНО: Устанавливаем глобальную ссылку для callback функций в game_loop_physics
+        set_tracker_reference(self.reaction_time_tracker)
 
         # Отслеживание предыдущей позиции и скорости мяча для обнаружения отскоков от кирпичей
         self._last_ball_position: Optional[Point] = None

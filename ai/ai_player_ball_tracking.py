@@ -50,16 +50,13 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
             self.reaction_time_tracker.on_ball_bounce()
         else:
             print("[REACTION DEBUG] reaction_time_tracker not found!")
+        
         if not self.current_game_state:
             return
-
-        target_brick = self.target_selector.find_best_target_brick(
-            self.current_game_state,
-            self.current_game_state.paddle_position.y,
-            self.current_game_state.ball_position.x,
-        )
-        if target_brick:
-            self.targeting_system.target_brick = target_brick
+        
+        # Переносим код обработки target_brick сюда (был недостижим после return)
+        target_brick = self.targeting_system.target_brick
+        if target_brick is not None:
             landing_x = self._predict_exact_landing_position()
             new_offset = self.position_calculator.calculate_optimal_offset(
                 landing_x, target_brick, self.current_game_state

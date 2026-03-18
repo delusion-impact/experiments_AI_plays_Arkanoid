@@ -32,6 +32,13 @@ from .game_loop_physics_restart import (
     handle_victory_check,
 )
 
+# Импорты для callback реакции времени
+try:
+    from ai.reaction_time_metrics import on_ball_intercepted, on_ball_lost_callback
+except ImportError:
+    on_ball_intercepted = None
+    on_ball_lost_callback = None
+
 __all__ = [
     # Фасадные функции
     "process_ball_physics_and_collisions",
@@ -110,6 +117,10 @@ def process_ball_physics_and_collisions(
         logger,
     )
 
+    # DEBUG: Print paddle collision results
+    if frame_counter <= 10 or (frame_counter % 100 == 0):
+        print(f"[PHYSICS DEBUG] ball_hits_paddle_top={ball_hits_paddle_top}, ball_hits_paddle_side={ball_hits_paddle_side}, ball_stuck={ball_stuck}, ball_vel_y={ball.vel_y}")
+
     if ball_hits_paddle_side:
         (
             should_continue,
@@ -186,6 +197,14 @@ def process_ball_physics_and_collisions(
             logger,
             bricks,
         )
+        # Вызываем callback для обновления метрик реакции
+        if on_ball_intercepted:
+            on_ball_intercepted(
+                ball_x=ball.rect.centerx,
+                ball_y=ball.rect.centery,
+                paddle_x=paddle.rect.centerx,
+                paddle_y=paddle.rect.top,
+            )
 
     ball_lost, should_reset_ball = handle_ball_loss(
         ball,
@@ -363,4 +382,3 @@ def process_ball_physics_and_collisions(
         None,
         None,
     )
-

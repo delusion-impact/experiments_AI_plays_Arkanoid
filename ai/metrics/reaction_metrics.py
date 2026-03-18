@@ -147,6 +147,8 @@ class ReactionTimeTracker:
         ball_speed: int,
         ball_position: tuple,
         frame_number: int = 0,
+        separation_zone_top: int = 0,
+        separation_zone_bottom: int = 0,
     ) -> None:
         """
         Обработка входа мяча в зону разделения.

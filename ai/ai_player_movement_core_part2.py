@@ -221,6 +221,7 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
                 if self.current_game_state:
                     ball_speed = int(self.current_game_state.ball_velocity.length())
+                    print(f"[MOVEMENT DEBUG] Calling on_target_position_set: optimal_x={optimal_x}, ball_speed={ball_speed}")
                     self.reaction_time_tracker.on_target_position_set(
                         target_x=int(optimal_x),
                         paddle_x=current_x,

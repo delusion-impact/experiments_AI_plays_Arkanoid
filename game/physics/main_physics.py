@@ -383,6 +383,18 @@ def process_ball_physics_and_collisions(
 
             ai_player.on_ball_lost()
 
+        # Вызываем callback реакции времени для метрик
+        try:
+            from ai.reaction_time_metrics import on_ball_lost_callback
+            on_ball_lost_callback(
+                ball_x=ball.rect.centerx,
+                ball_y=ball.rect.centery,
+                paddle_x=paddle.rect.centerx,
+                paddle_y=paddle.rect.top,
+            )
+        except ImportError:
+            pass
+
         # Уменьшаем скорость мяча при потере жизни (минимум 1)
 
         if ball.current_speed > 1:
