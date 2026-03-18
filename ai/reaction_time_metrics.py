@@ -120,24 +120,19 @@ def integrate_with_game_state(
     
     # Если мяч ВЫХОДИТ из зоны разделения (движется к платформе)
     elif not in_separation_zone and integrate_with_game_state._last_in_zone:
-        # Мяч покинул зону - записываем событие как успешный перехват
-        # (если мяч не был потерян, он будет перехвачен платформой)
-        print(f"[REACTION DEBUG] Ball exiting separation zone, recording event...")
-        print(f"[REACTION DEBUG] tracker._current_event at exit: {tracker._current_event}")
-        
-        if tracker._current_event and not tracker._current_event.successful_intercept:
-            # Мяч покинул зону и движется к платформе - считаем это успешным
-            tracker._current_event.successful_intercept = True
-            tracker._metrics.events.append(tracker._current_event)
-            print(f"[REACTION DEBUG] Event recorded on zone exit! Total events now: {len(tracker._metrics.events)}")
+        # Мяч покинул зону разделения
+        # НЕ записываем событие здесь - оно будет записано при реальном перехвате или потере
+        # Просто сбрасываем состояние
+        print(f"[REACTION DEBUG] Ball exiting separation zone - waiting for intercept or loss...")
         
         # Сбрасываем состояние для следующего цикла
+        # НО не сбрасываем _current_event - он будет обработан при перехвате или потере
         tracker._ball_in_separation_zone = False
         tracker._ball_entered_zone_time = None
         tracker._target_position_set = False
         tracker._paddle_movement_started = False
         tracker._last_target_position = None
-        tracker._current_event = None
+        # НЕ сбрасываем _current_event = None здесь!
     
     # Обновляем состояние для следующего кадра
     integrate_with_game_state._last_in_zone = in_separation_zone

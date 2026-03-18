@@ -474,6 +474,11 @@ def main() -> None:
         logger,
     )
 
+    # Выводим общую статистику по времени реакции перед выходом
+    if training_mode and ai_player is not None:
+        if hasattr(ai_player, 'reaction_time_tracker'):
+            ai_player.reaction_time_tracker.print_total_summary()
+
     # Закрываем игру
     pygame.quit()
     sys.exit(0)

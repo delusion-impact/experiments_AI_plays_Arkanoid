@@ -619,39 +619,22 @@ class ReactionTimeTracker:
     ) -> None:
         """Обработка входа мяча в зону разделения."""
         print(f"[REACTION] on_ball_enter_separation_zone called: ball_speed={ball_speed}, ball_position={ball_position}, frame={frame_number}, _ball_in_sep_zone={self._ball_in_separation_zone}")
-        try:
-            import pygame
-            if not self._ball_in_separation_zone:
-                self._ball_in_separation_zone = True
-                self._ball_entered_zone_time = pygame.time.get_ticks()
-                self._ball_entered_zone_frame = frame_number
-                self._last_ball_speed = ball_speed
-                self._last_ball_position = ball_position
-                self._paddle_movement_started = False
+        # Use time.time() consistently (same as on_paddle_movement_start)
+        current_time = time.time()
+        if not self._ball_in_separation_zone:
+            self._ball_in_separation_zone = True
+            self._ball_entered_zone_time = current_time
+            self._ball_entered_zone_frame = frame_number
+            self._last_ball_speed = ball_speed
+            self._last_ball_position = ball_position
+            self._paddle_movement_started = False
 
-                self._current_event = ReactionEvent(
-                    ball_entered_zone_time=self._ball_entered_zone_time / 1000.0,
-                    ball_speed=ball_speed,
-                    ball_position=ball_position,
-                    frame_number=frame_number,
-                )
-        except ImportError:
-            # Fallback если pygame не доступен
-            if not self._ball_in_separation_zone:
-                self._ball_in_separation_zone = True
-                current_time_ms = time.time() * 1000
-                self._ball_entered_zone_time = current_time_ms
-                self._ball_entered_zone_frame = frame_number
-                self._last_ball_speed = ball_speed
-                self._last_ball_position = ball_position
-                self._paddle_movement_started = False
-
-                self._current_event = ReactionEvent(
-                    ball_entered_zone_time=current_time_ms / 1000.0,
-                    ball_speed=ball_speed,
-                    ball_position=ball_position,
-                    frame_number=frame_number,
-                )
+            self._current_event = ReactionEvent(
+                ball_entered_zone_time=current_time,
+                ball_speed=ball_speed,
+                ball_position=ball_position,
+                frame_number=frame_number,
+            )
 
     def on_target_position_set(
         self,
@@ -680,32 +663,19 @@ class ReactionTimeTracker:
     ) -> None:
         """Обработка начала движения платформы."""
         print(f"[REACTION] on_paddle_movement_start called: _ball_in_sep_zone={self._ball_in_separation_zone}, _target_position_set={self._target_position_set}, _paddle_movement_started={self._paddle_movement_started}, _current_event={self._current_event}")
-        try:
-            import pygame
-            if self._ball_in_separation_zone and not self._paddle_movement_started:
-                movement_start_time = pygame.time.get_ticks()
+        # Use time.time() consistently (same as on_ball_enter_separation_zone)
+        movement_start_time = time.time()
+        if self._ball_in_separation_zone and not self._paddle_movement_started:
+            if self._ball_entered_zone_time is not None:
+                reaction_time_ms = (movement_start_time - self._ball_entered_zone_time) * 1000
+            else:
+                reaction_time_ms = 0.0
 
-                if self._ball_entered_zone_time is not None:
-                    reaction_time_ms = movement_start_time - self._ball_entered_zone_time
-                else:
-                    reaction_time_ms = 0.0
+            self._paddle_movement_started = True
 
-                self._paddle_movement_started = True
-
-                if self._current_event:
-                    self._current_event.paddle_movement_start_time = movement_start_time / 1000.0
-                    self._current_event.reaction_time_ms = reaction_time_ms
-        except ImportError:
-            if self._ball_in_separation_zone and not self._paddle_movement_started:
-                movement_start_time = time.time() * 1000
-                if self._ball_entered_zone_time is not None:
-                    reaction_time_ms = movement_start_time - self._ball_entered_zone_time
-                else:
-                    reaction_time_ms = 0.0
-                self._paddle_movement_started = True
-                if self._current_event:
-                    self._current_event.paddle_movement_start_time = movement_start_time / 1000.0
-                    self._current_event.reaction_time_ms = reaction_time_ms
+            if self._current_event:
+                self._current_event.paddle_movement_start_time = movement_start_time
+                self._current_event.reaction_time_ms = reaction_time_ms
 
     def on_ball_intercepted(self, success: bool) -> None:
         """Обработка результата перехвата мяча."""
@@ -732,13 +702,14 @@ class ReactionTimeTracker:
         self._reset_state()
 
     def on_ball_bounce(self) -> None:
-        """Обработка отскока мяча."""
-        print("[REACTION] on_ball_bounce called - resetting zone state")
-        self._ball_in_separation_zone = False
-        self._ball_entered_zone_time = None
-        self._target_position_set = False
-        self._paddle_movement_started = False
-        self._last_target_position = None
+        """Обработка отскока мяча от платформы - записываем как успешный перехват."""
+        print("[REACTION] on_ball_bounce called - ball was intercepted!")
+        if self._current_event:
+            self._current_event.successful_intercept = True
+            self._metrics.events.append(self._current_event)
+            print(f"[REACTION] Intercept event recorded! Total events: {len(self._metrics.events)}")
+            self._current_event = None
+        self._reset_state()
 
     def _reset_state(self) -> None:
         """Сбрасывает состояние отслеживания."""
@@ -860,6 +831,157 @@ class ReactionTimeTracker:
         print(f"Reaction Score: {metrics.reaction_score:.1f}")
         print(f"Performance Grade: {metrics.performance_grade}")
         print("=" * 30)
+    
+    def save_to_json(self, filepath: str = None) -> str:
+        """
+        Сохраняет метрики в JSON файл.
+        
+        Args:
+            filepath: Путь к файлу. Если None, создаётся автоматически.
+            
+        Returns:
+            Путь к сохранённому файлу.
+        """
+        import os
+        from datetime import datetime
+        
+        metrics = self.calculate_metrics()
+        
+        # Создаём директорию если не существует
+        if filepath is None:
+            # Используем корневую директорию проекта
+            # Поднимаемся из utils/ на уровень проекта
+            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            logs_dir = os.path.join(base_dir, "game", "logs", "reaction_metrics")
+            os.makedirs(logs_dir, exist_ok=True)
+            
+            # Формат: reaction_2026-03-18_02-41-24.json
+            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            filepath = os.path.join(logs_dir, f"reaction_{timestamp}.json")
+        else:
+            os.makedirs(os.path.dirname(filepath), exist_ok=True)
+        
+        # Подготавливаем данные для JSON
+        data = {
+            "session_info": {
+                "timestamp": datetime.now().isoformat(),
+                "total_events": metrics.total_events,
+            },
+            "reaction_times": {
+                "avg_ms": round(metrics.avg_reaction_time_ms, 3),
+                "min_ms": round(metrics.min_reaction_time_ms, 3),
+                "max_ms": round(metrics.max_reaction_time_ms, 3),
+                "std_ms": round(metrics.std_reaction_time_ms, 3),
+            },
+            "intercept": {
+                "success_rate": round(metrics.intercept_success_rate, 3),
+            },
+            "ball_speed": {
+                "avg": round(metrics.avg_ball_speed, 3),
+            },
+            "time_to_intercept": {
+                "avg": round(metrics.avg_time_to_intercept, 3),
+            },
+            "score": {
+                "reaction_score": round(metrics.reaction_score, 3),
+                "relative_performance": round(metrics.relative_performance, 3),
+                "grade": metrics.performance_grade,
+            },
+            "events": []
+        }
+        
+        # Добавляем детали каждого события
+        for event in metrics.events:
+            data["events"].append({
+                "frame_number": event.frame_number,
+                "ball_position": event.ball_position,
+                "ball_speed": event.ball_speed,
+                "reaction_time_ms": round(event.reaction_time_ms, 3),
+                "distance_to_target": round(event.distance_to_target, 3),
+                "time_to_intercept": round(event.time_to_intercept, 3),
+                "successful_intercept": event.successful_intercept,
+            })
+        
+        # Сохраняем в файл
+        try:
+            import json
+            with open(filepath, 'w', encoding='utf-8') as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+            print(f"Reaction metrics saved to: {filepath}")
+        except Exception as e:
+            print(f"[REACTION ERROR] Failed to save metrics: {e}")
+        return filepath
+
+    def get_all_metrics_files(self) -> list:
+        """Возвращает список всех файлов с метриками."""
+        import os
+        from datetime import datetime
+        
+        # Используем корневую директорию проекта
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        logs_dir = os.path.join(base_dir, "game", "logs", "reaction_metrics")
+        
+        if not os.path.exists(logs_dir):
+            return []
+        
+        files = []
+        for f in os.listdir(logs_dir):
+            if f.startswith("reaction_") and f.endswith(".json"):
+                files.append(os.path.join(logs_dir, f))
+        
+        return sorted(files)
+
+    def print_total_summary(self) -> None:
+        """Выводит суммарную статистику по всем файлам метрик."""
+        import json
+        import statistics
+        
+        files = self.get_all_metrics_files()
+        
+        if not files:
+            print("=== No reaction metrics files found ===")
+            return
+        
+        print("\n" + "=" * 50)
+        print("=== TOTAL REACTION METRICS SUMMARY ===")
+        print(f"Total sessions: {len(files)}")
+        
+        all_reaction_times = []
+        all_success_rates = []
+        all_scores = []
+        all_total_events = []
+        
+        for filepath in files:
+            try:
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                    
+                    if data.get('reaction_times', {}).get('avg_ms', 0) > 0:
+                        all_reaction_times.append(data['reaction_times']['avg_ms'])
+                    all_success_rates.append(data['intercept']['success_rate'])
+                    all_scores.append(data['score']['reaction_score'])
+                    all_total_events.append(data['session_info']['total_events'])
+            except Exception as e:
+                print(f"Error reading {filepath}: {e}")
+        
+        if all_reaction_times:
+            print(f"\nReaction Time:")
+            print(f"  Avg: {statistics.mean(all_reaction_times):.2f} ms")
+            print(f"  Min: {min(all_reaction_times):.2f} ms")
+            print(f"  Max: {max(all_reaction_times):.2f} ms")
+        
+        if all_success_rates:
+            print(f"\nIntercept Success Rate:")
+            print(f"  Avg: {statistics.mean(all_success_rates) * 100:.1f}%")
+        
+        if all_scores:
+            print(f"\nReaction Score:")
+            print(f"  Avg: {statistics.mean(all_scores):.1f}")
+        
+        if all_total_events:
+            print(f"\nTotal Events Across All Sessions: {sum(all_total_events)}")
+        
+        print("=" * 50 + "\n")
 
 
 # ============================================================================
