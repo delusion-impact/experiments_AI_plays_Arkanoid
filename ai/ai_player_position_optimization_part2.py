@@ -371,50 +371,42 @@ class AIPlayerPositionOptimizationPart2Mixin(AIPlayerProtocol):
             # Расстояние от платформы до кирпича
             distance_to_brick = brick_y - paddle_y
 
-            # КРИТИЧНО: Используем более точный расчет с учетом угла отскока
-            # Рассчитываем требуемый угол отскока для попадания в центр кирпича
-            horizontal_distance_needed = brick_center_x - landing_x
-
-            # Учитываем, что мяч должен попасть в кирпич после отскока
-            # Используем формулу: угол = atan2(horizontal_distance, vertical_distance)
-            # Но учитываем максимальный угол отскока от платформы
+            # КРИТИЧНО: Улучшенный расчет для последнего кирпича
+            # Используем прямую формулу без ограничений угла
             paddle_half_width = self.paddle_width / 2
-            max_angle = math.atan2(paddle_half_width, 50)  # Максимальный угол отскока
-
-            # Рассчитываем требуемый угол для попадания в кирпич
-            required_angle = math.atan2(horizontal_distance_needed, distance_to_brick)
-
-            # Нормализуем угол до максимально возможного
-            normalized_angle = max(-max_angle, min(max_angle, required_angle))
-
-            # Преобразуем угол в offset (-1.0 до 1.0 соответствует -max_angle до +max_angle)
-            offset = normalized_angle / max_angle if max_angle > 0 else 0
-
-            # КРИТИЧНО: Учитываем текущую траекторию мяча для более точного предсказания
-            if abs(vel_x) > 0.1 and abs(vel_y) > 0.1:
-                # Если мяч движется в сторону кирпича, немного корректируем offset
+            
+            # Рассчитываем горизонтальное расстояние от точки приземления до центра кирпича
+            horizontal_distance_needed = brick_center_x - landing_x
+            
+            # Используем более простой и надежный расчет:
+            # offset = горизонтальное смещение / половина ширины платформы
+            # Это дает более предсказуемый результат
+            offset = horizontal_distance_needed / paddle_half_width
+            
+            # Ограничиваем offset до разумного диапазона
+            max_offset = 1.8  # Позволяем немного выходить за границы для крайних случаев
+            offset = max(-max_offset, min(max_offset, offset))
+            
+            # КРИТИЧНО: Дополнительная корректировка на основе направления мяча
+            # Если мяч уже движется в сторону кирпича, уменьшаем коррекцию
+            if abs(vel_x) > 0.1:
                 direction_to_brick = 1.0 if (brick_center_x - ball_x) > 0 else -1.0
                 ball_direction = 1.0 if vel_x > 0 else -1.0
-
-                # Если мяч движется в сторону кирпича, уменьшаем offset (мяч уже направлен правильно)
-                # Если мяч движется от кирпича, увеличиваем offset (нужно больше коррекции)
+                
+                # Если направления совпадают - мяч уже летит в сторону кирпича
                 if direction_to_brick == ball_direction:
-                    offset *= (
-                        0.9  # Небольшое уменьшение, т.к. мяч уже направлен правильно
-                    )
+                    # Уменьшаем offset на 20%, т.к. мяч уже движется правильно
+                    offset *= 0.8
                 else:
-                    offset *= (
-                        1.1  # Увеличение для компенсации неправильного направления
-                    )
+                    # Увеличиваем offset на 10%, т.к. нужно изменить направление
+                    offset *= 1.1
 
-            # Ограничиваем диапазоном (используем максимальный offset 1.5 для экстремальных углов)
-            max_offset = 1.5
-            offset = max(-max_offset, min(max_offset, offset))
+            # Финальное ограничение
+            offset = max(-1.5, min(1.5, offset))
 
             self._logger.debug(
                 f"[LAST BRICK OFFSET] brick_x={brick_center_x:.1f}, landing_x={landing_x:.1f}, "
-                f"offset={offset:.2f}, required_angle={math.degrees(required_angle):.1f}°, "
-                f"normalized_angle={math.degrees(normalized_angle):.1f}°"
+                f"offset={offset:.2f}, horizontal_distance={horizontal_distance_needed:.1f}"
             )
 
             return offset

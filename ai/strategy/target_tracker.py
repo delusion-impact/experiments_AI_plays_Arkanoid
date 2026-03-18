@@ -29,6 +29,8 @@ class TargetTracker:
         """
         self.config = config
         self.separation_zone_tracker = separation_zone_tracker
+        # ✅ ДОБАВЛЕНО: Отслеживание источника целевой позиции
+        self._target_source: Optional[str] = None
 
     def set_target_position(
         self,
@@ -66,6 +68,9 @@ class TargetTracker:
                         f"корректируем до {position:.1f}px (reason: {reason})"
                     )
 
+        # ✅ ДОБАВЛЕНО: Сохраняем источник целевой позиции
+        self._target_source = reason
+        
         if self.separation_zone_tracker.target_position_set:
             old_pos = self.separation_zone_tracker.target_position
             if old_pos is not None:
@@ -152,6 +157,7 @@ class TargetTracker:
                 # Слишком частый сброс - игнорируем
                 return
         
+        self._target_source = None
         self.separation_zone_tracker.target_position_set = False
         self.separation_zone_tracker.target_position = None
         self.separation_zone_tracker.paddle_moved_after_set = False
@@ -163,6 +169,15 @@ class TargetTracker:
         if hasattr(self.separation_zone_tracker, 'target_reset_count'):
             self.separation_zone_tracker.target_reset_count += 1
             self.separation_zone_tracker.target_reset_frame = current_frame
+
+    def get_target_source(self) -> Optional[str]:
+        """
+        ✅ ДОБАВЛЕНО: Получает источник целевой позиции.
+        
+        Returns:
+            Источник позиции или None
+        """
+        return self._target_source
 
     def get_target_position(self) -> Optional[int]:
         """

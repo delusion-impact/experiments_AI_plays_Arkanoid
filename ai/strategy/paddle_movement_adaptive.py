@@ -397,17 +397,32 @@ class PaddleMovementAdaptiveMixin:
             else:
                 predicted_landing_x = intersection_point.x
 
+            # КРИТИЧНО: Не перезаписываем позицию для последнего кирпича (last_brick_precision)
+            # Это предотвращает зацикливание между direct_prediction и last_brick_precision
+            current_source = self.target_tracker.get_target_source() if hasattr(self.target_tracker, 'get_target_source') else None
+            is_last_brick_target = current_source == "last_brick_precision"
+            
+            # Также защищаем позиции few_bricks и precision от перезаписи
+            is_precision_target = current_source in ("last_brick_precision", "few_bricks", "precision")
+            
             if abs(current_target - predicted_landing_x) > 50:
-                self._logger.debug(
-                    f"[FIXED TARGET] Целевая позиция ({current_target:.1f}px) не соответствует "
-                    f"предсказанной позиции приземления ({predicted_landing_x:.1f}px, разница: {abs(current_target - predicted_landing_x):.1f}px), "
-                    f"используем предсказанную позицию напрямую"
-                )
-                corrected_target = self._clamp_paddle_position(int(predicted_landing_x))
-                self.target_tracker.set_target_position(
-                    corrected_target, "direct_prediction", self._logger, current_x
-                )
-                current_target = corrected_target
+                if is_last_brick_target or is_precision_target:
+                    self._logger.debug(
+                        f"[FIXED TARGET] Защита от зацикливания: не перезаписываем {current_source} "
+                        f"(разница {abs(current_target - predicted_landing_x):.1f}px)"
+                    )
+                    # Не перезаписываем - сохраняем текущую цель для последнего кирпича
+                else:
+                    self._logger.debug(
+                        f"[FIXED TARGET] Целевая позиция ({current_target:.1f}px) не соответствует "
+                        f"предсказанной позиции приземления ({predicted_landing_x:.1f}px, разница: {abs(current_target - predicted_landing_x):.1f}px), "
+                        f"используем предсказанную позицию напрямую"
+                    )
+                    corrected_target = self._clamp_paddle_position(int(predicted_landing_x))
+                    self.target_tracker.set_target_position(
+                        corrected_target, "direct_prediction", self._logger, current_x
+                    )
+                    current_target = corrected_target
 
         if self.current_game_state:
             current_vel_x = (
