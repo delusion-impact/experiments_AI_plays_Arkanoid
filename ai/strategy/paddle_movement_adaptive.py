@@ -275,8 +275,55 @@ class PaddleMovementAdaptiveMixin:
 
         optimal_x = self._clamp_paddle_position(int(optimal_x))
 
+        # КРИТИЧНО: Защита от зацикливания - если защищённый source, не перезаписываем его
+        # Проверяем текущий источник позиции
+        current_source = None
+        if hasattr(self.target_tracker, 'get_target_source'):
+            current_source = self.target_tracker.get_target_source()
+        
+        # Защищённые источники - их нельзя перезаписывать без явной причины
+        protected_sources = ("last_brick_precision", "few_bricks", "precision", "final_brick")
+        is_protected = current_source in protected_sources
+        
+        use_original_source = False
+        if is_protected:
+            current_target = self.target_tracker.get_target_position()
+            if current_target is not None:
+                # Проверяем, если разница небольшая (менее 80px) - сохраняем старую позицию и source
+                if abs(current_target - optimal_x) < 80:
+                    self._logger.debug(
+                        f"[NEW TARGET] Защита от зацикливания: сохраняем {current_source} позицию {current_target:.1f} "
+                        f"(новая={optimal_x:.1f}, разница={abs(current_target - optimal_x):.1f}px < 80px)"
+                    )
+                    optimal_x = current_target
+                    use_original_source = True
+                else:
+                    # Если разница большая - проверяем, был ли сброс недавно
+                    reset_interval = getattr(self.separation_zone_tracker, 'MIN_RESET_INTERVAL', 150)
+                    frames_since = 0
+                    if hasattr(self.separation_zone_tracker, 'target_reset_frame'):
+                        try:
+                            import pygame
+                            frames_since = pygame.time.get_ticks() - self.separation_zone_tracker.target_reset_frame
+                        except:
+                            pass
+                    
+                    if frames_since < reset_interval:
+                        self._logger.debug(
+                            f"[NEW TARGET] Защита от зацикливания: игнорируем новую позицию {optimal_x:.1f}, "
+                            f"сохраняем {current_source}={current_target:.1f} (сброс был {frames_since}ms назад)"
+                        )
+                        optimal_x = current_target
+                        use_original_source = True
+                    # Если сброс был давно - разрешаем новую позицию и source
+        
+        # Используем либо original source, либо new_target
+        source_to_use = current_source if use_original_source else "new_target"
+        
+        optimal_x = self._clamp_paddle_position(int(optimal_x))
+
         self.target_tracker.set_target_position(
-            optimal_x, "new_target", self._logger, current_x
+            optimal_x, source_to_use, self._logger, current_x
         )
 
         distance = optimal_x - current_x

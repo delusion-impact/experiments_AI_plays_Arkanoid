@@ -88,7 +88,7 @@ class TargetTracker:
 
                 # КРИТИЧНО: Если позиция отличается значительно - это нарушение правила
                 # ✅ НОВОЕ: Добавляем защиту от зацикливания
-                # Если сброс был недавно - игнорируем новое нарушение
+                # Если сброс был недавно (менее MIN_RESET_INTERVAL мс назад) - игнорируем новое нарушение
                 should_allow_violation = True
                 if hasattr(self.separation_zone_tracker, 'target_reset_frame'):
                     current_frame = 0
@@ -97,13 +97,13 @@ class TargetTracker:
                         current_frame = pygame.time.get_ticks()
                     except:
                         pass
-                    frames_since_last_reset = current_frame - self.separation_zone_tracker.target_reset_frame
-                    if frames_since_last_reset < self.separation_zone_tracker.MIN_RESET_INTERVAL:
+                    ms_since_last_reset = current_frame - self.separation_zone_tracker.target_reset_frame
+                    if ms_since_last_reset < self.separation_zone_tracker.MIN_RESET_INTERVAL:
                         should_allow_violation = False
                         if logger:
                             logger.debug(
                                 f"[RULE VIOLATION BLOCKED] Слишком частый сброс позиции! "
-                                f"Разница={position_diff:.1f}px, кадров={frames_since_last_reset} - игнорируем"
+                                f"Разница={position_diff:.1f}px, мс={ms_since_last_reset} - игнорируем"
                             )
                 
                 if should_allow_violation:
@@ -150,10 +150,10 @@ class TargetTracker:
         except:
             pass
         
-        # Если сброс был недавно - игнорируем
+        # Если сброс был недавно (менее MIN_RESET_INTERVAL мс назад) - игнорируем
         if hasattr(self.separation_zone_tracker, 'target_reset_frame'):
-            frames_since_last_reset = current_frame - self.separation_zone_tracker.target_reset_frame
-            if frames_since_last_reset < self.separation_zone_tracker.MIN_RESET_INTERVAL:
+            ms_since_last_reset = current_frame - self.separation_zone_tracker.target_reset_frame
+            if ms_since_last_reset < self.separation_zone_tracker.MIN_RESET_INTERVAL:
                 # Слишком частый сброс - игнорируем
                 return
         
