@@ -89,10 +89,10 @@ class AIPlayerZonesMixin(AIPlayerProtocol):
             separation_zone_start <= ball_y < paddle_zone_start and ball_vel_y > 0
         )
         
-        # ДЛЯ ОТЛАДКИ: выводим информацию о зоне
+        # ДЛЯ ОТЛАДКИ: логируем информацию о зоне
         if in_separation_zone:
             ball_entered = self.separation_zone_tracker.ball_entered_separation_zone
-            print(f"[ZONES] in_separation_zone=True, ball_entered_separation_zone={ball_entered}")
+            self._logger.debug(f"[ZONES] in_separation_zone=True, ball_entered_separation_zone={ball_entered}")
 
         # Если позиция уже зафиксирована в зоне разделения - возвращаем её БЕЗ пересчета
         if in_separation_zone and self.separation_zone_tracker.target_position_set:

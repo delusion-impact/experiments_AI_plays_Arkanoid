@@ -33,7 +33,11 @@ from utils.logging import (
 
 # Дополнительные функции из этого модуля (для обратной совместимости)
 import time
+import logging
 from typing import Any
+
+# Создаем локальный logger
+_logger = logging.getLogger("reaction_metrics")
 
 
 def integrate_with_game_state(
@@ -65,13 +69,13 @@ def integrate_with_game_state(
     if not hasattr(integrate_with_game_state, '_last_in_zone'):
         integrate_with_game_state._last_in_zone = False
     
-    # ДЛЯ ОТЛАДКИ: выводим информацию о состоянии зоны
+    # ДЛЯ ОТЛАДКИ: логируем информацию о состоянии зоны
     if in_separation_zone or integrate_with_game_state._last_in_zone:
-        print(f"[INTEGRATE] frame={frame_number}, in_zone={in_separation_zone}, last_in_zone={integrate_with_game_state._last_in_zone}, _current_event={tracker._current_event}, events_count={len(tracker._metrics.events)}")
+        _logger.debug(f"[INTEGRATE] frame={frame_number}, in_zone={in_separation_zone}, last_in_zone={integrate_with_game_state._last_in_zone}, events_count={len(tracker._metrics.events)}")
     
     # Если мяч ВХОДИТ в зону разделения
     if in_separation_zone and not integrate_with_game_state._last_in_zone:
-        print(f"[INTEGRATE] Ball ENTERING zone! Calling on_ball_enter_separation_zone")
+        _logger.debug(f"[INTEGRATE] Ball ENTERING zone! Calling on_ball_enter_separation_zone")
         tracker.on_ball_enter_separation_zone(
             ball_speed=ball_speed,
             ball_position=ball_pos,
@@ -82,7 +86,7 @@ def integrate_with_game_state(
         # Это критически важно: событие должно быть доступно для on_ball_lost()
         if tracker._current_event and tracker._current_event not in tracker._metrics.events:
             tracker._metrics.events.append(tracker._current_event)
-            print(f"[INTEGRATE] Event created on zone ENTER! Total events: {len(tracker._metrics.events)}")
+            _logger.debug(f"[INTEGRATE] Event created on zone ENTER! Total events: {len(tracker._metrics.events)}")
         
         # Check if paddle is already moving or target is set - record this as immediate reaction
         current_time = time.time()
@@ -106,7 +110,7 @@ def integrate_with_game_state(
     
     # Если мяч ВЫХОДИТ из зоны разделения (движется к платформе)
     elif not in_separation_zone and integrate_with_game_state._last_in_zone:
-        print(f"[INTEGRATE] Ball EXITING zone! Event already exists in list.")
+        _logger.debug(f"[INTEGRATE] Ball EXITING zone!")
         # Событие уже создано при входе в зону, не нужно добавлять снова
         # Просто сбрасываем состояние для следующего цикла
         tracker._ball_in_separation_zone = False
@@ -153,7 +157,7 @@ def on_ball_intercepted(ball_x: float, ball_y: float, paddle_x: float, paddle_y:
     for event in reversed(tracker._metrics.events):
         if event.successful_intercept is None:
             event.successful_intercept = True
-            print(f"[REACTION] Ball intercepted! Updated event to SUCCESS. Total events: {len(tracker._metrics.events)}")
+            _logger.debug(f"[REACTION] Ball intercepted! Updated event to SUCCESS. Total events: {len(tracker._metrics.events)}")
             return
     
     # Если не нашли событие с None, создаём новое (на всякий случай)
@@ -161,7 +165,7 @@ def on_ball_intercepted(ball_x: float, ball_y: float, paddle_x: float, paddle_y:
         tracker._current_event.successful_intercept = True
         if tracker._current_event not in tracker._metrics.events:
             tracker._metrics.events.append(tracker._current_event)
-            print(f"[REACTION] Created new event on intercept. Total events: {len(tracker._metrics.events)}")
+            _logger.debug(f"[REACTION] Created new event on intercept. Total events: {len(tracker._metrics.events)}")
 
 
 def on_ball_lost_callback(ball_x: float, ball_y: float, paddle_x: float, paddle_y: float):
@@ -176,7 +180,7 @@ def on_ball_lost_callback(ball_x: float, ball_y: float, paddle_x: float, paddle_
     for event in reversed(tracker._metrics.events):
         if event.successful_intercept is None:
             event.successful_intercept = False
-            print(f"[REACTION] Ball LOST! Updated event to FAIL. Total events: {len(tracker._metrics.events)}")
+            _logger.debug(f"[REACTION] Ball LOST! Updated event to FAIL. Total events: {len(tracker._metrics.events)}")
             return
     
     # Если не нашли событие с None, создаём новое (на всякий случай)
@@ -184,7 +188,7 @@ def on_ball_lost_callback(ball_x: float, ball_y: float, paddle_x: float, paddle_
         tracker._current_event.successful_intercept = False
         if tracker._current_event not in tracker._metrics.events:
             tracker._metrics.events.append(tracker._current_event)
-            print(f"[REACTION] Created new event on loss. Total events: {len(tracker._metrics.events)}")
+            _logger.debug(f"[REACTION] Created new event on loss. Total events: {len(tracker._metrics.events)}")
 
 
 def set_tracker_reference(tracker):

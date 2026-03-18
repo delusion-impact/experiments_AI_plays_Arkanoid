@@ -117,9 +117,8 @@ def process_ball_physics_and_collisions(
         logger,
     )
 
-    # DEBUG: Print paddle collision results
-    if frame_counter <= 10 or (frame_counter % 100 == 0):
-        print(f"[PHYSICS DEBUG] ball_hits_paddle_top={ball_hits_paddle_top}, ball_hits_paddle_side={ball_hits_paddle_side}, ball_stuck={ball_stuck}, ball_vel_y={ball.vel_y}")
+    # DEBUG: Log paddle collision results
+    logger.debug(f"[PHYSICS] ball_hits_paddle_top={ball_hits_paddle_top}, ball_hits_paddle_side={ball_hits_paddle_side}, ball_stuck={ball_stuck}, ball_vel_y={ball.vel_y}")
 
     if ball_hits_paddle_side:
         (

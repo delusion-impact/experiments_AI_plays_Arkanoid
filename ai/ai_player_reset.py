@@ -80,12 +80,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         
         # СОХРАНЯЕМ метрики реакции ПЕРЕД сбросом, чтобы накапливать между играми
         if hasattr(self, 'reaction_time_tracker') and self.reaction_time_tracker is not None:
-            # Сохраняем в файл (накапливаем)
-            try:
-                self.reaction_time_tracker.save_to_json()
-            except Exception as e:
-                print(f"[REACTION] Error saving metrics: {e}")
-            # НЕ сбрасываем трекер полностью - только состояние, не метрики
+            # НЕ сбрасываем трекер полностью - только состояние, не метрики (сохранение происходит в _print_console_summary)
             # self.reaction_time_tracker.reset()  # УБРАНО - накапливаем метрики
             self.reaction_time_tracker._reset_state()  # Сбрасываем только состояние отслеживания
 

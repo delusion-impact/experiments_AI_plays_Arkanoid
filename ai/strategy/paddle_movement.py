@@ -268,7 +268,7 @@ class PaddleMovementStrategy(
             
             # DEBUG: Логируем информацию о зоне разделения
             in_sep_zone = zones["separation_zone_start"] <= ball_y < zones["paddle_zone_start"]
-            print(
+            self._logger.debug(
                 f"[ZONES DEBUG] ball_y={ball_y:.1f}, ball_vel_y={ball_vel_y:.1f}, "
                 f"sep_start={zones['separation_zone_start']:.1f}, paddle_start={zones['paddle_zone_start']:.1f}, "
                 f"in_zone={in_sep_zone}, target_set={self.separation_zone_tracker.target_position_set}"

@@ -4,10 +4,14 @@
 Содержит класс ZoneHandler для обработки различных зон игры (зона кубиков, зона разделения).
 """
 
+import logging
 from typing import Optional, Dict, Any
 
 from ..game_state import GameState
 from ..config import AIConfig
+
+# Создаем локальный logger
+_logger = logging.getLogger("zone_handler")
 
 
 class ZoneHandler:
@@ -135,10 +139,10 @@ class ZoneHandler:
             if not self.separation_zone_tracker.ball_entered_separation_zone:
                 self.separation_zone_tracker.ball_entered_separation_zone = True
                 
-                print(f"[REACTION CALLBACK] ball_entered_separation_zone becoming True!")
+                _logger.debug(f"[REACTION CALLBACK] ball_entered_separation_zone becoming True!")
                 
                 # ✅ Вызываем callback для reaction_time_tracker
-                print(f"[REACTION CALLBACK] reaction_time_tracker={self.reaction_time_tracker}")
+                _logger.debug(f"[REACTION CALLBACK] reaction_time_tracker={self.reaction_time_tracker}")
                 
                 if (
                     self.reaction_time_tracker is not None
@@ -151,7 +155,7 @@ class ZoneHandler:
                     ) if game_state else (0, 0)
                     frame_num = getattr(game_state, 'frame_number', 0) if game_state else 0
                     
-                    print(f"[REACTION CALLBACK] Calling on_ball_enter_separation_zone with ball_pos={ball_pos}, ball_speed={ball_speed}")
+                    _logger.debug(f"[REACTION CALLBACK] Calling on_ball_enter_separation_zone with ball_pos={ball_pos}, ball_speed={ball_speed}")
                     
                     self.reaction_time_tracker.on_ball_enter_separation_zone(
                         ball_speed=ball_speed,
@@ -160,9 +164,9 @@ class ZoneHandler:
                         separation_zone_bottom=int(paddle_zone_start),
                         frame_number=frame_num,
                     )
-                    print(f"[REACTION CALLBACK] Callback completed!")
+                    _logger.debug(f"[REACTION CALLBACK] Callback completed!")
                 else:
-                    print(f"[REACTION CALLBACK] SKIPPED - tracker={self.reaction_time_tracker}, has_method={hasattr(self.reaction_time_tracker, 'on_ball_enter_separation_zone') if self.reaction_time_tracker else 'N/A'}")
+                    _logger.debug(f"[REACTION CALLBACK] SKIPPED - tracker={self.reaction_time_tracker}, has_method={hasattr(self.reaction_time_tracker, 'on_ball_enter_separation_zone') if self.reaction_time_tracker else 'N/A'}")
 
             return None  # Продолжаем расчет позиции
 

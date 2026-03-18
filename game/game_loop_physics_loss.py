@@ -125,59 +125,30 @@ def handle_ball_loss(
                     and ball_bottom <= paddle_top + 5
                 )
 
-                print(f"[BALL LOST] ========== ДИАГНОСТИКА ПОТЕРИ МЯЧА ==========")
-                print(
-                    f"  Мяч: pos=({ball_x:.1f}, {ball_y:.1f}) bottom={ball_bottom:.1f} "
-                    f"vel=({ball_vel_x:.1f}, {ball_vel_y:.1f}) speed={ball_speed:.1f}"
-                )
-                print(
-                    f"  Платформа: center_x={paddle_x:.1f} top={paddle_top:.1f} "
-                    f"left={paddle_left:.1f} right={paddle_right:.1f}"
-                )
-                print(
-                    f"  Расстояние: horizontal={horizontal_distance:.1f}px vertical={ball_bottom - paddle_top:.1f}px"
-                )
-                print(
-                    f"  Мяч относительно платформы: {ball_zone} (offset={ball_offset_from_paddle_center:.1f}px)"
-                )
-                print(
-                    f"  Мяч ударился о платформу: {ball_hit_paddle} (если False - мяч пролетел мимо)"
-                )
-                print(
-                    f"  Целевая позиция AI: optimal_x={optimal_x:.1f} distance_to_optimal={distance_to_optimal:.1f}px"
-                )
-                if predicted_landing_x is not None:
-                    distance_from_prediction_to_paddle = abs(predicted_landing_x - paddle_x)
-                    print(
-                        f"  [ПРЕДСКАЗАНИЕ] Предсказанная позиция приземления: {predicted_landing_x:.1f}px"
-                    )
-                    print(f"  [ПРЕДСКАЗАНИЕ] Позиция платформы: {paddle_x:.1f}px")
-                    print(
-                        f"  [ПРЕДСКАЗАНИЕ] Расст. предсказания до платформы: {distance_from_prediction_to_paddle:.1f}px"
-                    )
-                    print(
-                        f"  [ПРЕДСКАЗАНИЕ] Мяч пролетел мимо на: {abs(ball_x - paddle_x):.1f}px от центра платформы"
-                    )
+                # Определяем краткую причину потери для консоли
+                ball_offset_from_paddle_center = ball_x - paddle_x
+                paddle_zone_size = PADDLE_WIDTH / 3
+                if ball_offset_from_paddle_center < -paddle_zone_size:
+                    loss_reason = f"Мяч слева: offset={ball_offset_from_paddle_center:.0f}px"
+                elif ball_offset_from_paddle_center > paddle_zone_size:
+                    loss_reason = f"Мяч справа: offset={ball_offset_from_paddle_center:.0f}px"
                 else:
-                    print(f"  [ПРЕДСКАЗАНИЕ] Предсказанная позиция НЕ ДОСТУПНА")
-                print(f"  Скорость платформы: base={base_speed} adjusted={adjusted_speed}")
-                print(
-                    f"  Зоны: separation_start={separation_zone_start} paddle_start={paddle_zone_start} "
-                    f"ball_was_in_zone={ball_was_in_separation_zone}"
+                    loss_reason = f"Мяч над платформой: offset={ball_offset_from_paddle_center:.0f}px"
+                
+                # Всегда добавляем информацию о расстоянии до оптимальной позиции
+                loss_reason += f", расст. до цели={distance_to_optimal:.0f}px"
+                
+                # Выводим краткую причину в консоль
+                print(f"[BALL LOST] {loss_reason}")
+                
+                # Детальная информация в лог
+                logger.info(
+                    f"[BALL LOST DIAGNOSIS] "
+                    f"Мяч: pos=({ball_x:.1f}, {ball_y:.1f}) vel=({ball_vel_x:.1f}, {ball_vel_y:.1f}) speed={ball_speed:.1f}, "
+                    f"Платформа: center_x={paddle_x:.1f} top={paddle_top:.1f}, "
+                    f"Расстояние: horizontal={horizontal_distance:.1f}px vertical={ball_bottom - paddle_top:.1f}px, "
+                    f"optimal_x={optimal_x:.1f} distance_to_optimal={distance_to_optimal:.1f}px"
                 )
-                print(
-                    f"  Целевая позиция установлена: {ai_player.separation_zone_tracker.target_position_set if hasattr(ai_player, 'separation_zone_tracker') else False}"
-                )
-                if (
-                    hasattr(ai_player, "separation_zone_tracker")
-                    and ai_player.separation_zone_tracker.target_position
-                ):
-                    target_pos = ai_player.separation_zone_tracker.target_position
-                    if target_pos is not None:
-                        print(
-                            f"  Сохраненная целевая позиция: {target_pos:.1f} distance={abs(paddle_x - target_pos):.1f}px"
-                        )
-                print(f"========================================================")
 
                 if hasattr(ai_player, "_logger"):
                     ai_player._logger.warning(
