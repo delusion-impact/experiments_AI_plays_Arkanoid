@@ -830,5 +830,285 @@
     "final_bricks_remaining": 0,
     "game_duration": 58.62909507751465,
     "total_actions": 1927
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 7,
+    "final_bricks_remaining": 43,
+    "game_duration": 3.6147241592407227,
+    "total_actions": 99
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 7,
+    "final_bricks_remaining": 43,
+    "game_duration": 3.633910655975342,
+    "total_actions": 101
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 17.446351051330566,
+    "total_actions": 607
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 10,
+    "final_bricks_remaining": 0,
+    "game_duration": 23.146600008010864,
+    "total_actions": 792
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 26,
+    "final_bricks_remaining": 0,
+    "game_duration": 45.07904672622681,
+    "total_actions": 1549
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 24,
+    "final_bricks_remaining": 1,
+    "game_duration": 76.15082216262817,
+    "total_actions": 2566
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 24,
+    "final_bricks_remaining": 1,
+    "game_duration": 76.17340898513794,
+    "total_actions": 2568
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 35,
+    "final_bricks_remaining": 15,
+    "game_duration": 9.161816835403442,
+    "total_actions": 303
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 35,
+    "final_bricks_remaining": 15,
+    "game_duration": 9.179853677749634,
+    "total_actions": 305
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 44,
+    "final_bricks_remaining": 6,
+    "game_duration": 26.196187019348145,
+    "total_actions": 945
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 44,
+    "final_bricks_remaining": 6,
+    "game_duration": 26.216213703155518,
+    "total_actions": 947
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 34,
+    "final_bricks_remaining": 16,
+    "game_duration": 8.44684100151062,
+    "total_actions": 264
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 34,
+    "final_bricks_remaining": 16,
+    "game_duration": 8.46416163444519,
+    "total_actions": 266
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 7.11353325843811,
+    "total_actions": 209
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 9.6128830909729,
+    "total_actions": 241
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 10,
+    "final_bricks_remaining": 0,
+    "game_duration": 17.1138916015625,
+    "total_actions": 451
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 26,
+    "final_bricks_remaining": 0,
+    "game_duration": 32.36847186088562,
+    "total_actions": 968
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 24,
+    "final_bricks_remaining": 1,
+    "game_duration": 45.433083057403564,
+    "total_actions": 1424
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 24,
+    "final_bricks_remaining": 1,
+    "game_duration": 45.52807402610779,
+    "total_actions": 1426
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 30.645264148712158,
+    "total_actions": 989
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 10,
+    "final_bricks_remaining": 0,
+    "game_duration": 42.90398097038269,
+    "total_actions": 1391
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 48,
+    "final_bricks_remaining": 2,
+    "game_duration": 17.478545904159546,
+    "total_actions": 514
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 48,
+    "final_bricks_remaining": 2,
+    "game_duration": 17.505369424819946,
+    "total_actions": 516
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 20.978358507156372,
+    "total_actions": 678
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 10,
+    "final_bricks_remaining": 0,
+    "game_duration": 31.18834662437439,
+    "total_actions": 1005
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 26,
+    "final_bricks_remaining": 0,
+    "game_duration": 53.70428395271301,
+    "total_actions": 1773
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 25,
+    "final_bricks_remaining": 0,
+    "game_duration": 82.66191911697388,
+    "total_actions": 2573
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 30,
+    "final_bricks_remaining": 0,
+    "game_duration": 97.2923059463501,
+    "total_actions": 2992
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 10,
+    "final_bricks_remaining": 0,
+    "game_duration": 108.89643335342407,
+    "total_actions": 3353
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 9.596171379089355,
+    "total_actions": 240
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 10,
+    "final_bricks_remaining": 0,
+    "game_duration": 27.269633054733276,
+    "total_actions": 849
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 26,
+    "final_bricks_remaining": 0,
+    "game_duration": 49.20582580566406,
+    "total_actions": 1577
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 49,
+    "final_bricks_remaining": 1,
+    "game_duration": 43.29739332199097,
+    "total_actions": 1397
+  },
+  {
+    "type": "game_end",
+    "success": false,
+    "final_score": 49,
+    "final_bricks_remaining": 1,
+    "game_duration": 43.31138277053833,
+    "total_actions": 1399
+  },
+  {
+    "type": "game_end",
+    "success": true,
+    "final_score": 50,
+    "final_bricks_remaining": 0,
+    "game_duration": 71.76650261878967,
+    "total_actions": 2193
   }
 ]

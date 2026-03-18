@@ -207,8 +207,7 @@ class AIPlayerInitMixin:
                 logs_dir = base_logs_dir
 
             # Создаем ротирующий handler с инкрементными номерами файлов
-            # ✅ ИСПРАВЛЕНО: Увеличено max_lines до 5000 для уменьшения частоты ротации
-            # и предотвращения фризов из-за синхронной ротации файлов
+            # ✅ ИЗМЕНЕНО: Используем СИНХРОННЫЙ файловый handler для надёжной записи в файл
             base_log_file = os.path.join(logs_dir, "ai_player.log")
             file_handler = RotatingLinesFileHandler(
                 base_log_file,
@@ -225,18 +224,27 @@ class AIPlayerInitMixin:
             # ВАЖНО: уровень логирования настраивается ТОЛЬКО в logging_config.py
             log_level = get_log_level()
 
-            # ✅ НОВОЕ: Используем асинхронное логирование для предотвращения фризов
-            # Логи записываются в очередь и обрабатываются в отдельном потоке
-            from .async_logging_handler import get_async_logging_setup
+            # ✅ УБИРАЕМ асинхронное логирование - используем синхронное для надёжности
+            # Логи будут записываться сразу в файл
 
-            async_setup = get_async_logging_setup()
-            # Настраиваем асинхронное логирование (QueueHandler будет добавлен к logger)
-            async_setup.setup_async_logging(file_handler, log_level, logger)
+            # ✅ ДОБАВЛЯЕМ StreamHandler для онлайн-вывода в консоль (только ERROR)
+            # Это обеспечивает вывод логов ПО НАСТУПЛЕНИЮ СОБЫТИЯ, а не после закрытия
+            # Используем stderr для ошибок
+            import sys
+            console_handler = logging.StreamHandler(sys.stderr)
+            console_handler.setLevel(logging.ERROR)  # Только ошибки в консоль
+            console_handler.setFormatter(
+                logging.Formatter("%(asctime)s - %(levelname)s - %(message)s", datefmt="%H:%M:%S")
+            )
+            # ✅ УСТАНАВЛИВАЕМ флаг для идентификации console_handler
+            console_handler._is_console_handler = True
 
-            # НЕ добавляем file_handler напрямую к logger - он используется через QueueListener
-            # QueueHandler уже добавлен в setup_async_logging
-            # Предотвращаем дублирование сообщений через родительские логгеры
-            logger.propagate = False
+            # Добавляем handlers к логгеру
+            logger.addHandler(file_handler)
+            logger.addHandler(console_handler)
+
+            # ✅ ВАЖНО: НЕ устанавливаем propagate = False
+            # Оставляем propagate = True чтобы сообщения доходили до root logger
 
         # Устанавливаем уровень логирования для этого экземпляра и handler
         # Используем централизованную конфигурацию из logging_config.py
@@ -244,20 +252,34 @@ class AIPlayerInitMixin:
         log_level = get_log_level()
 
         # КРИТИЧНО: Устанавливаем уровень для логгера
-        logger.setLevel(log_level)
+        # ВАЖНО: Устанавливаем DEBUG чтобы ВСЕ сообщения доходили до handlers!
+        # Фильтрация происходит на уровне handlers, а не логгера
+        logger.setLevel(logging.DEBUG)
 
         # КРИТИЧНО: Устанавливаем уровень для всех handlers этого логгера
         # Это обязательно - handler может иметь свой собственный уровень
-        for handler in logger.handlers:  # type: ignore[assignment]
-            handler.setLevel(log_level)
+        # ВАЖНО: Файловый handler должен получать ВСЕ сообщения (DEBUG) для отладки!
+        # Консольный handler показывает только ERROR
+        for handler in logger.handlers:
+            if hasattr(handler, '_is_console_handler'):
+                # console_handler уже настроен на уровень ERROR, не меняем
+                continue
+            else:
+                # Файловый handler получает все сообщения (DEBUG - самый низкий уровень)
+                handler.setLevel(logging.DEBUG)
 
         # КРИТИЧНО: Убеждаемся, что root logger тоже настроен правильно
+        # ВАЖНО: НЕ меняем уровень console_handler!
         root_logger = logging.getLogger()
         if root_logger.level > log_level:
             root_logger.setLevel(log_level)
-            for root_handler in root_logger.handlers:
-                if root_handler.level > log_level:
-                    root_handler.setLevel(log_level)
+        # Обновляем уровень ТОЛЬКО для файловых handlers в root logger
+        for root_handler in root_logger.handlers:
+            if hasattr(root_handler, '_is_console_handler'):
+                # console_handler уже настроен на уровень ERROR, не меняем
+                continue
+            if root_handler.level > log_level:
+                root_handler.setLevel(log_level)
 
         # Логируем установленный уровень для диагностики (только один раз при создании)
         logger.info(

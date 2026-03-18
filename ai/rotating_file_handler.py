@@ -68,6 +68,9 @@ class RotatingLinesFileHandler(logging.FileHandler):
         super().emit(record)
         self.current_line_count += 1
 
+        # ✅ ДОБАВЛЕНО: Флюшим после каждой записи для немедленной записи
+        self.flush()
+
     def _rotate_file(self) -> None:
         """Создает новый файл для логирования."""
         # Закрываем текущий файл

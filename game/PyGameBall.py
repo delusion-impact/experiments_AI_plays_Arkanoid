@@ -115,19 +115,18 @@ try:
     setup_root_logger()
     # Создаем logger для PyGameBall
     logger = get_logger(__name__)
-    # КРИТИЧНО: Отключаем распространение в root logger, чтобы сообщения не попадали в консоль
-    # Все логи должны идти только в файлы через handlers, созданные в ai_player.py
-    logger.propagate = False
-    # Удаляем все консольные handlers (StreamHandler), если они есть
-    handlers_to_remove = []
-    for handler in logger.handlers:
-        if isinstance(handler, logging.StreamHandler) and not isinstance(
-            handler, logging.FileHandler
-        ):
-            handlers_to_remove.append(handler)
-    for handler in handlers_to_remove:
-        logger.removeHandler(handler)
-        handler.close()
+    # ✅ ИЗМЕНЕНО: НЕ отключаем propagate и НЕ удаляем StreamHandler
+    # Консольный вывод теперь нужен для онлайн-логирования
+    # logger.propagate = False
+    # handlers_to_remove = []
+    # for handler in logger.handlers:
+    #     if isinstance(handler, logging.StreamHandler) and not isinstance(
+    #         handler, logging.FileHandler
+    #     ):
+    #         handlers_to_remove.append(handler)
+    # for handler in handlers_to_remove:
+    #     logger.removeHandler(handler)
+    #     handler.close()
 except (ImportError, ModuleNotFoundError):
     # Если модуль недоступен, настраиваем базовое логирование
     import logging
@@ -138,17 +137,6 @@ except (ImportError, ModuleNotFoundError):
         datefmt="%Y-%m-%d %H:%M:%S",
     )
     logger = logging.getLogger(__name__)
-    logger.propagate = False
-    # Удаляем все консольные handlers (StreamHandler), если они есть
-    handlers_to_remove = []
-    for handler in logger.handlers:
-        if isinstance(handler, logging.StreamHandler) and not isinstance(
-            handler, logging.FileHandler
-        ):
-            handlers_to_remove.append(handler)
-    for handler in handlers_to_remove:
-        logger.removeHandler(handler)
-        handler.close()
 
 # Импортируем pygame с ограниченным подавлением предупреждений
 with suppress_pkg_resources_warnings():

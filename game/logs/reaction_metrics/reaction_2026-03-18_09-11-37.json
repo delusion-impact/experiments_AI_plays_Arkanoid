@@ -1,0 +1,496 @@
+{
+  "session_info": {
+    "timestamp": "2026-03-18T09:11:37.371849",
+    "total_events": 39
+  },
+  "reaction_times": {
+    "avg_ms": 0.017,
+    "min_ms": 0.005,
+    "max_ms": 0.132,
+    "std_ms": 0.029
+  },
+  "intercept": {
+    "success_rate": 0.949
+  },
+  "ball_speed": {
+    "avg": 15.231
+  },
+  "time_to_intercept": {
+    "avg": 0.0
+  },
+  "score": {
+    "reaction_score": 97.949,
+    "relative_performance": 14343.372,
+    "grade": "Отлично"
+  },
+  "events": [
+    {
+      "frame_number": 0,
+      "ball_position": [
+        168,
+        227
+      ],
+      "ball_speed": 14,
+      "reaction_time_ms": 0.123,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 78,
+      "ball_position": [
+        224,
+        235
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.01,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 120,
+      "ball_position": [
+        560,
+        232
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.005,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 163,
+      "ball_position": [
+        688,
+        232
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.005,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 206,
+      "ball_position": [
+        344,
+        232
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.007,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 438,
+      "ball_position": [
+        72,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.005,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 555,
+      "ball_position": [
+        53,
+        227
+      ],
+      "ball_speed": 16,
+      "reaction_time_ms": 0.007,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 614,
+      "ball_position": [
+        584,
+        233
+      ],
+      "ball_speed": 16,
+      "reaction_time_ms": 0.008,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 658,
+      "ball_position": [
+        612,
+        229
+      ],
+      "ball_speed": 16,
+      "reaction_time_ms": 0.006,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 706,
+      "ball_position": [
+        180,
+        229
+      ],
+      "ball_speed": 16,
+      "reaction_time_ms": 0.01,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 784,
+      "ball_position": [
+        530,
+        232
+      ],
+      "ball_speed": 16,
+      "reaction_time_ms": 0.006,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 824,
+      "ball_position": [
+        702,
+        229
+      ],
+      "ball_speed": 16,
+      "reaction_time_ms": 0.0,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": false
+    },
+    {
+      "frame_number": 0,
+      "ball_position": [
+        92,
+        233
+      ],
+      "ball_speed": 19,
+      "reaction_time_ms": 0.079,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 973,
+      "ball_position": [
+        684,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.01,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1041,
+      "ball_position": [
+        140,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.01,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1109,
+      "ball_position": [
+        636,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.007,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1177,
+      "ball_position": [
+        188,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.008,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1245,
+      "ball_position": [
+        588,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.008,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1313,
+      "ball_position": [
+        236,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.011,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": false
+    },
+    {
+      "frame_number": 0,
+      "ball_position": [
+        217,
+        233
+      ],
+      "ball_speed": 17,
+      "reaction_time_ms": 0.132,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1437,
+      "ball_position": [
+        602,
+        232
+      ],
+      "ball_speed": 14,
+      "reaction_time_ms": 0.008,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1511,
+      "ball_position": [
+        176,
+        232
+      ],
+      "ball_speed": 14,
+      "reaction_time_ms": 0.011,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1765,
+      "ball_position": [
+        134,
+        236
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.015,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1812,
+      "ball_position": [
+        463,
+        235
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.01,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1880,
+      "ball_position": [
+        652,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.009,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1934,
+      "ball_position": [
+        274,
+        232
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.008,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 1989,
+      "ball_position": [
+        120,
+        232
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.009,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2073,
+      "ball_position": [
+        708,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.009,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2141,
+      "ball_position": [
+        407,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.009,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2209,
+      "ball_position": [
+        78,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.009,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2296,
+      "ball_position": [
+        687,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.009,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2364,
+      "ball_position": [
+        428,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.009,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2432,
+      "ball_position": [
+        57,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.01,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2523,
+      "ball_position": [
+        694,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.013,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2591,
+      "ball_position": [
+        421,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.009,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2659,
+      "ball_position": [
+        64,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.019,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2727,
+      "ball_position": [
+        540,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.015,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2795,
+      "ball_position": [
+        575,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.012,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 2863,
+      "ball_position": [
+        99,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.015,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    }
+  ]
+}

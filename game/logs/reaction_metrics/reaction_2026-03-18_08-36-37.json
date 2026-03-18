@@ -1,0 +1,100 @@
+{
+  "session_info": {
+    "timestamp": "2026-03-18T08:36:37.720159",
+    "total_events": 6
+  },
+  "reaction_times": {
+    "avg_ms": 0.02,
+    "min_ms": 0.006,
+    "max_ms": 0.08,
+    "std_ms": 0.029
+  },
+  "intercept": {
+    "success_rate": 1.0
+  },
+  "ball_speed": {
+    "avg": 14.833
+  },
+  "time_to_intercept": {
+    "avg": 0.0
+  },
+  "score": {
+    "reaction_score": 100.0,
+    "relative_performance": 12384.756,
+    "grade": "Отлично"
+  },
+  "events": [
+    {
+      "frame_number": 0,
+      "ball_position": [
+        168,
+        227
+      ],
+      "ball_speed": 14,
+      "reaction_time_ms": 0.08,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 78,
+      "ball_position": [
+        224,
+        235
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.012,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 120,
+      "ball_position": [
+        560,
+        232
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.006,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 163,
+      "ball_position": [
+        688,
+        232
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.008,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 206,
+      "ball_position": [
+        344,
+        232
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.007,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    },
+    {
+      "frame_number": 438,
+      "ball_position": [
+        72,
+        233
+      ],
+      "ball_speed": 15,
+      "reaction_time_ms": 0.008,
+      "distance_to_target": 0.0,
+      "time_to_intercept": 0.0,
+      "successful_intercept": true
+    }
+  ]
+}

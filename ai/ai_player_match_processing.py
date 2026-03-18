@@ -50,14 +50,6 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             if current_best is None or time_taken < current_best:
                 self.performance_metrics["best_time_50_bricks"] = time_taken
 
-        time_penalty = 1.0 + (lives_lost * 0.2)
-        # Исправление деления на ноль: если time_taken = 0, используем минимальное значение
-        if time_taken > 0:
-            efficiency = bricks_destroyed / (time_taken * time_penalty)
-        else:
-            # Если игра закончилась мгновенно (не должно происходить, но на всякий случай)
-            efficiency = float(bricks_destroyed) if bricks_destroyed > 0 else 0.0
-
         current_ball_speed = self.training_parameters["ball_speed"]
         current_paddle_mult = self.training_parameters["paddle_speed_multiplier"]
 
@@ -75,119 +67,36 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                 "paddle_speed_multiplier": current_paddle_mult,
             }
 
-        if len(self.training_parameters["match_history"]) >= 2:
-            recent_games = self.training_parameters["match_history"][-2:]
-            recent_avg_bricks = sum(g["bricks_destroyed"] for g in recent_games) / len(
-                recent_games
+        # ✅ НОВАЯ СТРАТЕГИЯ: Простая логика скорости мяча
+        # При победе: +1 (до 30), при проигрыше: -1 (до 1)
+        MIN_BALL_SPEED = 1
+        MAX_BALL_SPEED = 30
+
+        if success:
+            # Победа - увеличиваем скорость
+            self.training_parameters["ball_speed"] = min(
+                MAX_BALL_SPEED, current_ball_speed + 1
             )
-            best_bricks = self._best_performance_params["bricks_destroyed"]
-
-            if best_bricks > 0 and recent_avg_bricks < best_bricks * 0.5:
-                self._logger.warning(
-                    f"[PERFORMANCE PROTECTION] Обнаружена деградация производительности!"
-                )
-                self.training_parameters["ball_speed"] = self._best_performance_params[
-                    "ball_speed"
-                ]
-                self.training_parameters["paddle_speed_multiplier"] = (
-                    self._best_performance_params["paddle_speed_multiplier"]
-                )
-                current_ball_speed = self.training_parameters["ball_speed"]
-                current_paddle_mult = self.training_parameters[
-                    "paddle_speed_multiplier"
-                ]
-
-        target_time = 5.0
-        time_ratio = time_taken / target_time if target_time > 0 else 1.0
-
-        if not all_bricks_destroyed:
-            bricks_remaining = 50 - bricks_destroyed
-
-            if bricks_destroyed < 20 or (lives_lost >= 3 and bricks_destroyed < 30):
-                speed_reduction = min(3, bricks_remaining // 10)
-                if current_ball_speed > 15:
-                    min_speed = 15
-                    if (
-                        hasattr(self, "_best_performance_params")
-                        and self._best_performance_params["bricks_destroyed"] >= 40
-                    ):
-                        min_speed = max(
-                            15, self._best_performance_params["ball_speed"] - 5
-                        )
-
-                    self.training_parameters["ball_speed"] = max(
-                        min_speed, current_ball_speed - speed_reduction
-                    )
-
-                if lives_lost >= 3 and bricks_destroyed < 20:
-                    min_paddle_mult = 1.5
-                    if (
-                        hasattr(self, "_best_performance_params")
-                        and self._best_performance_params["bricks_destroyed"] >= 40
-                    ):
-                        min_paddle_mult = max(
-                            1.5,
-                            self._best_performance_params["paddle_speed_multiplier"]
-                            - 0.5,
-                        )
-
-                    if current_paddle_mult > min_paddle_mult:
-                        self.training_parameters["paddle_speed_multiplier"] = max(
-                            min_paddle_mult, current_paddle_mult - 0.2
-                        )
-        elif all_bricks_destroyed and lives_lost <= 1:
-            if time_ratio > 1.2:
-                # ✅ ИСПРАВЛЕНО: Ограничиваем максимальную скорость мяча до 15 для стабильности игры
-                if current_ball_speed < 15:
-                    self.training_parameters["ball_speed"] = min(
-                        15, current_ball_speed + 1
-                    )
-                if current_paddle_mult < 3.0:
-                    self.training_parameters["paddle_speed_multiplier"] = min(
-                        3.0, current_paddle_mult + 0.1
-                    )
-            elif time_ratio < 0.8 and efficiency > 8.0:
-                # ✅ ИСПРАВЛЕНО: Ограничиваем максимальную скорость мяча до 15 для стабильности игры
-                if current_ball_speed < 15:
-                    self.training_parameters["ball_speed"] = min(
-                        15, current_ball_speed + 1
-                    )
-
-        if len(self.training_parameters["match_history"]) <= 2:
-            if bricks_destroyed >= 45 and lives_lost <= 1:
-                # ✅ ИСПРАВЛЕНО: Ограничиваем максимальную скорость мяча до 15 для стабильности игры
-                if current_ball_speed < 15:
-                    self.training_parameters["ball_speed"] = min(
-                        15, current_ball_speed + 2
-                    )
-                if current_paddle_mult < 3.0:
-                    self.training_parameters["paddle_speed_multiplier"] = min(
-                        3.0, current_paddle_mult + 0.2
-                    )
         else:
-            avg_efficiency = self._get_average_efficiency()
+            # Поражение - уменьшаем скорость
+            self.training_parameters["ball_speed"] = max(
+                MIN_BALL_SPEED, current_ball_speed - 1
+            )
 
-            if avg_efficiency > 0 and all_bricks_destroyed:
-                if time_ratio > 1.2:
-                    # ✅ ИСПРАВЛЕНО: Ограничиваем максимальную скорость мяча до 15 для стабильности игры
-                    if current_ball_speed < 15:
-                        self.training_parameters["ball_speed"] = min(
-                            15, current_ball_speed + 1
-                        )
-                    if current_paddle_mult < 3.0:
-                        self.training_parameters["paddle_speed_multiplier"] = min(
-                            3.0, current_paddle_mult + 0.1
-                        )
-                elif efficiency > avg_efficiency * 1.1:
-                    # ✅ ИСПРАВЛЕНО: Ограничиваем максимальную скорость мяча до 15 для стабильности игры
-                    if current_ball_speed < 15:
-                        self.training_parameters["ball_speed"] = min(
-                            15, current_ball_speed + 1
-                        )
-                    if current_paddle_mult < 3.0:
-                        self.training_parameters["paddle_speed_multiplier"] = min(
-                            3.0, current_paddle_mult + 0.1
-                        )
+        # Для скорости платформы оставляем прежнюю логику
+        if all_bricks_destroyed and lives_lost <= 1:
+            # Хорошая игра - немного увеличиваем скорость платформы
+            if current_paddle_mult < 3.0:
+                self.training_parameters["paddle_speed_multiplier"] = min(
+                    3.0, current_paddle_mult + 0.1
+                )
+        elif lives_lost >= 3 and bricks_destroyed < 20:
+            # Плохая игра - уменьшаем скорость платформы
+            min_paddle_mult = 1.5
+            if current_paddle_mult > min_paddle_mult:
+                self.training_parameters["paddle_speed_multiplier"] = max(
+                    min_paddle_mult, current_paddle_mult - 0.2
+                )
 
     def _get_average_efficiency(self) -> float:
         """Вычисляет среднюю эффективность за последние матчи."""

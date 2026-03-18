@@ -29,6 +29,10 @@ class Point:
         """Вычисляет расстояние до другой точки"""
         return math.sqrt((self.x - other.x) ** 2 + (self.y - other.y) ** 2)
 
+    def length(self) -> float:
+        """Вычисляет длину вектора (скорости)"""
+        return math.sqrt(self.x ** 2 + self.y ** 2)
+
 
 @dataclass
 class GameState:

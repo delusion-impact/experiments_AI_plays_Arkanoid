@@ -152,8 +152,16 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self._last_paddle_speed_multiplier = 1.0
         self._last_adjusted_paddle_speed = None
 
+        # ✅ ИЗМЕНЕНО: Начальная скорость мяча = 15 (раньше 30)
+        # При победе: +1, при проигрыше: -1, диапазон 1-30
+        try:
+            from game.game_config import BALL_SPEED_DEFAULT
+            initial_ball_speed = 15  # Начальная скорость = 15
+        except ImportError:
+            initial_ball_speed = 15  # Fallback значение
+
         self.training_parameters = {
-            "ball_speed": self.config.ball.default_speed,
+            "ball_speed": initial_ball_speed,
             "paddle_speed_multiplier": 2.0,
             "total_bricks_destroyed": 0,
             "total_time": 0,

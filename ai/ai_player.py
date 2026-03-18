@@ -285,12 +285,13 @@ class AIPlayer(
         # Параметры для обучения в режиме обучения
         # Параметры режима обучения
         # Начальная скорость мяча: 30 (из централизованных констант)
+        # ✅ ИЗМЕНЕНО: Начальная скорость мяча = 15 (раньше 30)
         try:
             from game.game_config import BALL_SPEED_DEFAULT
 
-            initial_ball_speed = BALL_SPEED_DEFAULT
+            initial_ball_speed = 15  # Начальная скорость = 15
         except ImportError:
-            initial_ball_speed = 30  # Fallback значение
+            initial_ball_speed = 15  # Fallback значение
 
         self.training_parameters: Dict[str, Any] = {
             "ball_speed": initial_ball_speed,  # Текущая скорость мяча (начальная скорость для обучения)
