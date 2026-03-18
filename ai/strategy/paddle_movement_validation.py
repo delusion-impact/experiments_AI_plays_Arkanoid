@@ -205,8 +205,8 @@ class PaddleMovementValidationMixin:
         """
         Вычисляет адаптивный допуск на основе скорости мяча, расстояния и критичности.
 
-        ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Упрощенная формула согласно анализу.
-        Согласно анализу, tolerance должен быть примерно paddle_speed / 3 (17-20 для скорости 52-60).
+        ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Минимальный tolerance!
+        Платформа должна подходить как можно ближе к цели.
 
         Args:
             ball_vel_y: Вертикальная скорость мяча (px/кадр)
@@ -217,42 +217,17 @@ class PaddleMovementValidationMixin:
         Returns:
             Адаптивный tolerance в пикселях
         """
-        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Простая формула согласно анализу
-        # tolerance = paddle_speed / 3 (как указано в анализе)
-        # Это дает примерно 17-20 для скорости 52-60 px/кадр
-
-        base_tolerance = paddle_speed // 3
-
-        # Минимальные значения для обеспечения работоспособности
-        if base_tolerance < 10:
-            base_tolerance = 10
-
-        # Для критических случаев немного уменьшаем tolerance для точности
+        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Минимальный tolerance!
+        # Платформа не должна останавливаться просто потому что "достаточно близко"
+        # Теперь мы проверяем time_to_paddle отдельно, поэтому tolerance может быть маленьким
+        
         if is_critical:
-            tolerance = max(12, int(base_tolerance * 0.85))
-        else:
-            tolerance = base_tolerance
-
-        # Небольшая корректировка на основе скорости мяча (но не слишком агрессивная)
-        # Если мяч очень быстрый, немного увеличиваем tolerance
-        if abs(ball_vel_y) > 10:
-            tolerance = int(tolerance * 1.1)
-        elif abs(ball_vel_y) < 5:
-            tolerance = int(tolerance * 0.95)
-
-        # Ограничиваем разумными пределами
-        if is_critical:
-            final_tolerance = max(12, min(tolerance, 22))
-        else:
-            final_tolerance = max(15, min(tolerance, 25))
-
-        self._logger.debug(
-            f"[ADAPTIVE TOLERANCE] ball_vel_y={ball_vel_y:.1f}, distance={distance_to_target:.1f}, "
-            f"paddle_speed={paddle_speed}px/frame, base={base_tolerance}, final={final_tolerance}, "
-            f"is_critical={is_critical}"
-        )
-
-        return final_tolerance
+            # В критической ситуации - минимальный допуск (3px)
+            return 3
+        
+        # Для всех остальных случаев - очень маленький tolerance (5px)
+        # Это позволяет платформе максимально близко подойти к цели
+        return 5
 
     def _proactive_center_movement(self, current_x: int, ball_y: float) -> int:
         """

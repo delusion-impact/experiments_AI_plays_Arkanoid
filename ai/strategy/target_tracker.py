@@ -42,7 +42,8 @@ class TargetTracker:
         """
         Устанавливает целевую позицию, если она еще не установлена.
 
-        ✅ ИСПРАВЛЕНО: Добавлена проверка максимального расстояния до цели (200px).
+        ✅ ИСПРАВЛЕНО: Убрано ограничение расстояния - платформа всегда едет к предсказанной точке.
+        Точка падения мяча известна заранее - нужно просто поставить платформу в эту точку.
 
         Args:
             position: Целевая позиция
@@ -50,23 +51,9 @@ class TargetTracker:
             logger: Логгер для записи предупреждений
             current_pos: Текущая позиция платформы (для проверки расстояния)
         """
-        # ✅ ДОБАВЛЕНО: Проверка максимального расстояния до цели
-        # УВЕЛИЧЕНО до 250px для большей гибкости (проверка достижимости уже есть в paddle_movement)
-        MAX_TARGET_DISTANCE = 250  # пикселей
-
-        if current_pos is not None:
-            distance = abs(position - current_pos)
-            if distance > MAX_TARGET_DISTANCE:
-                # Корректируем цель, чтобы расстояние не превышало MAX_TARGET_DISTANCE
-                if position > current_pos:
-                    position = current_pos + MAX_TARGET_DISTANCE
-                else:
-                    position = current_pos - MAX_TARGET_DISTANCE
-                if logger:
-                    logger.debug(
-                        f"[TARGET DISTANCE] Расстояние до цели большое ({distance:.1f}px > {MAX_TARGET_DISTANCE}px), "
-                        f"корректируем до {position:.1f}px (reason: {reason})"
-                    )
+        # ✅ ИСПРАВЛЕНО: Убираем ограничение MAX_TARGET_DISTANCE
+        # Платформа должна ехать к предсказанной точке приземления, а не останавливаться на полпути
+        # Точка падения мяча известна заранее - нужно просто поставить платформу в эту точку
 
         # ✅ ДОБАВЛЕНО: Сохраняем источник целевой позиции
         self._target_source = reason
@@ -269,30 +256,18 @@ class TargetTracker:
         max_reachable_distance: Optional[float] = None,
     ) -> int:
         """
-        ✅ ДОБАВЛЕНО: Проверка физической достижимости цели.
+        ✅ ИСПРАВЛЕНО: Убрано ограничение расстояния.
+        
+        Платформа должна ехать к предсказанной точке приземления.
+        Точка падения мяча известна заранее - нужно просто поставить платформу в эту точку.
 
         Args:
             current_pos: Текущая позиция платформы
             target_pos: Целевая позиция
-            max_reachable_distance: Максимально достижимое расстояние (если None, используется MAX_TARGET_DISTANCE)
+            max_reachable_distance: Максимально достижимое расстояние (параметр игнорируется)
 
         Returns:
-            Скорректированная целевая позиция
+            Целевая позиция без ограничений
         """
-        MAX_TARGET_DISTANCE = 200  # пикселей
-
-        distance = abs(target_pos - current_pos)
-        max_distance = (
-            max_reachable_distance
-            if max_reachable_distance is not None
-            else MAX_TARGET_DISTANCE
-        )
-
-        if distance > max_distance:
-            # Корректируем цель к ближайшей достижимой позиции
-            if target_pos > current_pos:
-                return current_pos + int(max_distance)
-            else:
-                return current_pos - int(max_distance)
-
+        # ✅ ИСПРАВЛЕНО: возвращаем цель без ограничений
         return target_pos

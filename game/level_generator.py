@@ -358,4 +358,5 @@ def generate_default_bricks() -> List[pygame.Rect]:
     Returns:
         Список кирпичей (pygame.Rect).
     """
-    return _generate_default_grid()
+    generator = LevelGenerator()
+    return generator._generate_default_grid()

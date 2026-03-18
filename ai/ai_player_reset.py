@@ -160,9 +160,9 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         try:
             from game.game_config import BALL_SPEED_DEFAULT
 
-            initial_ball_speed = 15  # Начальная скорость = 15
+            initial_ball_speed = 30  # Начальная скорость = 30
         except ImportError:
-            initial_ball_speed = 15  # Fallback значение
+            initial_ball_speed = 30  # Fallback значение
 
         self.training_parameters = {
             "ball_speed": initial_ball_speed,

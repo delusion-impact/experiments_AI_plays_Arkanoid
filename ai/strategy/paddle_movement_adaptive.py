@@ -200,70 +200,25 @@ class PaddleMovementAdaptiveMixin:
                 else 8
             )
 
-            if ball_vel_x > 0:
-                distance_to_right_wall = self.screen_width - ball_radius - ball_x
-                if distance_to_right_wall > 0:
-                    time_to_right_wall = (
-                        distance_to_right_wall / ball_vel_x
-                        if ball_vel_x > 0
-                        else float("inf")
-                    )
-                    if time_to_right_wall < time_to_paddle and time_to_right_wall > 0:
-                        max_right_x = self.screen_width - self.paddle_width // 2
-                        self._logger.debug(
-                            f"[WALL BOUNCE DETECTION] Мяч летит к правой стене! "
-                            f"time_to_wall={time_to_right_wall:.1f} < time_to_paddle={time_to_paddle:.1f}, "
-                            f"устанавливаем максимальную правую позицию: {max_right_x:.1f}"
-                        )
-                        optimal_x = max_right_x
+            # ✅ ИСПРАВЛЕНИЕ: Не ставим платформу у стены!
+            # Вместо этого вычисляем точку приземления ПОСЛЕ отскока от стены
+            # СТАРАЯ ЛОГИКА (НЕПРАВИЛЬНАЯ): ставит платформу у стены (60px или 760px)
+            # НОВАЯ ЛОГИКА: вычисляем реальную точку приземления после отскока
+            #
+            # Принцип: "Точка падения мяча известна заранее - нужно просто поставить платформу в эту точку"
+            # Не важно, отскочит мяч от стены или нет - платформа должна быть там, где мяч приземлится
+            
+            # Убираем эту неправильную логику - теперь платформа всегда едет к предсказанной точке приземления
+            # без глупых промежуточных остановок у стен
+            pass  # Удалена неправильная логика установки позиции у стены
 
-            elif ball_vel_x < 0:
-                distance_to_left_wall = ball_x - ball_radius
-                if distance_to_left_wall > 0:
-                    time_to_left_wall = (
-                        distance_to_left_wall / abs(ball_vel_x)
-                        if ball_vel_x < 0
-                        else float("inf")
-                    )
-                    if time_to_left_wall < time_to_paddle and time_to_left_wall > 0:
-                        min_left_x = self.paddle_width // 2
-                        self._logger.debug(
-                            f"[WALL BOUNCE DETECTION] Мяч летит к левой стене! "
-                            f"time_to_wall={time_to_left_wall:.1f} < time_to_paddle={time_to_paddle:.1f}, "
-                            f"устанавливаем максимальную левую позицию: {min_left_x:.1f}"
-                        )
-                        optimal_x = min_left_x
+        # ✅ ИСПРАВЛЕНИЕ: Убираем ограничение расстояния до цели
+        # Старая логика: если distance > 250px, корректируем до 650px - платформа не доезжает до мяча!
+        # Новая логика: платформа всегда едет к предсказанной точке приземления
+        # (это точка известна заранее - нужно просто поставить платформу в эту точку)
 
-        distance_to_target = abs(current_x - optimal_x)
-        MAX_TARGET_DISTANCE = 250
-
-        predicted_landing_x = None
-        if self.current_game_state:
-            intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-                self.current_game_state, self.current_game_state.paddle_position.y
-            )
-
-            if intersection_point is None:
-                predicted_landing_x = self._predict_exact_landing_position()
-            else:
-                predicted_landing_x = intersection_point.x
-
-        if (
-            time_to_paddle != float("inf")
-            and time_to_paddle > 0
-            and distance_to_target > 0
-        ):
-            frames_available = max(1, int(time_to_paddle))
-            max_reachable_distance = paddle_speed * frames_available
-
-            if distance_to_target > max_reachable_distance * 1.5:
-                if predicted_landing_x is not None:
-                    optimal_x = int(predicted_landing_x)
-                    self._logger.debug(
-                        f"[NEW TARGET] Целевая позиция недостижима, корректируем до {optimal_x}"
-                    )
-                else:
-                    optimal_x = current_x
+        # Убираем ограничение MAX_TARGET_DISTANCE - платформа должна ехать к цели
+        # distance_to_target = abs(current_x - optimal_x) - больше не используется для корректировки
 
         optimal_x = self._clamp_paddle_position(int(optimal_x))
 
@@ -334,7 +289,28 @@ class PaddleMovementAdaptiveMixin:
             ball_vel_y, abs(distance), paddle_speed, False
         )
 
+        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Платформа не останавливается пока мяч не достиг её!
+        # Проблема: при distance < tolerance платформа останавливалась, но мяч ещё летел
+        # и мог удариться о кирпич - платформа не успевала среагировать
+        #
+        # Новая логика: проверяем time_to_paddle - если мяч далеко, продолжаем движение
+        # Платформа останавливается ТОЛЬКО если:
+        # 1. distance < tolerance И
+        # 2. time_to_paddle < 2 (мяч практически у платформы)
+        
         if abs(distance) <= tolerance:
+            # Проверяем - если мяч далеко от платформы, не останавливаемся!
+            if time_to_paddle > 2 and time_to_paddle != float('inf'):
+                # Мяч ещё далеко - продолжаем движение к цели
+                movement = (
+                    1 if optimal_x > current_x else (-1 if optimal_x < current_x else 0)
+                )
+                if movement != 0:
+                    self._logger.debug(
+                        f"[FIXED TARGET] Мяч ещё далеко (time={time_to_paddle:.1f}), "
+                        f"distance={abs(distance):.1f}px < tolerance={tolerance}, продолжаем движение: {movement}"
+                    )
+                    return movement
             return 0
 
         movement = 1 if distance > 0 else (-1 if distance < 0 else 0)
@@ -650,7 +626,23 @@ class PaddleMovementAdaptiveMixin:
             or target_pos < 100
             or target_pos > self.screen_width - 100
         )
-        buffer_zone = 0 if is_critical else paddle_speed * 0.15
+        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Увеличиваем buffer_zone для высокоскоростных мячей
+        ball_speed = abs(ball_vel_y) if ball_vel_y > 0 else 0
+        # ✅ ИСПРАВЛЕНИЕ: Уменьшаем buffer_zone для высокоскоростных мячей
+        # Старая логика: buffer_zone = paddle_speed * 0.35 = 21px - слишком много!
+        # Новая логика: buffer_zone маленький, чтобы платформа не останавливалась раньше времени
+        if is_critical:
+            # В критической ситуации - без буфера
+            buffer_zone = 0
+        elif ball_speed >= 28:
+            # Для очень быстрых мячей - минимальный буфер
+            buffer_zone = paddle_speed * 0.12
+        elif ball_speed >= 25:
+            buffer_zone = paddle_speed * 0.10
+        elif ball_speed >= 20:
+            buffer_zone = paddle_speed * 0.08
+        else:
+            buffer_zone = paddle_speed * 0.15
 
         self._logger.debug(
             f"[FIXED TARGET] current_x={current_x:.1f}, target_pos={target_pos:.1f}, "
@@ -692,26 +684,48 @@ class PaddleMovementAdaptiveMixin:
                 self._logger.debug(f"[FIXED TARGET] Мяч достиг платформы, возвращаем 0")
                 return 0
 
-            if time_to_paddle < 1 and distance_to_target <= tolerance:
-                self._logger.debug(f"[FIXED TARGET] Мяч очень близко, возвращаем 0")
-                return 0
-
-            movement = (
-                1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
-            )
-            if movement != 0:
-                self._logger.debug(
-                    f"[FIXED TARGET] Мяч еще не достиг платформы, продолжаем движение: {movement}"
+            # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Не останавливаем платформу если она далеко от цели!
+            # Даже если time_to_paddle < 1, платформа должна продолжить движение к цели
+            # если она ещё не достигла её
+            if distance_to_target > tolerance:
+                # Платформа ещё не на цели - продолжаем движение
+                movement = (
+                    1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
                 )
-                return movement
+                if movement != 0:
+                    self._logger.debug(
+                        f"[FIXED TARGET] Платформа далеко от цели ({distance_to_target:.1f}px > {tolerance}), продолжаем движение: {movement}"
+                    )
+                    return movement
+
+            # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Всегда проверяем возможность добраться до цели
+            # Если мяч близко (time_to_paddle < 3 кадра), продолжаем движение
+            if time_to_paddle < 3 and time_to_paddle > 0:
+                movement = (
+                    1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+                )
+                if movement != 0:
+                    self._logger.debug(
+                        f"[FIXED TARGET] Мяч близко (time={time_to_paddle:.1f}), продолжаем движение: {movement}"
+                    )
+                    return movement
+
+            # Останавливаемся только если мы очень близко к цели
+            self._logger.debug(f"[FIXED TARGET] Платформа близко к цели, возвращаем 0")
+            return 0
         else:
-            if should_continue_moving and time_to_paddle > 0:
+            # ✅ ИСПРАВЛЕНИЕ: Не останавливаемся в буферной зоне если мяч близко!
+            # При time_to_paddle < 5 кадров - игнорируем буферную зону
+            if time_to_paddle < 5 and time_to_paddle > 0:
                 movement = (
                     1
                     if target_pos > current_x
                     else (-1 if target_pos < current_x else 0)
                 )
                 if movement != 0:
+                    self._logger.debug(
+                        f"[FIXED TARGET] Мяч близко (time={time_to_paddle:.1f}), игнорируем буферную зону, продолжаем движение: {movement}"
+                    )
                     return movement
             self._logger.debug(f"[FIXED TARGET] В буферной зоне, останавливаемся")
             return 0

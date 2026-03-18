@@ -102,19 +102,19 @@ class AIPlayer(
     """
 
     def __init__(
-        self,
-        screen_width: int = 800,
-        screen_height: int = 600,
-        debug_mode: bool = False,
-        # Опциональные зависимости для инъекции (используются в тестах)
-        trajectory_predictor: Optional[TrajectoryPredictor] = None,
-        position_optimizer: Optional[PositionOptimizer] = None,
-        learning_system: Optional[LearningSystem] = None,
-        performance_logger: Optional[PerformanceLogger] = None,
-        use_async_trajectory: bool = True,  # ✅ ИЗМЕНЕНО: Многопоточность включена по умолчанию
-        async_max_workers: int = 2,
-        use_lazy_learning: bool = True,
-        enable_performance_monitoring: bool = True,
+            self,
+            screen_width: int = 800,
+            screen_height: int = 600,
+            debug_mode: bool = False,
+            # Опциональные зависимости для инъекции (используются в тестах)
+            trajectory_predictor: Optional[TrajectoryPredictor] = None,
+            position_optimizer: Optional[PositionOptimizer] = None,
+            learning_system: Optional[LearningSystem] = None,
+            performance_logger: Optional[PerformanceLogger] = None,
+            use_async_trajectory: bool = True,  # ✅ ИЗМЕНЕНО: Многопоточность включена по умолчанию
+            async_max_workers: int = 2,
+            use_lazy_learning: bool = True,
+            enable_performance_monitoring: bool = True,
     ):
         """
         Инициализация AIPlayer.
@@ -257,7 +257,8 @@ class AIPlayer(
             "movement_changes": [],  # История смен направления движения
             "jitter_threshold": 3,  # Порог дрожания (количество смен направления)
             "jitter_window": 8,  # Окно анализа для дрожания
-            "min_movement_distance": self.config.paddle.min_movement_distance,  # Минимальное расстояние для движения (пиксели)
+            "min_movement_distance": self.config.paddle.min_movement_distance,
+            # Минимальное расстояние для движения (пиксели)
             "smoothness_penalty": 0.0,  # Текущий штраф за дрожание (0.0 - 1.0)
             "consecutive_stops": 0,  # Количество последовательных остановок (поощряется)
         }
@@ -288,14 +289,8 @@ class AIPlayer(
 
         # Параметры для обучения в режиме обучения
         # Параметры режима обучения
-        # Начальная скорость мяча: 30 (из централизованных констант)
-        # ✅ ИЗМЕНЕНО: Начальная скорость мяча = 15 (раньше 30)
-        try:
-            from game.game_config import BALL_SPEED_DEFAULT
 
-            initial_ball_speed = 15  # Начальная скорость = 15
-        except ImportError:
-            initial_ball_speed = 15  # Fallback значение
+        initial_ball_speed = 30  # Начальная скорость = 30
 
         self.training_parameters: Dict[str, Any] = {
             "ball_speed": initial_ball_speed,  # Текущая скорость мяча (начальная скорость для обучения)
@@ -415,7 +410,7 @@ class AIPlayer(
     # теперь в ai_player_position_optimization_part2.py
 
     def _log_paddle_movement(
-        self, from_x: float, to_x: float, reason: str, confidence: float = 1.0
+            self, from_x: float, to_x: float, reason: str, confidence: float = 1.0
     ) -> None:
         """
         Логирует передвижение платформы для анализа.
@@ -472,7 +467,7 @@ class AIPlayer(
     # теперь в ai_player_movement_helpers.py
 
     def _apply_movement_strategy(
-        self, current_x: int, optimal_x: int, paddle_speed: int
+            self, current_x: int, optimal_x: int, paddle_speed: int
     ) -> int:
         """
         Применяет стратегию движения к платформе.
@@ -510,8 +505,8 @@ class AIPlayer(
             ball_vel_y = (
                 self.current_game_state.ball_velocity.y
                 if (
-                    self.current_game_state
-                    and hasattr(self.current_game_state, "ball_velocity")
+                        self.current_game_state
+                        and hasattr(self.current_game_state, "ball_velocity")
                 )
                 else 0
             )
@@ -524,7 +519,7 @@ class AIPlayer(
             )
             ball_lost = ball_y > paddle_y
             in_separation_zone = (
-                separation_zone_start <= ball_y < paddle_y and ball_vel_y > 0
+                    separation_zone_start <= ball_y < paddle_y and ball_vel_y > 0
             )
 
             # Вызываем вторую часть метода (ПРАВИЛО 4)
@@ -589,8 +584,8 @@ class AIPlayer(
         """
         # Регистрируем потерю мяча в трекере времени реакции
         if (
-            hasattr(self, "reaction_time_tracker")
-            and self.reaction_time_tracker is not None
+                hasattr(self, "reaction_time_tracker")
+                and self.reaction_time_tracker is not None
         ):
             self.reaction_time_tracker.on_ball_lost()
 

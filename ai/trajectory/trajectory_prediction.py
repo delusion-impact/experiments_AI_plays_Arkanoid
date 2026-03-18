@@ -43,6 +43,21 @@ class TrajectoryPredictor:
         Returns:
             Список точек траектории
         """
+        # ОПТИМИЗАЦИЯ: Уменьшаем количество точек для высоких скоростей
+        ball_speed = (
+            math.sqrt(game_state.ball_velocity.x**2 + game_state.ball_velocity.y**2)
+            if hasattr(game_state, "ball_velocity")
+            else 0
+        )
+        
+        # При высоких скоростях уменьшаем количество точек
+        if ball_speed >= 50:
+            max_points = min(max_points, 40)
+        elif ball_speed >= 40:
+            max_points = min(max_points, 60)
+        elif ball_speed >= 30:
+            max_points = min(max_points, 80)
+        
         # Создаем ключ кэша на основе состояния игры
         cache_key = self._create_cache_key(game_state, max_points)
 
@@ -181,8 +196,13 @@ class TrajectoryPredictor:
         if bricks_count <= 1:
             return self._full_trajectory_simulation(game_state, paddle_y)
 
-        # Упрощенный расчет только при безопасных условиях
-        # Увеличили порог с 25 до 40 для более точных предсказаний
+        # ОПТИМИЗАЦИЯ ДЛЯ ВЫСОКИХ СКОРОСТЕЙ
+        # При very high speed (>=50) используем максимально упрощенный расчет
+        if ball_speed >= 50 and bricks_count >= 15 and ball_y < 250:
+            return self._ultra_fast_intersection(game_state, paddle_y)
+        
+        # Для высоких скоростей (>=40) используем упрощенный расчет
+        # Расширили условия для более агрессивной оптимизации
         use_simple = ball_speed >= 40 and bricks_count >= 10 and ball_y < 300
 
         if use_simple:
@@ -256,6 +276,72 @@ class TrajectoryPredictor:
 
         return Point(int(current_x), int(paddle_y))
 
+    def _ultra_fast_intersection(
+        self, game_state: GameState, paddle_y: float
+    ) -> Optional[Point]:
+        """
+        УЛЬТРА-БЫСТРЫЙ РАСЧЕТ: Максимально упрощенный расчет для very high speeds.
+        Использует аналитическое решение без итераций.
+        Подходит для скоростей >= 50.
+        """
+        # Проверяем, что мяч движется вниз
+        if game_state.ball_velocity.y <= 0:
+            return None
+
+        ball_x = game_state.ball_position.x
+        ball_y = game_state.ball_position.y
+        vel_x = game_state.ball_velocity.x
+        vel_y = game_state.ball_velocity.y
+
+        if abs(vel_y) < 0.1:
+            return None
+
+        # Рассчитываем время до платформы
+        time_to_paddle = (paddle_y - ball_y) / vel_y
+        if time_to_paddle <= 0:
+            return None
+
+        # Максимально упрощенный расчет - только один отскок от стены
+        ball_radius = 8
+        min_x = ball_radius
+        max_x = self.screen_width - ball_radius
+
+        # Рассчитываем позицию с учетом ОДНОГО отскока
+        final_x = ball_x + vel_x * time_to_paddle
+
+        # Проверяем, нужно ли отражение
+        if final_x < min_x:
+            # Отскок от левой стены
+            distance_to_wall = ball_x - min_x
+            time_to_wall = distance_to_wall / abs(vel_x) if vel_x < 0 else 0
+            if time_to_wall > 0 and time_to_wall < time_to_paddle:
+                remaining_time = time_to_paddle - time_to_wall
+                reflected_x = min_x + abs(vel_x) * remaining_time
+                # Второе отражение если нужно
+                if reflected_x > max_x:
+                    excess = reflected_x - max_x
+                    final_x = max_x - excess
+                else:
+                    final_x = reflected_x
+        elif final_x > max_x:
+            # Отскок от правой стены
+            distance_to_wall = max_x - ball_x
+            time_to_wall = distance_to_wall / vel_x if vel_x > 0 else 0
+            if time_to_wall > 0 and time_to_wall < time_to_paddle:
+                remaining_time = time_to_paddle - time_to_wall
+                reflected_x = max_x - abs(vel_x) * remaining_time
+                # Второе отражение если нужно
+                if reflected_x < min_x:
+                    excess = min_x - reflected_x
+                    final_x = min_x + excess
+                else:
+                    final_x = reflected_x
+
+        # Ограничиваем результат
+        final_x = max(ball_radius, min(max_x - ball_radius, final_x))
+
+        return Point(int(final_x), int(paddle_y))
+
     def _full_trajectory_simulation(
         self, game_state: GameState, paddle_y: float
     ) -> Optional[Point]:
@@ -294,6 +380,15 @@ class TrajectoryPredictor:
         if time_to_paddle > 1000:
             return None
 
+        # ОПТИМИЗАЦИЯ: Уменьшаем max_iterations для высоких скоростей
+        ball_speed = math.sqrt(vel_x**2 + vel_y**2)
+        if ball_speed >= 50:
+            max_iterations = 100  # Минимум итераций для very high speed
+        elif ball_speed >= 40:
+            max_iterations = 150
+        else:
+            max_iterations = 300
+        
         # Улучшенная симуляция с учетом отскоков от боковых стен И блоков
         ball_radius = 8
         sim_x = float(ball_x)
@@ -301,7 +396,6 @@ class TrajectoryPredictor:
         sim_vel_x = float(vel_x)
         sim_vel_y = float(vel_y)
         remaining_time = float(time_to_paddle)
-        max_iterations = 300
 
         # Создаем копию списка блоков для симуляции
         sim_bricks = []

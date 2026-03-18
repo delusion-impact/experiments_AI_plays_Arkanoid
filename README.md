@@ -121,7 +121,7 @@ pytest tests/ -v --tb=short
 
 ![Block Cloud](resources/blockcloud.png)
 
-Визуализация связей между модулями проекта, сгенерированная модулем [`dupa.py`](dupa.py).
+Визуализация связей между модулями проекта, сгенерированная модулем [`dupa.py`](utils/dupa.py).
 
 ### Утилиты AI (`ai/utils/`)
 

@@ -20,6 +20,7 @@ class PositioningMainMixin(AIPlayerProtocol):
         """
         Точное предсказание X-координаты, где мяч встретится с платформой.
         ИСПРАВЛЕННАЯ ВЕРСИЯ с правильным расчетом отскоков от стен.
+        ✅ ДОБАВЛЕНО: Safety margin для высокоскоростных мячей.
         """
         if not self.current_game_state:
             return self.screen_width / 2.0
@@ -88,7 +89,29 @@ class PositioningMainMixin(AIPlayerProtocol):
 
         min_x = self.paddle_width // 2
         max_x = screen_width - self.paddle_width // 2
-        return max(min_x, min(max_x, current_x))
+        predicted_x = max(min_x, min(max_x, current_x))
+
+        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Добавляем safety margin для высокоскоростных мячей
+        # При скорости мяча > 25 px/frame, добавляем небольшую коррекцию в сторону центра
+        # Это компенсирует ошибки предсказания при высоких скоростях
+        ball_speed = abs(vel_y)
+        if ball_speed >= 25:
+            # Для очень быстрых мячей - корректируем к центру экрана
+            center_x = screen_width / 2
+            correction_factor = 0.08  # 8% коррекции к центру
+            corrected_x = predicted_x + (center_x - predicted_x) * correction_factor
+            predicted_x = max(min_x, min(max_x, corrected_x))
+            self._logger.debug(
+                f"[SAFETY MARGIN] ball_speed={ball_speed:.1f}, predicted={predicted_x:.1f}, corrected={corrected_x:.1f}"
+            )
+        elif ball_speed >= 20:
+            # Для быстрых мячей - меньшая коррекция
+            center_x = screen_width / 2
+            correction_factor = 0.04  # 4% коррекции к центру
+            corrected_x = predicted_x + (center_x - predicted_x) * correction_factor
+            predicted_x = max(min_x, min(max_x, corrected_x))
+
+        return predicted_x
 
     def _handle_ceiling_bounce_positioning(self) -> int:
         """

@@ -105,6 +105,77 @@ except ImportError:
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"  # Скрыть сообщение поддержки pygame
 
 import time
+import threading
+from typing import Dict, Any
+
+
+class FreezeMonitor:
+    """Мониторинг зависаний game loop"""
+    
+    def __init__(self, logger: Any, freeze_threshold_ms: float = 100.0, 
+                 critical_threshold_ms: float = 500.0) -> None:
+        self.logger = logger
+        self.freeze_threshold_ms = freeze_threshold_ms  # Порог предупреждения (ms)
+        self.critical_threshold_ms = critical_threshold_ms  # Критический порог (ms)
+        self._last_frame_time = time.perf_counter()
+        self._frame_times: list = []
+        self._max_frame_times = 60  # Храним последние 60 замеров
+        self._freeze_count = 0
+        self._critical_freeze_count = 0
+        self._lock = threading.Lock()
+    
+    def check_frame_time(self, frame_num: int) -> Dict[str, Any]:
+        """Проверяет время кадра и возвращает статус"""
+        current_time = time.perf_counter()
+        elapsed_ms = (current_time - self._last_frame_time) * 1000.0
+        
+        result = {
+            "elapsed_ms": elapsed_ms,
+            "is_freeze": False,
+            "is_critical": False
+        }
+        
+        with self._lock:
+            # Добавляем в историю
+            self._frame_times.append(elapsed_ms)
+            if len(self._frame_times) > self._max_frame_times:
+                self._frame_times.pop(0)
+            
+            # Проверяем на зависание
+            if elapsed_ms >= self.critical_threshold_ms:
+                self._critical_freeze_count += 1
+                result["is_critical"] = True
+                result["is_freeze"] = True
+                self.logger.warning(
+                    f"[FREEZE] КРИТИЧЕСКОЕ ЗАВИСАНИЕ! Кадр {frame_num}, "
+                    f"время: {elapsed_ms:.1f}ms (порог: {self.critical_threshold_ms}ms)"
+                )
+            elif elapsed_ms >= self.freeze_threshold_ms:
+                self._freeze_count += 1
+                result["is_freeze"] = True
+                self.logger.warning(
+                    f"[FREEZE] Зависание! Кадр {frame_num}, "
+                    f"время: {elapsed_ms:.1f}ms (порог: {self.freeze_threshold_ms}ms)"
+                )
+            
+            self._last_frame_time = current_time
+        
+        return result
+    
+    def get_stats(self) -> Dict[str, Any]:
+        """Возвращает статистику"""
+        with self._lock:
+            avg_time = sum(self._frame_times) / len(self._frame_times) if self._frame_times else 0
+            max_time = max(self._frame_times) if self._frame_times else 0
+            return {
+                "avg_frame_time_ms": avg_time,
+                "max_frame_time_ms": max_time,
+                "freeze_count": self._freeze_count,
+                "critical_freeze_count": self._critical_freeze_count,
+                "total_frames": len(self._frame_times)
+            }
+import threading
+from typing import Dict, Any
 
 # КРИТИЧНО: Настраиваем логирование ПЕРЕД импортом всех модулей
 # Это гарантирует, что ВСЕ модули используют централизованную конфигурацию
@@ -275,11 +346,19 @@ def main() -> None:
     logger.debug(
         f"[AI DEBUG] Вход в основной цикл игры, running={running}, game_started={game_started}"
     )
+    
+    # Инициализируем мониторинг зависаний
+    freeze_monitor = FreezeMonitor(logger, freeze_threshold_ms=100.0, critical_threshold_ms=500.0)
+    logger.info("[FREEZE_MONITOR] Мониторинг зависаний инициализирован")
 
     # Очистка экрана выполняется в основном цикле для корректной отрисовки
 
     while running:
         frame_counter += 1
+        
+        # Проверка времени кадра для мониторинга зависаний
+        freeze_monitor.check_frame_time(frame_counter)
+        
         # Отладочное сообщение только в первых 3 кадрах
         if frame_counter <= 3:
             logger.debug(
@@ -455,6 +534,18 @@ def main() -> None:
             ai_player,
             logger,
         )
+        
+        # Проверка зависаний (каждые 60 кадров)
+        if frame_counter % 60 == 0:
+            freeze_status = freeze_monitor.check_frame_time(frame_counter)
+            if freeze_status["is_freeze"]:
+                stats = freeze_monitor.get_stats()
+                logger.info(
+                    f"[FREEZE_STATS] Avg: {stats['avg_frame_time_ms']:.1f}ms, "
+                    f"Max: {stats['max_frame_time_ms']:.1f}ms, "
+                    f"Freezes: {stats['freeze_count']}, "
+                    f"Critical: {stats['critical_freeze_count']}"
+                )
 
         # В режиме обучения игра продолжается до завершения
 
@@ -470,6 +561,16 @@ def main() -> None:
     if training_mode and ai_player is not None:
         if hasattr(ai_player, "reaction_time_tracker"):
             ai_player.reaction_time_tracker.print_total_summary()
+    
+    # Выводим статистику мониторинга зависаний
+    freeze_stats = freeze_monitor.get_stats()
+    logger.info(
+        f"[FREEZE_MONITOR] Финальная статистика: "
+        f"Avg={freeze_stats['avg_frame_time_ms']:.1f}ms, "
+        f"Max={freeze_stats['max_frame_time_ms']:.1f}ms, "
+        f"Freezes={freeze_stats['freeze_count']}, "
+        f"Critical={freeze_stats['critical_freeze_count']}"
+    )
 
     # Закрываем игру
     pygame.quit()
