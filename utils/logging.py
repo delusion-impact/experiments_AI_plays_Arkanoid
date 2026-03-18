@@ -571,7 +571,7 @@ class ReactionEvent:
     ball_position: tuple = (0, 0)
     distance_to_target: float = 0.0
     time_to_intercept: float = 0.0
-    successful_intercept: bool = False
+    successful_intercept: Optional[bool] = None  # None = неизвестно, True = перехвачено, False = потеряно
     frame_number: int = 0
 
 
@@ -680,35 +680,84 @@ class ReactionTimeTracker:
     def on_ball_intercepted(self, success: bool) -> None:
         """Обработка результата перехвата мяча."""
         print(f"[REACTION] on_ball_intercepted called: success={success}")
-        print(f"[REACTION] _current_event before append: {self._current_event}")
+        print(f"[REACTION] _current_event before: {self._current_event}")
         print(f"[REACTION] _metrics.events count before: {len(self._metrics.events)}")
-        if self._current_event:
-            self._current_event.successful_intercept = success
-            self._metrics.events.append(self._current_event)
-            print(f"[REACTION] Event added! Total events now: {len(self._metrics.events)}")
-            self._current_event = None
-        else:
-            print(f"[REACTION] on_ball_intercepted called but _current_event is None!")
+        
+        # Ищем последнее событие со successful_intercept=None (неопределённое)
+        updated = False
+        for event in reversed(self._metrics.events):
+            if event.successful_intercept is None:
+                event.successful_intercept = success
+                print(f"[REACTION] Updated existing event to {success}!")
+                updated = True
+                break
+        
+        if not updated:
+            # Если нет событий с None, записываем новое
+            if self._current_event:
+                self._current_event.successful_intercept = success
+                self._metrics.events.append(self._current_event)
+                print(f"[REACTION] New event added! Total events now: {len(self._metrics.events)}")
+                self._current_event = None
+            else:
+                print(f"[REACTION] No event to update or add!")
+        
         self._reset_state()
 
     def on_ball_lost(self) -> None:
-        """Обработка потери мяча."""
-        print(f"[REACTION] on_ball_lost called, current_event={self._current_event}")
-        if self._current_event:
-            self._current_event.successful_intercept = False
-            self._metrics.events.append(self._current_event)
-            print(f"[REACTION] Lost event added! Total events now: {len(self._metrics.events)}")
-            self._current_event = None
+        """Обработка потери мяча - обновляем последнее событие с None до False."""
+        print(f"[REACTION] on_ball_lost called")
+        
+        # Ищем последнее событие со successful_intercept=None (неопределённое)
+        updated = False
+        for event in reversed(self._metrics.events):
+            if event.successful_intercept is None:
+                event.successful_intercept = False
+                print(f"[REACTION] Updated event to failed! Total events: {len(self._metrics.events)}")
+                updated = True
+                break
+        
+        if not updated:
+            # Если нет событий с None, пробуем найти первое не-True
+            for event in reversed(self._metrics.events):
+                if event.successful_intercept is not True:
+                    event.successful_intercept = False
+                    print(f"[REACTION] Updated existing event to failed!")
+                    updated = True
+                    break
+        
+        if not updated:
+            print("[REACTION] No event to update - ball lost without zone entry or all events already resolved")
+        
         self._reset_state()
 
     def on_ball_bounce(self) -> None:
-        """Обработка отскока мяча от платформы - записываем как успешный перехват."""
+        """Обработка отскока мяча от платформы - обновляем последнее событие до True."""
         print("[REACTION] on_ball_bounce called - ball was intercepted!")
-        if self._current_event:
-            self._current_event.successful_intercept = True
-            self._metrics.events.append(self._current_event)
-            print(f"[REACTION] Intercept event recorded! Total events: {len(self._metrics.events)}")
-            self._current_event = None
+        print(f"[REACTION] _current_event: {self._current_event}")
+        print(f"[REACTION] _metrics.events count: {len(self._metrics.events)}")
+        
+        # Ищем последнее событие со successful_intercept=None (неопределённое)
+        updated = False
+        for event in reversed(self._metrics.events):
+            print(f"[REACTION] Checking event: successful_intercept={event.successful_intercept}")
+            if event.successful_intercept is None:
+                event.successful_intercept = True
+                print(f"[REACTION] Updated event to successful! Total events: {len(self._metrics.events)}")
+                updated = True
+                break
+        
+        if not updated:
+            # Если нет событий с None, возможно событие ещё не записано
+            if self._current_event:
+                self._current_event.successful_intercept = True
+                if self._current_event not in self._metrics.events:
+                    self._metrics.events.append(self._current_event)
+                print(f"[REACTION] New event recorded as successful! Total events: {len(self._metrics.events)}")
+                self._current_event = None
+            else:
+                print("[REACTION] No event to update - bounce happened without zone entry")
+        
         self._reset_state()
 
     def _reset_state(self) -> None:
@@ -749,9 +798,15 @@ class ReactionTimeTracker:
         if ball_speeds:
             self._metrics.avg_ball_speed = statistics.mean(ball_speeds)
 
-        successful = sum(1 for e in events if e.successful_intercept)
-        if events:
-            self._metrics.intercept_success_rate = successful / len(events)
+        successful = sum(1 for e in events if e.successful_intercept is True)
+        # Считаем неудачные только если explicit True или False (не None)
+        failed = sum(1 for e in events if e.successful_intercept is False)
+        # Неопределённые события (None) не учитываем в расчёте
+        defined_events = successful + failed
+        if defined_events > 0:
+            self._metrics.intercept_success_rate = successful / defined_events
+        else:
+            self._metrics.intercept_success_rate = 0.0
 
         time_to_intercept_list = [e.time_to_intercept for e in events if e.time_to_intercept > 0]
         if time_to_intercept_list:
@@ -768,6 +823,14 @@ class ReactionTimeTracker:
         if not self._metrics.events:
             return 0.0
 
+        # Фильтруем только определённые события (True или False)
+        defined_events = [e for e in self._metrics.events if e.successful_intercept is not None]
+        if not defined_events:
+            return 0.0
+        
+        successful_count = sum(1 for e in defined_events if e.successful_intercept is True)
+        failure_rate = 1.0 - (successful_count / len(defined_events))
+
         score = 100.0
         avg_reaction = self._metrics.avg_reaction_time_ms
 
@@ -779,7 +842,6 @@ class ReactionTimeTracker:
                 penalty = ((avg_reaction - ideal_reaction) / ideal_reaction) * 30
                 score -= min(penalty, 30.0)
 
-        failure_rate = 1.0 - self._metrics.intercept_success_rate
         score -= failure_rate * 40
 
         if self._metrics.std_reaction_time_ms > 50:
@@ -1129,6 +1191,7 @@ __all__ = [
     "ReactionMetrics",
     "ReactionTimeTracker",
     "create_reaction_time_tracker",
+    "set_tracker_reference",
     "HUMAN_REACTION_TIME_MIN_MS",
     "HUMAN_REACTION_TIME_AVG_MS",
     "HUMAN_REACTION_TIME_MAX_MS",

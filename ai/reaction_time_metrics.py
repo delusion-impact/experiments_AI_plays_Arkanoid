@@ -51,18 +51,6 @@ def integrate_with_game_state(
     
     Вызывается каждый кадр для обновления состояния трекера.
     """
-    # ОТЛАДКА: Записываем в лог файл
-    import os
-    import time
-    
-    log_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "reaction_debug.log")
-    try:
-        os.makedirs(os.path.dirname(log_dir), exist_ok=True)
-        with open(log_dir, "a") as f:
-            f.write(f"[{time.time()}] frame={frame_number}, in_function=True\n")
-    except Exception:
-        pass
-    
     ball_y = ball.rect.centery
     ball_speed = ball.get_speed()
     ball_pos = (ball.rect.centerx, ball_y)
@@ -73,29 +61,22 @@ def integrate_with_game_state(
         and ball.vel_y > 0
     )
     
-    # ОТЛАДКА: Записываем состояние
-    try:
-        with open(log_dir, "a") as f:
-            f.write(f"[{time.time()}] ball_y={ball_y:.1f}, vel_y={ball.vel_y}, in_zone={in_separation_zone}\n")
-    except Exception:
-        pass
-    
-    # ОТЛАДКА: Добавляем вывод в консоль для диагностики
-    print(f"[REACTION DEBUG] in_separation_zone={in_separation_zone}, ball_y={ball_y}, vel_y={ball.vel_y}")
-    
     # Используем атрибут экземпляра для отслеживания предыдущего состояния
     if not hasattr(integrate_with_game_state, '_last_in_zone'):
         integrate_with_game_state._last_in_zone = False
     
+    # ДЛЯ ОТЛАДКИ: выводим информацию о состоянии зоны
+    if in_separation_zone or integrate_with_game_state._last_in_zone:
+        print(f"[INTEGRATE] frame={frame_number}, in_zone={in_separation_zone}, last_in_zone={integrate_with_game_state._last_in_zone}, _current_event={tracker._current_event}, events_count={len(tracker._metrics.events)}")
+    
     # Если мяч ВХОДИТ в зону разделения
     if in_separation_zone and not integrate_with_game_state._last_in_zone:
-        print(f"[REACTION DEBUG] Calling on_ball_enter_separation_zone...")
+        print(f"[INTEGRATE] Ball ENTERING zone! Calling on_ball_enter_separation_zone")
         tracker.on_ball_enter_separation_zone(
             ball_speed=ball_speed,
             ball_position=ball_pos,
             frame_number=frame_number,
         )
-        print(f"[REACTION DEBUG] on_ball_enter_separation_zone called, _current_event={tracker._current_event}")
         
         # Check if paddle is already moving or target is set - record this as immediate reaction
         current_time = time.time()
@@ -116,26 +97,106 @@ def integrate_with_game_state(
             if tracker._current_event and tracker._current_event.paddle_movement_start_time == 0:
                 tracker._current_event.paddle_movement_start_time = current_time
                 tracker._current_event.reaction_time_ms = (current_time - tracker._current_event.ball_entered_zone_time) * 1000
-                print(f"[REACTION DEBUG] Updated paddle_movement_start_time to {current_time}, reaction_time_ms={tracker._current_event.reaction_time_ms}")
     
     # Если мяч ВЫХОДИТ из зоны разделения (движется к платформе)
     elif not in_separation_zone and integrate_with_game_state._last_in_zone:
-        # Мяч покинул зону разделения
-        # НЕ записываем событие здесь - оно будет записано при реальном перехвате или потере
-        # Просто сбрасываем состояние
-        print(f"[REACTION DEBUG] Ball exiting separation zone - waiting for intercept or loss...")
+        print(f"[INTEGRATE] Ball EXITING zone! Adding event to list...")
+        # Мяч покинул зону - записываем событие с successful_intercept=None
+        # Позже оно будет обновлено при отскоке или потере мяча
+        if tracker._current_event:
+            # Убеждаемся, что событие не было уже добавлено
+            if tracker._current_event not in tracker._metrics.events:
+                tracker._metrics.events.append(tracker._current_event)
+                print(f"[REACTION] Event added to list on zone exit. Total events: {len(tracker._metrics.events)}")
+        else:
+            print(f"[INTEGRATE] WARNING: _current_event is None when exiting zone!")
         
         # Сбрасываем состояние для следующего цикла
-        # НО не сбрасываем _current_event - он будет обработан при перехвате или потере
         tracker._ball_in_separation_zone = False
         tracker._ball_entered_zone_time = None
         tracker._target_position_set = False
         tracker._paddle_movement_started = False
         tracker._last_target_position = None
-        # НЕ сбрасываем _current_event = None здесь!
+        tracker._current_event = None
+        
+    # Если мяч входит в зону разделения (в первый раз)
+    elif in_separation_zone and not integrate_with_game_state._last_in_zone:
+        # Сбрасываем состояние для нового события
+        tracker._ball_in_separation_zone = False
+        tracker._ball_entered_zone_time = None
+        tracker._target_position_set = False
+        tracker._paddle_movement_started = False
+        tracker._last_target_position = None
+        tracker._current_event = None
+        
+        # Теперь создаём новое событие
+        tracker.on_ball_enter_separation_zone(
+            ball_speed=ball_speed,
+            ball_position=ball_pos,
+            frame_number=frame_number,
+        )
     
     # Обновляем состояние для следующего кадра
     integrate_with_game_state._last_in_zone = in_separation_zone
+
+
+# Глобальная ссылка на трекер для callback функций
+_tracker_ref = None
+
+
+def on_ball_intercepted(ball_x: float, ball_y: float, paddle_x: float, paddle_y: float):
+    """Вызывается при успешном ударе мяча о платформу. Обновляет последнее событие."""
+    global _tracker_ref
+    if _tracker_ref is None:
+        return
+    
+    tracker = _tracker_ref
+    
+    # Ищем последнее событие со successful_intercept=None и обновляем его
+    for event in reversed(tracker._metrics.events):
+        if event.successful_intercept is None:
+            event.successful_intercept = True
+            print(f"[REACTION] Ball intercepted! Updated event to SUCCESS. Total events: {len(tracker._metrics.events)}")
+            return
+    
+    # Если не нашли событие с None, создаём новое (на всякий случай)
+    if tracker._current_event:
+        tracker._current_event.successful_intercept = True
+        if tracker._current_event not in tracker._metrics.events:
+            tracker._metrics.events.append(tracker._current_event)
+            print(f"[REACTION] Created new event on intercept. Total events: {len(tracker._metrics.events)}")
+
+
+def on_ball_lost_callback(ball_x: float, ball_y: float, paddle_x: float, paddle_y: float):
+    """Вызывается при потере мяча. Обновляет последнее событие."""
+    global _tracker_ref
+    if _tracker_ref is None:
+        return
+    
+    tracker = _tracker_ref
+    
+    # Ищем последнее событие со successful_intercept=None и обновляем его
+    for event in reversed(tracker._metrics.events):
+        if event.successful_intercept is None:
+            event.successful_intercept = False
+            print(f"[REACTION] Ball LOST! Updated event to FAIL. Total events: {len(tracker._metrics.events)}")
+            return
+    
+    # Если не нашли событие с None, создаём новое (на всякий случай)
+    if tracker._current_event:
+        tracker._current_event.successful_intercept = False
+        if tracker._current_event not in tracker._metrics.events:
+            tracker._metrics.events.append(tracker._current_event)
+            print(f"[REACTION] Created new event on loss. Total events: {len(tracker._metrics.events)}")
+
+
+def set_tracker_reference(tracker):
+    """Устанавливает глобальную ссылку на трекер для callback функций."""
+    global _tracker_ref
+    _tracker_ref = tracker
+    # Сбрасываем состояние отслеживания зоны при смене трекера
+    if hasattr(integrate_with_game_state, '_last_in_zone'):
+        integrate_with_game_state._last_in_zone = False
 
 
 # Константы для совместимости с существующим кодом
@@ -145,6 +206,7 @@ SEPARATION_ZONE_BOTTOM_DEFAULT = 400
 
 __all__ = _utils_all + [
     "integrate_with_game_state",
+    "set_tracker_reference",
     "SEPARATION_ZONE_TOP_DEFAULT",
     "SEPARATION_ZONE_BOTTOM_DEFAULT",
 ]

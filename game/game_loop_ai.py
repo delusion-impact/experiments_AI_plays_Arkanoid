@@ -197,8 +197,9 @@ def update_ai_paddle_movement(
     # НО только если мяч не потерян
     should_move = (ball_in_separation_zone or target_position_set) and ball_not_lost
 
-    # Инициализируем movement значением по умолчанию
+    # Инициализируем movement и adjusted_speed
     movement = 0
+    adjusted_speed = base_speed
 
     # КРИТИЧНО: Логируем для диагностики проблем с движением (только в файл, не в консоль)
     if should_move and pygame.time.get_ticks() % 1000 < 16:  # Каждые ~1 секунду
@@ -248,23 +249,26 @@ def update_ai_paddle_movement(
                 # Двигаемся только на расстояние до цели, не больше
                 adjusted_speed = max(1, int(distance_to_target))
 
-        # ИНТЕГРАЦИЯ С ТРЕКЕРОМ ВРЕМЕНИ РЕАКЦИИ
-        # Обновляем трекер времени реакции платформы после вычисления движения
-        if hasattr(ai_player, "reaction_time_tracker") and ai_player.reaction_time_tracker is not None:
-            integrate_with_game_state(
-                tracker=ai_player.reaction_time_tracker,
-                ball=ball,
-                paddle=paddle,
-                separation_zone_top=SEPARATION_ZONE_TOP,
-                separation_zone_bottom=SEPARATION_ZONE_BOTTOM,
-                frame_number=frame_counter,
-                paddle_moving=movement != 0,  # Правильно вычисляем движение платформы
-                target_position_set=target_position_set,
-            )
+    # ИНТЕГРАЦИЯ С ТРЕКЕРОМ ВРЕМЕНИ РЕАКЦИИ
+    # Обновляем трекер времени реакции платформы ПОСЛЕ вычисления движения
+    # ВАЖНО: Вызываем всегда, не только когда should_move=True,
+    # чтобы отслеживать вход мяча в зону разделения
+    if hasattr(ai_player, "reaction_time_tracker") and ai_player.reaction_time_tracker is not None:
+        integrate_with_game_state(
+            tracker=ai_player.reaction_time_tracker,
+            ball=ball,
+            paddle=paddle,
+            separation_zone_top=SEPARATION_ZONE_TOP,
+            separation_zone_bottom=SEPARATION_ZONE_BOTTOM,
+            frame_number=frame_counter,
+            paddle_moving=movement != 0 if should_move else False,  # Правильно вычисляем движение платформы
+            target_position_set=target_position_set,
+        )
 
+    if should_move:
+        # Если мяч не в зоне разделения - платформа остается на месте (movement = 0)
         return movement, adjusted_speed
     else:
-        # Если мяч не в зоне разделения - платформа остается на месте (movement = 0)
         return 0, base_speed
 
 
