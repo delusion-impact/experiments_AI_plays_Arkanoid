@@ -17,6 +17,10 @@ from .paddle_movement_fallback import PaddleMovementFallbackMixin
 from .paddle_movement_validation import PaddleMovementValidationMixin
 from .paddle_movement_adaptive import PaddleMovementAdaptiveMixin
 
+# Новые модули для рефакторинга
+from .paddle_target import PaddleTargetSetter
+from .paddle_fixed import PaddleFixedTargetHandler
+
 __all__ = [
     "PaddleMovementStrategy",
     "ZoneHandler",
@@ -24,4 +28,6 @@ __all__ = [
     "PaddleMovementFallbackMixin",
     "PaddleMovementValidationMixin",
     "PaddleMovementAdaptiveMixin",
+    "PaddleTargetSetter",
+    "PaddleFixedTargetHandler",
 ]

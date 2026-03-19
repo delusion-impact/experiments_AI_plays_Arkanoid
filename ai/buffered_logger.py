@@ -9,7 +9,7 @@
 """
 
 # Реэкспорт из нового модуля для обратной совместимости
-from utils.logging import (
+from ai.utils.loggers import (
     BufferedLogger,
     BufferedLoggerAdapter,
     __all__ as _utils_all,

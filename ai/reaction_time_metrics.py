@@ -19,7 +19,7 @@
 """
 
 # Реэкспорт из нового модуля для обратной совместимости
-from utils.logging import (
+from ai.utils.loggers import (
     ReactionEvent,
     ReactionMetrics,
     ReactionTimeTracker,

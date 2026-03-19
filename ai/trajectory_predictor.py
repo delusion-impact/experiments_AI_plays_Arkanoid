@@ -673,34 +673,6 @@ class TrajectoryPredictor:
 
         return hit_count
 
-    def visualize_trajectory(
-        self,
-        screen: pygame.Surface,
-        trajectory: List[Point],
-        color: Tuple[int, int, int] = (255, 255, 0),
-    ) -> None:
-        """
-        Визуализирует траекторию на экране (для отладки)
-
-        Args:
-            screen: Surface для отрисовки
-            trajectory: Траектория для отрисовки
-            color: Цвет линии траектории
-        """
-        if len(trajectory) < 2:
-            return
-
-        # Линии траектории отключены по запросу пользователя
-        # Рисуем линии между точками траектории
-        # for i in range(len(trajectory) - 1):
-        #     start_point = (int(trajectory[i].x), int(trajectory[i].y))
-        #     end_point = (int(trajectory[i + 1].x), int(trajectory[i + 1].y))
-        #     pygame.draw.line(screen, color, start_point, end_point, 2)
-
-        # Рисуем точки траектории
-        # for point in trajectory[::5]:  # Рисуем каждую 5-ю точку
-        #     pygame.draw.circle(screen, color, (int(point.x), int(point.y)), 3)
-
     def _create_cache_key(self, game_state: GameState, max_points: int) -> str:
         """Создает ключ кэша для траектории"""
         # Используем ключевые параметры состояния игры

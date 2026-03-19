@@ -938,7 +938,7 @@ class ReactionTimeTracker:
             # Используем корневую директорию проекта
             # Поднимаемся из utils/ на уровень проекта
             base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            logs_dir = os.path.join(base_dir, "game", "logs", "reaction_metrics")
+            logs_dir = os.path.join(base_dir, "ai", "logs", "reaction_metrics")
             os.makedirs(logs_dir, exist_ok=True)
 
             # Формат: reaction_2026-03-18_02-41-24.json
@@ -1008,7 +1008,7 @@ class ReactionTimeTracker:
 
         # Используем корневую директорию проекта
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        logs_dir = os.path.join(base_dir, "game", "logs", "reaction_metrics")
+        logs_dir = os.path.join(base_dir, "ai", "logs", "reaction_metrics")
 
         if not os.path.exists(logs_dir):
             return []

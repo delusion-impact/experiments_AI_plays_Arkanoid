@@ -532,9 +532,34 @@ def stop_async_logging() -> None:
 # Экспорт
 # ============================================================================
 
+# Реэкспорт из корневого utils.logging для обратной совместимости
+from utils.logging import (
+    ReactionEvent,
+    ReactionMetrics,
+    ReactionTimeTracker,
+    create_reaction_time_tracker,
+    BufferedLogger,
+    BufferedLoggerAdapter,
+    HUMAN_REACTION_TIME_MIN_MS,
+    HUMAN_REACTION_TIME_AVG_MS,
+    HUMAN_REACTION_TIME_MAX_MS,
+    DEFAULT_FPS,
+)
+
 __all__ = [
     "AsyncLogger",
     "PerformanceLogger",
     "get_async_logging_setup",
     "stop_async_logging",
+    # Реэкспорты из utils.logging
+    "ReactionEvent",
+    "ReactionMetrics",
+    "ReactionTimeTracker",
+    "create_reaction_time_tracker",
+    "BufferedLogger",
+    "BufferedLoggerAdapter",
+    "HUMAN_REACTION_TIME_MIN_MS",
+    "HUMAN_REACTION_TIME_AVG_MS",
+    "HUMAN_REACTION_TIME_MAX_MS",
+    "DEFAULT_FPS",
 ]
