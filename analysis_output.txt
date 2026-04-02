@@ -1,0 +1,87 @@
+=== ОБЩАЯ СТАТИСТИКА ===
+Total: 245, Wins: 167, Losses: 78, Winrate: 68.2%
+
+=== LAST 12 GAMES ===
+ 1. LOSS   | Score:  14 | Bricks:  1 | Time:  108.9s
+ 2. LOSS   | Score:  14 | Bricks:  1 | Time:  108.9s
+ 3. LOSS   | Score:  48 | Bricks:  2 | Time:   12.2s
+ 4. WIN    | Score:  50 | Bricks:  0 | Time:   26.7s
+ 5. LOSS   | Score:   8 | Bricks:  2 | Time:   31.4s
+ 6. WIN    | Score:  50 | Bricks:  0 | Time:   49.0s
+ 7. LOSS   | Score:  47 | Bricks:  3 | Time:   15.2s
+ 8. LOSS   | Score:  49 | Bricks:  1 | Time:   30.6s
+ 9. WIN    | Score:  50 | Bricks:  0 | Time:   14.3s
+10. LOSS   | Score:   9 | Bricks:  1 | Time:   19.7s
+11. WIN    | Score:  50 | Bricks:  0 | Time:   33.5s
+12. LOSS   | Score:  24 | Bricks:  2 | Time:   46.2s
+Last12: Wins=4, Losses=8, Winrate=33.3%
+
+=== LOSSES BY BRICKS REMAINING ===
+   1 bricks:  28 losses (35.9%)
+   2 bricks:  23 losses (29.5%)
+   3 bricks:  11 losses (14.1%)
+   6 bricks:   2 losses (2.6%)
+  15 bricks:   4 losses (5.1%)
+  16 bricks:   2 losses (2.6%)
+  20 bricks:   2 losses (2.6%)
+  25 bricks:   2 losses (2.6%)
+  43 bricks:   2 losses (2.6%)
+  44 bricks:   2 losses (2.6%)
+
+=== LOSSES BY SCORE RANGE ===
+  Score 0-10: 18 losses (23.1%)
+  Score 11-20: 8 losses (10.3%)
+  Score 21-30: 23 losses (29.5%)
+  Score 31-40: 6 losses (7.7%)
+  Score 41-49: 23 losses (29.5%)
+
+=== RECENT TRENDS ===
+Last 50: Wins=22, Winrate=44.0%
+Last 20: Wins=8, Winrate=40.0%
+Last 100: Wins=42, Winrate=42.0%
+
+=== CONSECUTIVE LOSSES (ALL TIME) ===
+Max consecutive losses: 8
+
+=== DURATION ANALYSIS ===
+Avg win duration: 55.7s
+Avg loss duration: 63.6s
+
+=== DUPLICATE LOSS PAIRS ===
+  Pair: Score=7, Bricks=43, Time1=3.61, Time2=3.63
+  Pair: Score=24, Bricks=1, Time1=76.15, Time2=76.17
+  Pair: Score=35, Bricks=15, Time1=9.16, Time2=9.18
+  Pair: Score=44, Bricks=6, Time1=26.20, Time2=26.22
+  Pair: Score=34, Bricks=16, Time1=8.45, Time2=8.46
+  Pair: Score=24, Bricks=1, Time1=45.43, Time2=45.53
+  Pair: Score=48, Bricks=2, Time1=17.48, Time2=17.51
+  Pair: Score=49, Bricks=1, Time1=43.30, Time2=43.31
+  Pair: Score=48, Bricks=2, Time1=24.80, Time2=24.81
+  Pair: Score=24, Bricks=2, Time1=56.91, Time2=56.92
+  Pair: Score=9, Bricks=1, Time1=45.81, Time2=45.82
+  Pair: Score=23, Bricks=3, Time1=102.99, Time2=103.00
+  Pair: Score=16, Bricks=1, Time1=390.61, Time2=390.62
+  Pair: Score=30, Bricks=20, Time1=5.75, Time2=5.76
+  Pair: Score=48, Bricks=2, Time1=27.35, Time2=27.36
+  Pair: Score=49, Bricks=1, Time1=48.13, Time2=48.15
+  Pair: Score=9, Bricks=1, Time1=161.65, Time2=161.66
+  Pair: Score=16, Bricks=1, Time1=272.27, Time2=272.29
+  Pair: Score=25, Bricks=25, Time1=7.70, Time2=7.72
+  Pair: Score=35, Bricks=15, Time1=7.12, Time2=7.13
+  Pair: Score=6, Bricks=44, Time1=4.00, Time2=4.01
+  Pair: Score=8, Bricks=2, Time1=20.10, Time2=20.11
+  Pair: Score=7, Bricks=3, Time1=16.52, Time2=16.53
+  Pair: Score=49, Bricks=1, Time1=17.33, Time2=17.35
+  Pair: Score=23, Bricks=3, Time1=26.52, Time2=26.54
+  Pair: Score=8, Bricks=2, Time1=70.91, Time2=70.93
+  Pair: Score=13, Bricks=2, Time1=90.77, Time2=90.78
+  Pair: Score=49, Bricks=1, Time1=110.24, Time2=110.25
+  Pair: Score=49, Bricks=1, Time1=154.68, Time2=154.70
+  Pair: Score=23, Bricks=3, Time1=26.38, Time2=26.40
+  Pair: Score=24, Bricks=1, Time1=51.92, Time2=51.94
+  Pair: Score=8, Bricks=2, Time1=92.42, Time2=92.44
+  Pair: Score=47, Bricks=3, Time1=121.86, Time2=121.88
+  Pair: Score=23, Bricks=2, Time1=40.31, Time2=40.33
+  Pair: Score=28, Bricks=2, Time1=67.13, Time2=67.15
+  Pair: Score=14, Bricks=1, Time1=108.90, Time2=108.91
+Total duplicate pairs: 36
