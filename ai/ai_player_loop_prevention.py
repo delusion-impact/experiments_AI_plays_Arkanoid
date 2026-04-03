@@ -61,11 +61,11 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 is_vertical = abs(current_ball_x - prev_ball_x) < 3
                 if ball_vel_x is not None:
                     # Дополнительная проверка: vel_x должен быть близок к 0 для вертикального отскока
-                    is_vertical = is_vertical and abs(ball_vel_x) < 5
+                    is_vertical = is_vertical and abs(ball_vel_x) < 2
                 if is_vertical:
                     vertical_count += 1
-            # 2 из 3 почти вертикальные — считаем зацикливанием (раньше было 4 из 5)
-            if vertical_count >= 2:
+            # 3 из 4 почти вертикальные — считаем зацикливанием
+            if vertical_count >= 3:
                 return True
 
         # ✅ ИСПРАВЛЕНО: Добавлена проверка счетчика отскоков от потолка
@@ -332,30 +332,36 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             separation_zone_start <= ball_y < paddle_zone_start and ball_vel_y > 0
         )
 
-        # КРИТИЧНО: Если целевая позиция установлена, используем уменьшенный допуск для точности
-        # Когда мяч движется точно вниз по известной траектории, платформа должна точно позиционироваться
-        if self.separation_zone_tracker.target_position_set:
-            # ✅ ИСПРАВЛЕНО: Уменьшен допуск с 30px до 18px для более точного позиционирования
-            # Это предотвращает потерю мяча из-за слишком ранней остановки платформы
-            effective_min_distance = 18  # Уменьшенный допуск 18 пикселей для точности
+        # ✅ АРХИТЕКТУРНОЕ ИСПРАВЛЕНИЕ: ЛИНЕЙНО УМЕНЬШАЮЩИЙСЯ ДОПУСК
+        # Допуск уменьшается по мере приближения мяча к платформе
+        base_tolerance = 18
+        
+        if ball_y > 560:
+            # Мяч почти у платформы - допуск 0 пикселей, ДВИГАЕМСЯ ВСЕГДА
+            effective_min_distance = 0
+        elif ball_y > 520:
+            # Очень близко - допуск 6 пикселей
+            effective_min_distance = 6
+        elif ball_y > 480:
+            # Близко - допуск 12 пикселей
+            effective_min_distance = 12
+        elif self.separation_zone_tracker.target_position_set:
+            # Цель установлена - стандартный допуск
+            effective_min_distance = base_tolerance
         else:
-            # Если есть штраф за дрожание, увеличиваем порог для движения
+            # Стандартный режим
             penalty = self.smoothness_system["smoothness_penalty"]
             effective_min_distance = self.smoothness_system["min_movement_distance"] * (
                 1 + penalty
             )
 
-        # ✅ ИСПРАВЛЕНО: Добавлен приоритет движения к мячу, когда мяч близко к платформе
-        # Если мяч очень близко к платформе (y > 500), игнорируем допуск и двигаемся к мячу
-        ball_is_close = ball_y > 500  # Мяч близко к платформе
-        if (
-            ball_is_close and distance > 5
-        ):  # Если есть хоть какое-то расстояние, двигаемся
-            # Приоритет движения к мячу - игнорируем допуск для предотвращения потери мяча
-            pass  # Продолжаем движение ниже
+        # Когда мяч летит вниз к платформе - никогда не останавливаемся раньше времени
+        ball_moving_down = ball_vel_y > 0
+        if ball_moving_down and ball_y > 450:
+            # Игнорируем все допуски, движемся к цели
+            pass
         elif distance < effective_min_distance:
-            # Не двигаемся, если расстояние слишком мало (с учетом штрафа или зоны разделения)
-            # КРИТИЧНО: Это предотвращает уход платформы с траектории мяча
+            # Не двигаемся только если мяч далеко и мы достаточно близко
             return 0
 
         # Определяем направление движения

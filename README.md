@@ -158,7 +158,8 @@ pytest tests/ -v --tb=short
 
 ## 📊 Возможности AI
 
-![AI Capabilities](resources/5000.png)
+![AI HAS NO Capabilities](resources/5000.png)
+![AI HAS NO Capabilities](resources/no_error.png)
 
 - Предсказание траектории мяча с использованием ML
 - Адаптивное позиционирование ракетки

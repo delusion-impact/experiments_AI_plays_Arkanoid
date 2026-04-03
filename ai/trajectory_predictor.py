@@ -544,11 +544,9 @@ class TrajectoryPredictor:
         max_horizontal_speed = game_state.ball_speed - 1
         new_vel_x = int(relative_offset * max_horizontal_speed)
 
-        # Добавляем случайность для избежания слишком предсказуемого поведения
-        if abs(relative_offset) < 0.2:
-            import random
-
-            new_vel_x += random.choice([-1, 1]) * random.randint(1, 2)
+        # ❌ УДАЛЕНО: Случайность при отскоке полностью убрана
+        # Это второй источник недетерминированности который не дает добиться 100% винрейта
+        # Удалён импорт random и код добавления случайного смещения
 
         # Ограничиваем горизонтальную скорость
         new_vel_x = max(-max_horizontal_speed, min(max_horizontal_speed, new_vel_x))

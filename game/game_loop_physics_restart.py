@@ -216,14 +216,10 @@ def handle_game_restart_training(
     # Автоматически перезапускаем игру в режиме обучения
     new_paddle = Paddle()
     new_ball = Ball()
-    optimal_ball_speed = ai_player.get_optimal_ball_speed()
-    # ✅ ИСПОЛЬЗУЕМ ЦЕНТРАЛИЗОВАННЫЕ КОНСТАНТЫ вместо магических чисел
-    if optimal_ball_speed > BALL_SPEED_MAX // 3:  # Если больше трети максимума
-        # Ограничиваем максимальной скоростью из констант
-        clamped_speed = min(optimal_ball_speed, BALL_SPEED_MAX)
-        new_ball.current_speed = clamped_speed
-    else:
-        new_ball.set_speed(optimal_ball_speed, settings_manager)
+    # ✅ ИСПРАВЛЕНО: При полном перезапуске игры СБРАСЫВАЕМ скорость мяча на исходное значение
+    # Никогда не сохраняем пониженную скорость между играми
+    from .game_config import BALL_SPEED_DEFAULT
+    new_ball.set_speed(BALL_SPEED_DEFAULT, settings_manager)
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0
 
@@ -377,9 +373,8 @@ def handle_paddle_side_collision(
         )
     # Мяч попал на боковую сторону платформы - это потеря мяча
     new_lives_left = lives_left - 1
-    # Уменьшаем скорость мяча при потере жизни (минимум 1)
-    if ball.current_speed > 1:
-        ball.decrease_speed()
+    # ✅ ИСПРАВЛЕНО: Скорость уже уменьшается в game_loop_physics.py строка 226
+    # Убрали дублирующий вызов который снижал скорость в 2 раза больше чем нужно
     if new_lives_left > 0:
         # КРИТИЧНО: Правильно сбрасываем мяч после бокового удара
         ball.reset(paddle.rect)

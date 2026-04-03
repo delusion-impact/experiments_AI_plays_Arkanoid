@@ -222,6 +222,8 @@ def process_ball_physics_and_collisions(
         lives_left -= 1
         if ai_player is not None:
             ai_player.on_ball_lost()
+        # ✅ ИСПРАВЛЕНО: Оставлен ЕДИНСТВЕННЫЙ вызов decrease_speed() при потере мяча
+        # Все остальные вызовы в других файлах удалены
         if ball.current_speed > 1:
             ball.decrease_speed()
             if ai_player is not None and hasattr(ai_player, "training_parameters"):

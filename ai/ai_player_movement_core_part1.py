@@ -254,10 +254,14 @@ class AIPlayerMovementCorePart1Mixin(AIPlayerProtocol):
                 # ИЛИ обнаружение отскока от кирпича
                 saved_vel_x = self.separation_zone_tracker.saved_ball_vel_x
 
-                # Если vel_x изменился (мяч отскочил от стены) ИЛИ обнаружен отскок от кирпича - сбрасываем цель
+                # ✅ ИСПРАВЛЕНО: Всегда пересчитываем цель когда мяч становится ближе 100 пикселей
+                # Раннее фиксирование цели было главной причиной всех промахов
+                # Расчет траектории точный только на последних 100 пикселях полета мяча
+                ball_is_close = ball_y > paddle_y - 100
+
                 if (
                     saved_vel_x is not None and abs(current_vel_x - saved_vel_x) > 0.1
-                ) or brick_bounce_detected:
+                ) or brick_bounce_detected or ball_is_close:
                     # Мяч отскочил от стены или от кирпича - траектория изменилась, нужно пересчитать цель
                     if brick_bounce_detected:
                         self._logger.debug(
