@@ -105,12 +105,13 @@ class PositionOptimizer:
             target_x = ball_x  # Если мяч не движется по горизонтали
 
         # Ограничиваем движение границами экрана
-        min_x = game_state.paddle_width // 2 + self.paddle_safety_margin
+        from ai.config import PaddleConfig
+        boundary_offset = PaddleConfig.boundary_offset
+        min_x = game_state.paddle_width // 2 + boundary_offset
         max_x = (
-            self.screen_width - game_state.paddle_width // 2 - self.paddle_safety_margin
+            self.screen_width - game_state.paddle_width // 2 - boundary_offset
         )
 
-        max_x = self.screen_width - self.paddle_width // 2 - self.config.paddle.boundary_offset
         return max(min_x, min(max_x, int(target_x)))
 
     def _bounce_x_to_paddle_x(self, bounce_x: float, paddle_width: int) -> int:
@@ -121,8 +122,10 @@ class PositionOptimizer:
         paddle_center_x = bounce_x
 
         # Ограничиваем границами экрана
-        min_x = paddle_width // 2 + self.paddle_safety_margin
-        max_x = self.screen_width - paddle_width // 2 - self.paddle_safety_margin
+        from ai.config import PaddleConfig
+        boundary_offset = PaddleConfig.boundary_offset
+        min_x = paddle_width // 2 + boundary_offset
+        max_x = self.screen_width - paddle_width // 2 - boundary_offset
 
         return max(min_x, min(max_x, paddle_center_x))
 

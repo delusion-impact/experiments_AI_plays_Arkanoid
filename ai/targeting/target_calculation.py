@@ -167,7 +167,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     safe_margin = 30
                     paddle_half_width = self.paddle_width / 2
                     min_position = paddle_half_width + safe_margin
-                    max_position = self.screen_width - paddle_half_width - safe_margin
+                    max_position = self.screen_width - paddle_half_width - safe_margin - self.config.paddle.boundary_offset
                     optimal_position = self._ensure_safe_paddle_position(
                         float(optimal_position), landing_x
                     )
@@ -198,7 +198,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 safe_margin = 30
                 paddle_half_width = self.paddle_width / 2
                 min_position = paddle_half_width + safe_margin
-                max_position = self.screen_width - paddle_half_width - safe_margin
+                max_position = self.screen_width - paddle_half_width - safe_margin - self.config.paddle.boundary_offset
                 optimal_position = self._ensure_safe_paddle_position(
                     float(optimal_position), landing_x
                 )
@@ -241,7 +241,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 # Обеспечиваем безопасную позицию
                 safe_margin = 30
                 min_position = paddle_half_width + safe_margin
-                max_position = self.screen_width - paddle_half_width - safe_margin
+                max_position = self.screen_width - paddle_half_width - safe_margin - self.config.paddle.boundary_offset
                 optimal_position = self._ensure_safe_paddle_position(
                     float(optimal_position), landing_x
                 )
@@ -312,7 +312,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     )
                     optimal_position = landing_x - (required_offset * paddle_half_width)
                     min_position = paddle_half_width + 30
-                    max_position = self.screen_width - paddle_half_width - 30
+                    max_position = self.screen_width - paddle_half_width - 30 - self.config.paddle.boundary_offset
                     optimal_position = max(
                         min_position, min(max_position, optimal_position)
                     )
@@ -352,7 +352,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 safe_margin = 30
                 paddle_half_width = self.paddle_width / 2
                 min_position = paddle_half_width + safe_margin
-                max_position = self.screen_width - paddle_half_width - safe_margin
+                max_position = self.screen_width - paddle_half_width - safe_margin - self.config.paddle.boundary_offset
                 optimal_position = self._ensure_safe_paddle_position(
                     float(optimal_position), landing_x
                 )
@@ -521,7 +521,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         # Ограничиваем границами экрана
         safe_margin = 30
         min_position = paddle_half_width + safe_margin
-        max_position = self.screen_width - paddle_half_width - safe_margin
+        max_position = self.screen_width - paddle_half_width - safe_margin - self.config.paddle.boundary_offset
         paddle_center_x = max(min_position, min(max_position, paddle_center_x))
 
         return paddle_center_x

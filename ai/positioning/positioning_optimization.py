@@ -199,7 +199,8 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
 
         if best_position is not None:
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width
-            return max(min_position, min(max_position, best_position))
+            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            best_position = max(min_position, min(max_position, best_position))
+            return float(best_position)
 
         return None

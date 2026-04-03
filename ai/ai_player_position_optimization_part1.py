@@ -319,7 +319,7 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
 
             # Ограничиваем границами
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width
+            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
             paddle_position = max(min_position, min(max_position, paddle_position))
 
             # Симулируем траекторию для проверки попадания
@@ -476,7 +476,7 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
 
         # Границы по центру платформы
         min_position = paddle_half_width
-        max_position = self.screen_width - paddle_half_width
+        max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
         optimal_position = max(min_position, min(max_position, optimal_position))
 
         return optimal_position

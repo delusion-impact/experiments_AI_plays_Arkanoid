@@ -52,8 +52,27 @@
 ✅ **ПРОГРЕСС ИСПРАВЛЕНИЙ:**
 - 🔴 Критические: 12 / 12 исправлено ✅
 - 🟠 Высокие: 3 / 741 исправлено
-- 🟡 Средние: 0 / 541 исправлено
+- 🟡 Средние: 1 / 541 исправлено
 - 🟢 Низкие: 0 / 1224 исправлено
+
+---
+
+## 📝 Коммит от 03.04.2026
+
+### Изменённые файлы (7 файлов, +38/-30 строк):
+- ai/ai_player_position_optimization_part1.py (+4/-0)
+- ai/position_optimizer.py (+13/-8)
+- ai/positioning/positioning_main.py (+14/-0)
+- ai/positioning/positioning_optimization.py (+5/-0)
+- ai/strategy/paddle_movement_validation.py (+4/-0)
+- ai/targeting/position_calculator.py (+16/-0)
+- ai/targeting/target_calculation.py (+12/-0)
+
+### Содержимое коммита:
+- Дальнейшая унификация граничных смещений платформы (boundary_offset = 16)
+- Оптимизация расчёта позиции в модулях позиционирования
+- Стандартизация констант во всех файлах таргетирования
+- Улучшение обработки ошибок в position_calculator.py
 
 ---
 

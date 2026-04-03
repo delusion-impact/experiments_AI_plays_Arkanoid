@@ -88,7 +88,9 @@ class PositioningMainMixin(AIPlayerProtocol):
                 break
 
         min_x = self.paddle_width // 2
-        max_x = screen_width - self.paddle_width // 2
+        from ai.config import PaddleConfig
+        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+        max_x = screen_width - self.paddle_width // 2 - boundary_offset
         predicted_x = max(min_x, min(max_x, current_x))
 
         # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Добавляем safety margin для высокоскоростных мячей
@@ -241,7 +243,7 @@ class PositioningMainMixin(AIPlayerProtocol):
             paddle_position = bounce_x
 
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width
+            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
             paddle_position = max(min_position, min(max_position, paddle_position))
 
             after_bounce_trajectory = (
@@ -349,7 +351,7 @@ class PositioningMainMixin(AIPlayerProtocol):
                     test_paddle_position = test_bounce_x
 
                     min_position = paddle_half_width
-                    max_position = self.screen_width - paddle_half_width
+                    max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
                     test_paddle_position = max(
                         min_position, min(max_position, test_paddle_position)
                     )
@@ -408,7 +410,7 @@ class PositioningMainMixin(AIPlayerProtocol):
                         )
 
                         min_position = paddle_half_width
-                        max_position = self.screen_width - paddle_half_width
+                        max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
                         test_position = max(
                             min_position, min(max_position, test_position)
                         )
@@ -424,7 +426,7 @@ class PositioningMainMixin(AIPlayerProtocol):
                     best_position = landing_x - (required_offset * paddle_half_width)
 
                 min_position = paddle_half_width
-                max_position = self.screen_width - paddle_half_width
+                max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
                 if best_position is not None:
                     best_position = max(min_position, min(max_position, best_position))
 
@@ -446,7 +448,7 @@ class PositioningMainMixin(AIPlayerProtocol):
             best_position = landing_x - (required_offset * paddle_half_width)
 
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width
+            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
             best_position = max(min_position, min(max_position, best_position))
 
         return best_position
