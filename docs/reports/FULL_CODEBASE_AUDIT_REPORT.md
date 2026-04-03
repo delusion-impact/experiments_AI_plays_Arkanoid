@@ -70,7 +70,7 @@
 
 ✅ **ПРОГРЕСС ИСПРАВЛЕНИЙ:**
 - 🔴 Критические: 12 / 12 исправлено
-- 🟠 Высокие: 33 / 47 исправлено
+- 🟠 Высокие: 34 / 47 исправлено
 - 🟡 Средние: 0 / 121 исправлено
 - 🟢 Низкие: 0 / 167 исправлено
 
@@ -110,6 +110,7 @@
 31. ✅ Удалена устаревшая реализация `_is_time_pressure()` из `ai_player_learning.py`
 32. ✅ Удалена устаревшая реализация `_calculate_decision_confidence()` из `ai_player_learning.py`
 33. ✅ Удалена дублирующая реализация `_validate_movement_conditions()` из `ai_player_movement.py`
+34. ✅ Удалена дублирующая реализация `_execute_movement_strategy()` из `ai_player_movement.py`
 
 ---
 

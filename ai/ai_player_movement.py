@@ -95,19 +95,6 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
 
         return int(required_speed)
 
-    def _execute_movement_strategy(self, current_x: int, paddle_speed: int) -> int:
-        """Выполняет стратегию движения платформы."""
-        self._logger.debug(
-            f"[AI_PLAYER_MOVE] Вызываем paddle_movement_strategy.move_paddle_towards: current_x={current_x}, paddle_speed={paddle_speed}"
-        )
-        self.paddle_movement_strategy.current_game_state = self.current_game_state
-        result = self.paddle_movement_strategy.move_paddle_towards(
-            current_x, paddle_speed
-        )
-        self._logger.debug(
-            f"[AI_PLAYER_MOVE] paddle_movement_strategy вернул: {result}"
-        )
-        return result
 
 
 
