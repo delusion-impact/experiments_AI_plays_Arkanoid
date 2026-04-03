@@ -17,62 +17,6 @@ class AIPlayerTargetSelectionPart1Mixin(AIPlayerProtocol):
     Добавляет методы поиска оптимального угла удара и анализа траекторий.
     """
 
-    def _find_optimal_angle_for_max_destruction(self) -> Optional[Any]:
-        """
-        Находит оптимальный угол удара для максимизации количества разрушенных блоков.
-        Используется на поздних этапах игры (<= 15 блоков).
-        """
-        if not self.current_game_state or not self.current_game_state.remaining_bricks:
-            return None
-
-        landing_x = self._predict_exact_landing_position()
-        paddle_y = self.current_game_state.paddle_position.y
-        paddle_center = self.current_game_state.paddle_position.x
-        paddle_half_width = self.paddle_width / 2
-
-        test_offsets = [-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0]
-        best_destruction_count = 0
-        best_target_brick = None
-
-        for offset in test_offsets:
-            bounce_x = landing_x - (offset * paddle_half_width)
-            min_bounce_x = paddle_center - paddle_half_width
-            max_bounce_x = paddle_center + paddle_half_width
-            bounce_x = max(min_bounce_x, min(max_bounce_x, bounce_x))
-
-            intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-                self.current_game_state, paddle_y
-            )
-
-            if intersection_point is None:
-                continue
-
-            after_bounce_trajectory = (
-                self.trajectory_predictor.predict_after_bounce_trajectory(
-                    self.current_game_state, intersection_point, bounce_x
-                )
-            )
-
-            destruction_count = self._count_bricks_in_trajectory(
-                after_bounce_trajectory, self.current_game_state.remaining_bricks
-            )
-
-            if destruction_count > best_destruction_count:
-                best_destruction_count = destruction_count
-                first_hit_brick = self._find_first_brick_in_trajectory(
-                    after_bounce_trajectory, self.current_game_state.remaining_bricks
-                )
-                if first_hit_brick:
-                    best_target_brick = first_hit_brick
-
-        if best_target_brick:
-            return best_target_brick
-
-        return self._find_best_target_for_few_bricks(
-            self.current_game_state.remaining_bricks,
-            paddle_y,
-            self.current_game_state.ball_position.x,
-        )
 
     def _count_bricks_in_trajectory(
         self, trajectory: List[Point], bricks: List[Any]
