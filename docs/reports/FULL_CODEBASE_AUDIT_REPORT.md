@@ -70,7 +70,7 @@
 
 ✅ **ПРОГРЕСС ИСПРАВЛЕНИЙ:**
 - 🔴 Критические: 12 / 12 исправлено
-- 🟠 Высокие: 30 / 47 исправлено
+- 🟠 Высокие: 32 / 47 исправлено
 - 🟡 Средние: 0 / 121 исправлено
 - 🟢 Низкие: 0 / 167 исправлено
 
@@ -107,6 +107,8 @@
 28. ✅ Удалена устаревшая реализация `_find_best_target_for_few_bricks()` из `ai_player_target_selection_part2.py`
 29. ✅ Удалена дублирующая реализация `_calculate_optimal_offset()` из `ai_player_target_selection_part2.py`
 30. ✅ Удалена дублирующая реализация `_adjust_offset_from_history()` из `ai_player_target_selection_part2.py`
+31. ✅ Удалена устаревшая реализация `_is_time_pressure()` из `ai_player_learning.py`
+32. ✅ Удалена устаревшая реализация `_calculate_decision_confidence()` из `ai_player_learning.py`
 
 ---
 
