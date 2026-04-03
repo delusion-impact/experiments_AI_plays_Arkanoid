@@ -64,7 +64,7 @@ class PositionOptimizer:
         paddle_y = game_state.paddle_position.y
 
         # Если мяч падает вниз, используем точное предсказание траектории
-        if vel_y > 0:
+        if vel_y > 0.0001:  # Защита от деления на ноль и слишком малых значений
             time_to_paddle = (paddle_y - ball_y) / vel_y
 
             if time_to_paddle > 0:

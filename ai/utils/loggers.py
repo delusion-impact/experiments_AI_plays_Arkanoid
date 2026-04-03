@@ -205,6 +205,7 @@ class PerformanceLogger(AsyncLogger):
         self.actions_log: List[Dict[str, Any]] = []
         self.game_results: List[Dict[str, Any]] = []
         self.enable_session_logging = enable_session_logging
+        self.MAX_LOG_BUFFER_SIZE = 1000  # Ограничение буфера для предотвращения утечки памяти
 
         # Создаем директорию для логов если её нет
         ai_dir = _get_ai_directory()
@@ -283,6 +284,10 @@ class PerformanceLogger(AsyncLogger):
         }
 
         self.actions_log.append(log_entry)
+        
+        # Ограничение размера буфера для предотвращения утечки памяти
+        if len(self.actions_log) > self.MAX_LOG_BUFFER_SIZE:
+            self.actions_log = self.actions_log[-self.MAX_LOG_BUFFER_SIZE//2:]
 
         # Автосохранение каждые 100 действий
         if len(self.actions_log) % 100 == 0:
@@ -467,6 +472,19 @@ class PerformanceLogger(AsyncLogger):
                 )
         except Exception:
             pass
+
+    def get_recent_actions(self, count: int = 10) -> List[Dict[str, Any]]:
+        """
+        Возвращает последние N записанных действий.
+        Метод для обратной совместимости со старыми тестами.
+        
+        Args:
+            count: Количество последних действий для возврата
+            
+        Returns:
+            Список последних действий
+        """
+        return self.actions_log[-count:] if self.actions_log else []
 
     def save_game_result(self, game_result: Dict[str, Any]):
         """Сохраняет результат игры в общий файл."""

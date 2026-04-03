@@ -281,7 +281,7 @@ class TrajectoryPredictor:
                 current_x = new_x
                 break
 
-        return Point(int(current_x), int(paddle_y))
+        return Point(max(0, min(self.screen_width, round(current_x))), int(paddle_y))
 
     def _full_trajectory_simulation(
         self, game_state: GameState, paddle_y: float
@@ -327,9 +327,9 @@ class TrajectoryPredictor:
         if time_to_paddle <= 0:
             return None
 
-        # ✅ ДОБАВЛЕНО: Проверка на разумность времени (не более 1000 кадров)
-        if time_to_paddle > 1000:
-            # Слишком долгое время - возможно ошибка в расчетах
+         # ✅ ДОБАВЛЕНО: Проверка на разумность времени (не более 120 кадров)
+        if time_to_paddle > 120:
+            # Слишком долгое время - возможно ошибка в расчетах и зацикливание
             return None
 
         # КРИТИЧНО: Улучшенная симуляция с учетом отскоков от боковых стен И блоков
@@ -341,7 +341,7 @@ class TrajectoryPredictor:
         sim_vel_x = float(vel_x)
         sim_vel_y = float(vel_y)
         remaining_time = float(time_to_paddle)  # Время в кадрах
-        max_iterations = 300  # УВЕЛИЧЕНО с 200 до 300 для более точной симуляции множественных отскоков от блоков
+        max_iterations = 120  # ОГРАНИЧЕНО до 120 для предотвращения переполнения стека и зависаний
 
         # КРИТИЧНО: Создаем копию списка блоков для симуляции
         sim_bricks = []
