@@ -59,7 +59,7 @@ def update_ball_physics(
         )
     ):
         ball_radius = BALL_SIZE // 2
-        min_distance = abs(ball.vel_y) + 15  # Скорость + запас
+        min_distance = abs(ball.vel_y) + ball.get_speed() + 8  # ✅ ИСПРАВЛЕНО: Увеличен запас до полной скорости мяча
         ball.rect.centery = paddle.rect.top - ball_radius - min_distance
         if ball.vel_y >= 0:
             ball.vel_y = -ball.get_speed()

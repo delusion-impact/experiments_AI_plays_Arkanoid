@@ -747,6 +747,16 @@ class ReactionTimeTracker:
                 break
 
         if not updated:
+            # Если нет событий с None, проверяем текущее активное событие
+            if self._current_event and self._current_event.successful_intercept is None:
+                self._current_event.successful_intercept = False
+                # Добавляем текущее событие в метрики
+                if self._current_event not in self._metrics.events:
+                    self._metrics.events.append(self._current_event)
+                self._current_event = None
+                updated = True
+
+        if not updated:
             # Если нет событий с None, пробуем найти первое не-True
             for event in reversed(self._metrics.events):
                 if event.successful_intercept is not True:

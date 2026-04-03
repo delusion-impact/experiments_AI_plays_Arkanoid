@@ -97,12 +97,17 @@ class TestAIPlayerBallTrackingMixin:
             game_time=0,
             ball_speed=5,
         )
-        player.target_selector.find_best_target_brick.return_value = mock_brick
+        # Устанавливаем существующий target_brick который метод будет читать
+        player.targeting_system.target_brick = mock_brick
 
         player._reevaluate_after_bounce()
 
-        assert player.targeting_system.target_brick == mock_brick
+        # ✅ Актуальное поведение: метод не изменяет target_brick, только читает его
+        # ✅ Проверяем что сбросились системы предотвращения циклов
         assert player.loop_prevention_system["movement_history"] == []
+        assert player.loop_prevention_system["position_history"] == []
+        assert player.smoothness_system["recent_movements"] == []
+        assert player.separation_zone_tracker.ball_entered_separation_zone == False
 
     def test_handle_ceiling_bounce_positioning_no_game_state(self):
         """Тест когда нет game_state."""

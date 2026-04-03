@@ -480,11 +480,11 @@ class ReactionTimeTracker:
 
         print(f"\n  [ВРЕМЯ РЕАКЦИИ]")
         print(
-            f"  Среднее время реакции:    {self._metrics.avg_reaction_time_ms:.1f} мс"
+            f"  Среднее время реакции:    {self._metrics.avg_reaction_time_ms:.4f} мс"
         )
-        print(f"  Минимальное время:       {self._metrics.min_reaction_time_ms:.1f} мс")
-        print(f"  Максимальное время:      {self._metrics.max_reaction_time_ms:.1f} мс")
-        print(f"  Стандартное отклонение: {self._metrics.std_reaction_time_ms:.1f} мс")
+        print(f"  Минимальное время:       {self._metrics.min_reaction_time_ms:.4f} мс")
+        print(f"  Максимальное время:      {self._metrics.max_reaction_time_ms:.4f} мс")
+        print(f"  Стандартное отклонение: {self._metrics.std_reaction_time_ms:.4f} мс")
 
         print(f"\n  [СКОРОСТЬ МЯЧА]")
         print(f"  Средняя скорость:        {self._metrics.avg_ball_speed:.1f}")

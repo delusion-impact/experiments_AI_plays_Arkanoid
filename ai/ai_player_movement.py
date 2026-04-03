@@ -21,9 +21,9 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         """
         Рассчитывает адаптивную скорость платформы на основе физики игры.
         """
-        base_paddle_speed = max(35, min(int(ball_speed * 2.5), 60))
-        min_speed = 35
-        max_speed = 60
+        base_paddle_speed = max(42, min(int(ball_speed * 3.0), 75))
+        min_speed = 42
+        max_speed = 75
 
         if not self.current_game_state:
             return base_paddle_speed

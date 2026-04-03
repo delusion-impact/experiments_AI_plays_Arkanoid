@@ -61,14 +61,14 @@ class AIPlayerMovementCorePart3Mixin(AIPlayerProtocol):
             self._change_strategy_if_looping()
 
         # Проверяем зацикливание и при необходимости меняем стратегию
-        # НО ТОЛЬКО если целевая позиция НЕ установлена (для обычных случаев)
-        if not self.separation_zone_tracker.target_position_set:
-            self._change_strategy_if_looping()
-            if self.loop_prevention_system["strategy_change_cooldown"] == 0:
-                optimal_x = self._apply_alternative_strategy(optimal_x)
-                # Проверяем, что альтернативная стратегия тоже валидна
-                if optimal_x is None:
-                    return self._fallback_movement(current_x)
+        # ✅ ИСПРАВЛЕНО: Проверяем зацикливание ВСЕГДА, даже когда целевая позиция установлена
+        # Это исправляет циклическое отбивание мяча в пустоту
+        self._change_strategy_if_looping()
+        if self.loop_prevention_system["strategy_change_cooldown"] == 0:
+            optimal_x = self._apply_alternative_strategy(optimal_x)
+            # Проверяем, что альтернативная стратегия тоже валидна
+            if optimal_x is None:
+                return self._fallback_movement(current_x)
 
         # Допуск по точности позиционирования
         precision_tolerance = 2
