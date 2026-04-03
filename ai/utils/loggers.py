@@ -212,7 +212,7 @@ class PerformanceLogger(AsyncLogger):
         self.logs_dir = os.path.join(ai_dir, "logs")
         try:
             os.makedirs(self.logs_dir, exist_ok=True)
-        except (OSError, PermissionError) as e:
+        except (OSError, PermissionError):
             self.logs_dir = os.path.join(
                 os.path.dirname(os.path.abspath(__file__)), "logs"
             )

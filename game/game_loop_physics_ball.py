@@ -6,11 +6,11 @@ import sys
 from typing import Tuple, Optional, Any
 
 try:
-    from .game_config import BALL_SIZE
+    from .game_config import BALL_SIZE, BALL_SAFETY_DISTANCE_OFFSET, BOUNCE_FRAME_RESET_THRESHOLD
     from .game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
 except ImportError:
-    from game.game_config import BALL_SIZE
+    from game.game_config import BALL_SIZE, BALL_SAFETY_DISTANCE_OFFSET, BOUNCE_FRAME_RESET_THRESHOLD
     from game.game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
 
@@ -59,7 +59,7 @@ def update_ball_physics(
         )
     ):
         ball_radius = BALL_SIZE // 2
-        min_distance = abs(ball.vel_y) + ball.get_speed() + 8  # ✅ ИСПРАВЛЕНО: Увеличен запас до полной скорости мяча
+        min_distance = abs(ball.vel_y) + ball.get_speed() + BALL_SAFETY_DISTANCE_OFFSET
         ball.rect.centery = paddle.rect.top - ball_radius - min_distance
         if ball.vel_y >= 0:
             ball.vel_y = -ball.get_speed()
@@ -81,7 +81,7 @@ def update_ball_physics(
                 )
 
     # Сбрасываем флаг отскока через несколько кадров
-    if just_bounced and frame_counter - bounce_frame > 3:
+    if just_bounced and frame_counter - bounce_frame > BOUNCE_FRAME_RESET_THRESHOLD:
         ball._just_bounced = False
 
     # КРИТИЧНО: Защита от vel_y == 0 во время игры (кроме начального состояния)

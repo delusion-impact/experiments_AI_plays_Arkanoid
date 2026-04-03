@@ -444,11 +444,11 @@ class PerformanceLogger:
                         ensure_ascii=False,
                         indent=2,
                     )
-            except (PermissionError, OSError) as e:
+            except (PermissionError, OSError):
                 # Файл заблокирован или нет прав доступа - пропускаем сохранение
                 # НЕ выводим предупреждение, чтобы не засорять консоль
                 pass
-        except Exception as e:
+        except Exception:
             # Не блокируем выполнение при ошибке сохранения
             # НЕ выводим предупреждение, чтобы не засорять консоль и не блокировать игру
             pass

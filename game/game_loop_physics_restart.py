@@ -20,6 +20,8 @@ try:
         SCREEN_WIDTH,
         SEPARATION_ZONE_TOP,
         BALL_SPEED_MAX,
+        BALL_SPEED_DEFAULT,
+        BALL_SPEED_REDUCTION_ON_LOSS,
         RANDOM_BALL_START_DIRECTION,
     )
     from .game_models import Ball, Paddle
@@ -216,10 +218,9 @@ def handle_game_restart_training(
     # Автоматически перезапускаем игру в режиме обучения
     new_paddle = Paddle()
     new_ball = Ball()
-    # ✅ ИСПРАВЛЕНО: При перезапуске игры после поражения СОХРАНЯЕМ достигнутую скорость минус 2
+    # ✅ ИСПРАВЛЕНО: При перезапуске игры после поражения СОХРАНЯЕМ достигнутую скорость минус значение константы
     # Скорость никогда не сбрасывается ниже базового значения и выше максимального
-    from .game_config import BALL_SPEED_DEFAULT, BALL_SPEED_MAX
-    target_speed = max(BALL_SPEED_DEFAULT, min(BALL_SPEED_MAX, ball.current_speed - 2))
+    target_speed = max(BALL_SPEED_DEFAULT, min(BALL_SPEED_MAX, ball.current_speed - BALL_SPEED_REDUCTION_ON_LOSS))
     new_ball.set_speed(target_speed, settings_manager)
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0

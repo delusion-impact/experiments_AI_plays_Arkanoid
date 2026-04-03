@@ -51,7 +51,14 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
                 "[REACTION] reaction_time_tracker found, calling on_ball_bounce..."
             )
             # on_ball_bounce записывает событие как successful_intercept = True
-            self.reaction_time_tracker.on_ball_bounce()
+            try:
+                self.reaction_time_tracker.on_ball_bounce()
+            except Exception as e:
+                self._logger.warning(
+                    "[REACTION] Ошибка при вызове on_ball_bounce: %s",
+                    str(e),
+                    exc_info=False
+                )
         else:
             self._logger.debug("[REACTION] reaction_time_tracker not found!")
 
