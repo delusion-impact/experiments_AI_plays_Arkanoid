@@ -43,7 +43,9 @@ class AIPlayerPositionOptimizationPart2Mixin(AIPlayerProtocol):
 
             # Ограничиваем границами платформы
             min_bounce_x = paddle_center - paddle_half_width
-            max_bounce_x = paddle_center + paddle_half_width - self.config.paddle.boundary_offset
+            from ai.config import PaddleConfig
+            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+            max_bounce_x = paddle_center + paddle_half_width - boundary_offset
             bounce_x = max(min_bounce_x, min(max_bounce_x, bounce_x))
 
             # Получаем точку пересечения с платформой
