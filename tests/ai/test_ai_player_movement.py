@@ -11,7 +11,7 @@
 
 import pytest
 import importlib
-from unittest.mock import Mock, MagicMock
+from unittest.mock import Mock
 from ai.game_state import GameState, Point
 
 # ============================================================================

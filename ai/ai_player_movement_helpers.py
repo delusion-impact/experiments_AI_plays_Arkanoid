@@ -94,9 +94,6 @@ class AIPlayerMovementHelpersMixin(AIPlayerProtocol):
             if hasattr(self.current_game_state, "ball_velocity")
             else 0
         )
-        separation_zone_start = self.separation_zone_tracker.separation_zone_start
-        paddle_zone_start = self.separation_zone_tracker.paddle_zone_start
-
         # КРИТИЧНО: Логируем состояние мяча для диагностики
         # Фильтрация по уровню выполняется автоматически системой логирования Python
         start_time_monitor = time.time() if self.performance_monitor else None

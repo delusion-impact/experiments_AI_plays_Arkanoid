@@ -2,7 +2,7 @@
 Модуль для обработки зафиксированной целевой позиции платформы.
 """
 
-from typing import Optional, Dict, Any
+from typing import Optional, Dict
 
 
 class PaddleFixedTargetHandler:

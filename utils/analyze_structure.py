@@ -13,7 +13,7 @@ def analyze_file(filepath):
     try:
         with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
             lines = f.readlines()
-    except Exception as e:
+    except Exception:
         return None
 
     funcs = []

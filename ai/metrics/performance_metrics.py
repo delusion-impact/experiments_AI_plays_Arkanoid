@@ -10,7 +10,7 @@
 3. Константы для настройки зоны разделения
 """
 
-from typing import Any, Optional
+from typing import Any
 
 # Константы для совместимости с существующим кодом
 SEPARATION_ZONE_TOP_DEFAULT = 200  # Значение по умолчанию

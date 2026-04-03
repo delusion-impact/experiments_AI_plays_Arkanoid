@@ -3,10 +3,9 @@
 """
 
 import pytest
-import time
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock, patch
 from ai.ai_player import AIPlayer
-from ai.game_state import GameState, Point
+from ai.game_state import GameState
 from ai.trajectory_predictor import TrajectoryPredictor
 from ai.position_optimizer import PositionOptimizer
 

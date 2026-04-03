@@ -16,10 +16,9 @@
    реакции платформы с эталонным временем реакции человека.
 """
 
-import time
 import pygame  # pyright: ignore[reportMissingImports]
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional, Any
+from typing import List, Optional
 import statistics
 
 # Константы для сравнения с человеком

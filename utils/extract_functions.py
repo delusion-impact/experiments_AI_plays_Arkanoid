@@ -4,7 +4,6 @@
 """
 
 import re
-import os
 
 
 def extract_function(lines, start_line, function_name):

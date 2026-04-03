@@ -6,10 +6,9 @@ Core часть стратегии движения платформы.
 чтобы сохранить совместимость существующих импортов.
 """
 
-import time
 from typing import Optional, Dict, Any
 
-from ..game_state import GameState, Point
+from ..game_state import GameState
 from ..config import AIConfig
 from ..position_optimizer import PositionOptimizer
 from ..learning import LearningSystem

@@ -2,8 +2,7 @@
 Тесты для модуля position_optimizer.py
 """
 
-import pytest
-from unittest.mock import Mock, MagicMock
+from unittest.mock import Mock
 from ai.position_optimizer import PositionOptimizer
 from ai.game_state import GameState, Point
 

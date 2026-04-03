@@ -6,11 +6,11 @@
 import json
 import time
 import os
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 
 # Импорт зависимостей из родительской директории
 from ..platform_utils import is_frozen
-from .logging_core import get_ai_directory, CustomJSONEncoder
+from .logging_core import get_ai_directory
 
 
 class PerformanceAnalytics:

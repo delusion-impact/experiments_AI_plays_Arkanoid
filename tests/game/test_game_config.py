@@ -2,7 +2,6 @@
 Тесты для модуля game_config.py
 """
 
-import pytest
 from game.game_config import (
     SCREEN_WIDTH,
     SCREEN_HEIGHT,

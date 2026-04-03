@@ -5,8 +5,7 @@
 import pytest
 import sys
 import os
-from unittest.mock import Mock, MagicMock, patch
-from typing import Generator
+from unittest.mock import Mock, patch
 
 # Добавляем корневую директорию проекта в путь
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

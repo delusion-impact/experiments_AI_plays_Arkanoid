@@ -193,7 +193,6 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
         Returns:
             Адаптивная скорость платформы
         """
-        import random
 
         # КРИТИЧНО: Адаптивная базовая скорость на основе скорости мяча
         # Адаптивная скорость с разумными пределами: min=35, max=60, base=ball_speed * 2.5

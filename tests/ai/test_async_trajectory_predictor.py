@@ -2,9 +2,7 @@
 Тесты для модуля async_trajectory_predictor.py
 """
 
-import pytest
 import asyncio
-from unittest.mock import Mock, patch
 from ai.async_trajectory_predictor import AsyncTrajectoryPredictor
 from ai.game_state import GameState, Point
 

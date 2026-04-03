@@ -2,8 +2,7 @@
 Тесты для модуля ai_player_position_optimization_part1.py
 """
 
-import pytest
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock
 from ai.ai_player_position_optimization_part1 import (
     AIPlayerPositionOptimizationPart1Mixin,
 )

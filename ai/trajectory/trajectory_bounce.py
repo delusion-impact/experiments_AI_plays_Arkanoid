@@ -4,7 +4,6 @@
 """
 
 import random
-from typing import List
 from ai.game_state import GameState, Point
 
 

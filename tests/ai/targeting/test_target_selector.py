@@ -6,7 +6,7 @@
 """
 import pytest
 import math
-from unittest.mock import Mock, MagicMock
+from unittest.mock import Mock
 from dataclasses import dataclass
 
 from ai.targeting.target_selector import TargetSelector

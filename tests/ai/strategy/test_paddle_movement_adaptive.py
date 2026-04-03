@@ -5,7 +5,7 @@
 Текущее покрытие: 1.33%
 """
 import pytest
-from unittest.mock import Mock, MagicMock
+from unittest.mock import Mock
 from dataclasses import dataclass
 from typing import Optional, Dict
 

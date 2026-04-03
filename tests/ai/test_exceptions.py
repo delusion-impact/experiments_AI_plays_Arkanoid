@@ -2,7 +2,6 @@
 Тесты для модуля exceptions.py
 """
 
-import pytest
 from ai.exceptions import (
     AIPlayerError,
     InvalidStateError,

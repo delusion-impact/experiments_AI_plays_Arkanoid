@@ -4,7 +4,7 @@
 """
 
 import math
-from typing import List, Optional, Any, Dict
+from typing import List, Optional, Dict
 from ai.game_state import GameState, Point
 
 

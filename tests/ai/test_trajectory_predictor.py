@@ -2,9 +2,6 @@
 Тесты для модуля trajectory_predictor.py
 """
 
-import pytest
-import pygame
-from unittest.mock import Mock, MagicMock
 from ai.trajectory_predictor import TrajectoryPredictor
 from ai.game_state import GameState, Point
 

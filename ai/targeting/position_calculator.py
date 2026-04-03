@@ -59,7 +59,6 @@ class PositionCalculator:
         Returns:
             Скорректированная позиция центра платформы
         """
-        ball_radius = 8  # Радиус мяча
         safe_edge_distance = (
             25  # Минимальное расстояние от края платформы до точки попадания мяча
         )
@@ -120,7 +119,6 @@ class PositionCalculator:
             brick_height = getattr(target_brick, "height", 20)
             brick_width = getattr(target_brick, "width", 60)
 
-            ball_y = game_state.ball_position.y
             ball_x = game_state.ball_position.x
             paddle_y = game_state.paddle_position.y
             vel_x = (
@@ -190,8 +188,6 @@ class PositionCalculator:
 
         brick_left = brick_x
         brick_right = brick_x + brick_width
-        brick_top = brick_y
-        brick_bottom = brick_y + brick_height
 
         paddle_y = game_state.paddle_position.y
         ball_x = game_state.ball_position.x
@@ -306,7 +302,6 @@ class PositionCalculator:
 
                 # Рассчитываем требуемое смещение для попадания в кирпич
                 dx = brick_center_x - landing_x
-                distance_to_brick = brick_y - paddle_y
 
                 # Используем максимальный offset для экстремальных углов
                 max_offset = 1.5

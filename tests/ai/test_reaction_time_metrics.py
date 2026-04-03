@@ -8,8 +8,6 @@ import time
 import pytest
 from ai.reaction_time_metrics import (
     ReactionTimeTracker,
-    ReactionEvent,
-    ReactionMetrics,
     HUMAN_REACTION_TIME_MIN_MS,
     HUMAN_REACTION_TIME_AVG_MS,
     HUMAN_REACTION_TIME_MAX_MS,

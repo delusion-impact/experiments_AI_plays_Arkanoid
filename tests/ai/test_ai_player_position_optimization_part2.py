@@ -2,9 +2,7 @@
 Тесты для модуля ai_player_position_optimization_part2.py
 """
 
-import pytest
-import math
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock
 from ai.ai_player_position_optimization_part2 import (
     AIPlayerPositionOptimizationPart2Mixin,
 )

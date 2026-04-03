@@ -6,9 +6,8 @@ import pytest
 import tempfile
 import os
 import json
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch
 from ai.learning.learning_core import LearningSystem
-from ai.game_state import GameState, Point
 
 
 class TestLearningSystem:

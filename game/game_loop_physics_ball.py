@@ -33,12 +33,8 @@ def update_ball_physics(
     # КРИТИЧНО: Проверяем отскок от потолка БЕЗ попадания в кубики ПЕРЕД обновлением мяча
     ball_was_at_top = ball.rect.top <= 0 and ball.vel_y < 0
 
-    if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Вызываем ball.update()...")
     try:
         ball.update()
-        if frame_counter <= 3:
-            logger.debug(f"[AI DEBUG] ball.update() завершен")
     except Exception as e:
         if not getattr(sys, "frozen", False):
             print(f"[ERROR] Ошибка в ball.update(): {e}")
@@ -101,8 +97,6 @@ def update_ball_physics(
             )
 
     # Логирование координат (режим обучения)
-    if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Проверяем логирование координат...")
     should_log = False
     if training_mode:
         if frame_counter % 10 == 0:
@@ -111,8 +105,6 @@ def update_ball_physics(
             should_log = True
 
     if should_log and ai_player is not None:
-        if frame_counter <= 3:
-            logger.debug(f"[AI DEBUG] Вызываем log_ball_paddle_positions...")
         try:
             ai_player.performance_logger.log_ball_paddle_positions(
                 ball.rect.centerx,
@@ -125,15 +117,11 @@ def update_ball_physics(
                 paddle.rect.height,
                 "frame_update",
             )
-            if frame_counter <= 3:
-                logger.debug(f"[AI DEBUG] log_ball_paddle_positions завершен")
         except Exception as e:
             if not getattr(sys, "frozen", False):
                 print(f"[ERROR] Ошибка в log_ball_paddle_positions: {e}")
 
     # Отскок от потолка (для empty_bounce_tracker)
-    if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Проверяем отскок от потолка...")
     if ball_was_at_top and ball.vel_y > 0:
         if training_mode and ai_player is not None:
             ai_player.empty_bounce_tracker["ceiling_bounces"] += 1

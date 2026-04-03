@@ -274,14 +274,8 @@ class AIPlayerMovementCorePart3Mixin(AIPlayerProtocol):
             # Штрафуем за дрожание при обучении
             if self.smoothness_system["smoothness_penalty"] > 0.5:
                 # Высокий штраф за дрожание - это плохое поведение
-                jitter_penalty = {
-                    "action_type": "movement_jitter",
-                    "success": False,
-                    "penalty": self.smoothness_system["smoothness_penalty"],
-                    "movement_distance": abs(optimal_x - current_x),
-                }
                 # Можно добавить в систему обучения для улучшения поведения
-                # self.learning_system.update_strategy(jitter_penalty)
+                pass
 
         # Записываем метрику производительности
         if self.performance_monitor and start_time_monitor:

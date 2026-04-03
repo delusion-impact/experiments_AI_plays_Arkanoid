@@ -2,7 +2,6 @@
 Тесты для модуля game_state.py
 """
 
-import pytest
 import pygame
 from ai.game_state import GameState, Point
 

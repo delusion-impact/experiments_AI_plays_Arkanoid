@@ -33,10 +33,6 @@ except ImportError:
         BRICK_COLS,
         BRICK_ROWS,
         MAX_LIVES,
-        PADDLE_SPEED,
-        PADDLE_WIDTH,
-        SCREEN_WIDTH,
-        SEPARATION_ZONE_TOP,
         BALL_SPEED_MAX,
         RANDOM_BALL_START_DIRECTION,
     )

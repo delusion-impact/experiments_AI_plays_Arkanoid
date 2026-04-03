@@ -5,8 +5,7 @@
 Текущее покрытие: 5.69%
 """
 import pytest
-import math
-from unittest.mock import Mock, MagicMock
+from unittest.mock import Mock
 from dataclasses import dataclass
 
 from ai.targeting.position_calculator import PositionCalculator

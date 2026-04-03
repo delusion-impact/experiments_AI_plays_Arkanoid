@@ -2,7 +2,6 @@
 Тесты для модуля ai_player_positioning.py
 """
 
-import pytest
 from unittest.mock import Mock
 from ai.positioning.positioning_main import PositioningMainMixin
 from ai.game_state import GameState, Point

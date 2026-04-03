@@ -2,9 +2,7 @@
 Тесты для модуля ai_player_loop_prevention.py
 """
 
-import pytest
-import time
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock
 from ai.ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from ai.game_state import GameState, Point
 

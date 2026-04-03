@@ -2,10 +2,8 @@
 Тесты для модуля game_utils.py
 """
 
-import pytest
 import pygame
 import sys
-import os
 from unittest.mock import patch, MagicMock
 from game.game_utils import (
     suppress_pkg_resources_warnings,

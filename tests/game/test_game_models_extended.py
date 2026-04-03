@@ -2,16 +2,13 @@
 Расширенные тесты для модуля game_models.py
 """
 
-import pytest
 import pygame
 from unittest.mock import Mock
 from game.game_models import Ball, Paddle, GameState
 from game.game_config import (
     SCREEN_WIDTH,
-    SCREEN_HEIGHT,
     PADDLE_WIDTH,
     BALL_SIZE,
-    BALL_SPEED_DEFAULT,
 )
 
 

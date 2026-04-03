@@ -2,11 +2,6 @@
 Тесты для модуля settings.py
 """
 
-import pytest
-import json
-import tempfile
-import os
-from unittest.mock import Mock, patch
 from game.settings import SettingsManager, SettingsConstants, SettingsValidator
 
 

@@ -2,8 +2,7 @@
 Тесты для модуля ai_player_target_calculation.py
 """
 
-import pytest
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock
 from ai.ai_player_target_calculation import AIPlayerTargetCalculationMixin
 from ai.game_state import GameState, Point
 

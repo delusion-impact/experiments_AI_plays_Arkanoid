@@ -2,7 +2,6 @@
 Тесты для модуля ai_player_targeting.py
 """
 
-import pytest
 import pygame
 from unittest.mock import Mock
 from ai.targeting.targeting_main import AIPlayerTargetingMixin

@@ -2,13 +2,10 @@
 Метрики времени реакции.
 """
 
-import os
 import time
-import json
 import statistics
 from dataclasses import dataclass, field
-from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import List, Optional
 
 # Константы для сравнения с человеком
 HUMAN_REACTION_TIME_MIN_MS = 150

@@ -2,8 +2,7 @@
 Тесты для модуля ai_player_movement_core_part3.py
 """
 
-import pytest
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock
 from ai.ai_player_movement_core_part3 import AIPlayerMovementCorePart3Mixin
 from ai.game_state import GameState, Point
 

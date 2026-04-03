@@ -3,7 +3,7 @@
 Содержит функции для генерации промптов и рекомендаций.
 """
 
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any
 
 DEFAULT_PROMPT = """
 ВАЖНО:

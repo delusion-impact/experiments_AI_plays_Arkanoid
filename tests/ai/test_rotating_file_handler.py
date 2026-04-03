@@ -2,7 +2,6 @@
 Тесты для модуля rotating_file_handler.py
 """
 
-import pytest
 import tempfile
 import os
 import logging

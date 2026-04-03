@@ -2,7 +2,6 @@
 Тесты для модуля ai_player_models.py
 """
 
-import pytest
 from unittest.mock import Mock
 from ai.ai_player_models import BrickInfo, TargetingSystem, SeparationZoneTracker
 

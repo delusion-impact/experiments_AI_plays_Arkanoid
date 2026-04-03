@@ -11,7 +11,7 @@ try:
     from .game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
 except ImportError:
-    from game.game_config import BALL_SIZE, PADDLE_SPEED, PADDLE_WIDTH, MAX_LIVES
+    from game.game_config import BALL_SIZE, PADDLE_SPEED, PADDLE_WIDTH
     from game.game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
 

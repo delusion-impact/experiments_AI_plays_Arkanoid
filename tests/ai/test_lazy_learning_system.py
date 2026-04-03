@@ -2,8 +2,6 @@
 Тесты для модуля lazy_learning_system.py
 """
 
-import pytest
-from unittest.mock import Mock, patch
 from ai.lazy_learning_system import LazyLearningSystem, get_lazy_learning_system
 
 

@@ -306,7 +306,7 @@ class PerformanceLogger:
         self.logs_dir = os.path.join(ai_dir, "logs")
         try:
             os.makedirs(self.logs_dir, exist_ok=True)
-        except (OSError, PermissionError) as e:
+        except (OSError, PermissionError):
             self.logs_dir = os.path.join(
                 os.path.dirname(os.path.abspath(__file__)), "logs"
             )
@@ -1014,7 +1014,6 @@ class ReactionTimeTracker:
     def get_all_metrics_files(self) -> list:
         """Возвращает список всех файлов с метриками."""
         import os
-        from datetime import datetime
 
         # Используем корневую директорию проекта
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

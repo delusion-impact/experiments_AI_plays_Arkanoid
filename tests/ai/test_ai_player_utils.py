@@ -2,9 +2,8 @@
 Тесты для модуля ai_player_utils.py
 """
 
-import pytest
 import logging
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock
 from ai.ai_player_utils import AIPlayerUtilsMixin
 from ai.game_state import GameState, Point
 

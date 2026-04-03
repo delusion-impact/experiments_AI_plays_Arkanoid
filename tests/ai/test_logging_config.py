@@ -2,9 +2,7 @@
 Тесты для модуля logging_config.py
 """
 
-import pytest
 import logging
-from unittest.mock import patch
 from ai.logging_config import (
     get_log_level,
     get_log_level_name,

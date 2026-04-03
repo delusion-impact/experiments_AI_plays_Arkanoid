@@ -2,9 +2,8 @@
 Тесты для модуля platform_utils.py
 """
 
-import pytest
 import sys
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from ai.platform_utils import is_frozen, get_ai_directory
 
 

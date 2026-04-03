@@ -2,7 +2,7 @@
 Модуль для установки целевой позиции платформы.
 """
 
-from typing import Optional, Dict, Any
+from typing import Optional, Dict
 
 
 class PaddleTargetSetter:

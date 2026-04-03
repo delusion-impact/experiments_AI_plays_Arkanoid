@@ -4,10 +4,7 @@ Contains: check_brick_collisions
 """
 
 # Imports from original file
-import random
-import math
 import sys
-import time
 from typing import Tuple, Optional, Any
 
 try:
@@ -28,19 +25,9 @@ try:
     from ai.ai_player import AIPlayer
 except ImportError:
     from game.game_config import (
-        BALL_SIZE,
-        BRICK_COLS,
-        BRICK_ROWS,
-        MAX_LIVES,
-        PADDLE_SPEED,
-        PADDLE_WIDTH,
-        SCREEN_WIDTH,
         SEPARATION_ZONE_TOP,
-        BALL_SPEED_MAX,
-        RANDOM_BALL_START_DIRECTION,
     )
-    from game.game_models import Ball, Paddle
-    from game.game_utils import build_bricks
+    from game.game_models import Ball
     from ai.ai_player import AIPlayer
 
 

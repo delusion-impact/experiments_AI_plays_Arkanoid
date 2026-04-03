@@ -2,8 +2,6 @@
 Тесты для модуля ai_player_cache.py
 """
 
-import pytest
-from unittest.mock import Mock
 from ai.ai_player_cache import AIPlayerCacheMixin
 
 

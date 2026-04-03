@@ -2,9 +2,7 @@
 Скрипт для разбиения крупных файлов на части.
 """
 
-import os
 import re
-from pathlib import Path
 
 
 def get_line_ranges(filepath):

@@ -3,8 +3,7 @@
 """
 
 import pytest
-import logging
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch
 from ai.ai_player_init import AIPlayerInitMixin
 
 
