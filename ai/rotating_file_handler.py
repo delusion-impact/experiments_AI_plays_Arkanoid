@@ -5,6 +5,7 @@
 
 import logging
 import os
+import threading
 from typing import Optional
 
 
@@ -40,6 +41,7 @@ class RotatingLinesFileHandler(logging.FileHandler):
         self.max_lines = max_lines
         self.current_file_number = 1
         self.current_line_count = 0
+        self._lock = threading.Lock()
 
         # Всегда начинаем с файла номер 1 при новом запуске
         # Формируем имя текущего файла
@@ -59,20 +61,27 @@ class RotatingLinesFileHandler(logging.FileHandler):
         """
         Записывает запись в лог.
         Создает новый файл, если достигнут лимит строк.
+        
+        ✅ ИСПРАВЛЕНО: Добавлена блокировка для предотвращения гонок потоков
+        Все операции с изменением состояния защищены мьютексом
         """
-        # Проверяем, нужно ли создать новый файл
-        if self.current_line_count >= self.max_lines:
-            self._rotate_file()
+        with self._lock:
+            # Проверяем, нужно ли создать новый файл
+            if self.current_line_count >= self.max_lines:
+                self._rotate_file()
 
-        # Записываем запись
-        super().emit(record)
-        self.current_line_count += 1
+            # Записываем запись
+            super().emit(record)
+            self.current_line_count += 1
 
-        # ✅ ДОБАВЛЕНО: Флюшим после каждой записи для немедленной записи
-        self.flush()
+            # ✅ ДОБАВЛЕНО: Флюшим после каждой записи для немедленной записи
+            self.flush()
 
     def _rotate_file(self) -> None:
         """Создает новый файл для логирования."""
+        # ❗ ВАЖНО: Этот метод вызывается ТОЛЬКО из emit(), где уже захвачен лок
+        # Дополнительная блокировка здесь не требуется и вызовет дедлок
+        
         # Закрываем текущий файл
         self.close()
 
