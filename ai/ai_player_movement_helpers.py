@@ -80,38 +80,3 @@ class AIPlayerMovementHelpersMixin(AIPlayerProtocol):
             return False
         return True
 
-    def _calculate_optimal_position(self) -> int:
-        """
-        Рассчитывает оптимальную позицию платформы.
-
-        Returns:
-            Оптимальная X-координата платформы.
-        """
-        # Получаем состояние мяча
-        ball_y = self.current_game_state.ball_position.y
-        ball_vel_y = (
-            self.current_game_state.ball_velocity.y
-            if hasattr(self.current_game_state, "ball_velocity")
-            else 0
-        )
-        # КРИТИЧНО: Логируем состояние мяча для диагностики
-        # Фильтрация по уровню выполняется автоматически системой логирования Python
-        start_time_monitor = time.time() if self.performance_monitor else None
-        optimal_x = self.get_optimal_paddle_position()
-        current_x = (
-            int(self.current_game_state.paddle_position.x)
-            if self.current_game_state
-            else 0
-        )
-        self._logger.debug(
-            f"[PADDLE DEBUG] ball_y={ball_y:.1f}, ball_vel_y={ball_vel_y}, current_x={current_x}, optimal_x={optimal_x}, distance={abs(current_x - optimal_x):.1f}"
-        )
-
-        # Записываем метрику производительности перед возвратом
-        if self.performance_monitor and start_time_monitor:
-            duration = time.time() - start_time_monitor
-            self.performance_monitor.record_metric(
-                "get_optimal_paddle_position", duration
-            )
-
-        return optimal_x

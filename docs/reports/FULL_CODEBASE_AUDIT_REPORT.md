@@ -70,7 +70,7 @@
 
 ✅ **ПРОГРЕСС ИСПРАВЛЕНИЙ:**
 - 🔴 Критические: 12 / 12 исправлено
-- 🟠 Высокие: 34 / 47 исправлено
+- 🟠 Высокие: 35 / 47 исправлено
 - 🟡 Средние: 0 / 121 исправлено
 - 🟢 Низкие: 0 / 167 исправлено
 
@@ -111,6 +111,7 @@
 32. ✅ Удалена устаревшая реализация `_calculate_decision_confidence()` из `ai_player_learning.py`
 33. ✅ Удалена дублирующая реализация `_validate_movement_conditions()` из `ai_player_movement.py`
 34. ✅ Удалена дублирующая реализация `_execute_movement_strategy()` из `ai_player_movement.py`
+35. ✅ Удален никогда не вызываемый метод `_calculate_optimal_position()` из `ai_player_movement_helpers.py`
 
 ---
 
