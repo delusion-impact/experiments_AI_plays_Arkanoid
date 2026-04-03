@@ -109,14 +109,6 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         )
         return result
 
-    def _validate_movement_conditions(self, current_x: int, paddle_speed: int) -> bool:
-        """Проверяет условия для движения платформы."""
-        if not self.current_game_state or not self.is_active:
-            self._logger.debug(
-                f"[PADDLE DEBUG] move_paddle_towards: current_game_state={self.current_game_state is not None}, is_active={self.is_active}"
-            )
-            return False
-        return True
 
 
     def _reevaluate_after_bounce(self) -> None:
