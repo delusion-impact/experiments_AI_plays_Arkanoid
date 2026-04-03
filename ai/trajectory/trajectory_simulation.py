@@ -165,7 +165,8 @@ class TrajectorySimulator:
                 sim_y += sim_vel_y * time_to_wall
                 remaining_time -= time_to_wall
                 sim_vel_x = -sim_vel_x
-                boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else 16
+                from ai.config import PaddleConfig
+                boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
         sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
             else:
                 sim_x += sim_vel_x * remaining_time
@@ -173,7 +174,8 @@ class TrajectorySimulator:
                 break
 
         ball_radius = self.ball_radius
-        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else 16
+        from ai.config import PaddleConfig
+        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
         sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
         return Point(int(sim_x), int(paddle_y))
 

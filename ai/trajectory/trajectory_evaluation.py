@@ -83,7 +83,8 @@ class TrajectoryEvaluator:
 
         for offset in range(-50, 51, 10):
             test_x = intersection_point.x + offset
-            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else 16
+            from ai.config import PaddleConfig
+            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
             test_x = max(boundary_offset, min(self.screen_width - boundary_offset, test_x))
 
             after_bounce_trajectory = trajectory_predictor.predict_after_bounce_trajectory(

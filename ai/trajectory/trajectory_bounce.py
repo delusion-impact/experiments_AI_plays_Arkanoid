@@ -91,7 +91,8 @@ class BounceCalculator:
                     excess = min_x - final_x
                     final_x = min_x + excess
 
-        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else 16
+        from ai.config import PaddleConfig
+        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
         final_x = max(boundary_offset, min(max_x - boundary_offset, final_x))
         return Point(int(final_x), int(paddle_y))
 
