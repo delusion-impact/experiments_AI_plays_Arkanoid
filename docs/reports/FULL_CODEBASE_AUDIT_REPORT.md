@@ -70,7 +70,7 @@
 
 ✅ **ПРОГРЕСС ИСПРАВЛЕНИЙ:**
 - 🔴 Критические: 12 / 12 исправлено
-- 🟠 Высокие: 27 / 47 исправлено
+- 🟠 Высокие: 28 / 47 исправлено
 - 🟡 Средние: 0 / 121 исправлено
 - 🟢 Низкие: 0 / 167 исправлено
 
@@ -104,6 +104,7 @@
 25. ✅ Удалена устаревшая реализация `_predict_exact_landing_position()` из `target_selector.py`
 26. ✅ Удалена дублирующая реализация `count_bricks_in_trajectory()` из `target_selector.py`
 27. ✅ Удалена дублирующая реализация `find_first_brick_in_trajectory()` из `target_selector.py`
+28. ✅ Удалена устаревшая реализация `_find_best_target_for_few_bricks()` из `ai_player_target_selection_part2.py`
 
 ---
 
