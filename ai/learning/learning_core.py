@@ -49,7 +49,7 @@ def get_ai_directory() -> str:
             except (OSError, PermissionError):
                 pass
             return ai_dir
-    except:
+    except (OSError, TypeError, ValueError):
         pass
 
     exe_dir = os.path.dirname(sys.executable)
