@@ -86,7 +86,9 @@ class PositionCalculator:
         # Ограничиваем границами экрана
         safe_margin = 30
         min_position = paddle_half_width + safe_margin
-        max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+        from ai.config import PaddleConfig
+        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+        max_position = self.screen_width - paddle_half_width - boundary_offset
         paddle_center_x = max(min_position, min(max_position, paddle_center_x))
 
         return paddle_center_x
