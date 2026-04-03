@@ -238,3 +238,5 @@ PygameArkanoid/ai/logs/analysis_*.json
 node_modules/
 
 .early.coverage
+/ai/logs/
+/ai/ai/logs/

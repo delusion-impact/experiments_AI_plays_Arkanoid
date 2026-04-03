@@ -118,54 +118,6 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
             return False
         return True
 
-    def _fallback_movement(self, current_x: int) -> int:
-        """Резервное движение платформы - улучшенное следование за мячом."""
-        if not self.current_game_state:
-            return 0
-
-        game_state = self.current_game_state
-        ball_x = game_state.ball_position.x
-        ball_y = game_state.ball_position.y
-        vel_x = game_state.ball_velocity.x
-        vel_y = game_state.ball_velocity.y
-        paddle_y = game_state.paddle_position.y
-
-        if vel_y > 0:
-            time_to_paddle = (paddle_y - ball_y) / vel_y if vel_y != 0 else 0
-            if time_to_paddle > 0:
-                predicted_x = ball_x + vel_x * time_to_paddle
-
-                screen_width = self.screen_width
-                ball_radius = self.config.ball.radius
-
-                while (
-                    predicted_x < ball_radius
-                    or predicted_x > screen_width - ball_radius
-                ):
-                    if predicted_x < ball_radius:
-                        predicted_x = 2 * ball_radius - predicted_x
-                        vel_x = abs(vel_x)
-                    elif predicted_x > screen_width - ball_radius:
-                        predicted_x = 2 * (screen_width - ball_radius) - predicted_x
-                        vel_x = -abs(vel_x)
-                target_x = predicted_x
-            else:
-                target_x = ball_x
-        else:
-            prediction_factor = abs(vel_x) * 2
-            if vel_x > 0:
-                target_x = ball_x + prediction_factor
-            elif vel_x < 0:
-                target_x = ball_x - prediction_factor
-            else:
-                target_x = ball_x
-
-        distance = target_x - current_x
-        tolerance = 3
-
-        if abs(distance) <= tolerance:
-            return 0
-        return 1 if distance > 0 else -1
 
     def _reevaluate_after_bounce(self) -> None:
         """Переоценивает ситуацию после отбития мяча."""
