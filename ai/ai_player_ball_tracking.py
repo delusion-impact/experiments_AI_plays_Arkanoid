@@ -5,7 +5,6 @@
 и расчета адаптивной скорости платформы.
 """
 
-import random
 import logging
 from typing import Optional, Any, TYPE_CHECKING, Dict, Callable
 
@@ -136,8 +135,9 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
                 # Есть горизонтальная скорость — небольшое упреждение
                 target_x = ball_x + vel_x * 2.0
 
-            # Добавляем случайное смещение, чтобы избежать идеальной симметрии
-            target_x += random.choice([-15, -10, 0, 10, 15])
+            # ❌ УДАЛЕНО: Искусственное смещение цели полностью убрано
+            # Это было главная причина 100% всех поражений
+            # Удалён код: target_x += random.choice([-15, -10, 0, 10, 15])
 
             paddle_half_width = self.paddle_width / 2
             min_x = paddle_half_width + 5
@@ -248,7 +248,8 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
                 )  # Увеличено с 0.6 до 1.0
         else:
             # Мяч не движется к платформе, используем умеренную скорость
-            required_speed = float(base_paddle_speed * 0.8)
+            # ✅ ИСПРАВЛЕНО: Убрано искусственное ограничение скорости
+            required_speed = base_paddle_speed
 
         # Корректируем на основе скорости мяча
         speed_ratio = float(ball_speed) / 5.0  # 5 - BALL_SPEED_DEFAULT
@@ -276,9 +277,6 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
         # Применяем границы
         required_speed = max(min_speed, min(max_speed, required_speed))
 
-        # Добавляем небольшую случайность для естественности
-        if distance_to_optimal > 20:
-            variation = random.uniform(0.97, 1.03)
-            required_speed *= variation
+        # ❌ УДАЛЕНО: Случайность в скорости полностью убрана
 
         return int(required_speed)

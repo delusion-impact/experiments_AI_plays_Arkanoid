@@ -170,7 +170,18 @@ class LearningSystem:
     def _penalize_failed_strategy(self, action_result: Dict[str, Any]) -> None:
         """Наказывает неуспешную стратегию"""
         confidence = action_result.get("confidence", 0.5)
-        penalty_factor = 0.05 * confidence
+        # ✅ ИСПРАВЛЕНО: Переработка системы подкрепления
+        # Ранее был только мягкий штраф 0.05
+        # Теперь при пропуске мяча применяется жёсткий запрет паттерна
+        is_ball_loss = action_result.get("is_ball_loss", False)
+        
+        if is_ball_loss:
+            # ✅ Жёсткий запрет: при пропуске мяча штраф 1.0 - полностью обнуляем вес стратегии
+            penalty_factor = 1.0
+            self.logger.warning(f"[HARD PENALTY] Пропуск мяча! Жёсткий запрет паттерна поведения")
+        else:
+            # Обычные ошибки остаются с мягким штрафом
+            penalty_factor = 0.05 * confidence
 
         trajectory_data = action_result.get("trajectory_prediction")
         if trajectory_data and trajectory_data.get("intersection_point"):

@@ -221,8 +221,10 @@ class AIPlayerMovementCorePart3Mixin(AIPlayerProtocol):
                     paddle_speed * base_speed_multiplier
                 )  # ИСПРАВЛЕНО: убрано двойное умножение
                 # Гарантируем минимальную скорость платформы
+                # ✅ ИСПРАВЛЕНО: Убрано искусственное ограничение минимальной скорости
+                # Ранее минимальная скорость была ограничена 80%
                 adjusted_paddle_speed = max(
-                    int(paddle_speed * 0.8), adjusted_paddle_speed
+                    paddle_speed, adjusted_paddle_speed
                 )
                 self._last_paddle_speed_multiplier = speed_multiplier
                 # Сохраняем для использования в PyGameBall.py
