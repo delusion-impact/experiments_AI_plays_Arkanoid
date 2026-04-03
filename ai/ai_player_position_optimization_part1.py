@@ -113,7 +113,9 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
                 # Просто ограничиваем границами экрана
                 paddle_half_width = self.paddle_width // 2
                 min_x = paddle_half_width
-                max_x = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+                from ai.config import PaddleConfig
+                boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+                max_x = self.screen_width - paddle_half_width - boundary_offset
                 optimal_position = max(min_x, min(max_x, int(landing_x)))
 
                 # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Для высоких скоростей добавляем safety margin
