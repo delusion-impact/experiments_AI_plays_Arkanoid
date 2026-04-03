@@ -70,7 +70,7 @@
 
 ✅ **ПРОГРЕСС ИСПРАВЛЕНИЙ:**
 - 🔴 Критические: 12 / 12 исправлено
-- 🟠 Высокие: 24 / 47 исправлено
+- 🟠 Высокие: 25 / 47 исправлено
 - 🟡 Средние: 0 / 121 исправлено
 - 🟢 Низкие: 0 / 167 исправлено
 
@@ -101,6 +101,7 @@
 22. ✅ Удалена неиспользуемая переменная `distance_to_brick` в [`position_calculator.py`](ai/targeting/position_calculator.py:309)
 23. ✅ Удалена дублирующая реализация `_count_bricks_in_trajectory()` из `ai_player_target_selection_part1.py`
 24. ✅ Удалена дублирующая реализация `_find_first_brick_in_trajectory()` из `ai_player_target_selection_part1.py`
+25. ✅ Удалена устаревшая реализация `_predict_exact_landing_position()` из `target_selector.py`
 
 ---
 
