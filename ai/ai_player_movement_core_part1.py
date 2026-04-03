@@ -345,8 +345,8 @@ class AIPlayerMovementCorePart1Mixin(AIPlayerProtocol):
                                 )
 
                             # КРИТИЧНО: Ограничиваем границами экрана, чтобы избежать отрицательных координат
-                            min_x = self.paddle_width // 2
-                            max_x = self.screen_width - self.paddle_width // 2
+                             min_x = self.config.paddle.boundary_offset
+                             max_x = self.screen_width - self.config.paddle.boundary_offset
                             conservative_target = max(
                                 min_x, min(max_x, conservative_target)
                             )

@@ -148,7 +148,7 @@ class AIPlayerBallTrackingMixin(AIPlayerProtocol):
 
             paddle_half_width = self.paddle_width / 2
             min_x = paddle_half_width + 5
-            max_x = self.screen_width - paddle_half_width - 5
+            max_x = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
             target_x = max(min_x, min(max_x, target_x))
             return int(target_x)
 

@@ -89,7 +89,7 @@ class TestGetAIDirectory:
     @patch("os.path.join")
     @patch("os.makedirs")
     def test_get_ai_directory_frozen_with_localappdata(
-        self, mock_makedirs, mock_join, mock_getenv, mock_is_frozen
+        self, _, mock_join, mock_getenv, mock_is_frozen
     ):
         """Тест get_ai_directory когда приложение заморожено и есть LOCALAPPDATA."""
         mock_is_frozen.return_value = True

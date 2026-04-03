@@ -412,7 +412,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
             # Обеспечиваем безопасную позицию
             safe_margin = 30
             min_position = paddle_half_width + safe_margin
-            max_position = self.screen_width - paddle_half_width - safe_margin
+            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
             optimal_position = max(min_position, min(max_position, optimal_position))
 
             # Дополнительная проверка границ

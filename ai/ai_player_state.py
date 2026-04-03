@@ -37,6 +37,8 @@ class AIPlayerStateMixin(AIPlayerProtocol):
         # Если изменены блоки, сбрасываем кэш карты кирпичей
         # Это гарантирует, что при следующем обновлении будет перестроена новая карта
         self._brick_map_cache = None
+        self._cached_trajectory = None
+        self._cached_intersection = None
 
         # Сбрасываем статистику кэша
         self._brick_cache_stats = {
@@ -108,6 +110,26 @@ class AIPlayerStateMixin(AIPlayerProtocol):
 
         # Обновляем карту кубиков
         self._update_brick_map()
+
+        # ✅ ОДНОРАЗОВЫЙ РАСЧЁТ ТРАЕКТОРИИ НА КАДР
+        # Рассчитываем траекторию ОДИН РАЗ и кэшируем для всех последующих вызовов
+        self._cached_trajectory = None
+        self._cached_intersection = None
+        
+        if self.is_ball_moving_towards_paddle():
+            try:
+                # Выполняем расчёт один раз за кадр
+                self._cached_trajectory = self.trajectory_predictor.get_optimized_trajectory(
+                    self.current_game_state, max_relevant_points=120
+                )
+                self._cached_intersection = self.trajectory_predictor.predict_paddle_intersection(
+                    self.current_game_state,
+                    self.current_game_state.paddle_position.y,
+                )
+            except Exception:
+                # При ошибке сбрасываем кэш, остальные методы будут использовать прямой вызов
+                self._cached_trajectory = None
+                self._cached_intersection = None
 
         # Логируем предсказание траектории, если включен debug-режим
         if self.debug_mode and self.is_ball_moving_towards_paddle():
@@ -195,22 +217,41 @@ class AIPlayerStateMixin(AIPlayerProtocol):
             return False
         return True
 
+    def get_cached_trajectory(self):
+        """
+        Возвращает кэшированную траекторию мяча рассчитанную один раз за кадр.
+        ✅ ОСНОВНОЙ МЕТОД ДЛЯ ВСЕХ МОДУЛЕЙ - ИСПОЛЬЗОВАТЬ ВМЕСТО ПРЯМЫХ ВЫЗОВОВ ПРЕДИКТОРА
+        """
+        return self._cached_trajectory
+
+    def get_cached_intersection(self):
+        """
+        Возвращает кэшированную точку пересечения с платформой рассчитанную один раз за кадр.
+        ✅ ОСНОВНОЙ МЕТОД ДЛЯ ВСЕХ МОДУЛЕЙ
+        """
+        return self._cached_intersection
+
     def _get_current_trajectory_prediction(self) -> Optional[Dict[str, Any]]:
         """Возвращает текущее предсказание траектории мяча (для логирования/обучения)."""
         if not self.current_game_state or not self.is_ball_moving_towards_paddle():
             return None
 
         try:
-            # Используем адаптивную траекторию для оптимизации
-            ball_y = self.current_game_state.ball_position.y
-            paddle_y = self.current_game_state.paddle_position.y
-            trajectory = self.trajectory_predictor.get_adaptive_trajectory(
-                self.current_game_state, ball_y, paddle_y
-            )
-            intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-                self.current_game_state,
-                self.current_game_state.paddle_position.y,
-            )
+            # ✅ Используем уже рассчитанную кэшированную траекторию
+            trajectory = self._cached_trajectory
+            intersection_point = self._cached_intersection
+            
+            if trajectory is None:
+                # Fallback если кэш пуст
+                ball_y = self.current_game_state.ball_position.y
+                paddle_y = self.current_game_state.paddle_position.y
+                trajectory = self.trajectory_predictor.get_adaptive_trajectory(
+                    self.current_game_state, ball_y, paddle_y
+                )
+                intersection_point = self.trajectory_predictor.predict_paddle_intersection(
+                    self.current_game_state,
+                    self.current_game_state.paddle_position.y,
+                )
             return {
                 "predicted_points": [{"x": p.x, "y": p.y} for p in trajectory],
                 "intersection_point": intersection_point,

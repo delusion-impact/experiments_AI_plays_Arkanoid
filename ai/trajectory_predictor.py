@@ -457,7 +457,8 @@ class TrajectoryPredictor:
                 remaining_time -= time_to_wall
                 sim_vel_x = -sim_vel_x  # Отскок
                 # Корректируем позицию, чтобы мяч не вышел за границы
-                sim_x = max(ball_radius, min(self.screen_width - ball_radius, sim_x))
+                boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else 16
+        sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
             else:
                 # Мяч достигнет платформы раньше, чем отскочит от стены или блока
                 sim_x += sim_vel_x * remaining_time
@@ -465,7 +466,8 @@ class TrajectoryPredictor:
                 break
 
         # Ограничиваем результат границами экрана
-        sim_x = max(ball_radius, min(self.screen_width - ball_radius, sim_x))
+        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else 16
+        sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
         result = Point(int(sim_x), int(paddle_y))
 
         # Сохраняем в кэш

@@ -74,9 +74,9 @@ except ImportError:
 
 # Импортируем генератор уровней
 try:
-    from .level_generator import generate_new_level, generate_default_bricks
+    from .level_generator import generate_new_level
 except ImportError:
-    from game.level_generator import generate_new_level, generate_default_bricks
+    from game.level_generator import generate_new_level
 
 # Импортируем функции отрисовки
 try:

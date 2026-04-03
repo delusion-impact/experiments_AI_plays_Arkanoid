@@ -110,6 +110,7 @@ class PositionOptimizer:
             self.screen_width - game_state.paddle_width // 2 - self.paddle_safety_margin
         )
 
+        max_x = self.screen_width - self.paddle_width // 2 - self.config.paddle.boundary_offset
         return max(min_x, min(max_x, int(target_x)))
 
     def _bounce_x_to_paddle_x(self, bounce_x: float, paddle_width: int) -> int:

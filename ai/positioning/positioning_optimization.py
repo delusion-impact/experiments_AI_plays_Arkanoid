@@ -84,7 +84,7 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
             paddle_position = bounce_x
 
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width
+            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
             paddle_position = max(min_position, min(max_position, paddle_position))
 
             after_bounce_trajectory = (
@@ -143,7 +143,7 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
             best_position = landing_x - (required_offset * paddle_half_width)
 
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width
+            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
             best_position = max(min_position, min(max_position, best_position))
 
             return float(best_position)

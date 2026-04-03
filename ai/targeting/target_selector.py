@@ -274,7 +274,7 @@ class TargetSelector:
 
             # Ограничиваем границами платформы
             min_bounce_x = paddle_center - paddle_half_width
-            max_bounce_x = paddle_center + paddle_half_width
+            max_bounce_x = paddle_center + paddle_half_width - self.config.paddle.boundary_offset
             bounce_x = max(min_bounce_x, min(max_bounce_x, bounce_x))
 
             # Получаем точку пересечения с платформой

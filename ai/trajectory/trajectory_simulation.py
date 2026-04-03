@@ -165,14 +165,16 @@ class TrajectorySimulator:
                 sim_y += sim_vel_y * time_to_wall
                 remaining_time -= time_to_wall
                 sim_vel_x = -sim_vel_x
-                sim_x = max(ball_radius, min(self.screen_width - ball_radius, sim_x))
+                boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else 16
+        sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
             else:
                 sim_x += sim_vel_x * remaining_time
                 remaining_time = 0
                 break
 
         ball_radius = self.ball_radius
-        sim_x = max(ball_radius, min(self.screen_width - ball_radius, sim_x))
+        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else 16
+        sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
         return Point(int(sim_x), int(paddle_y))
 
     def _create_bricks_copy(self, game_state: GameState) -> List[Dict]:

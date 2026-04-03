@@ -51,7 +51,7 @@ class AIPlayerUtilsMixin(AIPlayerProtocol):
         self.is_active = False
         self._logger.info("AIPlayer деактивирован.")
 
-    def _should_log_debug(self, interval_multiplier: int = 1) -> bool:
+    def _should_log_debug(self) -> bool:
         """
         Проверяет, нужно ли логировать отладочную информацию в текущем кадре.
 
@@ -62,11 +62,6 @@ class AIPlayerUtilsMixin(AIPlayerProtocol):
         (без интервального ограничения), так как пользователь явно установил
         DEBUG уровень и хочет видеть все сообщения.
 
-        Args:
-            interval_multiplier: Множитель интервала (для более редкого логирования).
-                                Используется только если уровень > DEBUG.
-                                Например, 10 означает логирование в 10 раз реже.
-
         Returns:
             True, если нужно логировать, False иначе
         """
@@ -75,13 +70,7 @@ class AIPlayerUtilsMixin(AIPlayerProtocol):
 
         # Проверяем уровень логирования логгера, а не debug_mode
         # Если эффективный уровень выше DEBUG - не логируем DEBUG сообщения
-        if effective_level > logging.DEBUG:
-            return False
-
-        # Если эффективный уровень DEBUG или ниже - логируем ВСЕ сообщения
-        # (без интервального ограничения)
-        # Пользователь явно установил DEBUG уровень и хочет видеть все DEBUG сообщения
-        return True
+        return effective_level <= logging.DEBUG
 
     def is_ball_moving_towards_paddle(self) -> bool:
         """Проверяет, движется ли мяч к платформе (вниз)."""

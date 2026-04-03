@@ -297,7 +297,7 @@ def save_training_data_on_exit(
                 print(f"[AI] Предупреждение: не удалось сохранить данные обучения: {e}")
 
 
-def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
+def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
     """
     Устанавливает рандомный угол для мяча.
 
@@ -306,7 +306,6 @@ def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
 
     Args:
         ball: Объект мяча
-        angle_range: Не используется (оставлен для совместимости)
 
     Returns:
         Tuple[int, int]: (vel_x, vel_y) - компоненты скорости
@@ -375,7 +374,7 @@ def finalize_game_setup(
     # Игра начинается сразу
     # ✅ Рандомизация направления мяча при старте (если включена)
     if RANDOM_BALL_START_DIRECTION:
-        ball.vel_x, ball.vel_y = set_random_ball_angle(ball, angle_range=50)
+        ball.vel_x, ball.vel_y = set_random_ball_angle(ball)
     else:
         ball.vel_x = ball.get_speed()  # Направление вправо (по умолчанию)
         ball.vel_y = -ball.get_speed()

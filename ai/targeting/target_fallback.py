@@ -74,7 +74,7 @@ class AIPlayerTargetFallbackMixin(AIPlayerProtocol):
         safe_margin = 30
         paddle_half_width = self.paddle_width / 2
         min_position = paddle_half_width + safe_margin
-        max_position = self.screen_width - paddle_half_width - safe_margin
+        max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
         base_position = max(min_position, min(max_position, int(landing_x)))
 
         # КРИТИЧНО: Применяем защиту от попадания в углы платформы

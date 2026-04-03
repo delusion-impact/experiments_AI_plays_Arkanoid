@@ -41,7 +41,7 @@ except ImportError:
     from ai.ai_player import AIPlayer
 
 
-def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
+def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
     """
     Устанавливает рандомный угол для мяча.
 
@@ -50,7 +50,6 @@ def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
 
     Args:
         ball: Объект мяча
-        angle_range: Не используется (оставлен для совместимости)
 
     Returns:
         Tuple[int, int]: (vel_x, vel_y) - компоненты скорости
@@ -250,7 +249,7 @@ def handle_game_restart_training(
     game_started = True  # Автоматически запускаем
     # ✅ Рандомизация направления мяча при перезапуске (если включена)
     if RANDOM_BALL_START_DIRECTION:
-        new_ball.vel_x, new_ball.vel_y = set_random_ball_angle(new_ball, angle_range=50)
+        new_ball.vel_x, new_ball.vel_y = set_random_ball_angle(new_ball)
     else:
         new_ball.vel_x = new_ball.get_speed()  # Направление вправо (по умолчанию)
         new_ball.vel_y = -new_ball.get_speed()

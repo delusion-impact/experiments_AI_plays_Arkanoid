@@ -401,9 +401,6 @@ class PaddleMovementAdaptiveMixin:
         elif ball_vel_y <= 0:
             self.separation_zone_tracker.ball_moving_downward_last_frame = False
 
-        if not in_separation_zone:
-            if ball_y < separation_zone_start:
-                return None
 
         current_target = self.target_tracker.get_target_position()
         if current_target is None:

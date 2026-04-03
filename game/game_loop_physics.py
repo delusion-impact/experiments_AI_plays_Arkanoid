@@ -34,10 +34,9 @@ from .game_loop_physics_restart import (
 
 # Импорты для callback реакции времени
 try:
-    from ai.reaction_time_metrics import on_ball_intercepted, on_ball_lost_callback
+    from ai.reaction_time_metrics import on_ball_intercepted
 except ImportError:
     on_ball_intercepted = None
-    on_ball_lost_callback = None
 
 __all__ = [
     # Фасадные функции

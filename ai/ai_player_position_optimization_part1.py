@@ -113,7 +113,7 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
                 # Просто ограничиваем границами экрана
                 paddle_half_width = self.paddle_width // 2
                 min_x = paddle_half_width
-                max_x = self.screen_width - paddle_half_width
+                max_x = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
                 optimal_position = max(min_x, min(max_x, int(landing_x)))
 
                 # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Для высоких скоростей добавляем safety margin
@@ -397,7 +397,7 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
             best_position = landing_x - (required_offset * paddle_half_width)
 
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width
+            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
             best_position = max(min_position, min(max_position, best_position))
 
             if is_last_brick:

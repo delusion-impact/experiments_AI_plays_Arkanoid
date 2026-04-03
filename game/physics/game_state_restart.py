@@ -3,7 +3,7 @@ Module: game_state_restart
 """
 
 
-def set_random_ball_angle(ball: Ball, angle_range: int = 50) -> Tuple[int, int]:
+def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
     """
 
 
@@ -406,7 +406,7 @@ def handle_game_restart_training(
 
     if RANDOM_BALL_START_DIRECTION:
 
-        new_ball.vel_x, new_ball.vel_y = set_random_ball_angle(new_ball, angle_range=50)
+        new_ball.vel_x, new_ball.vel_y = set_random_ball_angle(new_ball)
 
     else:
 
