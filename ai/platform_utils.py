@@ -61,7 +61,7 @@ def get_ai_directory() -> str:
             except (OSError, PermissionError):
                 pass
             return ai_dir
-    except:
+    except (OSError, TypeError, ValueError):
         pass
 
     # Fallback для exe: директория exe файла
