@@ -112,9 +112,9 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
                 # Обычный случай: просто отбиваем мяч без прицеливания
                 # Просто ограничиваем границами экрана
                 paddle_half_width = self.paddle_width // 2
-                min_x = paddle_half_width
                 from ai.config import PaddleConfig
                 boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+                min_x = paddle_half_width + boundary_offset
                 max_x = self.screen_width - paddle_half_width - boundary_offset
                 optimal_position = max(min_x, min(max_x, int(landing_x)))
 
@@ -318,8 +318,10 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
             paddle_position = bounce_x
 
             # Ограничиваем границами
-            min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            from ai.config import PaddleConfig
+            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+            min_position = paddle_half_width + boundary_offset
+            max_position = self.screen_width - paddle_half_width - boundary_offset
             paddle_position = max(min_position, min(max_position, paddle_position))
 
             # Симулируем траекторию для проверки попадания
@@ -475,8 +477,13 @@ class AIPlayerPositionOptimizationPart1Mixin(AIPlayerProtocol):
         optimal_position = landing_x - (best_offset * paddle_half_width)
 
         # Границы по центру платформы
-        min_position = paddle_half_width
-        max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+        from ai.config import PaddleConfig
+        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+        min_position = paddle_half_width + boundary_offset
+        max_position = self.screen_width - paddle_half_width - boundary_offset
         optimal_position = max(min_position, min(max_position, optimal_position))
 
         return optimal_position
+        return optimal_position
+
+

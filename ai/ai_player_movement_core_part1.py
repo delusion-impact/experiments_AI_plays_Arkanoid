@@ -315,12 +315,15 @@ class AIPlayerMovementCorePart1Mixin(AIPlayerProtocol):
                         left_threshold = screen_center - zone_size * 2
                         right_threshold = screen_center + zone_size * 2
 
+                        from ai.config import PaddleConfig
+                        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
                         if predicted_new_x < left_threshold:
                             zone_center_x = predicted_new_x + zone_size
                         elif predicted_new_x > right_threshold:
                             zone_center_x = predicted_new_x - zone_size
                         else:
                             zone_center_x = predicted_new_x
+                        zone_center_x = max(boundary_offset, min(self.screen_width - boundary_offset, zone_center_x))
 
                         distance_to_new_target = abs(current_x - zone_center_x)
 
@@ -395,7 +398,9 @@ class AIPlayerMovementCorePart1Mixin(AIPlayerProtocol):
 
                     # ВСЕГДА возвращаем зафиксированную позицию
                     # КРИТИЧНО: НЕ вызываем get_optimal_paddle_position() - это может вызвать пересчет и дергание
-                    target_pos = int(current_target)
+                    from ai.config import PaddleConfig
+                    boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+                    target_pos = max(boundary_offset, min(self.screen_width - boundary_offset, int(current_target)))
                     distance_to_target = abs(current_x - target_pos)
 
                     # КРИТИЧНО: Используем большой tolerance для остановки, чтобы предотвратить дергание
@@ -467,7 +472,9 @@ class AIPlayerMovementCorePart1Mixin(AIPlayerProtocol):
                 # Используем зафиксированную позицию БЕЗ пересчета
                 current_target = self.separation_zone_tracker.target_position
                 if current_target is not None:
-                    target_pos = int(current_target)
+                    from ai.config import PaddleConfig
+                    boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+                    target_pos = max(boundary_offset, min(self.screen_width - boundary_offset, int(current_target)))
                     distance_to_target = abs(current_x - target_pos)
                     tolerance = 3
 

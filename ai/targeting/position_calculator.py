@@ -626,8 +626,10 @@ class PositionCalculator:
         optimal_position = landing_x - (optimal_offset * paddle_half_width)
 
         safe_margin = 30
-        min_position = paddle_half_width + safe_margin
-        max_position = self.screen_width - paddle_half_width - safe_margin
+        from ai.config import PaddleConfig
+        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+        min_position = paddle_half_width + boundary_offset
+        max_position = self.screen_width - paddle_half_width - boundary_offset
         optimal_position = max(min_position, min(max_position, optimal_position))
 
         paddle_left_edge = optimal_position - paddle_half_width

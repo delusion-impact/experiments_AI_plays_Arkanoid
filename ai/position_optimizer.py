@@ -73,25 +73,30 @@ class PositionOptimizer:
 
                 # Учитываем отскоки от стен
                 screen_width = self.screen_width
-                ball_radius = 8  # Примерный радиус мяча
+                from ai.config import PaddleConfig
+                boundary_offset = PaddleConfig.boundary_offset
+                min_x = boundary_offset
+                max_x = screen_width - boundary_offset
 
                 # Математическое моделирование отскоков от стен
                 while (
-                    predicted_x < ball_radius
-                    or predicted_x > screen_width - ball_radius
+                    predicted_x < min_x
+                    or predicted_x > max_x
                 ):
-                    if predicted_x < ball_radius:
+                    if predicted_x < min_x:
                         # Отражение от левой стены
-                        predicted_x = ball_radius + (ball_radius - predicted_x)
+                        predicted_x = min_x + (min_x - predicted_x)
                         vel_x = abs(vel_x)
-                    elif predicted_x > screen_width - ball_radius:
+                    elif predicted_x > max_x:
                         # Отражение от правой стены
-                        predicted_x = (screen_width - ball_radius) - (
-                            predicted_x - (screen_width - ball_radius)
-                        )
+                        predicted_x = max_x - (predicted_x - max_x)
                         vel_x = -abs(vel_x)
 
-                return int(predicted_x)
+            from ai.config import PaddleConfig
+            boundary_offset = PaddleConfig.boundary_offset
+            predicted_x = max(boundary_offset, min(self.screen_width - boundary_offset, predicted_x))
+
+            return int(predicted_x)
 
         # Для мяча, который движется вверх, просто следим за ним
         # Добавляем упреждающее движение в зависимости от скорости

@@ -406,7 +406,7 @@ class AIPlayerPositionOptimizationPart2Mixin(AIPlayerProtocol):
                     offset *= 1.1
 
             # Финальное ограничение
-            offset = max(-1.5, min(1.5, offset))
+            offset = max(-1.0, min(1.0, offset))
 
             self._logger.debug(
                 f"[LAST BRICK OFFSET] brick_x={brick_center_x:.1f}, landing_x={landing_x:.1f}, "

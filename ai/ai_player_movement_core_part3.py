@@ -52,6 +52,9 @@ class AIPlayerMovementCorePart3Mixin(AIPlayerProtocol):
         # - платформа ДОЛЖНА двигаться к точке падения мяча
         optimal_x = self.get_optimal_paddle_position()
         # get_optimal_paddle_position() всегда возвращает int, не None
+        from ai.config import PaddleConfig
+        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+        optimal_x = max(boundary_offset, min(self.screen_width - boundary_offset, optimal_x))
 
         # ✅ ИСПРАВЛЕНО: Проверяем зацикливание всегда, не только когда целевая позиция не установлена
         # Особенно важно проверять при отскоках от потолка (ceiling_bounces >= 2)
@@ -66,6 +69,9 @@ class AIPlayerMovementCorePart3Mixin(AIPlayerProtocol):
         self._change_strategy_if_looping()
         if self.loop_prevention_system["strategy_change_cooldown"] == 0:
             optimal_x = self._apply_alternative_strategy(optimal_x)
+            from ai.config import PaddleConfig
+            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+            optimal_x = max(boundary_offset, min(self.screen_width - boundary_offset, optimal_x))
             # Проверяем, что альтернативная стратегия тоже валидна
             if optimal_x is None:
                 return self._fallback_movement(current_x)

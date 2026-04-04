@@ -278,9 +278,9 @@ class PaddleMovementValidationMixin:
             Ограниченная позиция платформы
         """
         paddle_half_width = self.paddle_width // 2
-        min_x = paddle_half_width
         from ai.config import PaddleConfig
         boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+        min_x = paddle_half_width + boundary_offset
         max_x = self.screen_width - paddle_half_width - boundary_offset
 
         clamped = max(min_x, min(max_x, position))

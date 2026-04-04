@@ -143,6 +143,9 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
                         f"Используем промежуточную цель: {achievable_target:.1f} вместо {optimal_x:.1f} "
                         f"(predicted_ball_x={predicted_ball_x:.1f}, zone_center={zone_center_x:.1f})"
                     )
+                    from ai.config import PaddleConfig
+                    boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+                    achievable_target = max(boundary_offset, min(self.screen_width - boundary_offset, achievable_target))
                     optimal_x = int(achievable_target)
 
             # Дополнительная проверка для экстренных ситуаций (мяч очень близко)
@@ -194,9 +197,13 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
 
                 # Ограничиваем максимальное расстояние движения
                 if zone_center_x > current_x:
-                    optimal_x = int(min(zone_center_x, current_x + max_distance))
+                    from ai.config import PaddleConfig
+                    boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+                    optimal_x = int(max(boundary_offset, min(self.screen_width - boundary_offset, min(zone_center_x, current_x + max_distance))))
                 else:
-                    optimal_x = int(max(zone_center_x, current_x - max_distance))
+                    from ai.config import PaddleConfig
+                    boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+                    optimal_x = int(max(boundary_offset, min(self.screen_width - boundary_offset, max(zone_center_x, current_x - max_distance))))
 
                 self._logger.debug(
                     f"[TARGET ADJUST] Мяч близко! time_to_paddle={time_to_paddle:.1f}, скорректирована цель с {original_optimal:.1f} на {optimal_x:.1f} (max_distance={max_distance:.1f})"
@@ -212,6 +219,9 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
                 f"старая_цель={old_target_str}, "
                 f"новая_цель={optimal_x:.1f}, distance_to_target={abs(current_x - optimal_x):.1f}"
             )
+            from ai.config import PaddleConfig
+            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+            optimal_x = max(boundary_offset, min(self.screen_width - boundary_offset, optimal_x))
             self.separation_zone_tracker.target_position = int(optimal_x)
             self.separation_zone_tracker.target_position_set = True
             self.separation_zone_tracker.paddle_moved_after_set = False
@@ -245,7 +255,9 @@ class AIPlayerMovementCorePart2Mixin(AIPlayerProtocol):
             self.separation_zone_tracker.saved_ball_vel_x = ball_vel_x_save
             self._log_paddle_movement(current_x, optimal_x, "target_position_set", 1.0)
             # Продолжаем обработку с установленной позицией
-            target_pos = int(optimal_x)
+            from ai.config import PaddleConfig
+            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+            target_pos = max(boundary_offset, min(self.screen_width - boundary_offset, int(optimal_x)))
             distance_to_target = abs(current_x - target_pos)
 
             # КРИТИЧНО: Проверяем, что движение действительно нужно

@@ -144,8 +144,10 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
             required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * 1.5)))
             best_position = landing_x - (required_offset * paddle_half_width)
 
+            from ai.config import PaddleConfig
+            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            max_position = self.screen_width - paddle_half_width - boundary_offset
             best_position = max(min_position, min(max_position, best_position))
 
             return float(best_position)
@@ -198,8 +200,10 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
                 best_position = bounce_x
 
         if best_position is not None:
+            from ai.config import PaddleConfig
+            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            max_position = self.screen_width - paddle_half_width - boundary_offset
             best_position = max(min_position, min(max_position, best_position))
             return float(best_position)
 
