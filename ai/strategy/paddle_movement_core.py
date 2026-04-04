@@ -10,7 +10,7 @@ from typing import Optional, Dict, Any
 
 from ..game_state import GameState
 from ..config import AIConfig
-from ..position_optimizer import PositionOptimizer
+from ..positioning.position_optimizer import PositionOptimizer
 from ..learning import LearningSystem
 from .zone_handler import ZoneHandler
 from .target_tracker import TargetTracker

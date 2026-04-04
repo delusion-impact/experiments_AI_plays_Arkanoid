@@ -8,7 +8,7 @@ import math
 from typing import List, Optional, Any
 
 from ..game_state import GameState, Point
-from ai.trajectory.trajectory_prediction import TrajectoryPredictor
+from ..trajectory.trajectory_prediction import TrajectoryPredictor
 from ..config import AIConfig
 
 

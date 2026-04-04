@@ -11,5 +11,12 @@ AI-система для авторежима игры Арканоид
 __version__ = "1.0.0"
 __author__ = "AI System Developer"
 
-# Экспорты отключены для предотвращения циклических импортов
-__all__ = []
+# Обратная совместимость после удаления прокси-файлов
+try:
+    from .positioning.position_optimizer import PositionOptimizer
+    from .trajectory.trajectory_predictor import TrajectoryPredictor
+except ImportError:
+    PositionOptimizer = None
+    TrajectoryPredictor = None
+
+__all__ = ["PositionOptimizer", "TrajectoryPredictor"]

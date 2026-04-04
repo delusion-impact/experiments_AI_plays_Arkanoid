@@ -28,7 +28,7 @@ from .positioning.positioning_main import PositioningMainMixin
 from .positioning.positioning_optimization import PositioningOptimizationMixin
 from .ai_player_movement import AIPlayerMovementMixin
 from .strategy.ai_player_movement_core_part1 import AIPlayerMovementCorePart1Mixin
-from .position_optimizer import PositionOptimizer
+from .positioning.position_optimizer import PositionOptimizer
 from .ai_player_learning import AIPlayerLearningMixin
 from .ai_player_init import AIPlayerInitMixin
 from .ai_player_utils import AIPlayerUtilsMixin
@@ -581,21 +581,40 @@ class AIPlayer(
 
     def get_optimal_paddle_position(self) -> float:
         """
-        Временная стабильная реализация метода get_optimal_paddle_position
-        для восстановления работоспособности проекта
+        Рассчитывает оптимальную позицию платформы для отбивания мяча.
+        Использует многоуровневую систему принятия решений с приоритетами.
+        
+        ✅ Полная реализация, восстановлена из модуля позиционирования
         """
         if not self.current_game_state:
-            return self.screen_width / 2
+            return self.screen_width / 2.0
         
-        landing_x = self.trajectory_predictor.predict_paddle_intersection(
-            self.current_game_state,
-            self.current_game_state.paddle_position.y
+        game_state = self.current_game_state
+        ball_y = game_state.ball_position.y
+        vel_y = game_state.ball_velocity.y
+        paddle_y = game_state.paddle_position.y
+        
+        # ✅ Специальная логика для отскоков от потолка
+        if ball_y < 30 and vel_y > 0:
+            return self._handle_ceiling_bounce_positioning()
+        
+        # ✅ Стандартное предсказание точки приземления мяча
+        landing_x = self._predict_exact_landing_position()
+        
+        # ✅ Специальная логика точного прицеливания при малом количестве кирпичей
+        precise_position = self._calculate_precise_position_for_few_bricks(landing_x)
+        if precise_position is not None:
+            return precise_position
+        
+        # ✅ Стандартный расчет оптимальной позиции с коррекцией
+        optimized_position = self.position_optimizer.optimize_position(
+            landing_x,
+            ball_y,
+            vel_y,
+            self.separation_zone_tracker
         )
         
-        if landing_x is None:
-            return self.screen_width / 2
-        
-        return landing_x.x if hasattr(landing_x, 'x') else float(landing_x)
+        return optimized_position
     
     def get_optimal_ball_speed(self) -> int:
         """Временная стабильная реализация"""
@@ -612,10 +631,11 @@ class AIPlayer(
         return self.training_parameters.get('paddle_speed_multiplier', 2.0)
     
     def learn_from_result(self, result: dict) -> None:
-        """Стабильная реализация метода обучения"""
-        # Метод обучения будет полностью рефакторен на этапе 3
-        # Временная заглушка для стабильности
-        pass
+        """
+        Обучает ИИ на основе результата действия.
+        Передаёт результат в систему обучения для анализа и корректировки весов.
+        """
+        self.learning_system.learn_from_result(result)
     
     def get_adjusted_paddle_speed(self, base_speed: int) -> int:
         """Стабильная реализация расчета скорости платформы"""

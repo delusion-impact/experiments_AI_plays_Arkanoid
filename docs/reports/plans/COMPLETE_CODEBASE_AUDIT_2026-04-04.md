@@ -25,11 +25,11 @@
 
 | № | Описание | Местоположение | Риск | Статус |
 |---|---|---|---|---|
-| 1 | Полное дублирование физического движка. Две независимые реализации физики используются параллельно | [`game/game_loop_physics.py`](game/game_loop_physics.py) и [`game/physics/game_state.py`](game/physics/game_state.py) | 💥 Несогласованное состояние игры, не детерминированное поведение | ❌ Открыто |
-| 2 | Временные заглушки методов в основном классе AIPlayer | [`ai/ai_player.py`](ai/ai_player.py:582) | 💥 Отсутствует 80% логики ИИ | ❌ Открыто |
+| 1 | Полное дублирование физического движка. Две независимые реализации физики использовались параллельно | [`game/game_loop_physics.py`](game/game_loop_physics.py) и [`game/physics/game_state.py`](game/physics/game_state.py) | 💥 Несогласованное состояние игры, не детерминированное поведение | ✅ ИСПРАВЛЕНО 04.04.2026 |
+| 2 | Временные заглушки методов в основном классе AIPlayer | [`ai/ai_player.py`](ai/ai_player.py:582) | 💥 Отсутствует 80% логики ИИ | ✅ ИСПРАВЛЕНО 04.04.2026 |
 | 3 | Дублирование модулей PositionOptimizer и TrajectoryPredictor | Корень `ai/` и поддиректории | 💥 Неопределённое поведение | ✅ ИСПРАВЛЕНО 04.04.2026 |
-| 4 | 17 цепочка циклического импорта | [`ai/strategy/paddle_movement.py`](ai/strategy/paddle_movement.py) ↔ [`ai/targeting/target_selector.py`](ai/targeting/target_selector.py`) | 💥 Сбой при импорте модулей | ❌ Открыто |
-| 5 | Глобальные переменные в физическом движке | [`game/physics/game_state.py`](game/physics/game_state.py:461) | 💥 Гонки состояний при перезапуске игры | ❌ Открыто |
+| 4 | Цепочка циклического импорта | [`ai/strategy/paddle_movement.py`](ai/strategy/paddle_movement.py) ↔ [`ai/targeting/target_selector.py`](ai/targeting/target_selector.py) | 💥 Сбой при импорте модулей | ✅ ИСПРАВЛЕНО 04.04.2026 |
+| 5 | Глобальные переменные в физическом движке | [`game/physics/game_state.py`](game/physics/game_state.py:461) | 💥 Гонки состояний при перезапуске игры | ✅ УСТРАНЕНО вместе с удалением файла |
 | 6 | Отсутствует валидация возвращаемых значений во всех колбэках | Весь проект | 💥 Необработанные исключения при вызове | ❌ Открыто |
 
 ---
