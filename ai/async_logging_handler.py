@@ -8,12 +8,9 @@
 """
 
 # Реэкспорт из нового модуля для обратной совместимости
-from ai.utils.loggers import (
-    AsyncLogger,
-    get_async_logging_setup,
-    stop_async_logging,
-    __all__ as _utils_all,
-)
+from ai.utils.loggers import AsyncLogger
+from ai.utils.loggers import __all__ as _utils_all
+from ai.utils.loggers import get_async_logging_setup, stop_async_logging
 
 
 # Устаревший класс для обратной совместимости
@@ -24,7 +21,6 @@ class AsyncLoggingSetup(AsyncLogger):
     Используйте ai.utils.loggers.AsyncLogger
     """
 
-    pass
 
 
 # Обновляем __all__ для обратной совместимости

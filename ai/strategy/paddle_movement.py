@@ -11,23 +11,24 @@
 - paddle_movement_validation.py: валидация и сглаживание
 """
 
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
-from ..game_state import GameState, Point
 from ..config import AIConfig
+from ..game_state import GameState, Point
+
+
 # Временно используем старый рабочий класс PositionOptimizer из obsolete
 # После полного завершения рефакторинга этот импорт будет исправлен
 # Временный класс для обратной совместимости пока не исправят все ссылки
 class PositionOptimizer: pass
 from ..learning import LearningSystem
-from .zone_handler import ZoneHandler
-from .target_tracker import TargetTracker
-
+from .paddle_movement_adaptive import PaddleMovementAdaptiveMixin
 # Импортируем миксины
 from .paddle_movement_core import PaddleMovementStrategyBase
 from .paddle_movement_fallback import PaddleMovementFallbackMixin
 from .paddle_movement_validation import PaddleMovementValidationMixin
-from .paddle_movement_adaptive import PaddleMovementAdaptiveMixin
+from .target_tracker import TargetTracker
+from .zone_handler import ZoneHandler
 
 
 class PaddleMovementStrategy(
@@ -370,7 +371,7 @@ class PaddleMovementStrategy(
             # Адаптивная скорость
             adjusted_paddle_speed = paddle_speed
             if self.current_game_state:
-                ball_speed = self.current_game_state.ball_speed
+                self.current_game_state.ball_speed
                 base_speed_multiplier = (
                     15.0
                     if distance_to_optimal > 150

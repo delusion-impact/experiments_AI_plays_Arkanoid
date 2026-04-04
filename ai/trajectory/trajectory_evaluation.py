@@ -5,6 +5,7 @@
 
 import math
 from typing import List, Optional
+
 from ai.game_state import Point
 
 

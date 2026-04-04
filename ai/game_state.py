@@ -2,11 +2,12 @@
 Модуль для хранения состояния игры для AI системы
 """
 
-import pygame
-from dataclasses import dataclass
-from typing import List, Tuple, Optional, Dict, Any
-import time
 import math
+import time
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+
+import pygame
 
 
 @dataclass

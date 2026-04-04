@@ -3,6 +3,7 @@
 """
 
 import asyncio
+
 from .async_trajectory_predictor import AsyncTrajectoryPredictor
 from .game_state import GameState, Point
 

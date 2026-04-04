@@ -7,6 +7,7 @@
 import time
 
 from ai.ai_player_protocol import AIPlayerProtocol
+
 from .exceptions import DataError, LearningError
 
 
@@ -158,7 +159,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         # ✅ ИЗМЕНЕНО: Начальная скорость мяча = 15 (раньше 30)
         # При победе: +1, при проигрыше: -1, диапазон 1-30
         try:
-            from game.game_config import BALL_SPEED_DEFAULT
+            pass
 
             initial_ball_speed = 30  # Начальная скорость = 30
         except ImportError:

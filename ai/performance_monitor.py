@@ -3,12 +3,12 @@
 Отслеживает метрики времени выполнения операций, использование памяти, кэш и т.д.
 """
 
-import time
 import functools
-from typing import Dict, List, Any, Optional, Callable
-from collections import defaultdict, deque
 import threading
+import time
+from collections import defaultdict, deque
 from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional
 
 
 @dataclass

@@ -4,9 +4,9 @@
 """
 
 import json
-import time
 import os
-from typing import List, Dict, Any
+import time
+from typing import Any, Dict, List
 
 # Импорт зависимостей из родительской директории
 from ..platform_utils import is_frozen

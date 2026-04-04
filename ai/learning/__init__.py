@@ -8,9 +8,8 @@ Modules:
 - learning_interface: User prompts and recommendations
 """
 
+from ai.learning import learning_analysis, learning_interface
 from ai.learning.learning_core import LearningSystem, get_ai_directory
-from ai.learning import learning_analysis
-from ai.learning import learning_interface
 
 # Re-export commonly used functions for convenience
 __all__ = [

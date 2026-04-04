@@ -5,11 +5,12 @@
 """
 
 import math
-from typing import Optional, Any
+from typing import Any, Optional
 
-from ..game_state import GameState
 from ai.trajectory.trajectory_prediction import TrajectoryPredictor
+
 from ..config import AIConfig
+from ..game_state import GameState
 
 
 class PositionCalculator:

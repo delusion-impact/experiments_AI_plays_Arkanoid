@@ -6,13 +6,13 @@
 
 from __future__ import annotations
 
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from .ai_player_protocol import AIPlayerProtocol
 
 if TYPE_CHECKING:
-    from .game_state import GameState
     from .ai_player_models import TargetingSystem
+    from .game_state import GameState
 
 
 class AIPlayerFallbackMixin(AIPlayerProtocol):

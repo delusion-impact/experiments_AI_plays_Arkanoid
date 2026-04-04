@@ -11,9 +11,9 @@ import logging
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Protocol
 
 if TYPE_CHECKING:
+    from .ai_player_models import SeparationZoneTracker, TargetingSystem
     from .config import AIConfig
     from .game_state import GameState
-    from .ai_player_models import SeparationZoneTracker, TargetingSystem
 
 
 class AIPlayerProtocol(Protocol):

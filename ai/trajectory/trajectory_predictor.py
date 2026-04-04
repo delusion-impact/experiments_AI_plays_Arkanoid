@@ -4,8 +4,8 @@
 Отвечает за предсказание траектории движения мяча
 Полная обратная совместимость интерфейса сохранена
 """
-from typing import Optional, List
 from dataclasses import dataclass
+from typing import List, Optional
 
 from ..game_state import GameState, Point
 

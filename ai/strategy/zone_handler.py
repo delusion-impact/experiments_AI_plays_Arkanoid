@@ -5,10 +5,10 @@
 """
 
 import logging
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
-from ..game_state import GameState
 from ..config import AIConfig
+from ..game_state import GameState
 
 # Создаем локальный logger
 _logger = logging.getLogger("zone_handler")
@@ -114,7 +114,7 @@ class ZoneHandler:
         if ball_vel_y > 0 and separation_zone_start <= ball_y < paddle_zone_start:
             # Мяч движется вниз в зоне разделения - нужно рассчитать позицию
             # Проверяем, вошел ли мяч в зону разделения
-            in_separation_zone = True
+            pass
 
             # Если позиция уже зафиксирована в зоне разделения - возвращаем None,
             # чтобы paddle_movement.py обработал движение к зафиксированной позиции

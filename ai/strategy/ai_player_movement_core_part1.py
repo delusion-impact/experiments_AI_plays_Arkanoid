@@ -4,7 +4,7 @@
 Содержит базовую логику ядра движения платформы
 Полная обратная совместимость интерфейса сохранена
 """
-from typing import Optional, Any
+from typing import Optional
 
 
 class AIPlayerMovementCorePart1Mixin:

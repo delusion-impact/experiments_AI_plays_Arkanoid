@@ -6,7 +6,7 @@ Adaptive / zone-based логика для движения платформы.
 - _handle_fixed_target - движение к зафиксированной цели
 """
 
-from typing import Optional, Dict
+from typing import Dict, Optional
 
 
 class PaddleMovementAdaptiveMixin:

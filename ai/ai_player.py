@@ -3,48 +3,44 @@
 """
 
 import time
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
 
-from .game_state import GameState, Point
-from .trajectory.trajectory_prediction import TrajectoryPredictor
+from .ai_player_cache import AIPlayerCacheMixin
+from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
+from .ai_player_fallback import AIPlayerFallbackMixin
+from .ai_player_init import AIPlayerInitMixin
+from .ai_player_learning import AIPlayerLearningMixin
+from .ai_player_loop_prevention import AIPlayerLoopPreventionMixin
+from .ai_player_models import SeparationZoneTracker, TargetingSystem
+from .ai_player_movement import AIPlayerMovementMixin
+from .ai_player_movement_helpers import AIPlayerMovementHelpersMixin
+from .ai_player_reset import AIPlayerResetMixin
+from .ai_player_state import AIPlayerStateMixin
+from .ai_player_target_calculation import AIPlayerTargetCalculationMixin
+from .ai_player_utils import AIPlayerUtilsMixin
 from .async_trajectory_predictor import AsyncTrajectoryPredictor
-from .learning import LearningSystem
+from .config import AIConfig
+from .debug_logger import DebugLogger
+from .exceptions import InvalidStateError, PredictionError
+from .game_state import GameState, Point
 from .lazy_learning_system import get_lazy_learning_system
+from .learning import LearningSystem
 from .performance_logger import PerformanceLogger
 from .performance_monitor import get_performance_monitor
-from .config import AIConfig
-from .exceptions import (
-    InvalidStateError,
-    PredictionError,
-)
-from .debug_logger import DebugLogger
-from .targeting import TargetSelector, PositionCalculator
-from .strategy import PaddleMovementStrategy, ZoneHandler, TargetTracker
-from .ai_player_models import TargetingSystem, SeparationZoneTracker
-from .ai_player_state import AIPlayerStateMixin
-from .targeting.targeting_main import AIPlayerTargetingMixin
-from .targeting.targeting_calculation import AIPlayerTargetingCalculationMixin
+from .positioning.position_optimizer import PositionOptimizer
 from .positioning.positioning_main import PositioningMainMixin
 from .positioning.positioning_optimization import PositioningOptimizationMixin
-from .ai_player_movement import AIPlayerMovementMixin
-from .strategy.ai_player_movement_core_part1 import AIPlayerMovementCorePart1Mixin
-from .positioning.position_optimizer import PositionOptimizer
-from .ai_player_learning import AIPlayerLearningMixin
-from .ai_player_init import AIPlayerInitMixin
-from .ai_player_utils import AIPlayerUtilsMixin
-from .ai_player_cache import AIPlayerCacheMixin
-from .ai_player_target_calculation import AIPlayerTargetCalculationMixin
+from .reaction_time_metrics import (ReactionTimeTracker,
+                                    create_reaction_time_tracker,
+                                    set_tracker_reference)
+from .strategy import PaddleMovementStrategy, TargetTracker, ZoneHandler
+from .strategy.ai_player_movement_core_part1 import \
+    AIPlayerMovementCorePart1Mixin
+from .targeting import PositionCalculator, TargetSelector
 from .targeting.target_fallback import AIPlayerTargetFallbackMixin
-from .ai_player_loop_prevention import AIPlayerLoopPreventionMixin
-from .ai_player_fallback import AIPlayerFallbackMixin
-from .ai_player_movement_helpers import AIPlayerMovementHelpersMixin
-from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
-from .ai_player_reset import AIPlayerResetMixin
-from .reaction_time_metrics import (
-    ReactionTimeTracker,
-    create_reaction_time_tracker,
-    set_tracker_reference,
-)
+from .targeting.targeting_calculation import AIPlayerTargetingCalculationMixin
+from .targeting.targeting_main import AIPlayerTargetingMixin
+from .trajectory.trajectory_prediction import TrajectoryPredictor
 
 
 class AIPlayer(
@@ -592,7 +588,7 @@ class AIPlayer(
         game_state = self.current_game_state
         ball_y = game_state.ball_position.y
         vel_y = game_state.ball_velocity.y
-        paddle_y = game_state.paddle_position.y
+        game_state.paddle_position.y
         
         # ✅ Специальная логика для отскоков от потолка
         if ball_y < 30 and vel_y > 0:

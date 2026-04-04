@@ -3,7 +3,7 @@
 Позволяет отложить импорт и инициализацию тяжелого модуля до первого использования.
 """
 
-from typing import Optional, Any
+from typing import Any, Optional
 
 
 class LazyLearningSystem:

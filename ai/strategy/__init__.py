@@ -8,18 +8,16 @@
 - Миксины для разделения логики (fallback, validation, adaptive, core)
 """
 
+from .paddle_fixed import PaddleFixedTargetHandler
 from .paddle_movement import PaddleMovementStrategy
-from .zone_handler import ZoneHandler
-from .target_tracker import TargetTracker
-
+from .paddle_movement_adaptive import PaddleMovementAdaptiveMixin
 # Миксины для расширенной функциональности
 from .paddle_movement_fallback import PaddleMovementFallbackMixin
 from .paddle_movement_validation import PaddleMovementValidationMixin
-from .paddle_movement_adaptive import PaddleMovementAdaptiveMixin
-
 # Новые модули для рефакторинга
 from .paddle_target import PaddleTargetSetter
-from .paddle_fixed import PaddleFixedTargetHandler
+from .target_tracker import TargetTracker
+from .zone_handler import ZoneHandler
 
 __all__ = [
     "PaddleMovementStrategy",

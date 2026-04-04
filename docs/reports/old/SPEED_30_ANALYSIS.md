@@ -262,7 +262,7 @@ max_paddle_speed = max(60, int(ball_speed * 2.6))  # Для скорости 30:
 **Ответ:** НЕТ! Проблема не в вычислениях, а в стратегии.
 
 Для детального анализа см.:
-- **[SPEED_30_MULTITHREADING_ANALYSIS.md](./SPEED_30_MULTITHREADING_ANALYSIS.md)** - Анализ многопоточности и реальных ограничений
+- **[SPEED_30_MULTITHREADING_ANALYSIS.md](SPEED_30_MULTITHREADING_ANALYSIS.md)** - Анализ многопоточности и реальных ограничений
 
 **Краткий вывод:**
 - Вычисления занимают только **2-8ms** (4.6% времени реакции)

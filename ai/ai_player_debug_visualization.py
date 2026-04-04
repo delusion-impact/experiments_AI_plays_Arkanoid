@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional, Dict, TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING, Any, Callable, Dict, Optional
 
 try:
     import pygame  # pyright: ignore[reportMissingImports]
@@ -75,7 +75,6 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                         info_lines.append("Reaction: -- (waiting for data)")
                 except Exception as e:
                     print(f"[REACTION ERROR] {e}")
-                    pass
 
             # ✅ НОВОЕ: Добавляем информацию о зацикливании
             ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0

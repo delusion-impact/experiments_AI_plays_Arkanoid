@@ -143,10 +143,10 @@ pytest tests/ -v --tb=short
 
 ## 📚 Документация
 
-- [Структура проекта](docs/PROJECT_STRUCTURE.md)
-- [Архитектура AI](docs/AI_ARCHITECTURE.md)
-- [Многопоточность](docs/MULTITHREADING_GUIDE.md)
-- [Руководство по сбросу обучения](docs/RESET_LEARNING_GUIDE.md)
+- [Структура проекта](docs/docs/PROJECT_STRUCTURE.md)
+- [Архитектура AI](docs/docs/AI_ARCHITECTURE.md)
+- [Многопоточность](docs/docs/MULTITHREADING_GUIDE.md)
+- [Руководство по сбросу обучения](docs/docs/RESET_LEARNING_GUIDE.md)
 
 ## 🔧 Конфигурация
 

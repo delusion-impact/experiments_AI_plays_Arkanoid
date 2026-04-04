@@ -4,11 +4,11 @@
 """
 
 import time
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
 
 from .ai_player_protocol import AIPlayerProtocol
-from .game_state import GameState
 from .exceptions import PredictionError
+from .game_state import GameState
 
 
 class AIPlayerStateMixin(AIPlayerProtocol):

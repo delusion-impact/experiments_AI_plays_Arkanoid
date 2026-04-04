@@ -6,14 +6,14 @@ Core часть стратегии движения платформы.
 чтобы сохранить совместимость существующих импортов.
 """
 
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
-from ..game_state import GameState
 from ..config import AIConfig
-from ..positioning.position_optimizer import PositionOptimizer
+from ..game_state import GameState
 from ..learning import LearningSystem
-from .zone_handler import ZoneHandler
+from ..positioning.position_optimizer import PositionOptimizer
 from .target_tracker import TargetTracker
+from .zone_handler import ZoneHandler
 
 
 class PaddleMovementStrategyBase:

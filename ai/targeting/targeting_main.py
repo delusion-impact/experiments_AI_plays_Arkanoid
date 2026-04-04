@@ -4,7 +4,7 @@
 """
 
 import time
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Optional
 
 from ..ai_player_protocol import AIPlayerProtocol
 from ..exceptions import PredictionError

@@ -4,11 +4,11 @@
 Содержит методы инициализации, валидации и настройки логирования.
 """
 
-import os
 import logging
+import os
 
 from .logging_config import get_log_level
-from .platform_utils import is_frozen, get_ai_directory
+from .platform_utils import get_ai_directory, is_frozen
 from .rotating_file_handler import RotatingLinesFileHandler
 
 
@@ -174,8 +174,8 @@ class AIPlayerInitMixin:
 
             # Создаем папку с полной датой для текущей сессии
             # Если папка с такой датой уже существует, добавляем 4-значный номер
-            from datetime import datetime
             import re
+            from datetime import datetime
 
             base_date_folder = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
             logs_dir = os.path.join(base_logs_dir, base_date_folder)

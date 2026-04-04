@@ -3,7 +3,7 @@
 Перенесено из ai/obsolete/ согласно плану постепенного рефакторинга ЭТАП 1
 Полная обратная совместимость интерфейса сохранена
 """
-from typing import Any, Optional
+from typing import Any
 
 
 class PositionOptimizer:

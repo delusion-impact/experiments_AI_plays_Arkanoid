@@ -5,7 +5,7 @@
 
 import json
 import os
-from typing import Dict, Any
+from typing import Any, Dict
 
 
 def analyze_session_logs(session_file: str) -> Dict[str, Any]:

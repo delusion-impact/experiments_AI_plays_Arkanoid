@@ -4,7 +4,7 @@
 Содержит методы работы с кэшем кирпичей и статистикой кэша.
 """
 
-from typing import Dict, Any
+from typing import Any, Dict
 
 from .ai_player_protocol import AIPlayerProtocol
 

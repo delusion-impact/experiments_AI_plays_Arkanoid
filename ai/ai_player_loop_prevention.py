@@ -5,7 +5,7 @@
 а также отслеживания плавности движения.
 """
 
-from typing import Optional, Any
+from typing import Any, Optional
 
 from .ai_player_protocol import AIPlayerProtocol
 

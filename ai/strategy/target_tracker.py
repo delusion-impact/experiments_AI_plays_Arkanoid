@@ -4,7 +4,7 @@
 Содержит класс TargetTracker для управления состоянием целевой позиции.
 """
 
-from typing import Optional, Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Optional
 
 from ..config import AIConfig
 

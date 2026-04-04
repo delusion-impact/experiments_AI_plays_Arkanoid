@@ -11,12 +11,12 @@
 - Fallback расчёт позиции (target_fallback)
 """
 
-from .target_selector import TargetSelector
 from .position_calculator import PositionCalculator
-from .targeting_main import AIPlayerTargetingMixin
-from .targeting_calculation import AIPlayerTargetingCalculationMixin
 from .target_calculation import AIPlayerTargetCalculationMixin
 from .target_fallback import AIPlayerTargetFallbackMixin
+from .target_selector import TargetSelector
+from .targeting_calculation import AIPlayerTargetingCalculationMixin
+from .targeting_main import AIPlayerTargetingMixin
 
 __all__ = [
     "TargetSelector",

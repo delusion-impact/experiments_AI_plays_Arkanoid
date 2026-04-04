@@ -3,7 +3,7 @@
 Содержит функции для генерации промптов и рекомендаций.
 """
 
-from typing import Dict, Any
+from typing import Any, Dict
 
 DEFAULT_PROMPT = """
 ВАЖНО:
@@ -169,7 +169,7 @@ def get_strategy_recommendation(
 
     bricks_count = current_situation.get("bricks_remaining", 25)
     ball_speed = current_situation.get("ball_speed", 5)
-    time_pressure = current_situation.get("time_pressure", False)
+    current_situation.get("time_pressure", False)
 
     if bricks_count <= 5:
         base_weights["precision"] = base_weights.get("precision", 0.5) * 1.3

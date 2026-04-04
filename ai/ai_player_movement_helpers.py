@@ -4,7 +4,6 @@
 Содержит вспомогательные методы для выполнения и валидации движения платформы.
 """
 
-import time
 
 from .ai_player_protocol import AIPlayerProtocol
 

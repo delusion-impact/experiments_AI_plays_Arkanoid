@@ -16,10 +16,11 @@
    реакции платформы с эталонным временем реакции человека.
 """
 
-import pygame  # pyright: ignore[reportMissingImports]
+import statistics
 from dataclasses import dataclass, field
 from typing import List, Optional
-import statistics
+
+import pygame  # pyright: ignore[reportMissingImports]
 
 # Константы для сравнения с человеком
 # Среднее время реакции человека: ~250ms (диапазон 150-400ms)

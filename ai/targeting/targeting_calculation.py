@@ -3,7 +3,7 @@
 Содержит методы поиска оптимальных целей, обнаружения коридоров и выбора целей.
 """
 
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
 from ..ai_player_protocol import AIPlayerProtocol
 

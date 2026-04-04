@@ -2,8 +2,8 @@
 Модели данных для AIPlayer.
 """
 
-from typing import List, Optional, Dict, Any
 from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
 
 
 @dataclass

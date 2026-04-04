@@ -10,15 +10,15 @@ performance_logger.py).
 - PerformanceLogger: наследник для метрик производительности
 """
 
+import json
 import logging
 import logging.handlers
+import os
 import queue
+import sys
 import threading
 import time
-import json
-import os
-import sys
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
 
 # ============================================================================
 # Async Logger - Основная обёртка для асинхронного логирования
@@ -551,18 +551,12 @@ def stop_async_logging() -> None:
 # ============================================================================
 
 # Реэкспорт из корневого utils.logging для обратной совместимости
-from utils.logging import (
-    ReactionEvent,
-    ReactionMetrics,
-    ReactionTimeTracker,
-    create_reaction_time_tracker,
-    BufferedLogger,
-    BufferedLoggerAdapter,
-    HUMAN_REACTION_TIME_MIN_MS,
-    HUMAN_REACTION_TIME_AVG_MS,
-    HUMAN_REACTION_TIME_MAX_MS,
-    DEFAULT_FPS,
-)
+from utils.logging import (DEFAULT_FPS, HUMAN_REACTION_TIME_AVG_MS,
+                           HUMAN_REACTION_TIME_MAX_MS,
+                           HUMAN_REACTION_TIME_MIN_MS, BufferedLogger,
+                           BufferedLoggerAdapter, ReactionEvent,
+                           ReactionMetrics, ReactionTimeTracker,
+                           create_reaction_time_tracker)
 
 __all__ = [
     "AsyncLogger",

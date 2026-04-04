@@ -3,8 +3,8 @@
 Содержит методы расчета скорости, выполнения движения и отслеживания плавности.
 """
 
-import time
 import random
+import time
 
 from .ai_player_protocol import AIPlayerProtocol
 

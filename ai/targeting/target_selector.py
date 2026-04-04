@@ -4,12 +4,11 @@
 Содержит класс TargetSelector для выбора оптимальных целей для прицеливания.
 """
 
-import math
-from typing import List, Optional, Any
+from typing import Any, List, Optional
 
-from ..game_state import GameState, Point
-from ..trajectory.trajectory_prediction import TrajectoryPredictor
 from ..config import AIConfig
+from ..game_state import GameState
+from ..trajectory.trajectory_prediction import TrajectoryPredictor
 
 
 class TargetSelector:
@@ -264,7 +263,6 @@ class TargetSelector:
 
         # Тестируем различные углы удара (смещения на платформе)
         test_offsets = [-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0]
-        best_offset = 0.0
         best_destruction_count = 0
         best_target_brick = None
 
@@ -302,7 +300,6 @@ class TargetSelector:
             # Если это лучший результат, сохраняем
             if destruction_count > best_destruction_count:
                 best_destruction_count = destruction_count
-                best_offset = offset
 
                 # Находим первый блок, который будет разрушен
                 first_hit_brick = self.find_first_brick_in_trajectory(
@@ -355,7 +352,7 @@ class TargetSelector:
         if len(bricks) <= 3:
             bottom_brick = min(bricks, key=lambda b: getattr(b, "y", 0))
 
-            ball_y = game_state.ball_position.y if game_state else 0
+            game_state.ball_position.y if game_state else 0
             vel_x = (
                 game_state.ball_velocity.x
                 if (game_state and hasattr(game_state, "ball_velocity"))

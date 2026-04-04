@@ -5,8 +5,8 @@
 исполняемый файл или как скрипт Python.
 """
 
-import sys
 import os
+import sys
 
 
 def is_frozen() -> bool:

@@ -4,7 +4,8 @@
 """
 
 import math
-from typing import List, Optional, Dict
+from typing import Dict, List, Optional
+
 from ai.game_state import GameState, Point
 
 
@@ -173,7 +174,7 @@ class TrajectorySimulator:
                 remaining_time = 0
                 break
 
-        ball_radius = self.ball_radius
+        self.ball_radius
         from ai.config import PaddleConfig
         boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
         sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))

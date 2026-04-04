@@ -9,8 +9,6 @@
 """
 
 # Реэкспорт из нового модуля для обратной совместимости
-from ai.utils.loggers import (
-    __all__ as _utils_all,
-)
+from ai.utils.loggers import __all__ as _utils_all
 
 __all__ = _utils_all

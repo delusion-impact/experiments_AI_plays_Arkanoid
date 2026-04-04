@@ -4,10 +4,10 @@
 """
 
 import re
-from pathlib import Path
-from collections import defaultdict, Counter
-from typing import Dict, List, Tuple, Optional
+from collections import Counter, defaultdict
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
 
 
 @dataclass
@@ -75,7 +75,6 @@ class LogAnalyzer:
                     target_pos = float(new_target_match.group(2))
                     distance = float(new_target_match.group(3))
                     paddle_speed = int(new_target_match.group(4))
-                    current_target = target_pos
 
                     # Извлекаем ball_y и ball_vel_y из предыдущих строк
                     ball_y, ball_vel_y = self._extract_ball_info_from_context(line)

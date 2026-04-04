@@ -2,7 +2,7 @@
 Модуль для установки целевой позиции платформы.
 """
 
-from typing import Optional, Dict
+from typing import Dict, Optional
 
 
 class PaddleTargetSetter:
@@ -197,7 +197,7 @@ class PaddleTargetSetter:
 
     def _apply_target_protection(self, optimal_x: int) -> int:
         """Применяет защиту цели."""
-        current_source = self.target_tracker.get_target_source()
+        self.target_tracker.get_target_source()
         current_target = self.target_tracker.get_target_position()
 
         if current_target is not None:

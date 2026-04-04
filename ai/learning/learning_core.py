@@ -4,10 +4,11 @@
 """
 
 import json
+import math
 import os
 import sys
-from typing import Dict, List, Any, Optional
-import math
+from typing import Any, Dict, List, Optional
+
 import numpy as np
 
 from ..platform_utils import is_frozen
@@ -16,8 +17,8 @@ from ..platform_utils import is_frozen
 try:
     from sklearn.cluster import KMeans
     from sklearn.ensemble import RandomForestClassifier
-    from sklearn.model_selection import train_test_split
     from sklearn.metrics import accuracy_score
+    from sklearn.model_selection import train_test_split
 
     SKLEARN_AVAILABLE = True
 except ImportError:
@@ -129,8 +130,8 @@ class LearningSystem:
             raise ValueError("action_result не может быть пустым")
 
         success = action_result.get("success", False)
-        action_type = action_result.get("action_type", "unknown")
-        confidence = action_result.get("confidence", 0.5)
+        action_result.get("action_type", "unknown")
+        action_result.get("confidence", 0.5)
         game_state_before = action_result.get("game_state_before")
         game_state_after = action_result.get("game_state_after")
 
@@ -225,7 +226,7 @@ class LearningSystem:
 
     def _determine_strategy_type(self, action_result: Dict[str, Any]) -> str:
         """Определяет тип стратегии на основе результата действия"""
-        action_type = action_result.get("action_type", "")
+        action_result.get("action_type", "")
         movement_distance = action_result.get("movement_distance", 0)
         time_taken = action_result.get("time_taken", 1.0)
 
@@ -244,7 +245,7 @@ class LearningSystem:
     ) -> None:
         """Обновляет предпочтения позиций платформы"""
         paddle_x_before = state_before.get("paddle_position", {}).get("x", 0)
-        paddle_x_after = state_after.get("paddle_position", {}).get("x", 0)
+        state_after.get("paddle_position", {}).get("x", 0)
 
         position_segment = int(paddle_x_before / 80)
 
@@ -617,7 +618,7 @@ class LearningSystem:
 
         bricks_count = current_situation.get("bricks_remaining", 25)
         ball_speed = current_situation.get("ball_speed", 5)
-        time_pressure = current_situation.get("time_pressure", False)
+        current_situation.get("time_pressure", False)
 
         if bricks_count <= 5:
             base_weights["precision"] *= 1.3

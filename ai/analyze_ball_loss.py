@@ -4,8 +4,8 @@
 """
 
 import re
-from typing import List, Dict, Any, cast
 from collections import defaultdict
+from typing import Any, Dict, List, cast
 
 
 def parse_ball_loss_log(log_text: str) -> List[Dict[str, Any]]:

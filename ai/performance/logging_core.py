@@ -4,12 +4,13 @@
 """
 
 import json
-import time
 import os
 import sys
-import pygame
+import time
 from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
+
+import pygame
 
 # Импорт зависимостей из родительской директории
 from ..game_state import GameState, Point

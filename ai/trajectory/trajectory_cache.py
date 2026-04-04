@@ -3,7 +3,8 @@
 Содержит классы и методы для LRU-кэширования результатов расчетов.
 """
 
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
+
 from ai.game_state import GameState, Point
 
 

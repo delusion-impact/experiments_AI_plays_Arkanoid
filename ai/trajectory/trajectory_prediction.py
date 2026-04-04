@@ -3,11 +3,12 @@ Module: trajectory_prediction
 Основной модуль предсказания траектории мяча.
 """
 
-import pygame
 import math
-from typing import List, Tuple, Optional, Any, Dict
+from typing import Any, Dict, List, Optional, Tuple
 
-from ai.game_state import Point, GameState
+import pygame
+
+from ai.game_state import GameState, Point
 
 
 class TrajectoryPredictor:
@@ -450,7 +451,7 @@ class TrajectoryPredictor:
                     brick_left = brick_data["left"]
                     brick_right = brick_data["right"]
                     brick_top = brick_data["top"]
-                    brick_bottom = brick_data["bottom"]
+                    brick_data["bottom"]
 
                     if (
                         brick_top >= sim_y
@@ -704,7 +705,6 @@ class TrajectoryPredictor:
             return
 
         # Линии траектории отключены по запросу пользователя
-        pass
 
     # ============= Методы для работы с кэшем =============
 
