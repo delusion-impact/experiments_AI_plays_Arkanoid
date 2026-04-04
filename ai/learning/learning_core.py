@@ -113,6 +113,13 @@ class LearningSystem:
 
         self.load_model()
 
+    def learn_from_result(self, action_result: Dict[str, Any]) -> None:
+        """
+        Алиас обратной совместимости для update_strategy
+        Метод вызывается из старых участков кода при обработке коллизий
+        """
+        return self.update_strategy(action_result)
+
     def update_strategy(self, action_result: Dict[str, Any]) -> None:
         """Обновляет стратегию на основе результата действия"""
         if not isinstance(action_result, dict):

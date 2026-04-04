@@ -31,6 +31,14 @@ class PositionOptimizer:
         """
         return landing_x
 
+    def optimize_position(self, landing_x: float, game_state: Any, *args, **kwargs) -> float:
+        """
+        Алиас обратной совместимости для calculate_optimal_position
+        Метод вызывается из старых участков кода
+        Принимает любые дополнительные аргументы для совместимости
+        """
+        return self.calculate_optimal_position(landing_x, game_state)
+
     def calculate_paddle_movement(self, current_x: float, target_x: float, paddle_speed: int) -> int:
         """
         Рассчитывает направление и скорость движения платформы к целевой позиции
