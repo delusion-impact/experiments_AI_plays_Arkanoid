@@ -27,6 +27,7 @@ from .targeting.targeting_calculation import AIPlayerTargetingCalculationMixin
 from .positioning.positioning_main import PositioningMainMixin
 from .positioning.positioning_optimization import PositioningOptimizationMixin
 from .ai_player_movement import AIPlayerMovementMixin
+from .strategy.ai_player_movement_core_part1 import AIPlayerMovementCorePart1Mixin
 from .position_optimizer import PositionOptimizer
 from .ai_player_learning import AIPlayerLearningMixin
 from .ai_player_init import AIPlayerInitMixin
@@ -61,6 +62,7 @@ class AIPlayer(
     PositioningMainMixin,
     PositioningOptimizationMixin,
     AIPlayerMovementMixin,
+    AIPlayerMovementCorePart1Mixin,
     AIPlayerLearningMixin,
     AIPlayerDebugVisualizationMixin,
     AIPlayerResetMixin,

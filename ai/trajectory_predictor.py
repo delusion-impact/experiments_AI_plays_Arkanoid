@@ -1,8 +1,9 @@
 """
-Прокси модуль для обратной совместимости.
-Класс TrajectoryPredictor перенесен в trajectory/trajectory_prediction.py
+Прокси модуль совместимости TrajectoryPredictor
+Актуальная реализация находится в ai.trajectory.trajectory_predictor
+Полная обратная совместимость сохранена
 """
 
-from ai.trajectory.trajectory_prediction import TrajectoryPredictor
+from .trajectory.trajectory_predictor import TrajectoryPredictor, TrajectoryPoint
 
-__all__ = ['TrajectoryPredictor']
+__all__ = ['TrajectoryPredictor', 'TrajectoryPoint']
