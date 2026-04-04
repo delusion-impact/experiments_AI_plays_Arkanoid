@@ -3,7 +3,11 @@
 """
 
 from typing import List, Tuple, Optional
+import time
 import pygame  # pyright: ignore[reportMissingImports]
+
+# ✅ Глобальный счётчик для отладочного вывода раз в 5 секунд
+_HUD_DEBUG_LAST_OUTPUT = 0.0
 
 try:
     from .game_config import (
@@ -31,15 +35,9 @@ def draw_bricks(screen: pygame.Surface, bricks: List[pygame.Rect]) -> None:
     """
     Отрисовывает все кирпичи на экране.
 
-    Каждый ряд кирпичей имеет свой цвет из палитры. Кирпичи отрисовываются
-    с цветной заливкой и темной рамкой.
-
     Args:
         screen: Поверхность pygame для отрисовки
         bricks: Список прямоугольников кирпичей для отрисовки
-
-    Note:
-        Для использования новой архитектуры с оптимизацией отрисовки см. game_views.BricksView
     """
     for idx, brick in enumerate(bricks):
         color = BRICK_COLORS[idx // BRICK_COLS % len(BRICK_COLORS)]
@@ -68,16 +66,67 @@ def draw_hud(
         training_mode: Режим обучения
         ai_player: Опциональный объект AI игрока
     """
-    # Добавляем индикатор режима обучения
-    if training_mode:
-        text = f"Очки: {score} | Жизни: {lives_left} | Скорость мяча: {ball.get_speed()} | РЕЖИМ ОБУЧЕНИЯ"
-    else:
-        text = f"Очки: {score} | Жизни: {lives_left} | Скорость: {ball.get_speed()} | ↑ ↓ - скорость"
+    # ✅ ГАРАНТИРОВАННЫЙ ВЫВОД ВСЕХ МЕТРИК
+    learning_value = 0.0
+    game_value = 0
+    best_value = 0.0
 
+    import time
+    global _HUD_DEBUG_LAST_OUTPUT
+
+    current_time = time.time()
+    need_debug_output = current_time - _HUD_DEBUG_LAST_OUTPUT > 5.0
+
+    if ai_player is not None:
+        # ✅ LEARNING метрика
+        try:
+            # ✅ Сначала используем актуальный прогресс из performance_metrics который обновляется после каждого раунда
+            if hasattr(ai_player, 'performance_metrics') and isinstance(ai_player.performance_metrics, dict):
+                learning_value = ai_player.performance_metrics.get("learning_progress", 0.0)
+            else:
+                learning_value = 0.0
+        except Exception:
+            learning_value = 0.0
+
+        # ✅ GAME метрика
+        try:
+            if hasattr(ai_player, 'performance_metrics') and isinstance(ai_player.performance_metrics, dict):
+                game_value = ai_player.performance_metrics.get('games_played', 1)
+                if game_value == 0:
+                    game_value = 1
+        except Exception:
+            game_value = 1
+
+        # ✅ BEST метрика
+        try:
+            if hasattr(ai_player, 'performance_metrics') and isinstance(ai_player.performance_metrics, dict):
+                best_raw = ai_player.performance_metrics.get("best_time_50_bricks")
+                best_value = best_raw if (best_raw is not None and best_raw > 0) else 0.0
+        except Exception:
+            pass
+
+
+    # ✅ ЕДИНАЯ СТРОКА HUD
+    hud_parts = [
+        f"Очки: {score}",
+        f"Жизни: {lives_left}",
+        f"Скорость: {ball.get_speed():.0f}"
+    ]
+
+    # ✅ УБРАНО ДУБЛИРОВАНИЕ МЕТРИК - они уже отображаются в левой панели
+    # if ai_player is not None:
+    #     hud_parts.extend([
+    #         f"learning: {learning_value:.0%}",
+    #         f"game: {game_value}",
+    #         f"best: {best_value:.0f}"
+    #     ])
+
+    text = " | ".join(hud_parts)
+    
     surf = font.render(
         text,
         True,
-        (255, 255, 255) if not training_mode else (255, 255, 0),
+        (255, 255, 255),
     )
     screen.blit(surf, (SCREEN_WIDTH - surf.get_width() - 20, 20))
 
@@ -109,20 +158,18 @@ def render_colored_hint(
     key_words = ["Enter", "H", "M", "ESC", "↑", "↓", "0", "8"]
 
     for word in words:
-        # Убираем знаки препинания для сравнения
         clean_word = word.rstrip(".,:!?")
 
         if clean_word in key_words:
-            # Выделяем ключевое слово цветом
             color = key_color
         else:
             color = base_color
 
         surf = font.render(word, True, color)
         screen.blit(surf, (x, y))
-        x += surf.get_width() + font.size(" ")[0]  # добавляем пробел
+        x += surf.get_width() + font.size(" ")[0]
 
-    return x - pos[0]  # возвращаем ширину текста
+    return x - pos[0]
 
 
 def draw_start_hint(screen: pygame.Surface, font: pygame.font.Font) -> None:

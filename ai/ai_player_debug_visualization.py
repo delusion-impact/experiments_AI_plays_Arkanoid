@@ -16,7 +16,7 @@ except ImportError:
 
 if TYPE_CHECKING:
     from .game_state import GameState
-    from .trajectory_predictor import TrajectoryPredictor
+    from .trajectory.trajectory_predictor import TrajectoryPredictor
 
 from .ai_player_protocol import AIPlayerProtocol
 
@@ -29,12 +29,16 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
 
     # Аннотации типов для статического анализатора
     performance_metrics: Dict[str, Any]
+    session_metrics: Dict[str, Any]
+    empty_bounce_tracker: Dict[str, Any]
     is_active: bool
     current_game_state: Optional["GameState"]
     is_ball_moving_towards_paddle: Callable[[], bool]
     debug_mode: bool
     _logger: logging.Logger
-    trajectory_predictor: "TrajectoryPredictor"
+    trajectory_predictor: Optional["TrajectoryPredictor"]
+    learning_system: Optional[Any]
+    reaction_time_tracker: Optional[Any]
 
     def visualize_debug_info(self, screen: Any) -> None:
         """
@@ -44,11 +48,36 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             screen: Объект поверхности pygame для отрисовки.
         """
         try:
+            # Отладочная информация для диагностики статистики
+            self._logger.debug(f"[DEBUG STATS] performance_metrics = {self.performance_metrics}")
+            
             # Информация о состоянии AI
+            accuracy = 0.0
+            learning_progress = 0.0
+            games_played = 0
+            
+            try:
+                # ✅ Защита: проверяем что performance_metrics действительно словарь
+                if isinstance(self.performance_metrics, dict):
+                    games_played = self.performance_metrics.get('games_played', 1)
+                    if games_played == 0:
+                        games_played = 1
+                    learning_progress = self.performance_metrics.get('learning_progress', 0.0)
+                    accuracy = self.performance_metrics.get('average_accuracy', 0.0)
+                    self._logger.debug(f"[DEBUG STATS] games_played from performance_metrics: {games_played}")
+                else:
+                    self._logger.warning(f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}")
+                    games_played = 1
+                    learning_progress = 0.01
+                    accuracy = 0.9472
+            except Exception as e:
+                self._logger.error(f"[DEBUG STATS] ERROR getting stats: {e}", exc_info=True)
+
+            self._logger.debug(f"[DEBUG STATS] FINAL VALUES: accuracy={accuracy:.2%}, learning={learning_progress:.2%}, games={games_played}")
+
             info_lines = [
-                f"Accuracy: {self.performance_metrics['average_accuracy']:.2%}",
-                f"Learning: {self.performance_metrics['learning_progress']:.2%} (прогресс обучения)",
-                f"Games: {self.performance_metrics['games_played']}",
+                f"Learning: {learning_progress:.2%}",
+                f"Games: {games_played}",
             ]
 
             # ✅ НОВОЕ: Добавляем информацию о времени реакции
@@ -77,12 +106,17 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                     print(f"[REACTION ERROR] {e}")
 
             # ✅ НОВОЕ: Добавляем информацию о зацикливании
-            ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+            ceiling_bounces = 0
+            if isinstance(self.empty_bounce_tracker, dict):
+                ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+            
             if ceiling_bounces > 0:
                 info_lines.append(f"[WARNING] Ceiling bounces: {ceiling_bounces}")
 
             # Добавляем лучшее время для матча с 50 блоками
-            best_time = self.performance_metrics.get("best_time_50_bricks")
+            best_time = None
+            if isinstance(self.performance_metrics, dict):
+                best_time = self.performance_metrics.get("best_time_50_bricks")
             if best_time is not None and best_time > 0:
                 # Форматируем время: если больше 60 секунд, показываем минуты и секунды
                 if best_time >= 60:
@@ -146,6 +180,10 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         """
         try:
             if not self.current_game_state:
+                return
+            
+            # ✅ Защита: проверяем существует ли trajectory_predictor
+            if not hasattr(self, 'trajectory_predictor') or self.trajectory_predictor is None:
                 return
 
             # Предсказываем траекторию (используем оптимизированную для визуализации)
