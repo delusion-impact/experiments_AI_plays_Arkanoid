@@ -199,7 +199,7 @@ def handle_game_restart_training(
 
     try:
         if hasattr(ai_player, "on_game_end"):
-            ai_player.on_game_end(is_victory, score, training_mode=training_mode)
+            ai_player.on_game_end(is_victory, score, game_time_seconds, training_mode=training_mode)
     except Exception as e:
         if not getattr(sys, "frozen", False):
             print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
@@ -554,7 +554,7 @@ def handle_all_lives_lost_after_ball_loss(
 
         try:
             if hasattr(ai_player, "on_game_end"):
-                ai_player.on_game_end(False, score, training_mode=training_mode)
+                ai_player.on_game_end(False, score, game_time_seconds, training_mode=training_mode)
         except Exception as e:
             if not getattr(sys, "frozen", False):
                 print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")

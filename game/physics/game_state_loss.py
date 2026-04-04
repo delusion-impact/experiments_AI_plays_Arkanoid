@@ -2,6 +2,24 @@
 Module: game_state_loss
 """
 
+import sys
+import time
+import random
+import math
+import traceback
+from typing import Tuple, Optional, Any
+
+try:
+    from ..game_models import Ball, Paddle
+    from ..game_config import MAX_LIVES, BALL_SPEED_MAX, BRICK_ROWS, BRICK_COLS, PADDLE_SPEED, PADDLE_WIDTH
+    from game.physics.game_state_restart import handle_game_restart_training
+    from ai.ai_player import AIPlayer
+except ImportError:
+    from game.game_models import Ball, Paddle
+    from game.game_config import MAX_LIVES, BALL_SPEED_MAX, BRICK_ROWS, BRICK_COLS, PADDLE_SPEED, PADDLE_WIDTH
+    from game.physics.game_state_restart import handle_game_restart_training
+    from ai.ai_player import AIPlayer
+
 
 def handle_ball_loss(
     ball: Ball,
@@ -569,7 +587,7 @@ def handle_all_lives_lost_after_ball_loss(
 
             if hasattr(ai_player, "on_game_end"):
 
-                ai_player.on_game_end(False, score, training_mode=training_mode)
+                ai_player.on_game_end(False, score, game_time_seconds, training_mode=training_mode)
 
         except Exception as e:
 

@@ -2,6 +2,23 @@
 Module: game_state_restart
 """
 
+import sys
+import time
+import random
+import math
+from typing import Tuple, Optional, Any
+
+try:
+    from ..game_models import Ball, Paddle
+    from ..game_config import MAX_LIVES, BALL_SPEED_MAX, BRICK_ROWS, BRICK_COLS, RANDOM_BALL_START_DIRECTION, BALL_SIZE
+    from ..game_utils import build_bricks
+    from ai.ai_player import AIPlayer
+except ImportError:
+    from game.game_models import Ball, Paddle
+    from game.game_config import MAX_LIVES, BALL_SPEED_MAX, BRICK_ROWS, BRICK_COLS, RANDOM_BALL_START_DIRECTION, BALL_SIZE
+    from game.game_utils import build_bricks
+    from ai.ai_player import AIPlayer
+
 
 def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
     """
@@ -312,7 +329,7 @@ def handle_game_restart_training(
 
         if hasattr(ai_player, "on_game_end"):
 
-            ai_player.on_game_end(is_victory, score, training_mode=training_mode)
+            ai_player.on_game_end(is_victory, score, game_time_seconds, training_mode=training_mode)
 
     except Exception as e:
 

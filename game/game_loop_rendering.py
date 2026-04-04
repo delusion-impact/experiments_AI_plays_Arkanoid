@@ -107,19 +107,15 @@ def render_game_frame(
     )
 
     if not game_started:
-        if training_mode:
-            # В режиме обучения показываем специальную подсказку
-            training_hint = big_font.render(
-                f"РЕЖИМ ОБУЧЕНИЯ | Раунд: {training_rounds + 1}",
-                True,
-                (0, 255, 255),
-            )
-            training_rect = training_hint.get_rect(
-                center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
-            )
-            screen.blit(training_hint, training_rect)
-        else:
-            draw_start_hint(screen, big_font)
+        start_hint = big_font.render(
+            f"Раунд: {training_rounds + 1}",
+            True,
+            (0, 255, 255),
+        )
+        start_rect = start_hint.get_rect(
+            center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
+        )
+        screen.blit(start_hint, start_rect)
 
     pygame.display.flip()
     clock.tick(FPS)

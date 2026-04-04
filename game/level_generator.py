@@ -7,6 +7,7 @@
 """
 
 import random
+import time
 from typing import List, Optional
 
 import pygame  # type: ignore[reportMissingImports]
@@ -42,9 +43,7 @@ class LevelGenerator:
                   Если None, используется значение из конфигурации.
         """
         if seed is None:
-            seed = LEVEL_GENERATION_SEED
-        if seed != 0:
-            random.seed(seed)
+            seed = int(time.time() * 1000)
         self._rng = random.Random(seed)
 
     def generate_level(
@@ -317,7 +316,7 @@ _default_generator: Optional[LevelGenerator] = None
 
 def get_level_generator(seed: Optional[int] = None) -> LevelGenerator:
     """
-    Получает экземпляр генератора уровней (синглтон).
+    Получает экземпляр генератора уровней (всегда создается новый экземпляр).
 
     Args:
         seed: Seed для генератора случайных чисел.
@@ -325,10 +324,7 @@ def get_level_generator(seed: Optional[int] = None) -> LevelGenerator:
     Returns:
         Экземпляр LevelGenerator.
     """
-    global _default_generator
-    if _default_generator is None:
-        _default_generator = LevelGenerator(seed)
-    return _default_generator
+    return LevelGenerator(seed)
 
 
 def generate_new_level(
