@@ -18,23 +18,15 @@
 УСТАРЕЛО: Используйте utils.logging.ReactionTimeTracker
 """
 
-# Реэкспорт из нового модуля для обратной совместимости
-from ai.utils.loggers import (
-    ReactionEvent,
-    ReactionMetrics,
-    ReactionTimeTracker,
-    create_reaction_time_tracker,
-    HUMAN_REACTION_TIME_MIN_MS,
-    HUMAN_REACTION_TIME_AVG_MS,
-    HUMAN_REACTION_TIME_MAX_MS,
-    DEFAULT_FPS,
-    __all__ as _utils_all,
-)
-
+import logging
 # Дополнительные функции из этого модуля (для обратной совместимости)
 import time
-import logging
 from typing import Any
+
+# Реэкспорт из нового модуля для обратной совместимости
+from ai.utils.loggers import ReactionTimeTracker
+from ai.utils.loggers import create_reaction_time_tracker
+from ai.utils.loggers import __all__ as _utils_all
 
 # Создаем локальный logger
 _logger = logging.getLogger("reaction_metrics")
