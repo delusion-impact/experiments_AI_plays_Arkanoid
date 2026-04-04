@@ -1,0 +1,261 @@
+************* Module Command line
+Command line:1:0: W0012: Unknown option value for '--enable', expected a valid pylint message and got 'unused-function' (unknown-option-value)
+Command line:1:0: W0012: Unknown option value for '--enable', expected a valid pylint message and got 'unused-class' (unknown-option-value)
+Command line:1:0: W0012: Unknown option value for '--enable', expected a valid pylint message and got 'dead-code' (unknown-option-value)
+Command line:1:0: W0012: Unknown option value for '--enable', expected a valid pylint message and got 'redefined-in-loop' (unknown-option-value)
+Command line:1:0: W0012: Unknown option value for '--enable', expected a valid pylint message and got 'missing-except-raise' (unknown-option-value)
+************* Module ai.trajectory.trajectory_prediction
+ai\trajectory\trajectory_prediction.py:505:12: E0001: Parsing failed: 'unexpected indent (ai.trajectory.trajectory_prediction, line 505)' (syntax-error)
+************* Module ai.trajectory.trajectory_simulation
+ai\trajectory\trajectory_simulation.py:171:12: E0001: Parsing failed: 'unexpected indent (ai.trajectory.trajectory_simulation, line 171)' (syntax-error)
+************* Module ai.ai_player
+ai\ai_player.py:483:8: W0621: Redefining name 'time' from outer scope (line 5) (redefined-outer-name)
+************* Module ai.ai_player_ball_tracking
+ai\ai_player_ball_tracking.py:56:19: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module ai.ai_player_debug_visualization
+ai\ai_player_debug_visualization.py:76:23: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\ai_player_debug_visualization.py:202:15: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module ai.ai_player_init
+ai\ai_player_init.py:136:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\ai_player_init.py:98:19: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\ai_player_init.py:130:27: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\ai_player_init.py:196:23: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module ai.ai_player_match_processing
+ai\ai_player_match_processing.py:19:53: W0613: Unused argument 'final_score' (unused-argument)
+ai\ai_player_match_processing.py:192:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\ai_player_match_processing.py:302:15: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module ai.ai_player_movement_core_part2
+ai\ai_player_movement_core_part2.py:23:8: W0613: Unused argument 'separation_zone_start' (unused-argument)
+ai\ai_player_movement_core_part2.py:24:8: W0613: Unused argument 'paddle_zone_start' (unused-argument)
+************* Module ai.ai_player_movement_core_part3
+ai\ai_player_movement_core_part3.py:112:12: W0612: Unused variable 'in_separation_zone' (unused-variable)
+************* Module ai.ai_player_movement_helpers
+ai\ai_player_movement_helpers.py:65:44: W0613: Unused argument 'current_x' (unused-argument)
+ai\ai_player_movement_helpers.py:65:60: W0613: Unused argument 'paddle_speed' (unused-argument)
+ai\ai_player_movement_helpers.py:7:0: W0611: Unused import time (unused-import)
+************* Module ai.ai_player_position_optimization_part2
+ai\ai_player_position_optimization_part2.py:36:8: W0612: Unused variable 'best_offset' (unused-variable)
+ai\ai_player_position_optimization_part2.py:268:12: W0612: Unused variable 'ball_y' (unused-variable)
+ai\ai_player_position_optimization_part2.py:359:12: W0612: Unused variable 'ball_y' (unused-variable)
+ai\ai_player_position_optimization_part2.py:367:12: W0612: Unused variable 'vel_y' (unused-variable)
+ai\ai_player_position_optimization_part2.py:374:12: W0612: Unused variable 'distance_to_brick' (unused-variable)
+ai\ai_player_position_optimization_part2.py:432:8: W0612: Unused variable 'brick_top' (unused-variable)
+ai\ai_player_position_optimization_part2.py:433:8: W0612: Unused variable 'brick_bottom' (unused-variable)
+************* Module ai.ai_player_reset
+ai\ai_player_reset.py:161:12: W0611: Unused BALL_SPEED_DEFAULT imported from game.game_config (unused-import)
+ai\ai_player_reset.py:197:16: W0612: Unused variable 'learning_data' (unused-variable)
+************* Module ai.ai_player_state
+ai\ai_player_state.py:129:19: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module ai.analyze_ball_loss
+ai\analyze_ball_loss.py:11:24: W0621: Redefining name 'log_text' from outer scope (line 337) (redefined-outer-name)
+ai\analyze_ball_loss.py:13:4: W0621: Redefining name 'losses' from outer scope (line 357) (redefined-outer-name)
+ai\analyze_ball_loss.py:146:19: W0621: Redefining name 'losses' from outer scope (line 357) (redefined-outer-name)
+ai\analyze_ball_loss.py:151:4: W0621: Redefining name 'analysis' from outer scope (line 358) (redefined-outer-name)
+ai\analyze_ball_loss.py:276:19: W0621: Redefining name 'analysis' from outer scope (line 358) (redefined-outer-name)
+************* Module ai.position_optimizer
+ai\position_optimizer.py:51:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\position_optimizer.py:142:8: W0612: Unused variable 'paddle_y' (unused-variable)
+ai\position_optimizer.py:148:45: W0613: Unused argument 'paddle_speed' (unused-argument)
+ai\position_optimizer.py:194:19: W0612: Unused variable 'distance' (unused-variable)
+ai\position_optimizer.py:351:57: W0613: Unused argument 'trajectory_predictor' (unused-argument)
+ai\position_optimizer.py:365:8: W0612: Unused variable 'paddle_y' (unused-variable)
+************* Module ai.reaction_time_metrics
+ai\reaction_time_metrics.py:161:24: W0613: Unused argument 'ball_x' (unused-argument)
+ai\reaction_time_metrics.py:161:39: W0613: Unused argument 'ball_y' (unused-argument)
+ai\reaction_time_metrics.py:161:54: W0613: Unused argument 'paddle_x' (unused-argument)
+ai\reaction_time_metrics.py:161:71: W0613: Unused argument 'paddle_y' (unused-argument)
+ai\reaction_time_metrics.py:189:4: W0613: Unused argument 'ball_x' (unused-argument)
+ai\reaction_time_metrics.py:189:19: W0613: Unused argument 'ball_y' (unused-argument)
+ai\reaction_time_metrics.py:189:34: W0613: Unused argument 'paddle_x' (unused-argument)
+ai\reaction_time_metrics.py:189:51: W0613: Unused argument 'paddle_y' (unused-argument)
+************* Module ai.trajectory_predictor
+ai\trajectory_predictor.py:92:12: W0612: Unused variable 'i' (unused-variable)
+ai\trajectory_predictor.py:369:12: W0612: Unused variable 'iteration' (unused-variable)
+ai\trajectory_predictor.py:406:20: W0612: Unused variable 'brick_bottom' (unused-variable)
+************* Module ai.learning.learning_analysis
+ai\learning\learning_analysis.py:161:11: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module ai.learning.learning_core
+ai\learning\learning_core.py:125:8: W0612: Unused variable 'action_type' (unused-variable)
+ai\learning\learning_core.py:126:8: W0612: Unused variable 'confidence' (unused-variable)
+ai\learning\learning_core.py:221:8: W0612: Unused variable 'action_type' (unused-variable)
+ai\learning\learning_core.py:240:8: W0612: Unused variable 'paddle_x_after' (unused-variable)
+ai\learning\learning_core.py:479:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\learning\learning_core.py:613:8: W0612: Unused variable 'time_pressure' (unused-variable)
+ai\learning\learning_core.py:667:19: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\learning\learning_core.py:652:16: W0612: Unused variable 'features_count' (unused-variable)
+ai\learning\learning_core.py:755:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\learning\learning_core.py:770:19: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module ai.learning.learning_interface
+ai\learning\learning_interface.py:172:4: W0612: Unused variable 'time_pressure' (unused-variable)
+************* Module ai.metrics.performance_metrics
+ai\metrics\performance_metrics.py:187:8: W0613: Unused argument 'intercept_success_rate' (unused-argument)
+************* Module ai.metrics.reaction_metrics
+ai\metrics\reaction_metrics.py:148:8: W0613: Unused argument 'separation_zone_top' (unused-argument)
+ai\metrics\reaction_metrics.py:149:8: W0613: Unused argument 'separation_zone_bottom' (unused-argument)
+ai\metrics\reaction_metrics.py:216:8: W0613: Unused argument 'paddle_x' (unused-argument)
+ai\metrics\reaction_metrics.py:217:8: W0613: Unused argument 'ball_speed' (unused-argument)
+ai\metrics\reaction_metrics.py:218:8: W0613: Unused argument 'current_frame' (unused-argument)
+************* Module ai.performance.logging_analytics
+ai\performance\logging_analytics.py:157:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_analytics.py:120:19: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_analytics.py:86:31: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_analytics.py:103:31: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_analytics.py:117:27: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_analytics.py:153:19: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_analytics.py:133:31: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_analytics.py:148:31: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module ai.performance.logging_core
+ai\performance\logging_core.py:43:4: W0702: No exception type(s) specified (bare-except)
+ai\performance\logging_core.py:148:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_core.py:128:27: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_core.py:143:27: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_core.py:180:19: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_core.py:451:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_core.py:477:19: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\performance\logging_core.py:492:15: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module ai.strategy.paddle_fixed
+ai\strategy\paddle_fixed.py:83:33: W0613: Unused argument 'in_separation_zone' (unused-argument)
+ai\strategy\paddle_fixed.py:99:14: W0613: Unused argument 'ball_y' (unused-argument)
+ai\strategy\paddle_fixed.py:129:45: W0613: Unused argument 'ball_y' (unused-argument)
+************* Module ai.strategy.paddle_movement
+ai\strategy\paddle_movement.py:294:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\strategy\paddle_movement.py:370:16: W0612: Unused variable 'ball_speed' (unused-variable)
+************* Module ai.strategy.paddle_movement_adaptive
+ai\strategy\paddle_movement_adaptive.py:266:24: W0702: No exception type(s) specified (bare-except)
+ai\strategy\paddle_movement_adaptive.py:191:12: W0612: Unused variable 'ball_vel_x' (unused-variable)
+ai\strategy\paddle_movement_adaptive.py:661:8: W0612: Unused variable 'should_continue_moving' (unused-variable)
+************* Module ai.strategy.paddle_movement_validation
+ai\strategy\paddle_movement_validation.py:199:8: W0613: Unused argument 'ball_vel_y' (unused-argument)
+ai\strategy\paddle_movement_validation.py:200:8: W0613: Unused argument 'distance_to_target' (unused-argument)
+ai\strategy\paddle_movement_validation.py:201:8: W0613: Unused argument 'paddle_speed' (unused-argument)
+************* Module ai.strategy.paddle_target
+ai\strategy\paddle_target.py:152:35: W0613: Unused argument 'ball_y' (unused-argument)
+ai\strategy\paddle_target.py:218:16: W0702: No exception type(s) specified (bare-except)
+ai\strategy\paddle_target.py:200:8: W0612: Unused variable 'current_source' (unused-variable)
+************* Module ai.strategy.target_tracker
+ai\strategy\target_tracker.py:86:20: W0702: No exception type(s) specified (bare-except)
+ai\strategy\target_tracker.py:40:8: W0613: Unused argument 'current_pos' (unused-argument)
+ai\strategy\target_tracker.py:144:8: W0702: No exception type(s) specified (bare-except)
+ai\strategy\target_tracker.py:254:8: W0613: Unused argument 'current_pos' (unused-argument)
+ai\strategy\target_tracker.py:256:8: W0613: Unused argument 'max_reachable_distance' (unused-argument)
+************* Module ai.strategy.zone_handler
+ai\strategy\zone_handler.py:117:12: W0612: Unused variable 'in_separation_zone' (unused-variable)
+************* Module ai.targeting.position_calculator
+ai\targeting\position_calculator.py:602:8: W0613: Unused argument 'zones' (unused-argument)
+************* Module ai.targeting.target_calculation
+ai\targeting\target_calculation.py:488:8: W0612: Unused variable 'ball_radius' (unused-variable)
+************* Module ai.targeting.target_selector
+ai\targeting\target_selector.py:267:8: W0612: Unused variable 'best_offset' (unused-variable)
+ai\targeting\target_selector.py:358:12: W0612: Unused variable 'ball_y' (unused-variable)
+ai\targeting\target_selector.py:7:0: W0611: Unused import math (unused-import)
+ai\targeting\target_selector.py:10:0: W0611: Unused Point imported from game_state (unused-import)
+************* Module ai.trajectory.__init__
+ai\trajectory\__init__.py:6:0: E0001: Cannot import 'ai.trajectory.trajectory_prediction' due to 'unexpected indent (ai.trajectory.trajectory_prediction, line 505)' (syntax-error)
+ai\trajectory\__init__.py:8:0: E0001: Cannot import 'ai.trajectory.trajectory_simulation' due to 'unexpected indent (ai.trajectory.trajectory_simulation, line 171)' (syntax-error)
+************* Module ai.utils.loggers
+ai\utils\loggers.py:267:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\utils\loggers.py:254:27: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\utils\loggers.py:265:27: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\utils\loggers.py:296:19: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\utils\loggers.py:335:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\utils\loggers.py:362:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\utils\loggers.py:473:15: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\utils\loggers.py:507:19: W0718: Catching too general exception Exception (broad-exception-caught)
+ai\utils\loggers.py:521:15: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module game.game_loop_initialization
+game\game_loop_initialization.py:183:11: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_initialization.py:238:11: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_initialization.py:204:4: W0613: Unused argument 'logger' (unused-argument)
+game\game_loop_initialization.py:295:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_initialization.py:356:4: W0613: Unused argument 'game_start_time' (unused-argument)
+************* Module game.game_loop_physics_ball
+game\game_loop_physics_ball.py:74:19: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_ball.py:120:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_ball.py:25:4: W0613: Unused argument 'logger' (unused-argument)
+************* Module game.game_loop_physics_bricks
+game\game_loop_physics_bricks.py:38:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_bricks.py:69:19: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module game.game_loop_physics_loss
+game\game_loop_physics_loss.py:87:23: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_loss.py:74:35: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_loss.py:85:39: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_loss.py:102:16: W0612: Unused variable 'adjusted_speed' (unused-variable)
+game\game_loop_physics_loss.py:108:16: W0612: Unused variable 'ball_was_in_separation_zone' (unused-variable)
+game\game_loop_physics_loss.py:116:20: W0612: Unused variable 'ball_zone' (unused-variable)
+game\game_loop_physics_loss.py:122:16: W0612: Unused variable 'ball_hit_paddle' (unused-variable)
+game\game_loop_physics_loss.py:10:4: W0611: Unused MAX_LIVES imported from game_config (unused-import)
+************* Module game.game_loop_physics_paddle
+game\game_loop_physics_paddle.py:117:11: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_paddle.py:25:4: W0613: Unused argument 'training_mode' (unused-argument)
+game\game_loop_physics_paddle.py:26:4: W0613: Unused argument 'ai_player' (unused-argument)
+game\game_loop_physics_paddle.py:200:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_paddle.py:171:23: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_paddle.py:176:27: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_paddle.py:291:4: W0613: Unused argument 'game_started' (unused-argument)
+************* Module game.game_loop_physics_restart
+game\game_loop_physics_restart.py:193:11: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_restart.py:203:11: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_restart.py:318:4: W0613: Unused argument 'game_over' (unused-argument)
+game\game_loop_physics_restart.py:548:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_restart.py:558:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\game_loop_physics_restart.py:466:4: W0613: Unused argument 'frame_counter' (unused-argument)
+game\game_loop_physics_restart.py:707:4: W0613: Unused argument 'frame_counter' (unused-argument)
+game\game_loop_physics_restart.py:13:4: W0611: Unused PADDLE_SPEED imported from game_config (unused-import)
+game\game_loop_physics_restart.py:13:4: W0611: Unused PADDLE_WIDTH imported from game_config (unused-import)
+game\game_loop_physics_restart.py:13:4: W0611: Unused SCREEN_WIDTH imported from game_config (unused-import)
+game\game_loop_physics_restart.py:13:4: W0611: Unused SEPARATION_ZONE_TOP imported from game_config (unused-import)
+************* Module game.game_rendering
+game\game_rendering.py:57:4: W0613: Unused argument 'ai_player' (unused-argument)
+************* Module game.PyGameBall
+game\PyGameBall.py:115:23: W0621: Redefining name 'logger' from outer scope (line 188) (redefined-outer-name)
+game\PyGameBall.py:252:16: W0621: Redefining name 'os' from outer scope (line 5) (redefined-outer-name)
+game\PyGameBall.py:257:12: W0702: No exception type(s) specified (bare-except)
+game\PyGameBall.py:276:12: W0702: No exception type(s) specified (bare-except)
+game\PyGameBall.py:222:4: W0611: Unused SCREEN_HEIGHT imported from game_config (unused-import)
+game\PyGameBall.py:222:4: W0611: Unused SCREEN_WIDTH imported from game_config (unused-import)
+************* Module game.settings
+game\settings.py:23:0: W0611: Unused SettingsConstants imported from config.game_settings (unused-import)
+game\settings.py:23:0: W0611: Unused SettingsValidator imported from config.game_settings (unused-import)
+************* Module game.physics.brick_collisions
+game\physics\brick_collisions.py:94:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\physics\brick_collisions.py:143:19: W0718: Catching too general exception Exception (broad-exception-caught)
+game\physics\brick_collisions.py:11:4: W0611: Unused BALL_SIZE imported from game_config (unused-import)
+game\physics\brick_collisions.py:11:4: W0611: Unused BRICK_COLS imported from game_config (unused-import)
+game\physics\brick_collisions.py:11:4: W0611: Unused BRICK_ROWS imported from game_config (unused-import)
+game\physics\brick_collisions.py:11:4: W0611: Unused MAX_LIVES imported from game_config (unused-import)
+game\physics\brick_collisions.py:11:4: W0611: Unused PADDLE_SPEED imported from game_config (unused-import)
+game\physics\brick_collisions.py:11:4: W0611: Unused PADDLE_WIDTH imported from game_config (unused-import)
+game\physics\brick_collisions.py:11:4: W0611: Unused SCREEN_WIDTH imported from game_config (unused-import)
+game\physics\brick_collisions.py:11:4: W0611: Unused BALL_SPEED_MAX imported from game_config (unused-import)
+game\physics\brick_collisions.py:11:4: W0611: Unused RANDOM_BALL_START_DIRECTION imported from game_config (unused-import)
+game\physics\brick_collisions.py:23:4: W0611: Unused Paddle imported from game_models (unused-import)
+game\physics\brick_collisions.py:24:4: W0611: Unused build_bricks imported from game_utils (unused-import)
+************* Module game.physics.game_state
+game\physics\game_state.py:189:16: W0702: No exception type(s) specified (bare-except)
+game\physics\game_state.py:169:28: W0702: No exception type(s) specified (bare-except)
+game\physics\game_state.py:185:32: W0702: No exception type(s) specified (bare-except)
+game\physics\game_state.py:609:11: W0718: Catching too general exception Exception (broad-exception-caught)
+game\physics\game_state.py:625:11: W0718: Catching too general exception Exception (broad-exception-caught)
+game\physics\game_state.py:799:4: W0613: Unused argument 'game_over' (unused-argument)
+game\physics\game_state.py:1132:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\physics\game_state.py:1148:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\physics\game_state.py:1007:4: W0613: Unused argument 'frame_counter' (unused-argument)
+game\physics\game_state.py:1369:4: W0613: Unused argument 'frame_counter' (unused-argument)
+game\physics\game_state.py:14:4: W0611: Unused SCREEN_WIDTH imported from game_config (unused-import)
+game\physics\game_state.py:14:4: W0611: Unused SEPARATION_ZONE_TOP imported from game_config (unused-import)
+************* Module game.physics.game_state_loss
+game\physics\game_state_loss.py:184:16: W0702: No exception type(s) specified (bare-except)
+game\physics\game_state_loss.py:164:28: W0702: No exception type(s) specified (bare-except)
+game\physics\game_state_loss.py:180:32: W0702: No exception type(s) specified (bare-except)
+game\physics\game_state_loss.py:558:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\physics\game_state_loss.py:574:15: W0718: Catching too general exception Exception (broad-exception-caught)
+game\physics\game_state_loss.py:377:4: W0613: Unused argument 'frame_counter' (unused-argument)
+************* Module game.physics.game_state_restart
+game\physics\game_state_restart.py:301:11: W0718: Catching too general exception Exception (broad-exception-caught)
+game\physics\game_state_restart.py:317:11: W0718: Catching too general exception Exception (broad-exception-caught)
+************* Module game.physics.game_state_victory
+game\physics\game_state_victory.py:13:4: W0613: Unused argument 'frame_counter' (unused-argument)
+
+-----------------------------------
+Your code has been rated at 9.79/10
+

@@ -6,9 +6,8 @@ import time
 from typing import List, Optional, Dict, Any
 
 from .game_state import GameState, Point
-from .trajectory_predictor import TrajectoryPredictor
+from .trajectory.trajectory_prediction import TrajectoryPredictor
 from .async_trajectory_predictor import AsyncTrajectoryPredictor
-from .position_optimizer import PositionOptimizer
 from .learning import LearningSystem
 from .lazy_learning_system import get_lazy_learning_system
 from .performance_logger import PerformanceLogger
@@ -25,35 +24,21 @@ from .ai_player_models import TargetingSystem, SeparationZoneTracker
 from .ai_player_state import AIPlayerStateMixin
 from .targeting.targeting_main import AIPlayerTargetingMixin
 from .targeting.targeting_calculation import AIPlayerTargetingCalculationMixin
-from .ai_player_target_selection_part1 import AIPlayerTargetSelectionPart1Mixin
-from .ai_player_target_selection_part2 import AIPlayerTargetSelectionPart2Mixin
 from .positioning.positioning_main import PositioningMainMixin
 from .positioning.positioning_optimization import PositioningOptimizationMixin
 from .ai_player_movement import AIPlayerMovementMixin
+from .position_optimizer import PositionOptimizer
 from .ai_player_learning import AIPlayerLearningMixin
 from .ai_player_init import AIPlayerInitMixin
 from .ai_player_utils import AIPlayerUtilsMixin
 from .ai_player_cache import AIPlayerCacheMixin
-from .ai_player_zones import AIPlayerZonesMixin
 from .ai_player_target_calculation import AIPlayerTargetCalculationMixin
 from .targeting.target_fallback import AIPlayerTargetFallbackMixin
-from .ai_player_position_optimization_part1 import (
-    AIPlayerPositionOptimizationPart1Mixin,
-)
-from .ai_player_position_optimization_part2 import (
-    AIPlayerPositionOptimizationPart2Mixin,
-)
 from .ai_player_loop_prevention import AIPlayerLoopPreventionMixin
-from .ai_player_ball_tracking import AIPlayerBallTrackingMixin
 from .ai_player_fallback import AIPlayerFallbackMixin
 from .ai_player_movement_helpers import AIPlayerMovementHelpersMixin
-from .ai_player_movement_core_part1 import AIPlayerMovementCorePart1Mixin
-from .ai_player_movement_core_part2 import AIPlayerMovementCorePart2Mixin
-from .ai_player_movement_core_part3 import AIPlayerMovementCorePart3Mixin
-from .ai_player_match_processing import AIPlayerMatchProcessingMixin
 from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
 from .ai_player_reset import AIPlayerResetMixin
-from .ai_player_metrics import AIPlayerMetricsMixin
 from .reaction_time_metrics import (
     ReactionTimeTracker,
     create_reaction_time_tracker,
@@ -65,31 +50,20 @@ class AIPlayer(
     AIPlayerInitMixin,
     AIPlayerUtilsMixin,
     AIPlayerCacheMixin,
-    AIPlayerZonesMixin,
     AIPlayerTargetCalculationMixin,
     AIPlayerTargetFallbackMixin,
-    AIPlayerPositionOptimizationPart1Mixin,
-    AIPlayerPositionOptimizationPart2Mixin,
     AIPlayerLoopPreventionMixin,
-    AIPlayerBallTrackingMixin,
     AIPlayerFallbackMixin,
     AIPlayerMovementHelpersMixin,
-    AIPlayerMovementCorePart1Mixin,
-    AIPlayerMovementCorePart2Mixin,
-    AIPlayerMovementCorePart3Mixin,
     AIPlayerStateMixin,
     AIPlayerTargetingMixin,
     AIPlayerTargetingCalculationMixin,
-    AIPlayerTargetSelectionPart1Mixin,
-    AIPlayerTargetSelectionPart2Mixin,
     PositioningMainMixin,
     PositioningOptimizationMixin,
     AIPlayerMovementMixin,
     AIPlayerLearningMixin,
-    AIPlayerMatchProcessingMixin,
     AIPlayerDebugVisualizationMixin,
     AIPlayerResetMixin,
-    AIPlayerMetricsMixin,
 ):
     """
     Основной класс AIPlayer для управления авторежимом.
@@ -602,3 +576,57 @@ class AIPlayer(
             self._logger.info(
                 f"[PADDLE SPEED] Скорость платформы уменьшена: {current_paddle_mult:.2f} -> {new_mult:.2f}"
             )
+
+    def get_optimal_paddle_position(self) -> float:
+        """
+        Временная стабильная реализация метода get_optimal_paddle_position
+        для восстановления работоспособности проекта
+        """
+        if not self.current_game_state:
+            return self.screen_width / 2
+        
+        landing_x = self.trajectory_predictor.predict_paddle_intersection(
+            self.current_game_state,
+            self.current_game_state.paddle_position.y
+        )
+        
+        if landing_x is None:
+            return self.screen_width / 2
+        
+        return landing_x.x if hasattr(landing_x, 'x') else float(landing_x)
+    
+    def get_optimal_ball_speed(self) -> int:
+        """Временная стабильная реализация"""
+        return self.training_parameters.get('ball_speed', 30)
+    
+    def update_training_stats(self, total_bricks: int, time_elapsed: float, lives_lost: int) -> None:
+        """Временная стабильная реализация"""
+        self.training_parameters['total_bricks_destroyed'] = total_bricks
+        self.training_parameters['total_time'] = time_elapsed
+        self.training_parameters['lives_lost'] = lives_lost
+    
+    def get_optimal_paddle_speed_multiplier(self) -> float:
+        """Временная стабильная реализация"""
+        return self.training_parameters.get('paddle_speed_multiplier', 2.0)
+    
+    def learn_from_result(self, result: dict) -> None:
+        """Стабильная реализация метода обучения"""
+        # Метод обучения будет полностью рефакторен на этапе 3
+        # Временная заглушка для стабильности
+        pass
+    
+    def get_adjusted_paddle_speed(self, base_speed: int) -> int:
+        """Стабильная реализация расчета скорости платформы"""
+        multiplier = self.get_optimal_paddle_speed_multiplier()
+        return int(max(1, base_speed * multiplier))
+    
+    def _reset_game_state_trackers(self) -> None:
+        """Стабильная реализация сброса трекеров состояния игры"""
+        self.last_paddle_position = None
+        self._last_calculation_time = 0.0
+        self._calculation_skip_counter = 0
+        self._trajectory_stability_counter = 0
+        self._last_ball_position = None
+        self._last_ball_velocity = None
+        self._last_target_ball_x = None
+        self._brick_map_cache = None

@@ -501,7 +501,7 @@ class TrajectoryPredictor:
                 sim_vel_x = -sim_vel_x
                 from ai.config import PaddleConfig
                 boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
-        sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
+                sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
             else:
                 # Мяч достигнет платформы раньше
                 sim_x += sim_vel_x * remaining_time

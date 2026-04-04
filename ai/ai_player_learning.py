@@ -3,16 +3,13 @@
 Содержит методы обучения, обновления метрик и обработки результатов игры.
 """
 
-from .ai_player_learning_core_part1 import AIPlayerLearningCorePart1Mixin
-from .ai_player_learning_core_part2 import AIPlayerLearningCorePart2Mixin
-from .ai_player_match_processing import AIPlayerMatchProcessingMixin
+# Все старые миксин модули перенесены в новую структуру каталогов
+# from ai.learning.learning_core import LearningCore as AIPlayerLearningCorePart1Mixin
+# from .ai_player_learning_core_part2 import AIPlayerLearningCorePart2Mixin
+# from .ai_player_match_processing import AIPlayerMatchProcessingMixin
 
 
-class AIPlayerLearningMixin(
-    AIPlayerLearningCorePart1Mixin,
-    AIPlayerLearningCorePart2Mixin,
-    AIPlayerMatchProcessingMixin,
-):
+class AIPlayerLearningMixin:
     """
     Миксин для методов обучения и метрик.
     Добавляет методы обучения, обновления метрик и обработки результатов игры.

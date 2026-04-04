@@ -5,7 +5,7 @@
 import asyncio
 import concurrent.futures
 from typing import List, Optional, Any
-from .trajectory_predictor import TrajectoryPredictor
+from .trajectory.trajectory_prediction import TrajectoryPredictor
 from .game_state import GameState, Point
 
 

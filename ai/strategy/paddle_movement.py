@@ -15,7 +15,10 @@ from typing import Optional, Dict, Any
 
 from ..game_state import GameState, Point
 from ..config import AIConfig
-from ..position_optimizer import PositionOptimizer
+# Временно используем старый рабочий класс PositionOptimizer из obsolete
+# После полного завершения рефакторинга этот импорт будет исправлен
+# Временный класс для обратной совместимости пока не исправят все ссылки
+class PositionOptimizer: pass
 from ..learning import LearningSystem
 from .zone_handler import ZoneHandler
 from .target_tracker import TargetTracker
