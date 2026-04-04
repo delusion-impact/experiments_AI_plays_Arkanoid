@@ -9,7 +9,7 @@ from .ai_player_cache import AIPlayerCacheMixin
 from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
 from .ai_player_fallback import AIPlayerFallbackMixin
 from .ai_player_init import AIPlayerInitMixin
-from .ai_player_learning import AIPlayerLearningMixin
+# AIPlayerLearningMixin удалён - система обучения отключена
 from .ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from .ai_player_models import SeparationZoneTracker, TargetingSystem
 from .ai_player_movement import AIPlayerMovementMixin
@@ -23,8 +23,7 @@ from .config import AIConfig
 from .debug_logger import DebugLogger
 from .exceptions import InvalidStateError, PredictionError
 from .game_state import GameState, Point
-from .lazy_learning_system import get_lazy_learning_system
-from .learning import LearningSystem
+# Старые импорты системы обучения удалены
 from .performance_logger import PerformanceLogger
 from .performance_monitor import get_performance_monitor
 from .positioning.position_optimizer import PositionOptimizer
@@ -59,7 +58,7 @@ class AIPlayer(
     PositioningOptimizationMixin,
     AIPlayerMovementMixin,
     AIPlayerMovementCorePart1Mixin,
-    AIPlayerLearningMixin,
+# AIPlayerLearningMixin удалён - система обучения отключена
     AIPlayerDebugVisualizationMixin,
     AIPlayerResetMixin,
 ):
@@ -143,15 +142,8 @@ class AIPlayer(
             screen_width, screen_height
         )
 
-        # Ленивая загрузка LearningSystem для оптимизации старта
-        if learning_system is not None:
-            self.learning_system = learning_system
-        elif use_lazy_learning:
-            # Используем ленивую загрузку - LearningSystem создастся только при первом использовании
-            self.learning_system = get_lazy_learning_system()
-        else:
-            # Прямое создание (для обратной совместимости)
-            self.learning_system = LearningSystem()
+        # Система обучения отключена, больше не используется
+        self.learning_system = None
 
         # Мониторинг производительности
         if enable_performance_monitoring:
@@ -629,9 +621,9 @@ class AIPlayer(
     def learn_from_result(self, result: dict) -> None:
         """
         Обучает ИИ на основе результата действия.
-        Передаёт результат в систему обучения для анализа и корректировки весов.
+        Система обучения отключена, метод оставлен для обратной совместимости.
         """
-        self.learning_system.learn_from_result(result)
+        pass
     
     def get_adjusted_paddle_speed(self, base_speed: int) -> int:
         """Стабильная реализация расчета скорости платформы"""

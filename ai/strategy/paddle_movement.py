@@ -21,7 +21,8 @@ from ..game_state import GameState, Point
 # После полного завершения рефакторинга этот импорт будет исправлен
 # Временный класс для обратной совместимости пока не исправят все ссылки
 class PositionOptimizer: pass
-from ..learning import LearningSystem
+# Система обучения удалена
+LearningSystem = Any
 from .paddle_movement_adaptive import PaddleMovementAdaptiveMixin
 # Импортируем миксины
 from .paddle_movement_core import PaddleMovementStrategyBase

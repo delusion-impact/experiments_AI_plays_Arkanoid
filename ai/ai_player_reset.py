@@ -32,9 +32,6 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         """
         Полный сброс обучающихся компонентов и внутренних статистик AI.
         """
-        # Сброс системы обучения
-        self.learning_system.reset_learning_data()
-
         # Сброс прицеливания
         self.targeting_system.reset()
 
@@ -84,7 +81,6 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         # Сброс всех систем
         self.targeting_system.reset()
         self.separation_zone_tracker.reset()
-        self.learning_system.reset_learning_data()
 
         # СОХРАНЯЕМ метрики реакции ПЕРЕД сбросом, чтобы накапливать между играми
         if (

@@ -44,7 +44,6 @@ class AIPlayerProtocol(Protocol):
     # Системы
     targeting_system: "TargetingSystem"
     separation_zone_tracker: "SeparationZoneTracker"
-    learning_system: Any  # LearningSystem или LazyLearningSystem
 
     # Параметры платформы
     paddle_width: int
@@ -58,7 +57,6 @@ class AIPlayerProtocol(Protocol):
     zone_handler: Any
     target_tracker: Any
     smoothness_system: Dict[str, Any]
-    training_parameters: Dict[str, Any]
     empty_bounce_tracker: Dict[str, Any]
 
     # Опциональные компоненты
