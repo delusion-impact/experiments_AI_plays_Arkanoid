@@ -316,7 +316,7 @@ def main() -> None:
     lives_left = MAX_LIVES  # Всегда 3 жизни в режиме обучения
 
     # Запускаем музыку (если звук включен)
-    start_background_music(sound_enabled)
+    start_background_music(sound_enabled, settings_manager)
 
     # Отсчет времени игры
     game_start_time = time.time()
@@ -375,7 +375,14 @@ def main() -> None:
 
         # КРИТИЧНО: Обработка событий должна быть первой и всегда выполняться
         events = pygame.event.get()
-        running, exit_game = process_keyboard_events(events)
+        running, exit_game, toggle_music = process_keyboard_events(events)
+
+        # Обработка переключения музыки (временное, не меняет настройки в файле)
+        if toggle_music:
+            if pygame.mixer.music.get_busy():
+                pygame.mixer.music.stop()
+            else:
+                pygame.mixer.music.play(-1)
 
         # Обработка выхода из игры
         if exit_game:

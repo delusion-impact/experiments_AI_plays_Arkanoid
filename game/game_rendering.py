@@ -114,11 +114,11 @@ def draw_hud(
         force_output = draw_hud._last_logged_game != game_value
 
         if force_output or current_time - draw_hud._last_log_time > 5.0:
-            # ✅ Принудительный сброс буфера консоли для вывода в реальном времени
-            print(
-                f"[HUD DEBUG] LEARNING: {learning_value} VS LEARNING HUD: {learning_value}   GAME SESSION: {game_session} VS GAME HUD: {game_value}",
-                flush=True,
-            )
+            # ✅ Отладочный вывод отключен по запросу пользователя
+            # print(
+            #     f"[HUD DEBUG] LEARNING: {learning_value} VS LEARNING HUD: {learning_value}   GAME SESSION: {game_session} VS GAME HUD: {game_value}",
+            #     flush=True,
+            # )
             draw_hud._last_log_time = current_time
             draw_hud._last_logged_game = game_value
 

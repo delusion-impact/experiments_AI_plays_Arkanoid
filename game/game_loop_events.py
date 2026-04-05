@@ -10,7 +10,7 @@ from typing import Tuple
 
 def process_keyboard_events(
     events: list,
-) -> Tuple[bool, bool]:
+) -> Tuple[bool, bool, bool]:
     """
     Обрабатывает события клавиатуры в игровом цикле.
     В авторежиме обрабатываются ESC, QUIT и M (музыка) для выхода и управления звуком.
@@ -19,12 +19,14 @@ def process_keyboard_events(
         events: Список событий pygame.
 
     Returns:
-        Tuple: (running, exit_game)
+        Tuple: (running, exit_game, toggle_music)
         running: Продолжать ли игровой цикл
         exit_game: Выход из игры
+        toggle_music: Была ли нажата клавиша переключения музыки
     """
     running = True
     exit_game = False
+    toggle_music = False
 
     for event in events:
         if event.type == pygame.QUIT:
@@ -39,10 +41,7 @@ def process_keyboard_events(
                 exit_game = True
                 break  # Выходим из игрового цикла
             elif event.key == pygame.K_m:
-                # M переключает музыку
-                if pygame.mixer.music.get_busy():
-                    pygame.mixer.music.stop()
-                else:
-                    pygame.mixer.music.play(-1)
+                # M переключает музыку (временное переключение, не меняет настройки)
+                toggle_music = True
 
-    return running, exit_game
+    return running, exit_game, toggle_music

@@ -246,14 +246,23 @@ def setup_ai_player_for_training(
         ball.set_speed(BALL_SPEED_DEFAULT, settings_manager)
 
 
-def start_background_music(sound_enabled: bool) -> None:
+def start_background_music(sound_enabled: bool, settings_manager: Any = None) -> None:
     """
     Запускает фоновую музыку, если звук включен.
 
     Args:
         sound_enabled: Флаг включения звука.
+        settings_manager: Менеджер настроек для получения music_on_start.
     """
-    if sound_enabled:
+    # Проверяем настройку music_on_start из settings.json
+    music_on_start = True
+    if settings_manager is not None:
+        try:
+            music_on_start = settings_manager.get_music_on_start()
+        except Exception:
+            music_on_start = True  # По умолчанию включаем музыку
+    
+    if sound_enabled and music_on_start:
         try:
             pygame.mixer.music.play(-1)  # Цикличное воспроизведение фоновой музыки
         except pygame.error:

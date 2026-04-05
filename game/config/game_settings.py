@@ -86,6 +86,9 @@ class SettingsConstants:
         True  # Удалять ли логи AI при старте по умолчанию
     )
 
+    # Настройки музыки
+    DEFAULT_MUSIC_ON_START: bool = True  # Включать музыку при старте по умолчанию
+
     @classmethod
     def get_max_ball_speed(cls) -> int:
         """
@@ -169,6 +172,12 @@ class SettingsValidator:
                 settings.get(
                     "delete_ai_logs_on_start",
                     SettingsConstants.DEFAULT_DELETE_AI_LOGS_ON_START,
+                )
+            ),
+            "music_on_start": bool(
+                settings.get(
+                    "music_on_start",
+                    SettingsConstants.DEFAULT_MUSIC_ON_START,
                 )
             ),
         }
@@ -297,13 +306,12 @@ def get_game_directory() -> str:
     # Проверяем, запущено ли приложение как exe или как скрипт Python
     if not getattr(sys, "frozen", False):
         # Если приложение запущено как скрипт Python (из студии разработки)
-        # Файл находится в game/config/, нужно подняться на ДВА уровня вверх для получения корня проекта
+        # Используем game/resources/ теперь это единственный правильный путь
         current_dir = os.path.dirname(os.path.abspath(__file__))  # game/config/
         game_dir = os.path.dirname(current_dir)  # game/
-        root_dir = os.path.dirname(game_dir)  # корень проекта
         resources_dir = os.path.join(
-            root_dir, "resources"
-        )  # /resources/ в корне проекта
+            game_dir, "resources"
+        )  # /game/resources/ - правильный путь
     return resources_dir
 
     # Для exe файлов используем директорию exe файла (там находятся ресурсы после сборки)
@@ -420,6 +428,7 @@ class SettingsManager:
             "version": SettingsConstants.SETTINGS_VERSION,
             "ball_speed": SettingsConstants.DEFAULT_BALL_SPEED,
             "delete_ai_logs_on_start": SettingsConstants.DEFAULT_DELETE_AI_LOGS_ON_START,
+            "music_on_start": SettingsConstants.DEFAULT_MUSIC_ON_START,
         }
 
         # Флаги состояния
@@ -481,6 +490,13 @@ class SettingsManager:
             self._dirty = False  # После загрузки данные не изменены
 
             logger.debug(f"Настройки загружены из {self._settings_file}")
+            
+            # Логирование статуса музыки
+            music_status = self.get_music_on_start()
+            if music_status:
+                logger.info("[MUSIC] Музыка при старте ВКЛЮЧЕНО в настройках")
+            else:
+                logger.info("[MUSIC] Музыка при старте ОТКЛЮЧЕНО в настройках")
 
         except json.JSONDecodeError as e:
             logger.warning(
@@ -644,3 +660,17 @@ class SettingsManager:
         self._settings["delete_ai_logs_on_start"] = bool(value)
         self._dirty = True  # Отмечаем как измененные
         self.save_settings()
+
+    def get_music_on_start(self) -> bool:
+        """
+        Возвращает настройку включения музыки при старте.
+
+        Returns:
+            True если музыка должна играть при старте, False в противном случае
+        """
+        return bool(
+            self.settings.get(
+                "music_on_start",
+                SettingsConstants.DEFAULT_MUSIC_ON_START,
+            )
+        )
