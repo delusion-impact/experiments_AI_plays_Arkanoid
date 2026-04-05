@@ -7,7 +7,7 @@ import sys
 from typing import Tuple, Optional, Any
 
 try:
-    from .game_config import BALL_SIZE, PADDLE_SPEED, PADDLE_WIDTH, MAX_LIVES
+    from .game_config import BALL_SIZE, PADDLE_SPEED, PADDLE_WIDTH
     from .game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
 except ImportError:

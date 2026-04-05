@@ -227,14 +227,10 @@ with suppress_pkg_resources_warnings():
 try:
     from .game_config import (
         MAX_LIVES,
-        SCREEN_HEIGHT,  # pyright: ignore[reportUnusedImport]
-        SCREEN_WIDTH,  # pyright: ignore[reportUnusedImport]
     )
 except ImportError:
     from game.game_config import (
-        MAX_LIVES,
-        SCREEN_HEIGHT,  # pyright: ignore[reportUnusedImport]
-        SCREEN_WIDTH,  # pyright: ignore[reportUnusedImport]
+        MAX_LIVES,  # pyright: ignore[reportUnusedImport]
     )
 
 

@@ -10,12 +10,12 @@ from typing import Optional, Any
 try:
     from .game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
     from .game_models import Ball, Paddle
-    from .game_rendering import draw_bricks, draw_hud, draw_start_hint
+    from .game_rendering import draw_bricks, draw_hud
     from ai.ai_player import AIPlayer
 except ImportError:
     from game.game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
     from game.game_models import Ball, Paddle
-    from game.game_rendering import draw_bricks, draw_hud, draw_start_hint
+    from game.game_rendering import draw_bricks, draw_hud
     from ai.ai_player import AIPlayer
 
 
