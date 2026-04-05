@@ -7,18 +7,9 @@ Contains: check_brick_collisions
 import sys
 from typing import Tuple, Optional, Any
 
-try:
-    from .game_config import (
-        SEPARATION_ZONE_TOP,
-    )
-    from .game_models import Ball
-    from ai.ai_player import AIPlayer
-except ImportError:
-    from game.game_config import (
-        SEPARATION_ZONE_TOP,
-    )
-    from game.game_models import Ball
-    from ai.ai_player import AIPlayer
+from .game_config import SEPARATION_ZONE_TOP
+from .game_models import Ball
+from ai.ai_player import AIPlayer
 
 
 def check_brick_collisions(

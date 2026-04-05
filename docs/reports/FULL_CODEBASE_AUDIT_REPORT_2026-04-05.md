@@ -76,7 +76,7 @@
 
 | Файл | Количество неиспользуемых импортов |
 |------|------------------------------------|
-| `game/physics/brick_collisions.py` | 11 |
+| `game/physics/brick_collisions.py` | 11 | ✅ ИСПРАВЛЕНО |
 | `game/physics/game_state_victory.py` | 9 |
 | `game/physics/game_state_loss.py` | 6 |
 | `game/game_loop_physics_restart.py` | 5 |
