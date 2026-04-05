@@ -4,14 +4,9 @@ Module: game_state_victory
 
 from typing import Tuple, Optional, Any
 
-try:
-    from ..game_models import Ball, Paddle
-    from game.physics.game_state_restart import handle_game_restart_training
-    from ai.ai_player import AIPlayer
-except ImportError:
-    from game.game_models import Ball, Paddle
-    from game.physics.game_state_restart import handle_game_restart_training
-    from ai.ai_player import AIPlayer
+from ..game_models import Ball, Paddle
+from game.physics.game_state_restart import handle_game_restart_training
+from ai.ai_player import AIPlayer
 
 
 def handle_victory_check(
