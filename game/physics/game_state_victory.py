@@ -2,21 +2,14 @@
 Module: game_state_victory
 """
 
-import sys
-import time
-import random
-import math
-import traceback
 from typing import Tuple, Optional, Any
 
 try:
     from ..game_models import Ball, Paddle
-    from ..game_config import MAX_LIVES, BALL_SPEED_MAX, BRICK_ROWS, BRICK_COLS
     from game.physics.game_state_restart import handle_game_restart_training
     from ai.ai_player import AIPlayer
 except ImportError:
     from game.game_models import Ball, Paddle
-    from game.game_config import MAX_LIVES, BALL_SPEED_MAX, BRICK_ROWS, BRICK_COLS
     from game.physics.game_state_restart import handle_game_restart_training
     from ai.ai_player import AIPlayer
 
