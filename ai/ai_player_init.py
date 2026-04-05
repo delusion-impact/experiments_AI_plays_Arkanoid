@@ -170,14 +170,11 @@ class AIPlayerInitMixin:
         # Настраиваем handler только если еще не настроен
         if not logger.handlers:
             # Создаем базовую директорию для логов если её нет
-            ai_dir = get_ai_directory()
-            base_logs_dir = os.path.join(ai_dir, "logs")
+            base_logs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "logs", "game")
             try:
                 os.makedirs(base_logs_dir, exist_ok=True)
             except (OSError, PermissionError):
-                base_logs_dir = os.path.join(
-                    os.path.dirname(os.path.abspath(__file__)), "logs"
-                )
+                base_logs_dir = os.path.join("logs", "game")
                 os.makedirs(base_logs_dir, exist_ok=True)
 
             # Очищаем старые логи при первом запуске (когда создается первый экземпляр)

@@ -1,7 +1,11 @@
 import json
+import os
 from collections import Counter
 
-data = json.load(open("ai/ai/analysis/all_game_results.json", "r", encoding="utf-8"))
+# Правильный абсолютный путь относительно корня проекта
+base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+data_path = os.path.join(base_dir, "ai", "ai", "analysis", "all_game_results.json")
+data = json.load(open(data_path, "r", encoding="utf-8"))
 total = len(data)
 wins = sum(1 for d in data if d.get("success", False))
 losses = total - wins
@@ -110,6 +114,11 @@ for i in range(len(losses_data) - 1):
         )
 out.append(f"Total duplicate pairs: {dup_count}")
 
-with open("analysis_output.txt", "w", encoding="utf-8") as f:
+import os
+
+# Создаем директорию если она не существует
+os.makedirs(os.path.dirname("./analysis_output.txt") or ".", exist_ok=True)
+
+with open("./analysis_output.txt", "w", encoding="utf-8") as f:
     f.write("\n".join(out))
-print("Analysis complete - see analysis_output.txt")
+print("Analysis complete - see logs/analysis_output.txt")

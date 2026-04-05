@@ -85,18 +85,15 @@ class PerformanceLogger:
         self.enable_session_logging = enable_session_logging
 
         # Создаем директорию для логов если её нет
-        ai_dir = get_ai_directory()
-        self.logs_dir = os.path.join(ai_dir, "logs")
+        self.logs_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "logs", "ai")
         try:
             os.makedirs(self.logs_dir, exist_ok=True)
         except (OSError, PermissionError) as e:
-            # Если не удается создать каталог, используем текущую директорию
+            # Если не удается создать каталог, используем корневой каталог logs
             print(
                 f"Предупреждение: не удалось создать каталог логов {self.logs_dir}: {e}"
             )
-            self.logs_dir = os.path.join(
-                os.path.dirname(os.path.abspath(__file__)), "logs"
-            )
+            self.logs_dir = os.path.join("logs", "ai")
             os.makedirs(self.logs_dir, exist_ok=True)
 
         # Файл для сохранения логов сессии (только если включено)

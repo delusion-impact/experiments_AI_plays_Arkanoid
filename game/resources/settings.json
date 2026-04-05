@@ -1,6 +1,6 @@
 {
   "version": 1,
   "ball_speed": 30,
-  "delete_ai_logs_on_start": false,
+  "delete_ai_logs_on_start": true,
   "music_on_start": false
 }

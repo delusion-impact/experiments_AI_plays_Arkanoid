@@ -210,14 +210,11 @@ class PerformanceLogger(AsyncLogger):
         )
 
         # Создаем директорию для логов если её нет
-        ai_dir = _get_ai_directory()
-        self.logs_dir = os.path.join(ai_dir, "logs")
+        self.logs_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "logs", "ai")
         try:
             os.makedirs(self.logs_dir, exist_ok=True)
         except (OSError, PermissionError):
-            self.logs_dir = os.path.join(
-                os.path.dirname(os.path.abspath(__file__)), "logs"
-            )
+            self.logs_dir = os.path.join("logs", "ai")
             os.makedirs(self.logs_dir, exist_ok=True)
 
         # Файл для сохранения логов сессии (только если включено)

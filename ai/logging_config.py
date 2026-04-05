@@ -129,7 +129,7 @@ def setup_root_logger() -> None:
             handler.close()
 
     # ✅ ИЗМЕНЕНО: НЕ добавляем файловый handler - он уже есть в ai_player_init.py
-    # Логи пишутся в ai/logs/YYYY-MM-DD_HH-MM-SS/ai_player_N.log
+    # Логи пишутся в logs/game/YYYY-MM-DD_HH-MM-SS/ai_player_N.log
 
     # ДОБАВЛЯЕМ НОВЫЙ StreamHandler для онлайн-вывода в консоль (только ERROR и выше)
     # Это обеспечивает вывод логов ПО НАСТУПЛЕНИЮ СОБЫТИЯ, а не после закрытия

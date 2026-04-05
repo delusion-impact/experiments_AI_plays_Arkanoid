@@ -32,69 +32,90 @@
 Полноценная система искусственного интеллекта для игры в Арканоид:
 
 - **Основные модули игрока:**
-  - `ai_player.py` — главный класс AI-игрока
-  - `ai_player_ball_tracking.py` — отслеживание мяча
-  - `ai_player_movement.py` — управление движением ракетки
-  - `ai_player_positioning.py` — позиционирование игрока
-  - `ai_player_targeting.py` — выбор цели
-  - `ai_player_state.py` — управление состоянием
+  - [`ai_player.py`](ai/ai_player.py) — главный класс AI-игрока (композиция миксинов)
+  - [`ai_player_protocol.py`](ai/ai_player_protocol.py) — протокол AIPlayer
+  - [`ai_player_init.py`](ai/ai_player_init.py) — миксин инициализации
+  - [`ai_player_state.py`](ai/ai_player_state.py) — миксин управления состоянием
+  - [`ai_player_reset.py`](ai/ai_player_reset.py) — миксин сброса состояния
 
 - **Предсказание траекторий:**
-  - `ai/trajectory/` — модули предсказания траекторий
-    - `trajectory_prediction.py` — основной класс TrajectoryPredictor
-  - `async_trajectory_predictor.py` — асинхронное предсказание
+  - [`ai/trajectory/`](ai/trajectory/) — пакет предсказания траекторий:
+    - [`trajectory_prediction.py`](ai/trajectory/trajectory_prediction.py) — основной класс TrajectoryPredictor
+    - [`trajectory_predictor.py`](ai/trajectory/trajectory_predictor.py) — предсказатель
+    - [`trajectory_simulation.py`](ai/trajectory/trajectory_simulation.py) — симулятор
+    - [`trajectory_bounce.py`](ai/trajectory/trajectory_bounce.py) — расчёт отскоков
+    - [`trajectory_cache.py`](ai/trajectory/trajectory_cache.py) — кэширование
+    - [`trajectory_evaluation.py`](ai/trajectory/trajectory_evaluation.py) — оценка эффективности
+  - [`async_trajectory_predictor.py`](ai/async_trajectory_predictor.py) — асинхронное предсказание
 
-- **Система обучения:**
-  - `ai/learning/` — пакет системы машинного обучения
-    - `learning_core.py` — основной класс LearningSystem
-    - `learning_analysis.py` — анализ траекторий
-    - `learning_interface.py` — интерфейс пользователя
-  - `lazy_learning_system.py` — ленивое обучение
-  - `ai_player_learning.py` — интеграция обучения
-  - `ai_player_models.py` — модели ML
+- **Стратегии движения:**
+  - [`ai/strategy/`](ai/strategy/) — пакет стратегий:
+    - [`paddle_movement.py`](ai/strategy/paddle_movement.py) — основное движение
+    - [`paddle_movement_adaptive.py`](ai/strategy/paddle_movement_adaptive.py) — адаптивное движение
+    - [`paddle_movement_core.py`](ai/strategy/paddle_movement_core.py) — ядро движения
+    - [`paddle_movement_fallback.py`](ai/strategy/paddle_movement_fallback.py) — fallback
+    - [`paddle_movement_validation.py`](ai/strategy/paddle_movement_validation.py) — валидация
+    - [`strategies.py`](ai/strategy/strategies.py) — стратегии (Aggressive, Conservative)
+    - [`paddle_fixed.py`](ai/strategy/paddle_fixed.py) — зафиксированная цель
+    - [`target_tracker.py`](ai/strategy/target_tracker.py) — отслеживание цели
+    - [`zone_handler.py`](ai/strategy/zone_handler.py) — обработчик зон
 
-- **Оптимизация и производительность:**
-  - `ai/performance/` — пакет логирования и аналитики
-    - `logging_core.py` — основное логирование
-    - `logging_analytics.py` — аналитика
-  - `performance_logger.py` — логирование производительности (фасад)
-  - `performance_monitor.py` — мониторинг производительности
-  - `ai_player_cache.py` — кэширование
-  - `position_optimizer.py` — оптимизация позиции
+- **Выбор цели:**
+  - [`ai/targeting/`](ai/targeting/) — пакет выбора цели:
+    - [`position_calculator.py`](ai/targeting/position_calculator.py) — расчёт позиций
+    - [`target_calculation.py`](ai/targeting/target_calculation.py) — расчёт цели
+    - [`target_selector.py`](ai/targeting/target_selector.py) — выбор кирпичей
+    - [`targeting_main.py`](ai/targeting/targeting_main.py) — главный миксин
+    - [`target_fallback.py`](ai/targeting/target_fallback.py) — fallback логика
 
-- **Предотвращение зацикливания:**
-  - `ai_player_loop_prevention.py` — обнаружение и предотвращение циклов
+- **Оптимизация позиционирования:**
+  - [`ai/positioning/`](ai/positioning/) — пакет позиционирования:
+    - [`positioning_main.py`](ai/positioning/positioning_main.py) — главный миксин
+    - [`positioning_optimization.py`](ai/positioning/positioning_optimization.py) — оптимизация
+    - [`position_optimizer.py`](ai/positioning/position_optimizer.py) — оптимизатор
 
-- **Аналитика:**
-  - `reaction_time_metrics.py` — метрики времени реакции
-  - `game_state.py` — состояние игры
-  - `ai_player_metrics.py` — сбор метрик
+- **Метрики и производительность:**
+  - [`ai/metrics/`](ai/metrics/) — пакет метрик:
+    - [`reaction_metrics.py`](ai/metrics/reaction_metrics.py) — метрики реакции
+    - [`performance_metrics.py`](ai/metrics/performance_metrics.py) — аналитика
+  - [`ai/performance/`](ai/performance/) — пакет логирования:
+    - [`logging_core.py`](ai/performance/logging_core.py) — основное логирование
+    - [`logging_analytics.py`](ai/performance/logging_analytics.py) — аналитика
+  - [`performance_monitor.py`](ai/performance_monitor.py) — мониторинг
+  - [`config.py`](ai/config.py) — конфигурация зон и параметров
 
-- **Стратегии:**
-  - `ai/strategy/` — модули стратегий игры
-  - `ai/targeting/` — модули выбора цели
+- **Утилиты и инструменты:**
+  - [`ai/utils/`](ai/utils/) — AI-специфичные логгеры
+  - [`ai_player_cache.py`](ai/ai_player_cache.py) — кэширование
+  - [`ai_player_loop_prevention.py`](ai/ai_player_loop_prevention.py) — предотвращение циклов
+  - [`ai_player_debug_visualization.py`](ai/ai_player_debug_visualization.py) — визуализация
+  - [`exceptions.py`](ai/exceptions.py) — кастомные исключения
+  - [`game_state.py`](ai/game_state.py) — состояние игры
+  - [`debug_logger.py`](ai/debug_logger.py) — отладочное логирование
 
 - **Анализ:**
-  - `ai/analysis/` — инструменты анализа игры
-  - `ai/models/` — обученные модели
+  - [`ai/analysis/`](ai/analysis/) — инструменты анализа
+  - [`ai/models/`](ai/models/) — обученные модели
 
 ### Игровой движок (`game/`)
 
-- `PyGameBall.py` — главный файл игры
-- `game_loop_physics.py` — фасад модуля физики/столкновений
-- `game_loop_physics_ball.py` — обновление мяча и базовая физика
-- `game_loop_physics_paddle.py` — столкновения и взаимодействие с платформой
-- `game_loop_physics_bricks.py` — столкновения с кирпичами
-- `game_loop_physics_loss.py` — потеря мяча и позиционирование на платформе
-- `game_loop_physics_restart.py` — рестарт игры, жизни и победа
-- `game_loop_ai.py` — AI интеграция в игровой цикл
-- `game_loop_events.py` — обработка событий
-- `game_loop_initialization.py` — инициализация
-- `game_loop_rendering.py` — отрисовка
-- `settings.py` — настройки игры
-- `game_config.py` — конфигурация
-- `game_models.py` — игровые модели
-- `level_generator.py` — генерация уровней
+- [`PyGameBall.py`](game/PyGameBall.py) — главный файл игры
+- **Модули физики:**
+  - [`game/physics/`](game/physics/) — пакет физики:
+    - [`brick_collisions.py`](game/physics/brick_collisions.py) — столкновения с кирпичами
+    - [`game_state_loss.py`](game/physics/game_state_loss.py) — состояние потери
+    - [`game_state_restart.py`](game/physics/game_state_restart.py) — рестарт
+    - [`game_state_victory.py`](game/physics/game_state_victory.py) — победа
+    - [`__init__.py`](game/physics/__init__.py) — фасад физики
+- [`game_loop_ai.py`](game/game_loop_ai.py) — AI интеграция
+- [`game_loop_events.py`](game/game_loop_events.py) — обработка событий
+- [`game_loop_initialization.py`](game/game_loop_initialization.py) — инициализация
+- [`game_loop_rendering.py`](game/game_loop_rendering.py) — отрисовка
+- [`settings.py`](game/settings.py) — настройки
+- [`game_config.py`](game/game_config.py) — конфигурация
+- [`game_models.py`](game/game_models.py) — игровые модели
+- [`level_generator.py`](game/level_generator.py) — генерация уровней
+- [`game_rendering.py`](game/game_rendering.py) — рендеринг
 
 ### Тесты (`tests/`)
 
@@ -145,8 +166,11 @@ pytest tests/ -v --tb=short
 
 - [Структура проекта](docs/docs/PROJECT_STRUCTURE.md)
 - [Архитектура AI](docs/docs/AI_ARCHITECTURE.md)
+- [Диаграмма архитектуры AI](docs/docs/AI_ARCHITECTURE_DIAGRAM.md)
 - [Многопоточность](docs/docs/MULTITHREADING_GUIDE.md)
 - [Руководство по сбросу обучения](docs/docs/RESET_LEARNING_GUIDE.md)
+- [Кластеризация траекторий и метрики](docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md)
+- [Метрики времени реакции](docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md)
 
 ## 🔧 Конфигурация
 
@@ -174,6 +198,79 @@ pytest tests/ -v --tb=short
 - **Система зон** — продвинутое позиционирование на основе зон
 
 ## 🛠️ Последние изменения
+
+### v1.7.0 (2026-04-05)
+
+- **Реструктуризация AI системы** — масштабный рефакторинг AI под новую модульную архитектуру:
+  - Создан пакет [`ai/targeting/`](ai/targeting/) — модули выбора цели:
+    - [`position_calculator.py`](ai/targeting/position_calculator.py) — расчёт позиций платформы
+    - [`target_calculation.py`](ai/targeting/target_calculation.py) — расчёт целевой позиции
+    - [`target_selector.py`](ai/targeting/target_selector.py) — выбор целевых кирпичей
+    - [`targeting_main.py`](ai/targeting/targeting_main.py) — главный миксин прицеливания
+    - [`targeting_calculation.py`](ai/targeting/targeting_calculation.py) — основной расчёт
+    - [`target_fallback.py`](ai/targeting/target_fallback.py) — fallback логика
+  - Создан пакет [`ai/strategy/`](ai/strategy/) — стратегии игры:
+    - [`paddle_movement.py`](ai/strategy/paddle_movement.py) — основное движение
+    - [`paddle_movement_adaptive.py`](ai/strategy/paddle_movement_adaptive.py) — адаптивное движение
+    - [`paddle_movement_core.py`](ai/strategy/paddle_movement_core.py) — ядро движения
+    - [`paddle_movement_fallback.py`](ai/strategy/paddle_movement_fallback.py) — fallback движения
+    - [`paddle_movement_validation.py`](ai/strategy/paddle_movement_validation.py) — валидация движения
+    - [`paddle_fixed.py`](ai/strategy/paddle_fixed.py) — зафиксированная цель
+    - [`target_tracker.py`](ai/strategy/target_tracker.py) — отслеживание цели
+    - [`strategies.py`](ai/strategy/strategies.py) — стратегии (Aggressive, Conservative)
+    - [`paddle_target.py`](ai/strategy/paddle_target.py) — установка цели
+  - Создан пакет [`ai/trajectory/`](ai/trajectory/) — предсказание траекторий:
+    - [`trajectory_prediction.py`](ai/trajectory/trajectory_prediction.py) — основной класс
+    - [`trajectory_predictor.py`](ai/trajectory/trajectory_predictor.py) — предсказатель
+    - [`trajectory_simulation.py`](ai/trajectory/trajectory_simulation.py) — симулятор
+    - [`trajectory_bounce.py`](ai/trajectory/trajectory_bounce.py) — расчёт отскоков
+    - [`trajectory_cache.py`](ai/trajectory/trajectory_cache.py) — кэширование
+    - [`trajectory_evaluation.py`](ai/trajectory/trajectory_evaluation.py) — оценка эффективности
+  - Создан пакет [`ai/positioning/`](ai/positioning/) — оптимизация позиционирования:
+    - [`positioning_main.py`](ai/positioning/positioning_main.py) — главный миксин
+    - [`positioning_optimization.py`](ai/positioning/positioning_optimization.py) — оптимизация
+    - [`position_optimizer.py`](ai/positioning/position_optimizer.py) — оптимизатор позиций
+  - Создан пакет [`ai/metrics/`](ai/metrics/) — метрики:
+    - [`reaction_metrics.py`](ai/metrics/reaction_metrics.py) — метрики реакции
+    - [`performance_metrics.py`](ai/metrics/performance_metrics.py) — метрики производительности
+  - Создан пакет [`ai/performance/`](ai/performance/) — логирование и аналитика:
+    - [`logging_core.py`](ai/performance/logging_core.py) — основ��ое логирование
+    - [`logging_analytics.py`](ai/performance/logging_analytics.py) — аналитика
+  - **Новые миксины для AIPlayer** — множество специализированных миксинов:
+    - [`ai_player_init.py`](ai/ai_player_init.py) — инициализация
+    - [`ai_player_state.py`](ai/ai_player_state.py) — управление состоянием
+    - [`ai_player_reset.py`](ai/ai_player_reset.py) — сброс состояния
+    - [`ai_player_movement.py`](ai/ai_player_movement.py) — движение
+    - [`ai_player_movement_helpers.py`](ai/ai_player_movement_helpers.py) — вспомогательные методы движения
+    - [`ai_player_utils.py`](ai/ai_player_utils.py) — утилиты
+    - [`ai_player_cache.py`](ai/ai_player_cache.py) — кэширование
+    - [`ai_player_debug_visualization.py`](ai/ai_player_debug_visualization.py) — визуализация отладки
+    - [`ai_player_loop_prevention.py`](ai/ai_player_loop_prevention.py) — предотвращение зацикливания
+    - [`ai_player_models.py`](ai/ai_player_models.py) — модели данных
+    - [`ai_player_fallback.py`](ai/ai_player_fallback.py) — fallback логика
+    - [`ai_player_protocol.py`](ai/ai_player_protocol.py) — протокол AIPlayer
+  - **Новые аналитические модули:**
+    - [`analysis/analyze_performance_degradation.py`](ai/analysis/analyze_performance_degradation.py) — анализ деградации
+    - [`analysis/analyze_winrate_degradation.py`](ai/analysis/analyze_winrate_degradation.py) — анализ винрейта
+    - [`analysis/analyze_ball_loss.py`](ai/analysis/analyze_ball_loss.py) — анализ потерь мяча
+    - [`exceptions.py`](ai/exceptions.py) — кастомные исключения
+    - [`config.py`](ai/config.py) — конфигурация зон и параметров
+    - [`game_state.py`](ai/game_state.py) — состояние игры
+  - **Улучшения физики и игрового движка:**
+    - [`game/physics/`](game/physics/) — модули физики
+    - [`physics/brick_collisions.py`](game/physics/brick_collisions.py) — столкновения с кирпичами
+    - [`physics/game_state_loss.py`](game/physics/game_state_loss.py) — состояние потери
+    - [`physics/game_state_restart.py`](game/physics/game_state_restart.py) — рестарт
+    - [`physics/game_state_victory.py`](game/physics/game_state_victory.py) — победа
+    - [`game/physics/__init__.py`](game/physics/__init__.py) — фасад физики
+  - **Расширенная документация:**
+    - [`docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md`](docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md) — кластеризация траекторий
+    - [`docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md`](docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md) — метрики времени реакции
+    - [`docs/docs/AI_ARCHITECTURE_DIAGRAM.md`](docs/docs/AI_ARCHITECTURE_DIAGRAM.md) — диаграмма архитектуры
+- **Обновление структуры проекта** — подтверждено соответствие актуальной структуре:
+  - Все файлы AI системы реорганизованы в пакеты по функциональности
+  - Используется паттерн Mixin для расширения функциональности AIPlayer
+  - Высокая связность и низкое зацепление модулей
 
 ### v1.6.0 (2026-03-11)
 
