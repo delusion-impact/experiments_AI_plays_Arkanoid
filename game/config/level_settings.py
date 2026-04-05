@@ -68,12 +68,7 @@ class LevelSettingsConstants:
     DEFAULT_MIN_DISTANCE_TO_PADDLE: int = 325  # Минимальное расстояние до платформы
     DEFAULT_LEVEL_SEED: int = 0  # Seed для генерации (0 = случайно)
 
-    # Типы паттернов уровней
-    PATTERN_GRID: int = 0  # Сетка
-    PATTERN_ROWS: int = 1  # Неполные ряды
-    PATTERN_COLUMNS: int = 2  # Вертикальные столбцы
-    PATTERN_DIAGONAL: int = 3  # Диагональ
-    PATTERN_SCATTERED: int = 4  # Хаотично
+
 
     # Настройки сохранения/загрузки уровней
     MAX_LEVEL_FILE_SIZE: int = 1024 * 1024  # 1 MB
