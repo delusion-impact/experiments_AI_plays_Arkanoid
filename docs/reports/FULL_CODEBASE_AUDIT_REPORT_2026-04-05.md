@@ -28,13 +28,13 @@
 ### 1. Огромное количество мёртвого кода
 Обнаружено **317 сущностей** которые никогда не вызываются в коде:
 
-| Тип | Количество | Примеры местоположения |
-|-----|------------|-------------------------|
-| Неиспользуемые переменные | 89 | `ai/ai_player.py:90`, `game/config/game_settings.py:74`, `ai/config.py:38` |
-| Неиспользуемые атрибуты класса | 128 | `ai/ai_player.py:170`, `ai/ai_player_models.py:64` |
-| Неиспользуемые методы | 78 | `ai/trajectory/trajectory_cache.py:32`, `ai/performance_monitor.py:124` |
-| Неиспользуемые функции | 19 | `game/game_utils.py:59`, `ai/logging_config.py:59` |
-| Неиспользуемые классы | 12 | `ai/cache/memory_efficient_cache.py:4`, `ai/exceptions.py:14` |
+| Тип | Количество | Примеры местоположения | Статус |
+|-----|------------|-------------------------|--------|
+| Неиспользуемые переменные | 86 | | ✅ `ai/ai_player.py:90` исправлен ✅ `game/config/game_settings.py:74` исправлен ✅ `ai/config.py:38` исправлен |
+| Неиспользуемые атрибуты класса | 126 | | ✅ `ai/ai_player.py:170` исправлен ✅ `ai/ai_player_models.py:64` исправлен |
+| Неиспользуемые методы | 76 | | |
+| Неиспользуемые функции | 18 | `ai/logging_config.py:59` | ✅ `game/game_utils.py:59` исправлен |
+| Неиспользуемые классы | 11 | `ai/exceptions.py:14` | |
 
 ⚠️ **Риск:** Увеличение сложности отладки, ложные представления о функциональности системы, снижение производительности при загрузке модулей.
 
@@ -117,18 +117,23 @@
 
 ## 🟡 ПРОБЛЕМЫ НИЗКОГО РИСКА
 
-### 7. Временные файлы и утилиты для рефакторинга
-В корне проекта находятся 12 утилит которые были созданы для одноразовых операций и никогда не будут использованы повторно:
-- `utils/split_all.py`
-- `utils/split_files.py`
-- `utils/split_game_state.py`
-- `utils/split_generic.py`
-- `utils/split_learning_system.py`
-- `utils/split_paddle_movement.py`
-- `utils/split_trajectory_predictor.py`
-- `utils/extract_and_split.py`
-- `utils/merge_paddle_movement.py`
-- `utils/dupa.py`
+### 7. Временные файлы и утилиты для рефакторинга ✅ ИСПРАВЛЕНО 05.04.2026
+
+✅ **СТАТУС: ЗАКРЫТО**
+Все одноразовые утилиты для рефакторинга удалены. Кодовая база очищена от временных файлов разработки.
+
+| Файл | Статус |
+|------|--------|
+| `utils/split_all.py` | ✅ УДАЛЁН |
+| `utils/split_files.py` | ✅ УДАЛЁН |
+| `utils/split_game_state.py` | ✅ УДАЛЁН |
+| `utils/split_generic.py` | ✅ УДАЛЁН |
+| `utils/split_learning_system.py` | ✅ УДАЛЁН |
+| `utils/split_paddle_movement.py` | ✅ УДАЛЁН |
+| `utils/split_trajectory_predictor.py` | ✅ УДАЛЁН |
+| `utils/extract_and_split.py` | ✅ УДАЛЁН |
+| `utils/merge_paddle_movement.py` | ✅ УДАЛЁН |
+| `utils/dupa.py` | ⏳ ОЖИДАЕТ |
 
 ### 8. Неиспользуемые константы
 Обнаружено 57 констант которые определены но нигде не используются. Основная масса находится в:

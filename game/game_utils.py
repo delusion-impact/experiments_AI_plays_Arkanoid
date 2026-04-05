@@ -56,27 +56,6 @@ def resource_path(relative_path: str) -> str:
     return os.path.normpath(full_path)
 
 
-def is_valid_player_name_char(char: str) -> bool:
-    """
-    Проверяет, является ли символ допустимым для имени игрока.
-
-    Args:
-        char: Символ для проверки
-
-    Returns:
-        True если символ допустим (латинские или кириллические буквы), False иначе
-
-    Note:
-        Функция не используется в основном коде (авторежим не требует ввода имени),
-        но сохранена для совместимости с тестами.
-    """
-    if not char or len(char) != 1:  # Проверяем пустые строки и многосимвольные строки
-        return False
-    # Разрешаем только буквы (латинские и кириллические)
-    # isalpha() поддерживает Unicode, включая кириллицу
-    return char.isalpha() and not char.isspace()
-
-
 def build_bricks() -> List[pygame.Rect]:
     """
     Создает сетку кирпичей для игры.
