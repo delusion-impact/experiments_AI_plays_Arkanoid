@@ -150,6 +150,140 @@ _consecutive_perfect_wins: int = (
 )
 
 
+def _update_perfect_win_counter(is_victory: bool, lives_left: int, logger: Any) -> None:
+    """Обновляет счетчик последовательных побед без потери жизней и увеличивает скорость мяча"""
+    global _consecutive_perfect_wins
+    
+    if is_victory and lives_left == MAX_LIVES:
+        _consecutive_perfect_wins += 1
+        logger.info(f"[PERFECT WIN] Последовательных побед без потери жизней: {_consecutive_perfect_wins}")
+    else:
+        _consecutive_perfect_wins = 0
+
+    if _consecutive_perfect_wins >= 6:
+        current_ai_speed = ai_player.get_optimal_ball_speed() if ai_player else ball.current_speed
+        if current_ai_speed < BALL_SPEED_MAX:
+            new_speed = min(BALL_SPEED_MAX, current_ai_speed + 1)
+            if ai_player and hasattr(ai_player, "training_parameters"):
+                ai_player.training_parameters["ball_speed"] = new_speed
+            logger.info(f"[SPEED RESTORE] Скорость мяча увеличена до {new_speed} после {_consecutive_perfect_wins} последовательных побед")
+
+
+def _process_ai_training_result(ai_player: AIPlayer, is_victory: bool, bricks: list, score: int, game_start_time: float) -> None:
+    """Обрабатывает результат игры для обучения AI"""
+    game_time_seconds = int(time.time() - game_start_time)
+    total_bricks_destroyed = (BRICK_ROWS * BRICK_COLS) - len(bricks)
+    lives_lost = MAX_LIVES - lives_left if not is_victory else MAX_LIVES - lives_left
+
+    ai_player.update_training_stats(total_bricks_destroyed, game_time_seconds, MAX_LIVES if not is_victory else lives_lost)
+    
+    ai_result = {
+        "action_type": "game_end",
+        "success": is_victory,
+        "final_score": score,
+        "game_duration": game_time_seconds,
+        "bricks_remaining": len(bricks) if not is_victory else 0,
+        "bricks_destroyed": total_bricks_destroyed,
+        "lives_lost": MAX_LIVES if not is_victory else lives_lost,
+    }
+    
+    try:
+        ai_player.learn_from_result(ai_result)
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
+            import traceback
+            traceback.print_exc()
+    
+    try:
+        if hasattr(ai_player, "on_game_end"):
+            ai_player.on_game_end(is_victory, score, game_time_seconds, training_mode=training_mode)
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
+            import traceback
+            traceback.print_exc()
+
+
+def _create_new_game_objects(ai_player: AIPlayer, settings_manager: Any, is_victory: bool) -> Tuple[Paddle, Ball, list]:
+    """Создает новые объекты игры при перезапуске"""
+    new_paddle = Paddle()
+    new_ball = Ball()
+    
+    optimal_ball_speed = ai_player.get_optimal_ball_speed()
+    if optimal_ball_speed > BALL_SPEED_MAX // 3:
+        clamped_speed = min(optimal_ball_speed, BALL_SPEED_MAX)
+        new_ball.current_speed = clamped_speed
+    else:
+        new_ball.set_speed(optimal_ball_speed, settings_manager)
+    
+    new_ball.reset(new_paddle.rect)
+    new_ball.vel_y = 0
+
+    try:
+        from .level_generator import generate_new_level
+    except ImportError:
+        try:
+            from game.level_generator import generate_new_level
+        except ImportError:
+            generate_new_level = None
+    
+    try:
+        from .game_config import ENABLE_LEVEL_GENERATION
+    except ImportError:
+        try:
+            from game.game_config import ENABLE_LEVEL_GENERATION
+        except ImportError:
+            ENABLE_LEVEL_GENERATION = False
+
+    if is_victory and ENABLE_LEVEL_GENERATION and generate_new_level is not None:
+        new_bricks = generate_new_level()
+        print(f"[LEVEL GEN] Сгенерировано кирпичей: {len(new_bricks)}")
+    else:
+        new_bricks = build_bricks()
+    
+    if RANDOM_BALL_START_DIRECTION:
+        new_ball.vel_x, new_ball.vel_y = set_random_ball_angle(new_ball)
+    else:
+        new_ball.vel_x = new_ball.get_speed()
+        new_ball.vel_y = -new_ball.get_speed()
+    
+    return new_paddle, new_ball, new_bricks
+
+
+def _finalize_game_restart(ai_player: AIPlayer, new_paddle: Paddle, new_ball: Ball, new_bricks: list, is_victory: bool) -> float:
+    """Финализирует перезапуск игры, обновляет состояние AI и логирует событие"""
+    new_game_start_time = time.time()
+    
+    ai_player.update_game_state(new_ball, new_paddle, new_bricks, 0, int(new_game_start_time))
+    
+    if not getattr(sys, "frozen", False):
+        restart_type = "ПОБЕДА" if is_victory else "ПОРАЖЕНИЕ"
+        direction_info = "рандом" if RANDOM_BALL_START_DIRECTION else "фикс"
+        angle_degrees = int(math.degrees(math.atan2(new_ball.vel_x, -new_ball.vel_y)))
+        direction_text = "влево" if new_ball.vel_x < 0 else "вправо" if new_ball.vel_x > 0 else "прямо"
+        
+        print(f"[GAME RESTART] Игра перезапущена после {restart_type}!")
+        print(f"[GAME RESTART] Мяч: скорость={new_ball.get_speed()}, направление={direction_text} ({direction_info}), угол={angle_degrees}°, vel_x={new_ball.vel_x}, vel_y={new_ball.vel_y} | Платформа: x={new_paddle.rect.x} | Кирпичей: {len(new_bricks)}")
+
+    ai_player.performance_logger.log_ball_paddle_positions(
+        new_ball.rect.centerx,
+        new_ball.rect.centery,
+        new_ball.vel_x,
+        new_ball.vel_y,
+        new_paddle.rect.x,
+        new_paddle.rect.y,
+        new_paddle.rect.width,
+        new_paddle.rect.height,
+        "GAME_RESTART_AFTER_WIN" if is_victory else "GAME_RESTART_AFTER_LOSS",
+    )
+    
+    if ai_player.current_game_state:
+        ai_player.performance_logger.log_game_start(ai_player.current_game_state)
+    
+    return new_game_start_time
+
+
 def handle_game_restart_training(
     ball: Ball,
     paddle: Paddle,
@@ -237,291 +371,32 @@ def handle_game_restart_training(
 
     """
 
-    global _consecutive_perfect_wins
-
-    # Проверяем условие для увеличения скорости мяча:
-
-    # - Это победа
-
-    # - Все жизни сохранены (lives_left == MAX_LIVES)
-
-    # - Уже есть хотя бы одна последовательная победа с сохранением жизней
-
-    if is_victory and lives_left == MAX_LIVES:
-
-        # Увеличиваем счетчик последовательных побед без потери жизней
-
-        _consecutive_perfect_wins += 1
-
-        logger.info(
-            f"[PERFECT WIN] Последовательных побед без потери жизней: {_consecutive_perfect_wins}"
-        )
-
-    else:
-
-        # Сбрасываем счетчик, если условие не выполнено
-
-        _consecutive_perfect_wins = 0
-
-    # Если было хотя бы 6 последовательных побед без потери жизней (2 игры по 3 матча), увеличиваем скорость мяча
-
-    if _consecutive_perfect_wins >= 6:
-
-        # Увеличиваем скорость мяча на 1 (до максимума)
-
-        # Получаем текущую скорость из AI и увеличиваем её
-
-        current_ai_speed = (
-            ai_player.get_optimal_ball_speed() if ai_player else ball.current_speed
-        )
-
-        if current_ai_speed < BALL_SPEED_MAX:
-
-            new_speed = min(BALL_SPEED_MAX, current_ai_speed + 1)
-
-            # Обновляем скорость в AI
-
-            if ai_player and hasattr(ai_player, "training_parameters"):
-
-                ai_player.training_parameters["ball_speed"] = new_speed
-
-            logger.info(
-                f"[SPEED RESTORE] Скорость мяча увеличена до {new_speed} после {_consecutive_perfect_wins} последовательных побед"
-            )
+    _update_perfect_win_counter(is_victory, lives_left, logger)
 
     if not training_mode or ai_player is None:
-
-        # В обычном режиме не перезапускаем автоматически
-
         return paddle, ball, bricks, score, lives_left, True, False, game_start_time
 
-    # Рассчитываем время игры
-
-    game_time_seconds = int(time.time() - game_start_time)
-
-    # В режиме обучения считаем кубики за весь матч
-
-    total_bricks_destroyed = (BRICK_ROWS * BRICK_COLS) - len(bricks)
-
-    lives_lost = MAX_LIVES - lives_left if not is_victory else MAX_LIVES - lives_left
-
-    # Обновляем финальную статистику обучения
-
-    ai_player.update_training_stats(
-        total_bricks_destroyed,
-        game_time_seconds,
-        MAX_LIVES if not is_victory else lives_lost,
-    )
-
-    # Обучаем AI на результате игры
-
-    ai_result = {
-        "action_type": "game_end",
-        "success": is_victory,
-        "final_score": score,
-        "game_duration": game_time_seconds,
-        "bricks_remaining": len(bricks) if not is_victory else 0,
-        "bricks_destroyed": total_bricks_destroyed,
-        "lives_lost": MAX_LIVES if not is_victory else lives_lost,
-    }
-
-    try:
-
-        ai_player.learn_from_result(ai_result)
-
-    except Exception as e:
-
-        if not getattr(sys, "frozen", False):
-
-            print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
-
-            import traceback
-
-            traceback.print_exc()
-
-    try:
-
-        if hasattr(ai_player, "on_game_end"):
-
-            ai_player.on_game_end(
-                is_victory, score, game_time_seconds, training_mode=training_mode
-            )
-
-    except Exception as e:
-
-        if not getattr(sys, "frozen", False):
-
-            print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
-
-            import traceback
-
-            traceback.print_exc()
-
-    # КРИТИЧНО: Сбрасываем все трекеры состояния AI перед новой игрой
-
-    # ✅ ИНКРЕМЕНТ СЧЕТЧИКА ИГР ДО СБРОСА СОСТОЯНИЯ
+    _process_ai_training_result(ai_player, is_victory, bricks, score, game_start_time)
+    
     try:
         ai_player.performance_metrics["games_played"] += 1
-        print(
-            f"[GAME COUNTER] ✅ games_played увеличен до {ai_player.performance_metrics['games_played']}"
-        )
+        print(f"[GAME COUNTER] ✅ games_played увеличен до {ai_player.performance_metrics['games_played']}")
     except Exception as e:
         print(f"[GAME COUNTER ERROR] Ошибка увеличения счетчика игр: {e}")
 
     ai_player._reset_game_state_trackers()
-
-    # Автоматически перезапускаем игру в режиме обучения
-
-    new_paddle = Paddle()
-
-    new_ball = Ball()
-
-    optimal_ball_speed = ai_player.get_optimal_ball_speed()
-
-    # ✅ ИСПОЛЬЗУЕМ ЦЕНТРАЛИЗОВАННЫЕ КОНСТАНТЫ вместо магических чисел
-
-    if optimal_ball_speed > BALL_SPEED_MAX // 3:  # Если больше трети максимума
-
-        # Ограничиваем максимальной скоростью из констант
-
-        clamped_speed = min(optimal_ball_speed, BALL_SPEED_MAX)
-
-        new_ball.current_speed = clamped_speed
-
-    else:
-
-        new_ball.set_speed(optimal_ball_speed, settings_manager)
-
-    new_ball.reset(new_paddle.rect)
-
-    new_ball.vel_y = 0
-
-    # Генерация кирпичей при победе или дефолтные
-
-    try:
-
-        from .level_generator import generate_new_level
-
-    except ImportError:
-
-        try:
-
-            from game.level_generator import generate_new_level
-
-        except ImportError:
-
-            generate_new_level = None
-
-    try:
-
-        from .game_config import ENABLE_LEVEL_GENERATION
-
-    except ImportError:
-
-        try:
-
-            from game.game_config import ENABLE_LEVEL_GENERATION
-
-        except ImportError:
-
-            ENABLE_LEVEL_GENERATION = False
-
-    if is_victory and ENABLE_LEVEL_GENERATION and generate_new_level is not None:
-
-        new_bricks = generate_new_level()
-
-        print(f"[LEVEL GEN] Сгенерировано кирпичей: {len(new_bricks)}")
-
-    else:
-
-        new_bricks = build_bricks()
-
-    new_score = 0
-
-    new_lives_left = MAX_LIVES  # Восстанавливаем жизни для нового матча
-
-    game_over = False
-
-    game_started = True  # Автоматически запускаем
-
-    # ✅ Рандомизация направления мяча при перезапуске (если включена)
-
-    if RANDOM_BALL_START_DIRECTION:
-
-        new_ball.vel_x, new_ball.vel_y = set_random_ball_angle(new_ball)
-
-    else:
-
-        new_ball.vel_x = new_ball.get_speed()  # Направление вправо (по умолчанию)
-
-        new_ball.vel_y = -new_ball.get_speed()
-
-    new_game_start_time = time.time()
-
-    # КРИТИЧНО: Сразу обновляем состояние игры для AI после перезапуска
-
-    ai_player.update_game_state(
-        new_ball, new_paddle, new_bricks, new_score, int(new_game_start_time)
-    )
-
-    # КРИТИЧНО: Логируем перезапуск игры
-
-    if not getattr(sys, "frozen", False):
-
-        restart_type = "ПОБЕДА" if is_victory else "ПОРАЖЕНИЕ"
-
-        # Генерация нового уровня при победе
-
-        if is_victory:
-
-            # Кирпичи уже сгенерированы выше (new_bricks)
-
-            # Здесь только логируем информацию
-
-            pass
-
-        direction_info = "рандом" if RANDOM_BALL_START_DIRECTION else "фикс"
-
-        angle_degrees = int(math.degrees(math.atan2(new_ball.vel_x, -new_ball.vel_y)))
-
-        direction_text = (
-            "влево"
-            if new_ball.vel_x < 0
-            else "вправо" if new_ball.vel_x > 0 else "прямо"
-        )
-
-        print(f"[GAME RESTART] Игра перезапущена после {restart_type}!")
-
-        print(
-            f"[GAME RESTART] Мяч: скорость={new_ball.get_speed()}, направление={direction_text} ({direction_info}), угол={angle_degrees}°, vel_x={new_ball.vel_x}, vel_y={new_ball.vel_y} | Платформа: x={new_paddle.rect.x} | Кирпичей: {len(new_bricks)}"
-        )
-
-    ai_player.performance_logger.log_ball_paddle_positions(
-        new_ball.rect.centerx,
-        new_ball.rect.centery,
-        new_ball.vel_x,
-        new_ball.vel_y,
-        new_paddle.rect.x,
-        new_paddle.rect.y,
-        new_paddle.rect.width,
-        new_paddle.rect.height,
-        "GAME_RESTART_AFTER_WIN" if is_victory else "GAME_RESTART_AFTER_LOSS",
-    )
-
-    # Логируем начало новой игры
-
-    if ai_player.current_game_state:
-
-        ai_player.performance_logger.log_game_start(ai_player.current_game_state)
-
+    
+    new_paddle, new_ball, new_bricks = _create_new_game_objects(ai_player, settings_manager, is_victory)
+    new_game_start_time = _finalize_game_restart(ai_player, new_paddle, new_ball, new_bricks, is_victory)
+    
     return (
         new_paddle,
         new_ball,
         new_bricks,
-        new_score,
-        new_lives_left,
-        game_over,
-        game_started,
+        0,
+        MAX_LIVES,
+        False,
+        True,
         new_game_start_time,
     )
 

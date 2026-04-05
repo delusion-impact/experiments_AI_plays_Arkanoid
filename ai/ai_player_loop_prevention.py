@@ -13,6 +13,81 @@ from .ai_player_protocol import AIPlayerProtocol
 class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
     """Миксин для методов предотвращения зацикливания AIPlayer."""
 
+    def _check_movement_loop(self) -> bool:
+        """Проверяет зацикливание по истории движений платформы"""
+        history = self.loop_prevention_system["movement_history"]
+        threshold = self.loop_prevention_system["loop_detection_threshold"]
+        
+        if len(history) < threshold * 2:
+            return False
+            
+        movement_counts: dict[int, int] = {}
+        for movement in history:
+            movement_counts[movement] = movement_counts.get(movement, 0) + 1
+            
+        max_count = max(movement_counts.values())
+        if max_count >= threshold * 0.8:
+            if max_count >= threshold:
+                return True
+        return False
+
+
+    def _check_vertical_trajectories(self) -> bool:
+        """Проверяет наличие повторяющихся вертикальных траекторий мяча"""
+        trajectory_history = self.loop_prevention_system["trajectory_history"]
+        
+        if len(trajectory_history) < 3 or not self.current_game_state:
+            return False
+            
+        recent_trajectories = trajectory_history[-3:]
+        vertical_count = 0
+        
+        ball_vel_x = None
+        if hasattr(self.current_game_state, "ball_velocity"):
+            ball_vel_x = self.current_game_state.ball_velocity.x
+            
+        for traj in recent_trajectories:
+            prev_ball_x = traj.get("ball_x")
+            if prev_ball_x is None:
+                continue
+                
+            current_ball_x = self.current_game_state.ball_position.x
+            is_vertical = abs(current_ball_x - prev_ball_x) < 3
+            
+            if ball_vel_x is not None:
+                is_vertical = is_vertical and abs(ball_vel_x) < 2
+                
+            if is_vertical:
+                vertical_count += 1
+                
+        return vertical_count >= 3
+
+
+    def _check_ceiling_bounces(self) -> bool:
+        """Проверяет счетчик отскоков от потолка"""
+        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+        return ceiling_bounces >= 2
+
+
+    def _check_y_position_loop(self) -> bool:
+        """Проверяет зацикливание по Y координате мяча"""
+        trajectory_history = self.loop_prevention_system["trajectory_history"]
+        
+        if len(trajectory_history) < 5 or not self.current_game_state:
+            return False
+            
+        recent_y_positions = [t.get("ball_y", 0) for t in trajectory_history[-5:]]
+        if not recent_y_positions:
+            return False
+            
+        y_variance = max(recent_y_positions) - min(recent_y_positions)
+        ball_y = self.current_game_state.ball_position.y
+        paddle_y = self.current_game_state.paddle_position.y
+        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+        
+        return y_variance < 50 and ball_y < paddle_y - 50 and ceiling_bounces >= 1
+
+
     def _detect_loop_pattern(self) -> bool:
         """
         Обнаруживает зацикливание в движениях платформы.
@@ -20,77 +95,18 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         Возвращает True, если обнаружен повторяющийся паттерн движений
         или вертикальные траектории мяча.
         """
-        history = self.loop_prevention_system["movement_history"]
-        trajectory_history = self.loop_prevention_system["trajectory_history"]
-
-        threshold = self.loop_prevention_system["loop_detection_threshold"]
-
-        # Нужно достаточно данных
-        if len(history) < threshold * 2:
-            return False
-
-        # Проверяем повторяющиеся движения по ВСЕЙ истории
-        movement_counts: dict[int, int] = {}
-        for movement in history:
-            movement_counts[movement] = movement_counts.get(movement, 0) + 1
-
-        max_count = max(movement_counts.values())
-        # 80% одинаковых движений считается зацикливанием
-        if max_count >= threshold * 0.8:
-            # Дополнительная проверка: если это 100% одинаковые движения -Definitely loop
-            if max_count >= threshold:
-                return True
-
-        # ✅ ИСПРАВЛЕНО: Улучшенная детекция вертикальных траекторий мяча
-        # Уменьшен порог с 5 до 3 траекторий для более раннего обнаружения зацикливания
-        if len(trajectory_history) >= 3 and self.current_game_state:
-            recent_trajectories = trajectory_history[-3:]
-            vertical_count = 0
-            ball_vel_x = (
-                self.current_game_state.ball_velocity.x
-                if hasattr(self.current_game_state, "ball_velocity")
-                else None
-            )
-            for traj in recent_trajectories:
-                prev_ball_x = traj.get("ball_x")
-                if prev_ball_x is None:
-                    continue
-                current_ball_x = self.current_game_state.ball_position.x
-                # Проверяем не только X координату, но и скорость по X
-                # Если vel_x близок к 0, это вертикальный отскок
-                is_vertical = abs(current_ball_x - prev_ball_x) < 3
-                if ball_vel_x is not None:
-                    # Дополнительная проверка: vel_x должен быть близок к 0 для вертикального отскока
-                    is_vertical = is_vertical and abs(ball_vel_x) < 2
-                if is_vertical:
-                    vertical_count += 1
-            # 3 из 4 почти вертикальные — считаем зацикливанием
-            if vertical_count >= 3:
-                return True
-
-        # ✅ ИСПРАВЛЕНО: Добавлена проверка счетчика отскоков от потолка
-        # Если было 2+ отскока от потолка без попадания в кубики - это зацикливание
-        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
-        if ceiling_bounces >= 2:
+        if self._check_movement_loop():
             return True
-
-        # ✅ НОВОЕ: Дополнительная проверка - детекция зацикливания по Y координате мяча
-        # Если мяч многократно отскакивает между платформой и потолком
-        # без существенного изменения позиции - это зацикливание
-        if len(trajectory_history) >= 5 and self.current_game_state:
-            recent_y_positions = [t.get("ball_y", 0) for t in trajectory_history[-5:]]
-            if recent_y_positions:
-                y_variance = max(recent_y_positions) - min(recent_y_positions)
-                # Если весь разброс по Y мал (мяч не поднимается высоко) - вероятно зацикливание
-                # Но это также может означать что мяч внизу - проверяем что он не внизу
-                ball_y = self.current_game_state.ball_position.y
-                paddle_y = self.current_game_state.paddle_position.y
-                # Если мяч не у платформы и разброс по Y небольшой - проблема
-                if y_variance < 50 and ball_y < paddle_y - 50:
-                    # Дополнительно проверяем что есть хотя бы 2 отскока
-                    if ceiling_bounces >= 1:
-                        return True
-
+            
+        if self._check_vertical_trajectories():
+            return True
+            
+        if self._check_ceiling_bounces():
+            return True
+            
+        if self._check_y_position_loop():
+            return True
+            
         return False
 
     def _change_strategy_if_looping(self) -> None:

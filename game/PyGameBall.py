@@ -238,21 +238,16 @@ except ImportError:
 # as they are called through render_game_frame from game_loop_rendering
 
 
-def main() -> None:
-    # Настройка кодировки консоли для Windows (исправление отображения русских символов)
-    # В exe файле не выполняем os.system, чтобы не открывать консоль
+def _setup_console_encoding() -> None:
+    """Настройка кодировки консоли для Windows и перенаправление вывода в exe сборке"""
     if getattr(sys, "frozen", False):
-        # В exe файле перенаправляем stdout и stderr в никуда, чтобы не открывать консоль
         import io
-
         try:
             sys.stdout = io.StringIO()
             sys.stderr = io.StringIO()
         except (AttributeError, ValueError):
-            # Если не удалось, пробуем другой способ
             try:
                 import os
-
                 devnull = os.devnull
                 sys.stdout = open(devnull, "w")
                 sys.stderr = open(devnull, "w")
@@ -260,9 +255,7 @@ def main() -> None:
                 pass
     elif sys.platform == "win32":
         try:
-            # Пытаемся установить UTF-8 для консоли
             import io
-
             sys.stdout = io.TextIOWrapper(
                 sys.stdout.buffer, encoding="utf-8", errors="replace",
                 line_buffering=True, write_through=True
@@ -272,13 +265,73 @@ def main() -> None:
                 line_buffering=True, write_through=True
             )
         except (AttributeError, ValueError):
-            # Если не удалось, пробуем через os (только в режиме разработки)
             try:
                 import os
-
-                os.system("chcp 65001 >nul 2>&1")  # Устанавливаем UTF-8 в консоли
+                os.system("chcp 65001 >nul 2>&1")
             except:
                 pass
+
+
+def _handle_level_generation(new_bricks):
+    """Обработка генерации нового уровня при победе"""
+    if new_bricks is not None and len(new_bricks) == 0:
+        try:
+            from .game_config import ENABLE_LEVEL_GENERATION
+        except ImportError:
+            try:
+                from game.game_config import ENABLE_LEVEL_GENERATION
+            except ImportError:
+                ENABLE_LEVEL_GENERATION = False
+
+        if ENABLE_LEVEL_GENERATION and generate_new_level is not None:
+            print(f"[DEBUG] Генерация уровня: ENABLE={ENABLE_LEVEL_GENERATION}, func={generate_new_level}")
+            new_bricks = generate_new_level()
+            print(f"[DEBUG] Сгенерировано кирпичей: {len(new_bricks) if new_bricks else 0}")
+    return new_bricks
+
+
+def _log_freeze_stats(frame_counter, freeze_monitor, logger):
+    """Логирование статистики зависаний каждые 60 кадров"""
+    if frame_counter % 60 == 0:
+        freeze_status = freeze_monitor.check_frame_time(frame_counter)
+        if freeze_status["is_freeze"]:
+            stats = freeze_monitor.get_stats()
+            logger.info(
+                f"[FREEZE_STATS] Avg: {stats['avg_frame_time_ms']:.1f}ms, "
+                f"Max: {stats['max_frame_time_ms']:.1f}ms, "
+                f"Freezes: {stats['freeze_count']}, "
+                f"Critical: {stats['critical_freeze_count']}"
+            )
+
+
+def _finalize_game_exit(training_mode, ai_player, training_rounds, logger, freeze_monitor):
+    """Финальная обработка при выходе из игры"""
+    save_training_data_on_exit(
+        training_mode,
+        ai_player,
+        training_rounds,
+        logger,
+    )
+
+    if training_mode and ai_player is not None:
+        if hasattr(ai_player, "reaction_time_tracker"):
+            ai_player.reaction_time_tracker.print_total_summary()
+
+    freeze_stats = freeze_monitor.get_stats()
+    logger.info(
+        f"[FREEZE_MONITOR] Финальная статистика: "
+        f"Avg={freeze_stats['avg_frame_time_ms']:.1f}ms, "
+        f"Max={freeze_stats['max_frame_time_ms']:.1f}ms, "
+        f"Freezes={freeze_stats['freeze_count']}, "
+        f"Critical={freeze_stats['critical_freeze_count']}"
+    )
+
+    pygame.quit()
+    sys.exit(0)
+
+
+def main() -> None:
+    _setup_console_encoding()
 
     # Инициализация pygame и создание основных объектов
     screen, clock, font, big_font = initialize_pygame()
@@ -434,19 +487,7 @@ def main() -> None:
 
             # Обрабатываем физику мяча и столкновения используя модуль game_loop_physics
             if game_started:
-                (
-                    should_exit,
-                    new_paddle,
-                    new_ball,
-                    new_bricks,
-                    new_score,
-                    new_lives_left,
-                    new_game_over,
-                    new_game_started,
-                    new_game_start_time,
-                    new_ai_player,
-                    new_training_rounds,
-                ) = process_ball_physics_and_collisions(
+                physics_result = process_ball_physics_and_collisions(
                     ball,
                     paddle,
                     bricks,
@@ -462,31 +503,19 @@ def main() -> None:
                     settings_manager,
                     training_rounds,
                 )
+                should_exit = physics_result[0]
+                
                 if should_exit:
                     pygame.quit()
                     return
+
+                new_paddle = physics_result[1]
                 if new_paddle is not None:
-                    # Проверяем, является ли это победой (все кирпичи уничтожены)
-                    # Если это победа и включена генерация уровней - создаем новые кирпичи
-                    if new_bricks is not None and len(new_bricks) == 0:
-                        # Это победа, пробуем сгенерировать новый уровень
-                        try:
-                            from .game_config import ENABLE_LEVEL_GENERATION
-                        except ImportError:
-                            try:
-                                from game.game_config import ENABLE_LEVEL_GENERATION
-                            except ImportError:
-                                ENABLE_LEVEL_GENERATION = False
-
-                        if ENABLE_LEVEL_GENERATION and generate_new_level is not None:
-                            print(
-                                f"[DEBUG] Генерация уровня: ENABLE={ENABLE_LEVEL_GENERATION}, func={generate_new_level}"
-                            )
-                            new_bricks = generate_new_level()
-                            print(
-                                f"[DEBUG] Сгенерировано кирпичей: {len(new_bricks) if new_bricks else 0}"
-                            )
-
+                    processed_bricks = _handle_level_generation(physics_result[3])
+                    
+                    restart_params = list(physics_result[1:9])
+                    restart_params[2] = processed_bricks
+                    restart_params = tuple(restart_params) + (paddle, ball, bricks, score, lives_left, game_over, game_started, game_start_time, ai_player)
                     (
                         paddle,
                         ball,
@@ -497,37 +526,18 @@ def main() -> None:
                         game_started,
                         game_start_time,
                         ai_player,
-                    ) = apply_restart_result(
-                        new_paddle,
-                        new_ball,
-                        new_bricks,
-                        new_score,
-                        new_lives_left,
-                        new_game_over,
-                        new_game_started,
-                        new_game_start_time,
-                        new_ai_player,
-                        paddle,
-                        ball,
-                        bricks,
-                        score,
-                        lives_left,
-                        game_over,
-                        game_started,
-                        game_start_time,
-                        ai_player,
-                    )
+                    ) = apply_restart_result(*restart_params)
+                    
+                    new_training_rounds = physics_result[9]
                     if new_training_rounds is not None:
                         training_rounds = new_training_rounds
-                    continue  # Пропускаем остальную обработку кадра
-                if new_score is not None:
-                    score = new_score
-                if new_lives_left is not None:
-                    lives_left = new_lives_left
-                if new_game_over is not None:
-                    game_over = new_game_over
-                if new_game_started is not None:
-                    game_started = new_game_started
+                    continue
+
+                # Обновляем отдельные переменные состояния
+                score = physics_result[4] if physics_result[4] is not None else score
+                lives_left = physics_result[5] if physics_result[5] is not None else lives_left
+                game_over = physics_result[6] if physics_result[6] is not None else game_over
+                game_started = physics_result[7] if physics_result[7] is not None else game_started
 
         # Отрисовка игры используя модуль game_loop_rendering
         render_game_frame(
@@ -548,46 +558,12 @@ def main() -> None:
             logger,
         )
 
-        # Проверка зависаний (каждые 60 кадров)
-        if frame_counter % 60 == 0:
-            freeze_status = freeze_monitor.check_frame_time(frame_counter)
-            if freeze_status["is_freeze"]:
-                stats = freeze_monitor.get_stats()
-                logger.info(
-                    f"[FREEZE_STATS] Avg: {stats['avg_frame_time_ms']:.1f}ms, "
-                    f"Max: {stats['max_frame_time_ms']:.1f}ms, "
-                    f"Freezes: {stats['freeze_count']}, "
-                    f"Critical: {stats['critical_freeze_count']}"
-                )
+        # Проверка зависаний и логирование статистики
+        _log_freeze_stats(frame_counter, freeze_monitor, logger)
 
         # В режиме обучения игра продолжается до завершения
 
-    # Сохраняем данные обучения перед выходом используя модуль game_loop_initialization
-    save_training_data_on_exit(
-        training_mode,
-        ai_player,
-        training_rounds,
-        logger,
-    )
-
-    # Выводим общую статистику по времени реакции перед выходом
-    if training_mode and ai_player is not None:
-        if hasattr(ai_player, "reaction_time_tracker"):
-            ai_player.reaction_time_tracker.print_total_summary()
-
-    # Выводим статистику мониторинга зависаний
-    freeze_stats = freeze_monitor.get_stats()
-    logger.info(
-        f"[FREEZE_MONITOR] Финальная статистика: "
-        f"Avg={freeze_stats['avg_frame_time_ms']:.1f}ms, "
-        f"Max={freeze_stats['max_frame_time_ms']:.1f}ms, "
-        f"Freezes={freeze_stats['freeze_count']}, "
-        f"Critical={freeze_stats['critical_freeze_count']}"
-    )
-
-    # Закрываем игру
-    pygame.quit()
-    sys.exit(0)
+    _finalize_game_exit(training_mode, ai_player, training_rounds, logger, freeze_monitor)
 
 
 if __name__ == "__main__":

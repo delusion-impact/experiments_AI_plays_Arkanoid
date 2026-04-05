@@ -143,6 +143,130 @@ def parse_ball_loss_log(log_text: str) -> List[Dict[str, Any]]:
     return losses
 
 
+def _calculate_zone_statistics(losses: List[Dict[str, Any]]) -> Dict[str, int]:
+    """Рассчитывает статистику распределения потерь по зонам"""
+    zones: Dict[str, int] = defaultdict(int)
+    for loss in losses:
+        zone = str(loss.get("ball_zone", "UNKNOWN"))
+        zones[zone] += 1
+    return dict(zones)
+
+
+def _calculate_distance_statistics(losses: List[Dict[str, Any]]) -> Dict[str, float]:
+    """Рассчитывает статистику по горизонтальным расстояниям"""
+    distances = [
+        loss.get("horizontal_distance", 0)
+        for loss in losses
+        if "horizontal_distance" in loss
+    ]
+    if not distances:
+        return {}
+    return {
+        "avg_horizontal_distance": sum(distances) / len(distances),
+        "max_horizontal_distance": max(distances),
+        "min_horizontal_distance": min(distances)
+    }
+
+
+def _calculate_prediction_errors(losses: List[Dict[str, Any]]) -> Dict[str, float]:
+    """Рассчитывает статистику по ошибкам предсказания"""
+    prediction_errors = [
+        loss.get("prediction_error", 0) for loss in losses if "prediction_error" in loss
+    ]
+    if not prediction_errors:
+        return {}
+    return {
+        "avg_prediction_error": sum(prediction_errors) / len(prediction_errors),
+        "max_prediction_error": max(prediction_errors)
+    }
+
+
+def _calculate_optimal_distance_stats(losses: List[Dict[str, Any]]) -> Dict[str, float]:
+    """Рассчитывает статистику по расстояниям до оптимальной позиции"""
+    distances_to_optimal = [
+        loss.get("distance_to_optimal", 0)
+        for loss in losses
+        if "distance_to_optimal" in loss
+    ]
+    if not distances_to_optimal:
+        return {}
+    return {
+        "avg_distance_to_optimal": sum(distances_to_optimal) / len(distances_to_optimal),
+        "max_distance_to_optimal": max(distances_to_optimal),
+        "min_distance_to_optimal": min(distances_to_optimal)
+    }
+
+
+def _detect_target_mismatch_issues(losses: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], Dict[str, float]]:
+    """Выявляет проблемы с несоответствием целевых позиций"""
+    issues = []
+    target_differences = []
+    
+    for loss in losses:
+        if "optimal_x" in loss and "saved_target_position" in loss:
+            diff = abs(loss["optimal_x"] - loss["saved_target_position"])
+            target_differences.append(diff)
+            if diff > 100:
+                issues.append({
+                    "type": "TARGET_MISMATCH",
+                    "description": f'Большая разница между optimal_x ({loss["optimal_x"]:.1f}) и saved_target ({loss["saved_target_position"]:.1f}): {diff:.1f}px',
+                    "loss": loss,
+                })
+    
+    stats = {}
+    if target_differences:
+        stats = {
+            "avg_target_difference": sum(target_differences) / len(target_differences),
+            "max_target_difference": max(target_differences)
+        }
+    
+    return issues, stats
+
+
+def _detect_paddle_speed_issues(losses: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Выявляет проблемы с недостаточной скоростью платформы"""
+    issues = []
+    
+    for loss in losses:
+        if "distance_to_optimal" in loss and "paddle_adjusted_speed" in loss:
+            distance = loss["distance_to_optimal"]
+            speed = loss["paddle_adjusted_speed"]
+            if distance > 200 and speed > 0:
+                if "ball_y" in loss and "paddle_start" in loss and "ball_vel_y" in loss:
+                    ball_y = loss["ball_y"]
+                    paddle_y = loss["paddle_start"]
+                    ball_vel_y = loss["ball_vel_y"]
+                    if ball_vel_y > 0:
+                        time_to_paddle = (paddle_y - ball_y) / ball_vel_y
+                        frames_to_reach = distance / speed if speed > 0 else float("inf")
+                        if frames_to_reach > time_to_paddle * 1.2:
+                            issues.append({
+                                "type": "PADDLE_TOO_SLOW",
+                                "description": f"Платформа не успевает: нужно {frames_to_reach:.1f} кадров, но есть только {time_to_paddle:.1f} кадров",
+                                "loss": loss,
+                            })
+    
+    return issues
+
+
+def _detect_wrong_target_issues(losses: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Выявляет проблемы с неправильно установленными целевыми позициями"""
+    issues = []
+    
+    for loss in losses:
+        if loss.get("target_position_set") and "saved_target_position" in loss and "optimal_x" in loss:
+            saved = loss["saved_target_position"]
+            optimal = loss["optimal_x"]
+            if abs(saved - optimal) > 50:
+                issues.append({
+                    "type": "WRONG_TARGET_SET",
+                    "description": f"Целевая позиция установлена неправильно: saved={saved:.1f}, optimal={optimal:.1f}, разница={abs(saved-optimal):.1f}px",
+                    "loss": loss,
+                })
+    
+    return issues
+
+
 def analyze_losses(losses: List[Dict[str, Any]]) -> Dict[str, Any]:
     """Анализирует потери мяча и выявляет паттерны."""
     if not losses:
@@ -155,120 +279,17 @@ def analyze_losses(losses: List[Dict[str, Any]]) -> Dict[str, Any]:
         "issues": [],
     }
 
-    # Статистика по зонам
-    zones: Dict[str, int] = defaultdict(int)
-    for loss in losses:
-        zone = str(loss.get("ball_zone", "UNKNOWN"))
-        zones[zone] += 1
-    patterns_dict = cast(Dict[str, Any], analysis["patterns"])
-    patterns_dict["zones"] = dict(zones)
-
-    # Статистика по расстояниям
-    distances = [
-        loss.get("horizontal_distance", 0)
-        for loss in losses
-        if "horizontal_distance" in loss
-    ]
-    if distances:
-        stats_dict = cast(Dict[str, Any], analysis["statistics"])
-        stats_dict["avg_horizontal_distance"] = sum(distances) / len(distances)
-        stats_dict["max_horizontal_distance"] = max(distances)
-        stats_dict["min_horizontal_distance"] = min(distances)
-
-    # Статистика по ошибкам предсказания
-    prediction_errors = [
-        loss.get("prediction_error", 0) for loss in losses if "prediction_error" in loss
-    ]
-    if prediction_errors:
-        stats_dict = cast(Dict[str, Any], analysis["statistics"])
-        stats_dict["avg_prediction_error"] = sum(prediction_errors) / len(
-            prediction_errors
-        )
-        stats_dict["max_prediction_error"] = max(prediction_errors)
-
-    # Статистика по расстоянию до оптимальной позиции
-    distances_to_optimal = [
-        loss.get("distance_to_optimal", 0)
-        for loss in losses
-        if "distance_to_optimal" in loss
-    ]
-    if distances_to_optimal:
-        stats_dict = cast(Dict[str, Any], analysis["statistics"])
-        stats_dict["avg_distance_to_optimal"] = sum(distances_to_optimal) / len(
-            distances_to_optimal
-        )
-        stats_dict["max_distance_to_optimal"] = max(distances_to_optimal)
-        stats_dict["min_distance_to_optimal"] = min(distances_to_optimal)
-
-    # Разница между optimal_x и saved_target_position
-    target_differences = []
-    for loss in losses:
-        if "optimal_x" in loss and "saved_target_position" in loss:
-            diff = abs(loss["optimal_x"] - loss["saved_target_position"])
-            target_differences.append(diff)
-            if diff > 100:  # Большая разница - проблема!
-                issues_list = cast(List[Dict[str, Any]], analysis["issues"])
-                issues_list.append(
-                    {
-                        "type": "TARGET_MISMATCH",
-                        "description": f'Большая разница между optimal_x ({loss["optimal_x"]:.1f}) и saved_target ({loss["saved_target_position"]:.1f}): {diff:.1f}px',
-                        "loss": loss,
-                    }
-                )
-
-    if target_differences:
-        stats_dict = cast(Dict[str, Any], analysis["statistics"])
-        stats_dict["avg_target_difference"] = sum(target_differences) / len(
-            target_differences
-        )
-        stats_dict["max_target_difference"] = max(target_differences)
-
-    # Проблема: платформа не успевает доехать
-    for loss in losses:
-        if "distance_to_optimal" in loss and "paddle_adjusted_speed" in loss:
-            distance = loss["distance_to_optimal"]
-            speed = loss["paddle_adjusted_speed"]
-            if distance > 200 and speed > 0:  # Большое расстояние
-                # Рассчитываем время до приземления мяча
-                if "ball_y" in loss and "paddle_start" in loss and "ball_vel_y" in loss:
-                    ball_y = loss["ball_y"]
-                    paddle_y = loss["paddle_start"]
-                    ball_vel_y = loss["ball_vel_y"]
-                    if ball_vel_y > 0:
-                        time_to_paddle = (paddle_y - ball_y) / ball_vel_y
-                        frames_to_reach = (
-                            distance / speed if speed > 0 else float("inf")
-                        )
-                        if (
-                            frames_to_reach > time_to_paddle * 1.2
-                        ):  # Платформа не успеет
-                            issues_list = cast(List[Dict[str, Any]], analysis["issues"])
-                            issues_list.append(
-                                {
-                                    "type": "PADDLE_TOO_SLOW",
-                                    "description": f"Платформа не успевает: нужно {frames_to_reach:.1f} кадров, но есть только {time_to_paddle:.1f} кадров",
-                                    "loss": loss,
-                                }
-                            )
-
-    # Проблема: целевая позиция установлена, но неправильная
-    for loss in losses:
-        if (
-            loss.get("target_position_set")
-            and "saved_target_position" in loss
-            and "optimal_x" in loss
-        ):
-            saved = loss["saved_target_position"]
-            optimal = loss["optimal_x"]
-            if abs(saved - optimal) > 50:  # Разница больше 50px
-                issues_list = cast(List[Dict[str, Any]], analysis["issues"])
-                issues_list.append(
-                    {
-                        "type": "WRONG_TARGET_SET",
-                        "description": f"Целевая позиция установлена неправильно: saved={saved:.1f}, optimal={optimal:.1f}, разница={abs(saved-optimal):.1f}px",
-                        "loss": loss,
-                    }
-                )
+    analysis["patterns"]["zones"] = _calculate_zone_statistics(losses)
+    analysis["statistics"].update(_calculate_distance_statistics(losses))
+    analysis["statistics"].update(_calculate_prediction_errors(losses))
+    analysis["statistics"].update(_calculate_optimal_distance_stats(losses))
+    
+    mismatch_issues, target_stats = _detect_target_mismatch_issues(losses)
+    analysis["statistics"].update(target_stats)
+    analysis["issues"].extend(mismatch_issues)
+    
+    analysis["issues"].extend(_detect_paddle_speed_issues(losses))
+    analysis["issues"].extend(_detect_wrong_target_issues(losses))
 
     return analysis
 
