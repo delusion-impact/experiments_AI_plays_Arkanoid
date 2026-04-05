@@ -20,7 +20,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
     def __init__(self):
         # ✅ Инициализация метрик ТОЛЬКО ОДИН РАЗ при создании объекта
         self.performance_metrics = {
-            "games_played": 1,
+            "game_session_counter": 1,
             "games_won": 0,
             "total_score": 0,
             "average_accuracy": 0.0,
@@ -253,8 +253,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             **kwargs: Дополнительные параметры для обратной совместимости
         """
         try:
-            # ✅ Инкремент счётчика игр перед всеми остальными обновлениями
-            self.performance_metrics["games_played"] += 1
+            # ✅ Инкремент счётчика сессий при перезапуске игры
+            self.performance_metrics["game_session_counter"] += 1
             
             if is_victory:
                 self.performance_metrics["games_won"] += 1
@@ -284,7 +284,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             self.performance_metrics["average_accuracy"] = min(1.0, current_accuracy + 0.01)
 
             self._logger.debug(
-                f"[GAME END] Игра завершена. games_played={self.performance_metrics['games_played']}, "
+                f"[GAME END] Игра завершена. game_session={self.performance_metrics['game_session_counter']}, "
                 f"victory={is_victory}, score={final_score}, duration={game_duration:.1f}s"
             )
 

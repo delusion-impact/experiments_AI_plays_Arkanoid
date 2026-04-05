@@ -75,7 +75,6 @@ def draw_hud(
     global _HUD_DEBUG_LAST_OUTPUT
 
     current_time = time.time()
-    need_debug_output = current_time - _HUD_DEBUG_LAST_OUTPUT > 5.0
 
     if ai_player is not None:
         # ✅ LEARNING метрика
@@ -91,11 +90,25 @@ def draw_hud(
         # ✅ GAME метрика
         try:
             if hasattr(ai_player, 'performance_metrics') and isinstance(ai_player.performance_metrics, dict):
-                game_value = ai_player.performance_metrics.get('games_played', 1)
-                if game_value == 0:
-                    game_value = 1
+                game_session = ai_player.performance_metrics.get('game_session_counter', 1)
+                game_value = game_session
         except Exception:
             game_value = 1
+
+        # ✅ Отладочный вывод для диагностики
+        # ✅ Храним предыдущее значение отдельно чтобы избежать ошибки глобального объявления
+        if not hasattr(draw_hud, '_last_logged_game'):
+            draw_hud._last_logged_game = -1
+            draw_hud._last_log_time = 0.0
+
+        # ✅ Лог всегда выводится при изменении номера игры + каждые 5 секунд
+        force_output = draw_hud._last_logged_game != game_value
+        
+        if force_output or current_time - draw_hud._last_log_time > 5.0:
+            # ✅ Принудительный сброс буфера консоли для вывода в реальном времени
+            print(f"[HUD DEBUG] LEARNING: {learning_value} VS LEARNING HUD: {learning_value:.0%}   GAME SESSION: {game_session} VS GAME HUD: {game_value}", flush=True)
+            draw_hud._last_log_time = current_time
+            draw_hud._last_logged_game = game_value
 
         # ✅ BEST метрика
         try:

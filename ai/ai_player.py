@@ -175,7 +175,7 @@ class AIPlayer(
 
         # Общие метрики
         self.performance_metrics: Dict[str, Any] = {
-            "games_played": 0,
+            "game_session_counter": 1,
             "games_won": 0,
             "total_score": 0,
             "average_accuracy": 0.0,

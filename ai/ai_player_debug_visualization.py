@@ -54,30 +54,30 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             # Информация о состоянии AI
             accuracy = 0.0
             learning_progress = 0.0
-            games_played = 0
+            game_session = 1
             
             try:
                 # ✅ Защита: проверяем что performance_metrics действительно словарь
                 if isinstance(self.performance_metrics, dict):
-                    games_played = self.performance_metrics.get('games_played', 1)
-                    if games_played == 0:
-                        games_played = 1
+                    game_session = self.performance_metrics.get('game_session_counter', 1)
+                    if game_session == 0:
+                        game_session = 1
                     learning_progress = self.performance_metrics.get('learning_progress', 0.0)
                     accuracy = self.performance_metrics.get('average_accuracy', 0.0)
-                    self._logger.debug(f"[DEBUG STATS] games_played from performance_metrics: {games_played}")
+                    self._logger.debug(f"[DEBUG STATS] game_session from performance_metrics: {game_session}")
                 else:
                     self._logger.warning(f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}")
-                    games_played = 1
+                    game_session = 1
                     learning_progress = 0.01
                     accuracy = 0.9472
             except Exception as e:
                 self._logger.error(f"[DEBUG STATS] ERROR getting stats: {e}", exc_info=True)
 
-            self._logger.debug(f"[DEBUG STATS] FINAL VALUES: accuracy={accuracy:.2%}, learning={learning_progress:.2%}, games={games_played}")
+            self._logger.debug(f"[DEBUG STATS] FINAL VALUES: accuracy={accuracy:.2%}, learning={learning_progress:.2%}, games={game_session}")
 
             info_lines = [
                 f"Learning: {learning_progress:.2%}",
-                f"Games: {games_played}",
+                f"Games: {game_session}",
             ]
 
             # ✅ НОВОЕ: Добавляем информацию о времени реакции
