@@ -95,6 +95,7 @@ class AIPlayerInitMixin:
 
                 settings_manager = SettingsManager(lazy_load=False)
                 should_delete = settings_manager.get_delete_ai_logs_on_start()
+                music_enabled = settings_manager.get_music_on_start()
                 
                 # Всегда отображаем текущий статус в логах
                 if not is_frozen():
@@ -102,6 +103,11 @@ class AIPlayerInitMixin:
                         print("[LOG] Удаление логов при старте ВКЛЮЧЕНО в настройках")
                     else:
                         print("[LOG] Удаление логов при старте ОТКЛЮЧЕНО в настройках")
+                    
+                    if music_enabled:
+                        print("[MUSIC] Музыка при старте ВКЛЮЧЕНО в настройках")
+                    else:
+                        print("[MUSIC] Музыка при старте ОТКЛЮЧЕНО в настройках")
                         
             except Exception as e:
                 # Если не удалось загрузить настройки, используем значение по умолчанию
