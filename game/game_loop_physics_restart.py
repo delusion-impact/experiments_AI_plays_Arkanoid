@@ -11,14 +11,9 @@ from typing import Tuple, Optional, Any
 
 try:
     from .game_config import (
-        BALL_SIZE,
         BRICK_COLS,
         BRICK_ROWS,
         MAX_LIVES,
-        PADDLE_SPEED,
-        PADDLE_WIDTH,
-        SCREEN_WIDTH,
-        SEPARATION_ZONE_TOP,
         BALL_SPEED_MAX,
         BALL_SPEED_DEFAULT,
         BALL_SPEED_REDUCTION_ON_LOSS,
@@ -29,7 +24,6 @@ try:
     from ai.ai_player import AIPlayer
 except ImportError:
     from game.game_config import (
-        BALL_SIZE,
         BRICK_COLS,
         BRICK_ROWS,
         MAX_LIVES,
