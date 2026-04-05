@@ -54,8 +54,8 @@ def initialize_pygame() -> (
         Tuple: (screen, clock, font, big_font)
     """
     startup_start_time = time.time()
-    if not getattr(sys, "frozen", False):
-        print(f"[STARTUP] Начало инициализации игры...")
+    # if not getattr(sys, "frozen", False):
+    #     print(f"[STARTUP] Начало инициализации игры...")
 
     pygame.init()
     pygame.mixer.init()  # Инициализация аудио микшера
@@ -67,7 +67,7 @@ def initialize_pygame() -> (
 
     if not getattr(sys, "frozen", False):
         pygame_init_time = time.time() - startup_start_time
-        print(f"[STARTUP] pygame инициализирован за {pygame_init_time:.3f} сек")
+        # print(f"[STARTUP] pygame инициализирован за {pygame_init_time:.3f} сек")
 
     return screen, clock, font, big_font
 

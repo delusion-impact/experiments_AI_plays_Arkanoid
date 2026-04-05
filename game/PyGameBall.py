@@ -268,10 +268,12 @@ def main() -> None:
             import io
 
             sys.stdout = io.TextIOWrapper(
-                sys.stdout.buffer, encoding="utf-8", errors="replace"
+                sys.stdout.buffer, encoding="utf-8", errors="replace",
+                line_buffering=True, write_through=True
             )
             sys.stderr = io.TextIOWrapper(
-                sys.stderr.buffer, encoding="utf-8", errors="replace"
+                sys.stderr.buffer, encoding="utf-8", errors="replace",
+                line_buffering=True, write_through=True
             )
         except (AttributeError, ValueError):
             # Если не удалось, пробуем через os (только в режиме разработки)
