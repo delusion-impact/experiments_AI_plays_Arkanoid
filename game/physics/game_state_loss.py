@@ -9,7 +9,6 @@ from typing import Tuple, Optional, Any
 from ..game_models import Ball, Paddle
 from ..game_config import (
     MAX_LIVES,
-    BALL_SPEED_MAX,
     BRICK_ROWS,
     BRICK_COLS,
     PADDLE_SPEED,

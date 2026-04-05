@@ -3,7 +3,6 @@
 """
 
 from typing import List, Tuple, Optional
-import time
 import pygame  # pyright: ignore[reportMissingImports]
 
 # ✅ Глобальный счётчик для отладочного вывода раз в 5 секунд

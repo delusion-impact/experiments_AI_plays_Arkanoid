@@ -8,7 +8,7 @@ import logging
 import os
 
 from .logging_config import get_log_level
-from .platform_utils import get_ai_directory, is_frozen
+from .platform_utils import is_frozen
 from .rotating_file_handler import RotatingLinesFileHandler
 
 

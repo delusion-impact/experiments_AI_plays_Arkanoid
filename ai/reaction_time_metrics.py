@@ -25,8 +25,7 @@ import time
 from typing import Any
 
 # Реэкспорт из нового модуля для обратной совместимости
-from ai.utils.loggers import ReactionTimeTracker
-from ai.utils.loggers import create_reaction_time_tracker
+from ai.utils.loggers import ReactionTimeTracker, create_reaction_time_tracker
 from ai.utils.loggers import __all__ as _utils_all
 
 # Создаем локальный logger

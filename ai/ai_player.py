@@ -83,7 +83,7 @@ class AIPlayer(
         # Опциональные зависимости для инъекции (используются в тестах)
         trajectory_predictor: Optional[TrajectoryPredictor] = None,
         position_optimizer: Optional[PositionOptimizer] = None,
-        learning_system: Optional[LearningSystem] = None,
+        learning_system: Optional[Any] = None,
         performance_logger: Optional[PerformanceLogger] = None,
         use_async_trajectory: bool = True,  # ✅ ИЗМЕНЕНО: Многопоточность включена по умолчанию
         async_max_workers: int = 2,

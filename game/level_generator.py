@@ -22,7 +22,6 @@ from .game_config import (
     SCREEN_WIDTH,
     SEPARATION_ZONE_BOTTOM,
     ENABLE_LEVEL_GENERATION,
-    LEVEL_GENERATION_SEED,
 )
 
 
