@@ -297,11 +297,14 @@ def get_game_directory() -> str:
     # Проверяем, запущено ли приложение как exe или как скрипт Python
     if not getattr(sys, "frozen", False):
         # Если приложение запущено как скрипт Python (из студии разработки)
-        # Файл находится в src/game/, нужно подняться на уровень вверх и войти в src/resources/
-        current_dir = os.path.dirname(os.path.abspath(__file__))  # src/game/
-        src_dir = os.path.dirname(current_dir)  # src/
-        resources_dir = os.path.join(src_dir, "resources")  # src/resources/
-        return resources_dir
+        # Файл находится в game/config/, нужно подняться на ДВА уровня вверх для получения корня проекта
+        current_dir = os.path.dirname(os.path.abspath(__file__))  # game/config/
+        game_dir = os.path.dirname(current_dir)  # game/
+        root_dir = os.path.dirname(game_dir)  # корень проекта
+        resources_dir = os.path.join(
+            root_dir, "resources"
+        )  # /resources/ в корне проекта
+    return resources_dir
 
     # Для exe файлов используем директорию exe файла (там находятся ресурсы после сборки)
     return os.path.dirname(sys.executable)

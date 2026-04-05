@@ -95,6 +95,14 @@ class AIPlayerInitMixin:
 
                 settings_manager = SettingsManager(lazy_load=False)
                 should_delete = settings_manager.get_delete_ai_logs_on_start()
+                
+                # Всегда отображаем текущий статус в логах
+                if not is_frozen():
+                    if should_delete:
+                        print("[LOG] Удаление логов при старте ВКЛЮЧЕНО в настройках")
+                    else:
+                        print("[LOG] Удаление логов при старте ОТКЛЮЧЕНО в настройках")
+                        
             except Exception as e:
                 # Если не удалось загрузить настройки, используем значение по умолчанию
                 if not is_frozen():
@@ -103,8 +111,6 @@ class AIPlayerInitMixin:
                     )
 
             if not should_delete:
-                if not is_frozen():
-                    print("[LOG] Удаление логов при старте отключено в настройках")
                 return
 
             if not os.path.exists(logs_dir):
