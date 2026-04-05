@@ -312,7 +312,7 @@ def get_game_directory() -> str:
         resources_dir = os.path.join(
             game_dir, "resources"
         )  # /game/resources/ - правильный путь
-    return resources_dir
+        return resources_dir
 
     # Для exe файлов используем директорию exe файла (там находятся ресурсы после сборки)
     return os.path.dirname(sys.executable)

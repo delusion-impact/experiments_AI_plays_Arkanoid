@@ -549,19 +549,28 @@ def stop_async_logging() -> None:
 # Экспорт
 # ============================================================================
 
-# Реэкспорт из корневого utils.logging для обратной совместимости
-from utils.logging import (
-    DEFAULT_FPS,
-    HUMAN_REACTION_TIME_AVG_MS,
-    HUMAN_REACTION_TIME_MAX_MS,
-    HUMAN_REACTION_TIME_MIN_MS,
-    BufferedLogger,
-    BufferedLoggerAdapter,
+# Реэкспорт из оригинальных модулей (после удаления дубликатов)
+from ai.metrics.reaction_metrics import (
     ReactionEvent,
     ReactionMetrics,
     ReactionTimeTracker,
     create_reaction_time_tracker,
+    HUMAN_REACTION_TIME_MIN_MS,
+    HUMAN_REACTION_TIME_AVG_MS,
+    HUMAN_REACTION_TIME_MAX_MS,
 )
+
+# Константы
+DEFAULT_FPS = 60
+
+# Классы логирования
+class BufferedLogger(logging.Logger):
+    """Заглушка для обратной совместимости"""
+    pass
+
+class BufferedLoggerAdapter(logging.LoggerAdapter):
+    """Заглушка для обратной совместимости"""
+    pass
 
 __all__ = [
     "AsyncLogger",

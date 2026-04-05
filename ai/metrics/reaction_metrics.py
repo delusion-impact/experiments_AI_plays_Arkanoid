@@ -177,7 +177,7 @@ class ReactionTimeTracker:
                 ball_position=ball_position,
                 frame_number=frame_number,
             )
-            print(f"[REACTION] Ball entered separation zone: ball_speed={ball_speed}")
+            # print(f"[REACTION] Ball entered separation zone: ball_speed={ball_speed}")
 
     def on_target_position_set(
         self,
