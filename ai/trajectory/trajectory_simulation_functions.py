@@ -78,8 +78,10 @@ def simulate_intersection(
     current_x = ball_x
     current_vel_x = vel_x
     remaining_time = time_to_paddle
+    bounce_count = 0
+    max_bounces = 3
 
-    while remaining_time > 0 and abs(current_vel_x) > 0.001:
+    while remaining_time > 0 and abs(current_vel_x) > 0.001 and bounce_count < max_bounces:
         new_x = current_x + current_vel_x * remaining_time
 
         if new_x < min_x:
@@ -88,6 +90,7 @@ def simulate_intersection(
                 current_x = min_x
                 remaining_time -= time_to_wall
                 current_vel_x = -current_vel_x
+                bounce_count += 1
             else:
                 current_x = new_x
                 break
@@ -97,6 +100,7 @@ def simulate_intersection(
                 current_x = max_x
                 remaining_time -= time_to_wall
                 current_vel_x = -current_vel_x
+                bounce_count += 1
             else:
                 current_x = new_x
                 break
