@@ -9,30 +9,18 @@ import sys
 import time
 from typing import Tuple, Optional, Any
 
-try:
-    from .game_config import (
-        BRICK_COLS,
-        BRICK_ROWS,
-        MAX_LIVES,
-        BALL_SPEED_MAX,
-        BALL_SPEED_DEFAULT,
-        BALL_SPEED_REDUCTION_ON_LOSS,
-        RANDOM_BALL_START_DIRECTION,
-    )
-    from .game_models import Ball, Paddle
-    from .game_utils import build_bricks
-    from ai.ai_player import AIPlayer
-except ImportError:
-    from game.game_config import (
-        BRICK_COLS,
-        BRICK_ROWS,
-        MAX_LIVES,
-        BALL_SPEED_MAX,
-        RANDOM_BALL_START_DIRECTION,
-    )
-    from game.game_models import Ball, Paddle
-    from game.game_utils import build_bricks
-    from ai.ai_player import AIPlayer
+from .game_config import (
+    BRICK_COLS,
+    BRICK_ROWS,
+    MAX_LIVES,
+    BALL_SPEED_MAX,
+    BALL_SPEED_DEFAULT,
+    BALL_SPEED_REDUCTION_ON_LOSS,
+    RANDOM_BALL_START_DIRECTION,
+)
+from .game_models import Ball, Paddle
+from .game_utils import build_bricks
+from ai.ai_player import AIPlayer
 
 
 def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:

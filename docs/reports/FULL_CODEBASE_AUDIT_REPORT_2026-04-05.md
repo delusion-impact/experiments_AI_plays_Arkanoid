@@ -79,7 +79,7 @@
 | `game/physics/brick_collisions.py` | 11 | ✅ ИСПРАВЛЕНО |
 | `game/physics/game_state_victory.py` | 9 | ✅ ИСПРАВЛЕНО |
 | `game/physics/game_state_loss.py` | 6 | ✅ ИСПРАВЛЕНО |
-| `game/game_loop_physics_restart.py` | 5 |
+| `game/game_loop_physics_restart.py` | 5 | ✅ ИСПРАВЛЕНО |
 
 ### 5. Высокая цикломатическая сложность
 Функции со сложностью E (>30):
