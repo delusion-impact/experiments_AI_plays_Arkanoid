@@ -85,7 +85,11 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
             distance_to_optimal > time_to_meeting * ball_speed * 0.8
             and time_to_meeting > 0
         ):
-            required_speed *= 1.3
+            # Динамический множитель скорости при критической нехватке времени
+            # Рассчитывается на основе реального соотношения расстояния к доступному времени
+            needed_speed_ratio = distance_to_optimal / (time_to_meeting * ball_speed * 0.8)
+            dynamic_multiplier = 1.0 + min(0.5, (needed_speed_ratio - 1.0) * 0.7)
+            required_speed *= dynamic_multiplier
 
         required_speed = max(min_speed, min(max_speed, required_speed))
 
