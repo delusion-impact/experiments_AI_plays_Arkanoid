@@ -11,10 +11,6 @@ class InvalidStateError(AIPlayerError):
     """Ошибка недопустимого состояния игры."""
 
 
-class ConfigurationError(AIPlayerError):
-    """Ошибка конфигурации AI."""
-
-
 class PredictionError(AIPlayerError):
     """Ошибка при предсказании траектории или позиции."""
 
