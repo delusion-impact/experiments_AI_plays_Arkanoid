@@ -4,9 +4,6 @@ Module: game_state_loss
 
 import sys
 import time
-import random
-import math
-import traceback
 from typing import Tuple, Optional, Any
 
 try:
