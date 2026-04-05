@@ -343,6 +343,13 @@ def handle_game_restart_training(
 
     # КРИТИЧНО: Сбрасываем все трекеры состояния AI перед новой игрой
 
+    # ✅ ИНКРЕМЕНТ СЧЕТЧИКА ИГР ДО СБРОСА СОСТОЯНИЯ
+    try:
+        ai_player.performance_metrics["games_played"] += 1
+        print(f"[GAME COUNTER] ✅ games_played увеличен до {ai_player.performance_metrics['games_played']}")
+    except Exception as e:
+        print(f"[GAME COUNTER ERROR] Ошибка увеличения счетчика игр: {e}")
+
     ai_player._reset_game_state_trackers()
 
     # Автоматически перезапускаем игру в режиме обучения
