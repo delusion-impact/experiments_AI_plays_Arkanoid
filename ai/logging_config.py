@@ -56,16 +56,6 @@ def get_log_level() -> int:
     return level_map.get(LOG_LEVEL, logging.INFO)
 
 
-def get_log_level_name() -> str:
-    """
-    Возвращает имя уровня логирования из LOG_LEVEL.
-
-    Returns:
-        Имя уровня логирования ('DEBUG', 'INFO', и т.д.)
-    """
-    return LOG_LEVEL
-
-
 def get_logger(name: str) -> logging.Logger:
     """
     Получает логгер с централизованной настройкой уровня логирования.
