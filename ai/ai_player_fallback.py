@@ -24,7 +24,6 @@ class AIPlayerFallbackMixin(AIPlayerProtocol):
     paddle_width: int
     targeting_system: "TargetingSystem"
 
-
     def _is_time_pressure(self) -> bool:
         """
         Проверяет, есть ли временное давление (мало времени или много блоков осталось).
@@ -42,4 +41,3 @@ class AIPlayerFallbackMixin(AIPlayerProtocol):
         time_pressure_threshold = 30  # Блоков
 
         return bricks_count > time_pressure_threshold
-

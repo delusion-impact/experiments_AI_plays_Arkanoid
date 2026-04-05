@@ -4,7 +4,6 @@
 Содержит вспомогательные методы для выполнения и валидации движения платформы.
 """
 
-
 from .ai_player_protocol import AIPlayerProtocol
 
 
@@ -78,4 +77,3 @@ class AIPlayerMovementHelpersMixin(AIPlayerProtocol):
             )
             return False
         return True
-

@@ -219,4 +219,3 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 self.loop_prevention_system["trajectory_history"] = (
                     self.loop_prevention_system["trajectory_history"][-5:]
                 )
-

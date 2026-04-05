@@ -3,6 +3,7 @@
 Перенесено из ai/obsolete/ согласно плану постепенного рефакторинга ЭТАП 1
 Полная обратная совместимость интерфейса сохранена
 """
+
 from typing import Any
 
 
@@ -31,7 +32,9 @@ class PositionOptimizer:
         """
         return landing_x
 
-    def optimize_position(self, landing_x: float, game_state: Any, *args, **kwargs) -> float:
+    def optimize_position(
+        self, landing_x: float, game_state: Any, *args, **kwargs
+    ) -> float:
         """
         Алиас обратной совместимости для calculate_optimal_position
         Метод вызывается из старых участков кода
@@ -39,7 +42,9 @@ class PositionOptimizer:
         """
         return self.calculate_optimal_position(landing_x, game_state)
 
-    def calculate_paddle_movement(self, current_x: float, target_x: float, paddle_speed: int) -> int:
+    def calculate_paddle_movement(
+        self, current_x: float, target_x: float, paddle_speed: int
+    ) -> int:
         """
         Рассчитывает направление и скорость движения платформы к целевой позиции
         :param current_x: Текущая X координата платформы
@@ -59,7 +64,9 @@ class PositionOptimizer:
         """
         return args[0] if args else self.screen_width / 2
 
-    def adjust_position_for_boundaries(self, position: float, paddle_width: int, boundary_offset: int = 5) -> float:
+    def adjust_position_for_boundaries(
+        self, position: float, paddle_width: int, boundary_offset: int = 5
+    ) -> float:
         """
         Корректирует позицию платформы с учётом границ экрана
         :param position: Рассчитанная позиция
@@ -72,4 +79,4 @@ class PositionOptimizer:
         return max(min_x, min(max_x, position))
 
 
-__all__ = ['PositionOptimizer']
+__all__ = ["PositionOptimizer"]

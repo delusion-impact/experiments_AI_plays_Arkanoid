@@ -9,6 +9,7 @@ from .ai_player_cache import AIPlayerCacheMixin
 from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
 from .ai_player_fallback import AIPlayerFallbackMixin
 from .ai_player_init import AIPlayerInitMixin
+
 # AIPlayerLearningMixin удалён - система обучения отключена
 from .ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from .ai_player_models import SeparationZoneTracker, TargetingSystem
@@ -23,18 +24,20 @@ from .config import AIConfig
 from .debug_logger import DebugLogger
 from .exceptions import InvalidStateError, PredictionError
 from .game_state import GameState, Point
+
 # Старые импорты системы обучения удалены
 from .performance_logger import PerformanceLogger
 from .performance_monitor import get_performance_monitor
 from .positioning.position_optimizer import PositionOptimizer
 from .positioning.positioning_main import PositioningMainMixin
 from .positioning.positioning_optimization import PositioningOptimizationMixin
-from .reaction_time_metrics import (ReactionTimeTracker,
-                                    create_reaction_time_tracker,
-                                    set_tracker_reference)
+from .reaction_time_metrics import (
+    ReactionTimeTracker,
+    create_reaction_time_tracker,
+    set_tracker_reference,
+)
 from .strategy import PaddleMovementStrategy, TargetTracker, ZoneHandler
-from .strategy.ai_player_movement_core_part1 import \
-    AIPlayerMovementCorePart1Mixin
+from .strategy.ai_player_movement_core_part1 import AIPlayerMovementCorePart1Mixin
 from .targeting import PositionCalculator, TargetSelector
 from .targeting.target_fallback import AIPlayerTargetFallbackMixin
 from .targeting.targeting_calculation import AIPlayerTargetingCalculationMixin
@@ -58,7 +61,7 @@ class AIPlayer(
     PositioningOptimizationMixin,
     AIPlayerMovementMixin,
     AIPlayerMovementCorePart1Mixin,
-# AIPlayerLearningMixin удалён - система обучения отключена
+    # AIPlayerLearningMixin удалён - система обучения отключена
     AIPlayerDebugVisualizationMixin,
     AIPlayerResetMixin,
 ):
@@ -73,19 +76,19 @@ class AIPlayer(
     """
 
     def __init__(
-            self,
-            screen_width: int = 800,
-            screen_height: int = 600,
-            debug_mode: bool = False,
-            # Опциональные зависимости для инъекции (используются в тестах)
-            trajectory_predictor: Optional[TrajectoryPredictor] = None,
-            position_optimizer: Optional[PositionOptimizer] = None,
-            learning_system: Optional[LearningSystem] = None,
-            performance_logger: Optional[PerformanceLogger] = None,
-            use_async_trajectory: bool = True,  # ✅ ИЗМЕНЕНО: Многопоточность включена по умолчанию
-            async_max_workers: int = 2,
-            use_lazy_learning: bool = True,
-            enable_performance_monitoring: bool = True,
+        self,
+        screen_width: int = 800,
+        screen_height: int = 600,
+        debug_mode: bool = False,
+        # Опциональные зависимости для инъекции (используются в тестах)
+        trajectory_predictor: Optional[TrajectoryPredictor] = None,
+        position_optimizer: Optional[PositionOptimizer] = None,
+        learning_system: Optional[LearningSystem] = None,
+        performance_logger: Optional[PerformanceLogger] = None,
+        use_async_trajectory: bool = True,  # ✅ ИЗМЕНЕНО: Многопоточность включена по умолчанию
+        async_max_workers: int = 2,
+        use_lazy_learning: bool = True,
+        enable_performance_monitoring: bool = True,
     ):
         """
         Инициализация AIPlayer.
@@ -374,7 +377,7 @@ class AIPlayer(
     # теперь в ai_player_position_optimization_part2.py
 
     def _log_paddle_movement(
-            self, from_x: float, to_x: float, reason: str, confidence: float = 1.0
+        self, from_x: float, to_x: float, reason: str, confidence: float = 1.0
     ) -> None:
         """
         Логирует передвижение платформы для анализа.
@@ -431,7 +434,7 @@ class AIPlayer(
     # теперь в ai_player_movement_helpers.py
 
     def _apply_movement_strategy(
-            self, current_x: int, optimal_x: int, paddle_speed: int
+        self, current_x: int, optimal_x: int, paddle_speed: int
     ) -> int:
         """
         Применяет стратегию движения к платформе.
@@ -469,8 +472,8 @@ class AIPlayer(
             ball_vel_y = (
                 self.current_game_state.ball_velocity.y
                 if (
-                        self.current_game_state
-                        and hasattr(self.current_game_state, "ball_velocity")
+                    self.current_game_state
+                    and hasattr(self.current_game_state, "ball_velocity")
                 )
                 else 0
             )
@@ -483,7 +486,7 @@ class AIPlayer(
             )
             ball_lost = ball_y > paddle_y
             in_separation_zone = (
-                    separation_zone_start <= ball_y < paddle_y and ball_vel_y > 0
+                separation_zone_start <= ball_y < paddle_y and ball_vel_y > 0
             )
 
             # Вызываем вторую часть метода (ПРАВИЛО 4)
@@ -548,8 +551,8 @@ class AIPlayer(
         """
         # Регистрируем потерю мяча в трекере времени реакции
         if (
-                hasattr(self, "reaction_time_tracker")
-                and self.reaction_time_tracker is not None
+            hasattr(self, "reaction_time_tracker")
+            and self.reaction_time_tracker is not None
         ):
             self.reaction_time_tracker.on_ball_lost()
 
@@ -571,65 +574,64 @@ class AIPlayer(
         """
         Рассчитывает оптимальную позицию платформы для отбивания мяча.
         Использует многоуровневую систему принятия решений с приоритетами.
-        
+
         ✅ Полная реализация, восстановлена из модуля позиционирования
         """
         if not self.current_game_state:
             return self.screen_width / 2.0
-        
+
         game_state = self.current_game_state
         ball_y = game_state.ball_position.y
         vel_y = game_state.ball_velocity.y
         game_state.paddle_position.y
-        
+
         # ✅ Специальная логика для отскоков от потолка
         if ball_y < 30 and vel_y > 0:
             return self._handle_ceiling_bounce_positioning()
-        
+
         # ✅ Стандартное предсказание точки приземления мяча
         landing_x = self._predict_exact_landing_position()
-        
+
         # ✅ Специальная логика точного прицеливания при малом количестве кирпичей
         precise_position = self._calculate_precise_position_for_few_bricks(landing_x)
         if precise_position is not None:
             return precise_position
-        
+
         # ✅ Стандартный расчет оптимальной позиции с коррекцией
         optimized_position = self.position_optimizer.optimize_position(
-            landing_x,
-            ball_y,
-            vel_y,
-            self.separation_zone_tracker
+            landing_x, ball_y, vel_y, self.separation_zone_tracker
         )
-        
+
         return optimized_position
-    
+
     def get_optimal_ball_speed(self) -> int:
         """Временная стабильная реализация"""
-        return self.training_parameters.get('ball_speed', 30)
-    
-    def update_training_stats(self, total_bricks: int, time_elapsed: float, lives_lost: int) -> None:
+        return self.training_parameters.get("ball_speed", 30)
+
+    def update_training_stats(
+        self, total_bricks: int, time_elapsed: float, lives_lost: int
+    ) -> None:
         """Временная стабильная реализация"""
-        self.training_parameters['total_bricks_destroyed'] = total_bricks
-        self.training_parameters['total_time'] = time_elapsed
-        self.training_parameters['lives_lost'] = lives_lost
-    
+        self.training_parameters["total_bricks_destroyed"] = total_bricks
+        self.training_parameters["total_time"] = time_elapsed
+        self.training_parameters["lives_lost"] = lives_lost
+
     def get_optimal_paddle_speed_multiplier(self) -> float:
         """Временная стабильная реализация"""
-        return self.training_parameters.get('paddle_speed_multiplier', 2.0)
-    
+        return self.training_parameters.get("paddle_speed_multiplier", 2.0)
+
     def learn_from_result(self, result: dict) -> None:
         """
         Обучает ИИ на основе результата действия.
         Система обучения отключена, метод оставлен для обратной совместимости.
         """
         pass
-    
+
     def get_adjusted_paddle_speed(self, base_speed: int) -> int:
         """Стабильная реализация расчета скорости платформы"""
         multiplier = self.get_optimal_paddle_speed_multiplier()
         return int(max(1, base_speed * multiplier))
-    
+
     def _reset_game_state_trackers(self) -> None:
         """Стабильная реализация сброса трекеров состояния игры"""
         self.last_paddle_position = None

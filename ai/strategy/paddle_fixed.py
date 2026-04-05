@@ -43,7 +43,9 @@ class PaddleFixedTargetHandler:
         if self._check_brick_bounce_and_reset(ball_vel_y, in_separation_zone):
             return None
 
-        if self._check_direction_change_and_reset(ball_y, ball_vel_y, in_separation_zone):
+        if self._check_direction_change_and_reset(
+            ball_y, ball_vel_y, in_separation_zone
+        ):
             return None
 
         self._update_ball_velocity_tracking(ball_y, ball_vel_y)
@@ -116,9 +118,7 @@ class PaddleFixedTargetHandler:
             and ball_vel_y > 0
             and in_separation_zone
         ):
-            self._logger.debug(
-                f"[DIRECTION CHANGE] Мяч сменил направление"
-            )
+            self._logger.debug(f"[DIRECTION CHANGE] Мяч сменил направление")
             self.target_tracker.reset_target_position()
             self.separation_zone_tracker.ball_moving_downward_last_frame = True
             self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
@@ -229,17 +229,13 @@ class PaddleFixedTargetHandler:
         target_pos = self._clamp_paddle_position(target_pos)
 
         distance_to_target = abs(current_x - target_pos)
-        is_critical = self._is_critical_situation(
-            distance_to_paddle_y, target_pos
-        )
+        is_critical = self._is_critical_situation(distance_to_paddle_y, target_pos)
 
         tolerance = self._get_adaptive_tolerance(
             ball_vel_y, distance_to_target, paddle_speed, is_critical
         )
 
-        buffer_zone = self._calculate_buffer_zone(
-            ball_vel_y, is_critical, paddle_speed
-        )
+        buffer_zone = self._calculate_buffer_zone(ball_vel_y, is_critical, paddle_speed)
 
         if distance_to_target > tolerance + buffer_zone:
             movement = (
@@ -258,19 +254,25 @@ class PaddleFixedTargetHandler:
 
             if time_to_paddle < 3 and time_to_paddle > 0:
                 movement = (
-                    1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+                    1
+                    if target_pos > current_x
+                    else (-1 if target_pos < current_x else 0)
                 )
                 return movement
             return 0
         else:
             if time_to_paddle < 5 and time_to_paddle > 0:
                 movement = (
-                    1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+                    1
+                    if target_pos > current_x
+                    else (-1 if target_pos < current_x else 0)
                 )
                 return movement
             return 0
 
-    def _is_critical_situation(self, distance_to_paddle: float, target_pos: int) -> bool:
+    def _is_critical_situation(
+        self, distance_to_paddle: float, target_pos: int
+    ) -> bool:
         """Определяет критическую ситуацию."""
         return (
             distance_to_paddle < 50

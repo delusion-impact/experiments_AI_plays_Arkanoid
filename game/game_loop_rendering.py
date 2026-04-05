@@ -112,9 +112,7 @@ def render_game_frame(
             True,
             (0, 255, 255),
         )
-        start_rect = start_hint.get_rect(
-            center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
-        )
+        start_rect = start_hint.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2))
         screen.blit(start_hint, start_rect)
 
     pygame.display.flip()

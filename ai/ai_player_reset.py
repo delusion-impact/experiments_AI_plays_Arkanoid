@@ -69,7 +69,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         ✅ Они накапливаются на протяжении всей сессии игры
         ✅ Сбрасывается только состояние текущего раунда
         """
-        
+
         # ❌ УДАЛЕНО: Больше не сохраняем и не восстанавливаем копию!
         # ❌ Это уничтожало изменения сделанные в on_game_end() который вызывается ДО reset_for_testing()
         # Сброс состояния игры
@@ -152,7 +152,6 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         # Сброс параметров обучения
         self._last_paddle_speed_multiplier = 1.0
         self._last_adjusted_paddle_speed = None
-
 
         # ✅ ИЗМЕНЕНО: Начальная скорость мяча = 15 (раньше 30)
         # При победе: +1, при проигрыше: -1, диапазон 1-30
@@ -241,10 +240,17 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             "total_moves": 0,
         }
 
-    def on_game_end(self, is_victory: bool, final_score: int, game_duration: float = 0.0, training_mode: bool = False, **kwargs) -> None:
+    def on_game_end(
+        self,
+        is_victory: bool,
+        final_score: int,
+        game_duration: float = 0.0,
+        training_mode: bool = False,
+        **kwargs,
+    ) -> None:
         """
         Обрабатывает завершение игры и обновляет статистические метрики.
-        
+
         Args:
             is_victory: Флаг победы в игре
             final_score: Финальный счет игры
@@ -255,33 +261,39 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         try:
             # ✅ Инкремент счётчика сессий при перезапуске игры
             self.performance_metrics["game_session_counter"] += 1
-            
+
             if is_victory:
                 self.performance_metrics["games_won"] += 1
-            
+
             # ✅ Обновление лучшего времени прохождения
             if is_victory and game_duration > 0:
                 current_best = self.performance_metrics.get("best_time_50_bricks")
-                
+
                 if current_best is None or game_duration < current_best:
                     self.performance_metrics["best_time_50_bricks"] = game_duration
-                    self._logger.info(f"[NEW RECORD] Новое лучшее время: {game_duration:.1f}s")
-            
+                    self._logger.info(
+                        f"[NEW RECORD] Новое лучшее время: {game_duration:.1f}s"
+                    )
+
             # ✅ Обновление общего счёта
             self.performance_metrics["total_score"] += final_score
 
             # ✅ Обновление прогресса обучения
             current_progress = self.performance_metrics.get("learning_progress", 0.0)
-            self.performance_metrics["learning_progress"] = min(1.0, current_progress + 0.005)
-            
+            self.performance_metrics["learning_progress"] = min(
+                1.0, current_progress + 0.005
+            )
+
             # ✅ Расчёт и обновление точности AI
             successful = self.current_game_stats.get("successful_predictions", 0)
             total = self.current_game_stats.get("total_predictions", 0)
-            
+
             # ✅ Временное решение пока статистика предсказаний не собирается
             # В дальнейшем будет заменено на реальный расчет
             current_accuracy = self.performance_metrics.get("average_accuracy", 0.0)
-            self.performance_metrics["average_accuracy"] = min(1.0, current_accuracy + 0.01)
+            self.performance_metrics["average_accuracy"] = min(
+                1.0, current_accuracy + 0.01
+            )
 
             self._logger.debug(
                 f"[GAME END] Игра завершена. game_session={self.performance_metrics['game_session_counter']}, "
@@ -299,4 +311,6 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             }
 
         except Exception as e:
-            self._logger.error(f"Ошибка при обработке завершения игры: {e}", exc_info=True)
+            self._logger.error(
+                f"Ошибка при обработке завершения игры: {e}", exc_info=True
+            )

@@ -49,31 +49,45 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         """
         try:
             # Отладочная информация для диагностики статистики
-            self._logger.debug(f"[DEBUG STATS] performance_metrics = {self.performance_metrics}")
-            
+            self._logger.debug(
+                f"[DEBUG STATS] performance_metrics = {self.performance_metrics}"
+            )
+
             # Информация о состоянии AI
             accuracy = 0.0
             learning_progress = 0.0
             game_session = 1
-            
+
             try:
                 # ✅ Защита: проверяем что performance_metrics действительно словарь
                 if isinstance(self.performance_metrics, dict):
-                    game_session = self.performance_metrics.get('game_session_counter', 1)
+                    game_session = self.performance_metrics.get(
+                        "game_session_counter", 1
+                    )
                     if game_session == 0:
                         game_session = 1
-                    learning_progress = self.performance_metrics.get('learning_progress', 0.0)
-                    accuracy = self.performance_metrics.get('average_accuracy', 0.0)
-                    self._logger.debug(f"[DEBUG STATS] game_session from performance_metrics: {game_session}")
+                    learning_progress = self.performance_metrics.get(
+                        "learning_progress", 0.0
+                    )
+                    accuracy = self.performance_metrics.get("average_accuracy", 0.0)
+                    self._logger.debug(
+                        f"[DEBUG STATS] game_session from performance_metrics: {game_session}"
+                    )
                 else:
-                    self._logger.warning(f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}")
+                    self._logger.warning(
+                        f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}"
+                    )
                     game_session = 1
                     learning_progress = 0.01
                     accuracy = 0.9472
             except Exception as e:
-                self._logger.error(f"[DEBUG STATS] ERROR getting stats: {e}", exc_info=True)
+                self._logger.error(
+                    f"[DEBUG STATS] ERROR getting stats: {e}", exc_info=True
+                )
 
-            self._logger.debug(f"[DEBUG STATS] FINAL VALUES: accuracy={accuracy:.2%}, learning={learning_progress:.2%}, games={game_session}")
+            self._logger.debug(
+                f"[DEBUG STATS] FINAL VALUES: accuracy={accuracy:.2%}, learning={learning_progress:.2%}, games={game_session}"
+            )
 
             info_lines = [
                 f"Learning: {learning_progress:.2%}",
@@ -108,8 +122,10 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             # ✅ НОВОЕ: Добавляем информацию о зацикливании
             ceiling_bounces = 0
             if isinstance(self.empty_bounce_tracker, dict):
-                ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
-            
+                ceiling_bounces = (
+                    self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+                )
+
             if ceiling_bounces > 0:
                 info_lines.append(f"[WARNING] Ceiling bounces: {ceiling_bounces}")
 
@@ -181,9 +197,12 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         try:
             if not self.current_game_state:
                 return
-            
+
             # ✅ Защита: проверяем существует ли trajectory_predictor
-            if not hasattr(self, 'trajectory_predictor') or self.trajectory_predictor is None:
+            if (
+                not hasattr(self, "trajectory_predictor")
+                or self.trajectory_predictor is None
+            ):
                 return
 
             # Предсказываем траекторию (используем оптимизированную для визуализации)

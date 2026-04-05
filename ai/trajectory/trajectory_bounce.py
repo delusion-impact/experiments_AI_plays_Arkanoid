@@ -55,9 +55,7 @@ class BounceCalculator:
         )
 
     def calculate_bounce_point(
-        self, ball_x: float, ball_y: float,
-        vel_x: float, vel_y: float,
-        paddle_y: float
+        self, ball_x: float, ball_y: float, vel_x: float, vel_y: float, paddle_y: float
     ) -> Point:
         """Рассчитывает точку отскока на платформе"""
         if vel_y <= 0:
@@ -93,7 +91,12 @@ class BounceCalculator:
                     final_x = min_x + excess
 
         from ai.config import PaddleConfig
-        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+
+        boundary_offset = (
+            self.config.paddle.boundary_offset
+            if hasattr(self, "config")
+            else PaddleConfig.boundary_offset
+        )
         final_x = max(boundary_offset, min(max_x - boundary_offset, final_x))
         return Point(int(final_x), int(paddle_y))
 

@@ -50,7 +50,7 @@ class TrajectoryPredictor:
             if hasattr(game_state, "ball_velocity")
             else 0
         )
-        
+
         # При высоких скоростях уменьшаем количество точек
         if ball_speed >= 50:
             max_points = min(max_points, 40)
@@ -58,7 +58,7 @@ class TrajectoryPredictor:
             max_points = min(max_points, 60)
         elif ball_speed >= 30:
             max_points = min(max_points, 80)
-        
+
         # Создаем ключ кэша на основе состояния игры
         cache_key = self._create_cache_key(game_state, max_points)
 
@@ -201,7 +201,7 @@ class TrajectoryPredictor:
         # При very high speed (>=50) используем максимально упрощенный расчет
         if ball_speed >= 50 and bricks_count >= 15 and ball_y < 250:
             return self._ultra_fast_intersection(game_state, paddle_y)
-        
+
         # Для высоких скоростей (>=40) используем упрощенный расчет
         # Расширили условия для более агрессивной оптимизации
         use_simple = ball_speed >= 40 and bricks_count >= 10 and ball_y < 300
@@ -389,7 +389,7 @@ class TrajectoryPredictor:
             max_iterations = 150
         else:
             max_iterations = 300
-        
+
         # Улучшенная симуляция с учетом отскоков от боковых стен И блоков
         ball_radius = 8
         sim_x = float(ball_x)
@@ -501,8 +501,15 @@ class TrajectoryPredictor:
                 remaining_time -= time_to_wall
                 sim_vel_x = -sim_vel_x
                 from ai.config import PaddleConfig
-                boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
-                sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
+
+                boundary_offset = (
+                    self.config.paddle.boundary_offset
+                    if hasattr(self, "config")
+                    else PaddleConfig.boundary_offset
+                )
+                sim_x = max(
+                    boundary_offset, min(self.screen_width - boundary_offset, sim_x)
+                )
             else:
                 # Мяч достигнет платформы раньше
                 sim_x += sim_vel_x * remaining_time
@@ -511,7 +518,12 @@ class TrajectoryPredictor:
 
         # Ограничиваем результат границами экрана
         from ai.config import PaddleConfig
-        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+
+        boundary_offset = (
+            self.config.paddle.boundary_offset
+            if hasattr(self, "config")
+            else PaddleConfig.boundary_offset
+        )
         sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
         result = Point(int(sim_x), int(paddle_y))
 

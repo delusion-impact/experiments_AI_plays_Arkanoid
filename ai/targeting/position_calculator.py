@@ -88,7 +88,12 @@ class PositionCalculator:
         safe_margin = 30
         min_position = paddle_half_width + safe_margin
         from ai.config import PaddleConfig
-        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+
+        boundary_offset = (
+            self.config.paddle.boundary_offset
+            if hasattr(self, "config")
+            else PaddleConfig.boundary_offset
+        )
         max_position = self.screen_width - paddle_half_width - boundary_offset
         paddle_center_x = max(min_position, min(max_position, paddle_center_x))
 
@@ -314,7 +319,11 @@ class PositionCalculator:
 
                 optimal_position = landing_x - (required_offset * paddle_half_width)
                 min_position = paddle_half_width
-                max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+                max_position = (
+                    self.screen_width
+                    - paddle_half_width
+                    - self.config.paddle.boundary_offset
+                )
                 optimal_position = max(
                     min_position, min(max_position, optimal_position)
                 )
@@ -340,7 +349,11 @@ class PositionCalculator:
                 required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * 1.5)))
                 optimal_position = landing_x - (required_offset * paddle_half_width)
                 min_position = paddle_half_width
-                max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+                max_position = (
+                    self.screen_width
+                    - paddle_half_width
+                    - self.config.paddle.boundary_offset
+                )
                 optimal_position = max(
                     min_position, min(max_position, optimal_position)
                 )
@@ -374,7 +387,11 @@ class PositionCalculator:
             paddle_position = bounce_x
 
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            max_position = (
+                self.screen_width
+                - paddle_half_width
+                - self.config.paddle.boundary_offset
+            )
             paddle_position = max(min_position, min(max_position, paddle_position))
 
             # Симулируем траекторию после отскока
@@ -478,7 +495,11 @@ class PositionCalculator:
                     test_paddle_position = test_bounce_x
 
                     min_position = paddle_half_width
-                    max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+                    max_position = (
+                        self.screen_width
+                        - paddle_half_width
+                        - self.config.paddle.boundary_offset
+                    )
                     test_paddle_position = max(
                         min_position, min(max_position, test_paddle_position)
                     )
@@ -541,7 +562,11 @@ class PositionCalculator:
                         )
 
                         min_position = paddle_half_width
-                        max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+                        max_position = (
+                            self.screen_width
+                            - paddle_half_width
+                            - self.config.paddle.boundary_offset
+                        )
                         test_position = max(
                             min_position, min(max_position, test_position)
                         )
@@ -557,7 +582,11 @@ class PositionCalculator:
                     best_position = landing_x - (required_offset * paddle_half_width)
 
                 min_position = paddle_half_width
-                max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+                max_position = (
+                    self.screen_width
+                    - paddle_half_width
+                    - self.config.paddle.boundary_offset
+                )
                 if best_position is not None:
                     best_position = max(min_position, min(max_position, best_position))
 
@@ -580,7 +609,11 @@ class PositionCalculator:
             best_position = landing_x - (required_offset * paddle_half_width)
 
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            max_position = (
+                self.screen_width
+                - paddle_half_width
+                - self.config.paddle.boundary_offset
+            )
             best_position = max(min_position, min(max_position, best_position))
             # КРИТИЧНО: Применяем защиту от попадания в углы платформы
             best_position = self._ensure_safe_paddle_position(
@@ -628,7 +661,12 @@ class PositionCalculator:
 
         safe_margin = 30
         from ai.config import PaddleConfig
-        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+
+        boundary_offset = (
+            self.config.paddle.boundary_offset
+            if hasattr(self, "config")
+            else PaddleConfig.boundary_offset
+        )
         min_position = paddle_half_width + boundary_offset
         max_position = self.screen_width - paddle_half_width - boundary_offset
         optimal_position = max(min_position, min(max_position, optimal_position))
@@ -731,7 +769,9 @@ class PositionCalculator:
         optimal_position = landing_x - (best_offset * paddle_half_width)
 
         min_position = paddle_half_width
-        max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+        max_position = (
+            self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+        )
         optimal_position = max(min_position, min(max_position, optimal_position))
 
         # КРИТИЧНО: Применяем защиту от попадания в углы платформы

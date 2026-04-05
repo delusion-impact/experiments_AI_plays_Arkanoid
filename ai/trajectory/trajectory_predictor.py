@@ -4,6 +4,7 @@
 Отвечает за предсказание траектории движения мяча
 Полная обратная совместимость интерфейса сохранена
 """
+
 from dataclasses import dataclass
 from typing import List, Optional
 
@@ -13,6 +14,7 @@ from ..game_state import GameState, Point
 @dataclass
 class TrajectoryPoint:
     """Точка траектории движения мяча"""
+
     x: float
     y: float
     time: float
@@ -35,7 +37,9 @@ class TrajectoryPredictor:
         self.screen_height = screen_height
         self.ball_radius = 8
 
-    def predict_paddle_intersection(self, game_state: GameState, paddle_y: float) -> Optional[Point]:
+    def predict_paddle_intersection(
+        self, game_state: GameState, paddle_y: float
+    ) -> Optional[Point]:
         """
         Предсказывает точку пересечения траектории мяча с уровнем платформы
         :param game_state: Текущее состояние игры
@@ -72,7 +76,9 @@ class TrajectoryPredictor:
             new_x = current_x + current_vel_x * remaining_time
 
             if new_x < min_x:
-                time_to_wall = (min_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+                time_to_wall = (
+                    (min_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+                )
                 if time_to_wall > 0 and time_to_wall < remaining_time:
                     current_x = min_x
                     remaining_time -= time_to_wall
@@ -81,7 +87,9 @@ class TrajectoryPredictor:
                     current_x = new_x
                     break
             elif new_x > max_x:
-                time_to_wall = (max_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+                time_to_wall = (
+                    (max_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+                )
                 if time_to_wall > 0 and time_to_wall < remaining_time:
                     current_x = max_x
                     remaining_time -= time_to_wall
@@ -95,7 +103,9 @@ class TrajectoryPredictor:
 
         return Point(current_x, paddle_y)
 
-    def predict_trajectory(self, game_state: GameState, max_steps: int = 50) -> List[TrajectoryPoint]:
+    def predict_trajectory(
+        self, game_state: GameState, max_steps: int = 50
+    ) -> List[TrajectoryPoint]:
         """
         Предсказывает полную траекторию движения мяча на несколько шагов вперёд
         :param game_state: Текущее состояние игры
@@ -116,20 +126,24 @@ class TrajectoryPredictor:
             ball_x += vel_x
             ball_y += vel_y
 
-            if ball_x < self.ball_radius or ball_x > self.screen_width - self.ball_radius:
+            if (
+                ball_x < self.ball_radius
+                or ball_x > self.screen_width - self.ball_radius
+            ):
                 vel_x = -vel_x
-                ball_x = max(self.ball_radius, min(self.screen_width - self.ball_radius, ball_x))
+                ball_x = max(
+                    self.ball_radius, min(self.screen_width - self.ball_radius, ball_x)
+                )
 
             if ball_y < self.ball_radius:
                 vel_y = -vel_y
                 ball_y = self.ball_radius
 
-            trajectory.append(TrajectoryPoint(
-                x=ball_x,
-                y=ball_y,
-                time=step / 60.0,
-                velocity=Point(vel_x, vel_y)
-            ))
+            trajectory.append(
+                TrajectoryPoint(
+                    x=ball_x, y=ball_y, time=step / 60.0, velocity=Point(vel_x, vel_y)
+                )
+            )
 
             if ball_y > self.screen_height:
                 break
@@ -137,10 +151,7 @@ class TrajectoryPredictor:
         return trajectory
 
     def predict_after_bounce_trajectory(
-        self,
-        game_state: GameState,
-        intersection_point: Point,
-        bounce_x: float
+        self, game_state: GameState, intersection_point: Point, bounce_x: float
     ) -> List[Point]:
         """
         Предсказывает траекторию мяча после отскока от платформы
@@ -164,9 +175,15 @@ class TrajectoryPredictor:
             bounce_x += vel_x
             bounce_y = intersection_point.y + new_vel_y * (step + 1)
 
-            if bounce_x < self.ball_radius or bounce_x > self.screen_width - self.ball_radius:
+            if (
+                bounce_x < self.ball_radius
+                or bounce_x > self.screen_width - self.ball_radius
+            ):
                 vel_x = -vel_x
-                bounce_x = max(self.ball_radius, min(self.screen_width - self.ball_radius, bounce_x))
+                bounce_x = max(
+                    self.ball_radius,
+                    min(self.screen_width - self.ball_radius, bounce_x),
+                )
 
             if bounce_y < self.ball_radius:
                 break
@@ -176,4 +193,4 @@ class TrajectoryPredictor:
         return trajectory
 
 
-__all__ = ['TrajectoryPredictor', 'TrajectoryPoint']
+__all__ = ["TrajectoryPredictor", "TrajectoryPoint"]

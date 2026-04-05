@@ -199,7 +199,9 @@ def handle_game_restart_training(
 
     try:
         if hasattr(ai_player, "on_game_end"):
-            ai_player.on_game_end(is_victory, score, game_time_seconds, training_mode=training_mode)
+            ai_player.on_game_end(
+                is_victory, score, game_time_seconds, training_mode=training_mode
+            )
     except Exception as e:
         if not getattr(sys, "frozen", False):
             print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
@@ -215,7 +217,10 @@ def handle_game_restart_training(
     new_ball = Ball()
     # ✅ ИСПРАВЛЕНО: При перезапуске игры после поражения СОХРАНЯЕМ достигнутую скорость минус значение константы
     # Скорость никогда не сбрасывается ниже базового значения и выше максимального
-    target_speed = max(BALL_SPEED_DEFAULT, min(BALL_SPEED_MAX, ball.current_speed - BALL_SPEED_REDUCTION_ON_LOSS))
+    target_speed = max(
+        BALL_SPEED_DEFAULT,
+        min(BALL_SPEED_MAX, ball.current_speed - BALL_SPEED_REDUCTION_ON_LOSS),
+    )
     new_ball.set_speed(target_speed, settings_manager)
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0
@@ -554,7 +559,9 @@ def handle_all_lives_lost_after_ball_loss(
 
         try:
             if hasattr(ai_player, "on_game_end"):
-                ai_player.on_game_end(False, score, game_time_seconds, training_mode=training_mode)
+                ai_player.on_game_end(
+                    False, score, game_time_seconds, training_mode=training_mode
+                )
         except Exception as e:
             if not getattr(sys, "frozen", False):
                 print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")

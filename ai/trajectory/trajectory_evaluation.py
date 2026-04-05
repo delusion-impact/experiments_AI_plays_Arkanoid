@@ -36,7 +36,9 @@ class TrajectoryEvaluator:
                 if brick_id in hit_bricks:
                     continue
 
-                brick_left = getattr(brick, "left", brick.x if hasattr(brick, "x") else 0)
+                brick_left = getattr(
+                    brick, "left", brick.x if hasattr(brick, "x") else 0
+                )
                 brick_right = getattr(
                     brick, "right", brick_left + getattr(brick, "width", 60)
                 )
@@ -85,11 +87,20 @@ class TrajectoryEvaluator:
         for offset in range(-50, 51, 10):
             test_x = intersection_point.x + offset
             from ai.config import PaddleConfig
-            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
-            test_x = max(boundary_offset, min(self.screen_width - boundary_offset, test_x))
 
-            after_bounce_trajectory = trajectory_predictor.predict_after_bounce_trajectory(
-                game_state, intersection_point, test_x
+            boundary_offset = (
+                self.config.paddle.boundary_offset
+                if hasattr(self, "config")
+                else PaddleConfig.boundary_offset
+            )
+            test_x = max(
+                boundary_offset, min(self.screen_width - boundary_offset, test_x)
+            )
+
+            after_bounce_trajectory = (
+                trajectory_predictor.predict_after_bounce_trajectory(
+                    game_state, intersection_point, test_x
+                )
             )
 
             score = self.evaluate_trajectory_effectiveness(

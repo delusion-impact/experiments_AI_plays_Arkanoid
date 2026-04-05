@@ -4,6 +4,7 @@
 Приоритет: 🔴 ОЧЕНЬ ВЫСОКИЙ
 Текущее покрытие: 1.33%
 """
+
 import pytest
 from unittest.mock import Mock
 from dataclasses import dataclass
@@ -27,6 +28,7 @@ class MockGameState:
 
 class TestablePaddleMovementAdaptive(PaddleMovementAdaptiveMixin):
     """Тестовая реализация миксина с минимальными зависимостями"""
+
     def __init__(self):
         self.current_game_state: Optional[MockGameState] = None
         self.target_tracker = Mock()
@@ -45,11 +47,14 @@ class TestablePaddleMovementAdaptive(PaddleMovementAdaptiveMixin):
     def _fallback_movement(self, current_x: int, paddle_speed: int) -> int:
         return 0
 
-    def _get_adaptive_early_zone_start(self, ball_speed: float, separation_zone_start: float) -> float:
+    def _get_adaptive_early_zone_start(
+        self, ball_speed: float, separation_zone_start: float
+    ) -> float:
         return separation_zone_start - (ball_speed * 10)
 
-    def _get_adaptive_tolerance(self, ball_vel_y: float, distance: float,
-                                paddle_speed: int, is_critical: bool) -> int:
+    def _get_adaptive_tolerance(
+        self, ball_vel_y: float, distance: float, paddle_speed: int, is_critical: bool
+    ) -> int:
         base_tolerance = paddle_speed // 2
         if is_critical:
             return max(2, base_tolerance // 2)
@@ -64,13 +69,17 @@ class TestablePaddleMovementAdaptive(PaddleMovementAdaptiveMixin):
     def _predict_exact_landing_position(self) -> float:
         return 400.0
 
-    def _update_loop_tracking(self, movement: int, current_x: int, target_pos: int) -> None:
+    def _update_loop_tracking(
+        self, movement: int, current_x: int, target_pos: int
+    ) -> None:
         pass
 
     def _update_smoothness_tracking(self, movement: int, current_x: float) -> None:
         pass
 
-    def _log_paddle_movement(self, current_x: float, target_pos: float, source: str, confidence: float) -> None:
+    def _log_paddle_movement(
+        self, current_x: float, target_pos: float, source: str, confidence: float
+    ) -> None:
         pass
 
 
@@ -87,10 +96,7 @@ class TestPaddleMovementAdaptive:
 
     @pytest.fixture
     def zones(self) -> Dict[str, float]:
-        return {
-            "separation_zone_start": 250.0,
-            "paddle_zone_start": 450.0
-        }
+        return {"separation_zone_start": 250.0, "paddle_zone_start": 450.0}
 
     # -------------------------------------------------------------------------
     # Тесты для метода _set_new_target
@@ -99,11 +105,7 @@ class TestPaddleMovementAdaptive:
     def test_set_new_target_outside_target_zone(self, strategy, zones):
         """Тест: мяч вне целевой зоны - возвращается None"""
         result = strategy._set_new_target(
-            current_x=400,
-            paddle_speed=6,
-            ball_y=100.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=400, paddle_speed=6, ball_y=100.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result is None
@@ -112,11 +114,7 @@ class TestPaddleMovementAdaptive:
     def test_set_new_target_ball_moving_upward(self, strategy, zones):
         """Тест: мяч летит вверх - возвращается None"""
         result = strategy._set_new_target(
-            current_x=400,
-            paddle_speed=6,
-            ball_y=300.0,
-            ball_vel_y=-5.0,
-            zones=zones
+            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=-5.0, zones=zones
         )
 
         assert result is None
@@ -126,15 +124,11 @@ class TestPaddleMovementAdaptive:
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 550),
             ball_velocity=MockPosition(0, 5),
-            paddle_position=MockPosition(400, 500)
+            paddle_position=MockPosition(400, 500),
         )
 
         result = strategy._set_new_target(
-            current_x=400,
-            paddle_speed=6,
-            ball_y=550.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=400, paddle_speed=6, ball_y=550.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result is None
@@ -145,15 +139,11 @@ class TestPaddleMovementAdaptive:
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
-            paddle_position=MockPosition(400, 500)
+            paddle_position=MockPosition(400, 500),
         )
 
         result = strategy._set_new_target(
-            current_x=380,
-            paddle_speed=6,
-            ball_y=300.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=380, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result is not None
@@ -165,15 +155,11 @@ class TestPaddleMovementAdaptive:
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(500, 300),
             ball_velocity=MockPosition(0, 5),
-            paddle_position=MockPosition(400, 500)
+            paddle_position=MockPosition(400, 500),
         )
 
         result = strategy._set_new_target(
-            current_x=380,
-            paddle_speed=6,
-            ball_y=300.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=380, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result == 1
@@ -184,15 +170,11 @@ class TestPaddleMovementAdaptive:
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(300, 300),
             ball_velocity=MockPosition(0, 5),
-            paddle_position=MockPosition(400, 500)
+            paddle_position=MockPosition(400, 500),
         )
 
         result = strategy._set_new_target(
-            current_x=420,
-            paddle_speed=6,
-            ball_y=300.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=420, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result == -1
@@ -206,11 +188,7 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.is_target_set.return_value = False
 
         result = strategy._handle_fixed_target(
-            current_x=400,
-            paddle_speed=6,
-            ball_y=300.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result is None
@@ -221,15 +199,11 @@ class TestPaddleMovementAdaptive:
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 550),
             ball_velocity=MockPosition(0, 5),
-            paddle_position=MockPosition(400, 500)
+            paddle_position=MockPosition(400, 500),
         )
 
         result = strategy._handle_fixed_target(
-            current_x=400,
-            paddle_speed=6,
-            ball_y=550.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=400, paddle_speed=6, ball_y=550.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result is None
@@ -239,19 +213,17 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.is_target_set.return_value = True
         strategy.target_tracker.get_target_position.return_value = 450
         strategy.target_tracker.get_target_source.return_value = "new_target"
-        strategy.trajectory_predictor.predict_paddle_intersection.return_value = MockPosition(450, 500)
+        strategy.trajectory_predictor.predict_paddle_intersection.return_value = (
+            MockPosition(450, 500)
+        )
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
-            paddle_position=MockPosition(400, 500)
+            paddle_position=MockPosition(400, 500),
         )
 
         result = strategy._handle_fixed_target(
-            current_x=400,
-            paddle_speed=6,
-            ball_y=300.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result == 1
@@ -261,19 +233,17 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.is_target_set.return_value = True
         strategy.target_tracker.get_target_position.return_value = 350
         strategy.target_tracker.get_target_source.return_value = "new_target"
-        strategy.trajectory_predictor.predict_paddle_intersection.return_value = MockPosition(350, 500)
+        strategy.trajectory_predictor.predict_paddle_intersection.return_value = (
+            MockPosition(350, 500)
+        )
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
-            paddle_position=MockPosition(400, 500)
+            paddle_position=MockPosition(400, 500),
         )
 
         result = strategy._handle_fixed_target(
-            current_x=400,
-            paddle_speed=6,
-            ball_y=300.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result == -1
@@ -282,19 +252,17 @@ class TestPaddleMovementAdaptive:
         """Тест: платформа уже на целевой позиции"""
         strategy.target_tracker.is_target_set.return_value = True
         strategy.target_tracker.get_target_position.return_value = 400
-        strategy.trajectory_predictor.predict_paddle_intersection.return_value = MockPosition(400, 500)
+        strategy.trajectory_predictor.predict_paddle_intersection.return_value = (
+            MockPosition(400, 500)
+        )
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
-            paddle_position=MockPosition(400, 500)
+            paddle_position=MockPosition(400, 500),
         )
 
         result = strategy._handle_fixed_target(
-            current_x=400,
-            paddle_speed=6,
-            ball_y=300.0,
-            ball_vel_y=5.0,
-            zones=zones
+            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
         )
 
         assert result == 0

@@ -17,6 +17,7 @@ DEFAULT_FPS = 60
 @dataclass
 class ReactionEvent:
     """Событие реакции платформы на мяч."""
+
     ball_entered_zone_time: float = 0.0
     paddle_movement_start_time: float = 0.0
     reaction_time_ms: float = 0.0
@@ -31,6 +32,7 @@ class ReactionEvent:
 @dataclass
 class ReactionMetrics:
     """Агрегированные метрики реакции за игру."""
+
     total_events: int = 0
     events: List[ReactionEvent] = field(default_factory=list)
     avg_reaction_time_ms: float = 0.0

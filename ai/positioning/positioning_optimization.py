@@ -85,7 +85,12 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
 
             min_position = paddle_half_width
             from ai.config import PaddleConfig
-            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+
+            boundary_offset = (
+                self.config.paddle.boundary_offset
+                if hasattr(self, "config")
+                else PaddleConfig.boundary_offset
+            )
             max_position = self.screen_width - paddle_half_width - boundary_offset
             paddle_position = max(min_position, min(max_position, paddle_position))
 
@@ -145,7 +150,12 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
             best_position = landing_x - (required_offset * paddle_half_width)
 
             from ai.config import PaddleConfig
-            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+
+            boundary_offset = (
+                self.config.paddle.boundary_offset
+                if hasattr(self, "config")
+                else PaddleConfig.boundary_offset
+            )
             min_position = paddle_half_width
             max_position = self.screen_width - paddle_half_width - boundary_offset
             best_position = max(min_position, min(max_position, best_position))
@@ -201,7 +211,12 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
 
         if best_position is not None:
             from ai.config import PaddleConfig
-            boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+
+            boundary_offset = (
+                self.config.paddle.boundary_offset
+                if hasattr(self, "config")
+                else PaddleConfig.boundary_offset
+            )
             min_position = paddle_half_width
             max_position = self.screen_width - paddle_half_width - boundary_offset
             best_position = max(min_position, min(max_position, best_position))

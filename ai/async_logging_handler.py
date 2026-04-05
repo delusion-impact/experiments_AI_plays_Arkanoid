@@ -22,7 +22,6 @@ class AsyncLoggingSetup(AsyncLogger):
     """
 
 
-
 # Обновляем __all__ для обратной совместимости
 __all__ = _utils_all + [
     "AsyncLoggingSetup",

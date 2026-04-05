@@ -128,7 +128,7 @@ class PaddleTargetSetter:
         )
 
         if abs(distance) <= tolerance:
-            if time_to_paddle > 2 and time_to_paddle != float('inf'):
+            if time_to_paddle > 2 and time_to_paddle != float("inf"):
                 movement = (
                     1 if optimal_x > current_x else (-1 if optimal_x < current_x else 0)
                 )
@@ -211,6 +211,7 @@ class PaddleTargetSetter:
             if hasattr(self.separation_zone_tracker, "target_reset_frame"):
                 try:
                     import pygame
+
                     frames_since = (
                         pygame.time.get_ticks()
                         - self.separation_zone_tracker.target_reset_frame

@@ -4,6 +4,7 @@
 Приоритет: 🔴 ОЧЕНЬ ВЫСОКИЙ
 Текущее покрытие: 7.17%
 """
+
 import pytest
 import math
 from unittest.mock import Mock
@@ -57,7 +58,7 @@ class TestTargetSelector:
             screen_height=600,
             config=config,
             trajectory_predictor=trajectory_predictor,
-            targeting_system=targeting_system
+            targeting_system=targeting_system,
         )
 
     # -------------------------------------------------------------------------
@@ -70,7 +71,7 @@ class TestTargetSelector:
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=[]
+            remaining_bricks=[],
         )
 
         result = selector.find_best_target_brick(game_state, 500, 400)
@@ -78,12 +79,12 @@ class TestTargetSelector:
 
     def test_find_best_target_brick_late_game(self, selector):
         """Тест: <=15 кирпичей - используется стратегия максимизации разрушений"""
-        bricks = [MockBrick(x=i*60) for i in range(10)]
+        bricks = [MockBrick(x=i * 60) for i in range(10)]
         game_state = MockGameState(
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=bricks
+            remaining_bricks=bricks,
         )
 
         selector.find_optimal_angle_for_max_destruction = Mock(return_value=bricks[5])
@@ -112,15 +113,11 @@ class TestTargetSelector:
 
     def test_count_bricks_in_trajectory_multiple_hits(self, selector):
         """Тест: несколько кирпичей в траектории"""
-        trajectory = [
-            Point(200, 100),
-            Point(400, 100),
-            Point(600, 100)
-        ]
+        trajectory = [Point(200, 100), Point(400, 100), Point(600, 100)]
         bricks = [
             MockBrick(x=170, y=100),
             MockBrick(x=370, y=100),
-            MockBrick(x=570, y=100)
+            MockBrick(x=570, y=100),
         ]
 
         count = selector.count_bricks_in_trajectory(trajectory, bricks)
@@ -136,11 +133,7 @@ class TestTargetSelector:
 
     def test_find_first_brick_in_trajectory_single_hit(self, selector):
         """Тест: находит первый кирпич в траектории"""
-        trajectory = [
-            Point(400, 300),
-            Point(400, 200),
-            Point(400, 100)
-        ]
+        trajectory = [Point(400, 300), Point(400, 200), Point(400, 100)]
         bricks = [MockBrick(x=370, y=100)]
 
         result = selector.find_first_brick_in_trajectory(trajectory, bricks)
@@ -169,10 +162,12 @@ class TestTargetSelector:
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=[brick1, brick2]
+            remaining_bricks=[brick1, brick2],
         )
 
-        result = selector.find_best_target_for_few_bricks([brick1, brick2], 500, 400, game_state)
+        result = selector.find_best_target_for_few_bricks(
+            [brick1, brick2], 500, 400, game_state
+        )
         assert result == brick2  # Нижний кирпич имеет приоритет
 
     # -------------------------------------------------------------------------
@@ -185,7 +180,7 @@ class TestTargetSelector:
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, -5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=[]
+            remaining_bricks=[],
         )
 
         result = selector._predict_exact_landing_position(game_state)
@@ -197,7 +192,7 @@ class TestTargetSelector:
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(2, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=[]
+            remaining_bricks=[],
         )
 
         result = selector._predict_exact_landing_position(game_state)
@@ -209,7 +204,7 @@ class TestTargetSelector:
             ball_position=MockPosition(700, 300),
             ball_velocity=MockPosition(10, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=[]
+            remaining_bricks=[],
         )
 
         result = selector._predict_exact_landing_position(game_state)

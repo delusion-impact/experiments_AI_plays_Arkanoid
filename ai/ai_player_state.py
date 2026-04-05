@@ -115,16 +115,20 @@ class AIPlayerStateMixin(AIPlayerProtocol):
         # Рассчитываем траекторию ОДИН РАЗ и кэшируем для всех последующих вызовов
         self._cached_trajectory = None
         self._cached_intersection = None
-        
+
         if self.is_ball_moving_towards_paddle():
             try:
                 # Выполняем расчёт один раз за кадр
-                self._cached_trajectory = self.trajectory_predictor.get_optimized_trajectory(
-                    self.current_game_state, max_relevant_points=120
+                self._cached_trajectory = (
+                    self.trajectory_predictor.get_optimized_trajectory(
+                        self.current_game_state, max_relevant_points=120
+                    )
                 )
-                self._cached_intersection = self.trajectory_predictor.predict_paddle_intersection(
-                    self.current_game_state,
-                    self.current_game_state.paddle_position.y,
+                self._cached_intersection = (
+                    self.trajectory_predictor.predict_paddle_intersection(
+                        self.current_game_state,
+                        self.current_game_state.paddle_position.y,
+                    )
                 )
             except Exception:
                 # При ошибке сбрасываем кэш, остальные методы будут использовать прямой вызов
@@ -240,7 +244,7 @@ class AIPlayerStateMixin(AIPlayerProtocol):
             # ✅ Используем уже рассчитанную кэшированную траекторию
             trajectory = self._cached_trajectory
             intersection_point = self._cached_intersection
-            
+
             if trajectory is None:
                 # Fallback если кэш пуст
                 ball_y = self.current_game_state.ball_position.y
@@ -248,9 +252,11 @@ class AIPlayerStateMixin(AIPlayerProtocol):
                 trajectory = self.trajectory_predictor.get_adaptive_trajectory(
                     self.current_game_state, ball_y, paddle_y
                 )
-                intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-                    self.current_game_state,
-                    self.current_game_state.paddle_position.y,
+                intersection_point = (
+                    self.trajectory_predictor.predict_paddle_intersection(
+                        self.current_game_state,
+                        self.current_game_state.paddle_position.y,
+                    )
                 )
             return {
                 "predicted_points": [{"x": p.x, "y": p.y} for p in trajectory],

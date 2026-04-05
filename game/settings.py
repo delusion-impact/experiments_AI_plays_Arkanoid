@@ -33,7 +33,7 @@ SETTINGS_FILE: str = get_settings_file_path()
 # Для обратной совместимости также экспортируем всё из game_config
 
 __all__ = [
-    'SettingsManager',
-    'get_settings_file_path',
-    'SETTINGS_FILE',
+    "SettingsManager",
+    "get_settings_file_path",
+    "SETTINGS_FILE",
 ]

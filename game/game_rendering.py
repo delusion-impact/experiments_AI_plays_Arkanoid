@@ -72,6 +72,7 @@ def draw_hud(
     best_value = 0.0
 
     import time
+
     global _HUD_DEBUG_LAST_OUTPUT
 
     current_time = time.time()
@@ -80,8 +81,12 @@ def draw_hud(
         # ✅ LEARNING метрика
         try:
             # ✅ Сначала используем актуальный прогресс из performance_metrics который обновляется после каждого раунда
-            if hasattr(ai_player, 'performance_metrics') and isinstance(ai_player.performance_metrics, dict):
-                learning_value = ai_player.performance_metrics.get("learning_progress", 0.0)
+            if hasattr(ai_player, "performance_metrics") and isinstance(
+                ai_player.performance_metrics, dict
+            ):
+                learning_value = ai_player.performance_metrics.get(
+                    "learning_progress", 0.0
+                )
             else:
                 learning_value = 0.0
         except Exception:
@@ -89,41 +94,51 @@ def draw_hud(
 
         # ✅ GAME метрика
         try:
-            if hasattr(ai_player, 'performance_metrics') and isinstance(ai_player.performance_metrics, dict):
-                game_session = ai_player.performance_metrics.get('game_session_counter', 1)
+            if hasattr(ai_player, "performance_metrics") and isinstance(
+                ai_player.performance_metrics, dict
+            ):
+                game_session = ai_player.performance_metrics.get(
+                    "game_session_counter", 1
+                )
                 game_value = game_session
         except Exception:
             game_value = 1
 
         # ✅ Отладочный вывод для диагностики
         # ✅ Храним предыдущее значение отдельно чтобы избежать ошибки глобального объявления
-        if not hasattr(draw_hud, '_last_logged_game'):
+        if not hasattr(draw_hud, "_last_logged_game"):
             draw_hud._last_logged_game = -1
             draw_hud._last_log_time = 0.0
 
         # ✅ Лог всегда выводится при изменении номера игры + каждые 5 секунд
         force_output = draw_hud._last_logged_game != game_value
-        
+
         if force_output or current_time - draw_hud._last_log_time > 5.0:
             # ✅ Принудительный сброс буфера консоли для вывода в реальном времени
-            print(f"[HUD DEBUG] LEARNING: {learning_value} VS LEARNING HUD: {learning_value:.0%}   GAME SESSION: {game_session} VS GAME HUD: {game_value}", flush=True)
+            print(
+                f"[HUD DEBUG] LEARNING: {learning_value} VS LEARNING HUD: {learning_value}   GAME SESSION: {game_session} VS GAME HUD: {game_value}",
+                flush=True,
+            )
             draw_hud._last_log_time = current_time
             draw_hud._last_logged_game = game_value
 
         # ✅ BEST метрика
         try:
-            if hasattr(ai_player, 'performance_metrics') and isinstance(ai_player.performance_metrics, dict):
+            if hasattr(ai_player, "performance_metrics") and isinstance(
+                ai_player.performance_metrics, dict
+            ):
                 best_raw = ai_player.performance_metrics.get("best_time_50_bricks")
-                best_value = best_raw if (best_raw is not None and best_raw > 0) else 0.0
+                best_value = (
+                    best_raw if (best_raw is not None and best_raw > 0) else 0.0
+                )
         except Exception:
             pass
-
 
     # ✅ ЕДИНАЯ СТРОКА HUD
     hud_parts = [
         f"Очки: {score}",
         f"Жизни: {lives_left}",
-        f"Скорость: {ball.get_speed():.0f}"
+        f"Скорость: {ball.get_speed():.0f}",
     ]
 
     # ✅ УБРАНО ДУБЛИРОВАНИЕ МЕТРИК - они уже отображаются в левой панели
@@ -135,7 +150,7 @@ def draw_hud(
     #     ])
 
     text = " | ".join(hud_parts)
-    
+
     surf = font.render(
         text,
         True,

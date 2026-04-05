@@ -28,8 +28,12 @@ BALL_SPEED_MAX: int = 30  # Максимальная скорость мяча
 
 # Параметры физики мяча
 BALL_SAFETY_DISTANCE_OFFSET: int = 8  # Запас расстояния при коррекции положения мяча
-BOUNCE_FRAME_RESET_THRESHOLD: int = 3  # Количество кадров после которого сбрасывается флаг отскока
-BALL_SPEED_REDUCTION_ON_LOSS: int = 2  # На сколько понижать скорость мяча после потери жизни
+BOUNCE_FRAME_RESET_THRESHOLD: int = (
+    3  # Количество кадров после которого сбрасывается флаг отскока
+)
+BALL_SPEED_REDUCTION_ON_LOSS: int = (
+    2  # На сколько понижать скорость мяча после потери жизни
+)
 
 # Параметры кубиков
 BRICK_ROWS: int = 5

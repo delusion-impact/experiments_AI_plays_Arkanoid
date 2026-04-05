@@ -4,6 +4,7 @@
 Приоритет: 🔴 ОЧЕНЬ ВЫСОКИЙ
 Текущее покрытие: 5.69%
 """
+
 import pytest
 from unittest.mock import Mock
 from dataclasses import dataclass
@@ -52,7 +53,7 @@ class TestPositionCalculator:
             paddle_width=120,
             config=config,
             trajectory_predictor=trajectory_predictor,
-            targeting_system=targeting_system
+            targeting_system=targeting_system,
         )
 
     # -------------------------------------------------------------------------
@@ -62,9 +63,7 @@ class TestPositionCalculator:
     def test_ensure_safe_paddle_position_no_adjustment_needed(self, calculator):
         """Тест: позиция безопасная - корректировка не требуется"""
         result = calculator._ensure_safe_paddle_position(
-            paddle_center_x=400,
-            landing_x=400,
-            paddle_half_width=60
+            paddle_center_x=400, landing_x=400, paddle_half_width=60
         )
 
         assert result == 400
@@ -74,7 +73,7 @@ class TestPositionCalculator:
         result = calculator._ensure_safe_paddle_position(
             paddle_center_x=400,
             landing_x=350,  # 10px от левого края (меньше 25px)
-            paddle_half_width=60
+            paddle_half_width=60,
         )
 
         assert result > 400
@@ -84,7 +83,7 @@ class TestPositionCalculator:
         result = calculator._ensure_safe_paddle_position(
             paddle_center_x=400,
             landing_x=450,  # 10px от правого края (меньше 25px)
-            paddle_half_width=60
+            paddle_half_width=60,
         )
 
         assert result < 400
@@ -92,15 +91,11 @@ class TestPositionCalculator:
     def test_ensure_safe_paddle_position_limits_screen_boundaries(self, calculator):
         """Тест: позиция ограничена границами экрана"""
         result_left = calculator._ensure_safe_paddle_position(
-            paddle_center_x=10,
-            landing_x=10,
-            paddle_half_width=60
+            paddle_center_x=10, landing_x=10, paddle_half_width=60
         )
 
         result_right = calculator._ensure_safe_paddle_position(
-            paddle_center_x=790,
-            landing_x=790,
-            paddle_half_width=60
+            paddle_center_x=790, landing_x=790, paddle_half_width=60
         )
 
         assert result_left > 60
@@ -116,13 +111,11 @@ class TestPositionCalculator:
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=[MockBrick()]
+            remaining_bricks=[MockBrick()],
         )
 
         result = calculator.calculate_optimal_offset(
-            landing_x=400,
-            target_brick=None,
-            game_state=game_state
+            landing_x=400, target_brick=None, game_state=game_state
         )
 
         assert result == 0.0
@@ -133,13 +126,11 @@ class TestPositionCalculator:
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=[MockBrick()]
+            remaining_bricks=[MockBrick()],
         )
 
         result = calculator.calculate_optimal_offset(
-            landing_x=400,
-            target_brick=MockBrick(),
-            game_state=game_state
+            landing_x=400, target_brick=MockBrick(), game_state=game_state
         )
 
         assert isinstance(result, float)
@@ -152,13 +143,11 @@ class TestPositionCalculator:
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(2, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=bricks
+            remaining_bricks=bricks,
         )
 
         result = calculator.calculate_optimal_offset(
-            landing_x=400,
-            target_brick=MockBrick(x=500),
-            game_state=game_state
+            landing_x=400, target_brick=MockBrick(x=500), game_state=game_state
         )
 
         assert isinstance(result, float)
@@ -194,7 +183,7 @@ class TestPositionCalculator:
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=[]
+            remaining_bricks=[],
         )
 
         result = calculator.calculate_precise_position_for_few_bricks(400, game_state)
@@ -202,12 +191,12 @@ class TestPositionCalculator:
 
     def test_calculate_precise_position_too_many_bricks(self, calculator):
         """Тест: более 10 кирпичей - возвращается None"""
-        bricks = [MockBrick(x=i*60) for i in range(15)]
+        bricks = [MockBrick(x=i * 60) for i in range(15)]
         game_state = MockGameState(
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
-            remaining_bricks=bricks
+            remaining_bricks=bricks,
         )
 
         result = calculator.calculate_precise_position_for_few_bricks(400, game_state)
@@ -220,10 +209,7 @@ class TestPositionCalculator:
     def test_calculate_position_with_target_brick_no_target(self, calculator):
         """Тест: отсутствует целевой кирпич - возвращается None"""
         result = calculator.calculate_position_with_target_brick(
-            landing_x=400,
-            target_brick=None,
-            game_state=Mock(),
-            zones={}
+            landing_x=400, target_brick=None, game_state=Mock(), zones={}
         )
 
         assert result is None

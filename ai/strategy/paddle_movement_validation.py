@@ -219,11 +219,11 @@ class PaddleMovementValidationMixin:
         # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Минимальный tolerance!
         # Платформа не должна останавливаться просто потому что "достаточно близко"
         # Теперь мы проверяем time_to_paddle отдельно, поэтому tolerance может быть маленьким
-        
+
         if is_critical:
             # В критической ситуации - минимальный допуск (3px)
             return 3
-        
+
         # Для всех остальных случаев - очень маленький tolerance (5px)
         # Это позволяет платформе максимально близко подойти к цели
         return 5
@@ -279,7 +279,12 @@ class PaddleMovementValidationMixin:
         """
         paddle_half_width = self.paddle_width // 2
         from ai.config import PaddleConfig
-        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+
+        boundary_offset = (
+            self.config.paddle.boundary_offset
+            if hasattr(self, "config")
+            else PaddleConfig.boundary_offset
+        )
         min_x = paddle_half_width + boundary_offset
         max_x = self.screen_width - paddle_half_width - boundary_offset
 

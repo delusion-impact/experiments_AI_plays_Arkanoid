@@ -19,6 +19,7 @@
 """
 
 import logging
+
 # Дополнительные функции из этого модуля (для обратной совместимости)
 import time
 from typing import Any

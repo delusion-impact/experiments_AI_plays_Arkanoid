@@ -7,10 +7,12 @@
 - Вспомогательные функции и утилиты
 """
 
-from .logging_analytics import (PerformanceAnalytics, analyze_trends_static,
-                                generate_performance_report_static)
-from .logging_core import (CustomJSONEncoder, PerformanceLogger,
-                           get_ai_directory)
+from .logging_analytics import (
+    PerformanceAnalytics,
+    analyze_trends_static,
+    generate_performance_report_static,
+)
+from .logging_core import CustomJSONEncoder, PerformanceLogger, get_ai_directory
 
 __all__ = [
     "PerformanceLogger",

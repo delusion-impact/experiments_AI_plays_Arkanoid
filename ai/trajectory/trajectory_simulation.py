@@ -153,7 +153,11 @@ class TrajectorySimulator:
                 sim_x += sim_vel_x * remaining_time
                 remaining_time = 0
                 break
-            elif time_to_brick > 0 and time_to_brick <= time_to_wall and time_to_brick <= remaining_time:
+            elif (
+                time_to_brick > 0
+                and time_to_brick <= time_to_wall
+                and time_to_brick <= remaining_time
+            ):
                 sim_x += sim_vel_x * time_to_brick
                 sim_y += sim_vel_y * time_to_brick
                 remaining_time -= time_to_brick
@@ -167,8 +171,15 @@ class TrajectorySimulator:
                 remaining_time -= time_to_wall
                 sim_vel_x = -sim_vel_x
                 from ai.config import PaddleConfig
-                boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
-                sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
+
+                boundary_offset = (
+                    self.config.paddle.boundary_offset
+                    if hasattr(self, "config")
+                    else PaddleConfig.boundary_offset
+                )
+                sim_x = max(
+                    boundary_offset, min(self.screen_width - boundary_offset, sim_x)
+                )
             else:
                 sim_x += sim_vel_x * remaining_time
                 remaining_time = 0
@@ -176,7 +187,12 @@ class TrajectorySimulator:
 
         self.ball_radius
         from ai.config import PaddleConfig
-        boundary_offset = self.config.paddle.boundary_offset if hasattr(self, 'config') else PaddleConfig.boundary_offset
+
+        boundary_offset = (
+            self.config.paddle.boundary_offset
+            if hasattr(self, "config")
+            else PaddleConfig.boundary_offset
+        )
         sim_x = max(boundary_offset, min(self.screen_width - boundary_offset, sim_x))
         return Point(int(sim_x), int(paddle_y))
 
@@ -188,15 +204,17 @@ class TrajectorySimulator:
                 brick_data = {
                     "left": getattr(brick, "left", getattr(brick, "x", 0)),
                     "right": getattr(
-                        brick, "right",
+                        brick,
+                        "right",
                         getattr(brick, "left", getattr(brick, "x", 0))
-                        + getattr(brick, "width", 60)
+                        + getattr(brick, "width", 60),
                     ),
                     "top": getattr(brick, "top", getattr(brick, "y", 0)),
                     "bottom": getattr(
-                        brick, "bottom",
+                        brick,
+                        "bottom",
                         getattr(brick, "top", getattr(brick, "y", 0))
-                        + getattr(brick, "height", 20)
+                        + getattr(brick, "height", 20),
                     ),
                 }
                 sim_bricks.append(brick_data)
@@ -239,14 +257,26 @@ class TrajectorySimulator:
         """Рассчитывает время до столкновения со стеной"""
         ball_radius = self.ball_radius
         if sim_vel_x > 0:
-            return (self.screen_width - ball_radius - sim_x) / sim_vel_x if sim_vel_x > 0 else float("inf")
+            return (
+                (self.screen_width - ball_radius - sim_x) / sim_vel_x
+                if sim_vel_x > 0
+                else float("inf")
+            )
         elif sim_vel_x < 0:
-            return (sim_x - ball_radius) / abs(sim_vel_x) if sim_vel_x < 0 else float("inf")
+            return (
+                (sim_x - ball_radius) / abs(sim_vel_x)
+                if sim_vel_x < 0
+                else float("inf")
+            )
         return float("inf")
 
     def _calculate_time_to_brick(
-        self, sim_x: float, sim_y: float, sim_vel_x: float, sim_vel_y: float,
-        sim_bricks: List[Dict]
+        self,
+        sim_x: float,
+        sim_y: float,
+        sim_vel_x: float,
+        sim_vel_y: float,
+        sim_bricks: List[Dict],
     ) -> tuple:
         """Рассчитывает время до столкновения с блоком"""
         time_to_brick = float("inf")

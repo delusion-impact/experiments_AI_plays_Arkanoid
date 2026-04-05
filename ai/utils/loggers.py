@@ -205,7 +205,9 @@ class PerformanceLogger(AsyncLogger):
         self.actions_log: List[Dict[str, Any]] = []
         self.game_results: List[Dict[str, Any]] = []
         self.enable_session_logging = enable_session_logging
-        self.MAX_LOG_BUFFER_SIZE = 1000  # Ограничение буфера для предотвращения утечки памяти
+        self.MAX_LOG_BUFFER_SIZE = (
+            1000  # Ограничение буфера для предотвращения утечки памяти
+        )
 
         # Создаем директорию для логов если её нет
         ai_dir = _get_ai_directory()
@@ -284,10 +286,10 @@ class PerformanceLogger(AsyncLogger):
         }
 
         self.actions_log.append(log_entry)
-        
+
         # Ограничение размера буфера для предотвращения утечки памяти
         if len(self.actions_log) > self.MAX_LOG_BUFFER_SIZE:
-            self.actions_log = self.actions_log[-self.MAX_LOG_BUFFER_SIZE//2:]
+            self.actions_log = self.actions_log[-self.MAX_LOG_BUFFER_SIZE // 2 :]
 
         # Автосохранение каждые 100 действий
         if len(self.actions_log) % 100 == 0:
@@ -477,10 +479,10 @@ class PerformanceLogger(AsyncLogger):
         """
         Возвращает последние N записанных действий.
         Метод для обратной совместимости со старыми тестами.
-        
+
         Args:
             count: Количество последних действий для возврата
-            
+
         Returns:
             Список последних действий
         """
@@ -551,12 +553,18 @@ def stop_async_logging() -> None:
 # ============================================================================
 
 # Реэкспорт из корневого utils.logging для обратной совместимости
-from utils.logging import (DEFAULT_FPS, HUMAN_REACTION_TIME_AVG_MS,
-                           HUMAN_REACTION_TIME_MAX_MS,
-                           HUMAN_REACTION_TIME_MIN_MS, BufferedLogger,
-                           BufferedLoggerAdapter, ReactionEvent,
-                           ReactionMetrics, ReactionTimeTracker,
-                           create_reaction_time_tracker)
+from utils.logging import (
+    DEFAULT_FPS,
+    HUMAN_REACTION_TIME_AVG_MS,
+    HUMAN_REACTION_TIME_MAX_MS,
+    HUMAN_REACTION_TIME_MIN_MS,
+    BufferedLogger,
+    BufferedLoggerAdapter,
+    ReactionEvent,
+    ReactionMetrics,
+    ReactionTimeTracker,
+    create_reaction_time_tracker,
+)
 
 __all__ = [
     "AsyncLogger",

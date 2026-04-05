@@ -6,11 +6,19 @@ import sys
 from typing import Tuple, Optional, Any
 
 try:
-    from .game_config import BALL_SIZE, BALL_SAFETY_DISTANCE_OFFSET, BOUNCE_FRAME_RESET_THRESHOLD
+    from .game_config import (
+        BALL_SIZE,
+        BALL_SAFETY_DISTANCE_OFFSET,
+        BOUNCE_FRAME_RESET_THRESHOLD,
+    )
     from .game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
 except ImportError:
-    from game.game_config import BALL_SIZE, BALL_SAFETY_DISTANCE_OFFSET, BOUNCE_FRAME_RESET_THRESHOLD
+    from game.game_config import (
+        BALL_SIZE,
+        BALL_SAFETY_DISTANCE_OFFSET,
+        BOUNCE_FRAME_RESET_THRESHOLD,
+    )
     from game.game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
 

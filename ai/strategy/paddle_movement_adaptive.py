@@ -207,7 +207,7 @@ class PaddleMovementAdaptiveMixin:
             #
             # Принцип: "Точка падения мяча известна заранее - нужно просто поставить платформу в эту точку"
             # Не важно, отскочит мяч от стены или нет - платформа должна быть там, где мяч приземлится
-            
+
             # Убираем эту неправильную логику - теперь платформа всегда едет к предсказанной точке приземления
             # без глупых промежуточных остановок у стен
             pass  # Удалена неправильная логика установки позиции у стены
@@ -297,10 +297,10 @@ class PaddleMovementAdaptiveMixin:
         # Платформа останавливается ТОЛЬКО если:
         # 1. distance < tolerance И
         # 2. time_to_paddle < 2 (мяч практически у платформы)
-        
+
         if abs(distance) <= tolerance:
             # Проверяем - если мяч далеко от платформы, не останавливаемся!
-            if time_to_paddle > 2 and time_to_paddle != float('inf'):
+            if time_to_paddle > 2 and time_to_paddle != float("inf"):
                 # Мяч ещё далеко - продолжаем движение к цели
                 movement = (
                     1 if optimal_x > current_x else (-1 if optimal_x < current_x else 0)
@@ -400,7 +400,6 @@ class PaddleMovementAdaptiveMixin:
             self.separation_zone_tracker.ball_moving_downward_last_frame = True
         elif ball_vel_y <= 0:
             self.separation_zone_tracker.ball_moving_downward_last_frame = False
-
 
         current_target = self.target_tracker.get_target_position()
         if current_target is None:
@@ -687,7 +686,9 @@ class PaddleMovementAdaptiveMixin:
             if distance_to_target > tolerance:
                 # Платформа ещё не на цели - продолжаем движение
                 movement = (
-                    1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+                    1
+                    if target_pos > current_x
+                    else (-1 if target_pos < current_x else 0)
                 )
                 if movement != 0:
                     self._logger.debug(
@@ -699,7 +700,9 @@ class PaddleMovementAdaptiveMixin:
             # Если мяч близко (time_to_paddle < 3 кадра), продолжаем движение
             if time_to_paddle < 3 and time_to_paddle > 0:
                 movement = (
-                    1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+                    1
+                    if target_pos > current_x
+                    else (-1 if target_pos < current_x else 0)
                 )
                 if movement != 0:
                     self._logger.debug(

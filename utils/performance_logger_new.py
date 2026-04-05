@@ -51,6 +51,7 @@ class CustomJSONEncoder(json.JSONEncoder):
     def default(self, obj: Any) -> Any:
         try:
             from ai.game_state import Point
+
             if isinstance(obj, Point):
                 return {"x": obj.x, "y": obj.y}
         except ImportError:
@@ -58,6 +59,7 @@ class CustomJSONEncoder(json.JSONEncoder):
 
         try:
             import pygame
+
             if isinstance(obj, pygame.Rect):
                 return {
                     "x": obj.x,

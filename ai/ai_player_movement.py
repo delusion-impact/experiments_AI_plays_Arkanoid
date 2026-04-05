@@ -67,8 +67,8 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
             else:
                 required_speed = max(float(min_speed), float(base_paddle_speed * 1.0))
         else:
-                # ✅ ИСПРАВЛЕНО: Убрано искусственное ограничение скорости
-                required_speed = base_paddle_speed
+            # ✅ ИСПРАВЛЕНО: Убрано искусственное ограничение скорости
+            required_speed = base_paddle_speed
 
         speed_ratio = float(ball_speed) / 5.0
         speed_multiplier = 0.7 + speed_ratio * 0.6
@@ -94,9 +94,6 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
             required_speed *= variation
 
         return int(required_speed)
-
-
-
 
     def _reevaluate_after_bounce(self) -> None:
         """Переоценивает ситуацию после отбития мяча."""
@@ -158,4 +155,3 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
                 self.loop_prevention_system["trajectory_history"] = (
                     self.loop_prevention_system["trajectory_history"][-5:]
                 )
-

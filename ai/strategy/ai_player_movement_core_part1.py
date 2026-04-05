@@ -4,6 +4,7 @@
 Содержит базовую логику ядра движения платформы
 Полная обратная совместимость интерфейса сохранена
 """
+
 from typing import Optional
 
 
@@ -13,7 +14,9 @@ class AIPlayerMovementCorePart1Mixin:
     Содержит базовые методы расчёта движения и применения стратегий
     """
 
-    def _apply_movement_strategy_part1(self, current_x: int, optimal_x: int, paddle_speed: int) -> Optional[int]:
+    def _apply_movement_strategy_part1(
+        self, current_x: int, optimal_x: int, paddle_speed: int
+    ) -> Optional[int]:
         """
         Первая часть применения стратегии движения
         Отвечает за начальную валидацию и ПРАВИЛО 3:
@@ -48,7 +51,7 @@ class AIPlayerMovementCorePart1Mixin:
         paddle_y: float,
         ball_lost: bool,
         in_separation_zone: bool,
-        start_time_monitor: Optional[float] = None
+        start_time_monitor: Optional[float] = None,
     ) -> Optional[int]:
         """
         Вторая часть применения стратегии движения
@@ -76,7 +79,7 @@ class AIPlayerMovementCorePart1Mixin:
         optimal_x: int,
         paddle_speed: int,
         ball_lost: bool,
-        start_time_monitor: Optional[float] = None
+        start_time_monitor: Optional[float] = None,
     ) -> int:
         """
         Третья часть применения стратегии движения
@@ -127,4 +130,4 @@ class AIPlayerMovementCorePart1Mixin:
         return self._apply_movement_strategy(current_x, optimal_x, paddle_speed)
 
 
-__all__ = ['AIPlayerMovementCorePart1Mixin']
+__all__ = ["AIPlayerMovementCorePart1Mixin"]
