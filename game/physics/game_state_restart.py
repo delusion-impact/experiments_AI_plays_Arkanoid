@@ -145,50 +145,23 @@ def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
 # Глобальные переменные для отслеживания последовательных побед с сохранением жизней
 
 
-class PerfectWinCounter:
-    """
-    Класс для отслеживания последовательных побед без потери жизней.
-    Заменяет глобальную переменную на инкапсулированное состояние.
-    """
-    _instance = None
-
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._count = 0
-        return cls._instance
-
-    @property
-    def count(self) -> int:
-        return self._count
-
-    def update(self, is_victory: bool, lives_left: int, logger: Any, ai_player: Optional[Any] = None) -> None:
-        """Обновляет счетчик последовательных побед без потери жизней"""
-        if is_victory and lives_left == MAX_LIVES:
-            self._count += 1
-            logger.info(f"[PERFECT WIN] Последовательных побед без потери жизней: {self._count}")
-        else:
-            self._count = 0
-
-        if self._count >= 6 and ai_player is not None:
-            current_ai_speed = ai_player.get_optimal_ball_speed() if hasattr(ai_player, 'get_optimal_ball_speed') else 0
-            if current_ai_speed and current_ai_speed < BALL_SPEED_MAX:
-                new_speed = min(BALL_SPEED_MAX, current_ai_speed + 1)
-                if hasattr(ai_player, "training_parameters"):
-                    ai_player.training_parameters["ball_speed"] = new_speed
-                logger.info(f"[SPEED RESTORE] Скорость мяча увеличена до {new_speed} после {self._count} последовательных побед")
-
-    def reset(self) -> None:
-        """Сбросить счетчик"""
-        self._count = 0
-
-
-_perfect_win_counter = PerfectWinCounter()
-
-
 def _update_perfect_win_counter(is_victory: bool, lives_left: int, logger: Any, ai_player: Optional[Any] = None) -> None:
     """Обновляет счетчик последовательных побед без потери жизней и увеличивает скорость мяча"""
-    _perfect_win_counter.update(is_victory, lives_left, logger, ai_player)
+    from game.game_state_container import game_state
+    
+    if is_victory and lives_left == MAX_LIVES:
+        game_state.game.perfect_win_counter += 1
+        logger.info(f"[PERFECT WIN] Последовательных побед без потери жизней: {game_state.game.perfect_win_counter}")
+    else:
+        game_state.game.perfect_win_counter = 0
+
+    if game_state.game.perfect_win_counter >= 6 and ai_player is not None:
+        current_ai_speed = ai_player.get_optimal_ball_speed() if hasattr(ai_player, 'get_optimal_ball_speed') else 0
+        if current_ai_speed and current_ai_speed < BALL_SPEED_MAX:
+            new_speed = min(BALL_SPEED_MAX, current_ai_speed + 1)
+            if hasattr(ai_player, "training_parameters"):
+                ai_player.training_parameters["ball_speed"] = new_speed
+            logger.info(f"[SPEED RESTORE] Скорость мяча увеличена до {new_speed} после {game_state.game.perfect_win_counter} последовательных побед")
 
 
 def _process_ai_training_result(ai_player: AIPlayer, is_victory: bool, bricks: list, score: int, game_start_time: float) -> None:
