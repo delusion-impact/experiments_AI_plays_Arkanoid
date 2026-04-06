@@ -176,7 +176,10 @@ def _apply_offset_corrections(offset: float, delta_x: float) -> float:
     if abs(offset) < MIN_OFFSET_THRESHOLD:
         offset = MINIMUM_OFFSET_VALUE if delta_x > 0 else -MINIMUM_OFFSET_VALUE
     elif abs(delta_x) < MIN_DELTA_X_THRESHOLD:
-        offset = max(MINIMUM_DELTA_OFFSET, offset) if delta_x > 0 else min(-MINIMUM_DELTA_OFFSET, offset)
+        if delta_x > 0:
+            offset = max(offset, MINIMUM_DELTA_OFFSET)
+        else:
+            offset = min(offset, -MINIMUM_DELTA_OFFSET)
 
     return offset
 
