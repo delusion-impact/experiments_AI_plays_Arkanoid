@@ -11,19 +11,19 @@ from .ai_player_protocol import AIPlayerProtocol
 
 # Константы для системы предотвращения зацикливания
 LOOP_DETECTION_MIN_HISTORY: int = 3
-LOOP_VERTICAL_TOLERANCE: int = 3
-LOOP_VERTICAL_VELOCITY_THRESHOLD: int = 2
-LOOP_MIN_CEILING_BOUNCES: int = 2
+LOOP_VERTICAL_TOLERANCE: int = 15  # ✅ Увеличено с 3 до 15 - детектируем небольшие смещения
+LOOP_VERTICAL_VELOCITY_THRESHOLD: int = 5  # ✅ Увеличено с 2 до 5
+LOOP_MIN_CEILING_BOUNCES: int = 1  # ✅ Уменьшено с 2 до 1 - срабатываем раньше
 LOOP_Y_POSITION_MIN_HISTORY: int = 5
-LOOP_Y_VARIANCE_THRESHOLD: int = 50
+LOOP_Y_VARIANCE_THRESHOLD: int = 70  # ✅ Увеличено с 50 до 70
 LOOP_DISTANCE_THRESHOLD: int = 50
-LOOP_STRATEGY_CHANGE_COOLDOWN: int = 10
+LOOP_STRATEGY_CHANGE_COOLDOWN: int = 5  # ✅ Уменьшено с 10 до 5 - быстрее меняем стратегию
 LOOP_MOVEMENT_HISTORY_SIZE: int = 10
 LOOP_POSITION_HISTORY_SIZE: int = 20
 LOOP_TRAJECTORY_HISTORY_SIZE: int = 15
 LOOP_PADDLE_EDGE_OFFSET: int = 70
 LOOP_BRICK_WIDTH_DEFAULT: int = 60
-LOOP_OFFSET_MAGNITUDE: int = 30
+LOOP_OFFSET_MAGNITUDE: int = 40  # ✅ Увеличено с 30 до 40 - сильнее отклоняем мяч
 
 
 class AIPlayerLoopPreventionMixin(AIPlayerProtocol):

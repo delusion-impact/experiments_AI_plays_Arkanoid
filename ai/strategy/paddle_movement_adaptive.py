@@ -330,20 +330,19 @@ class PaddleMovementAdaptiveMixin:
         # 1. distance < tolerance И
         # 2. time_to_paddle < 2 (мяч практически у платформы)
 
-        if abs(distance) <= tolerance:
-            # Проверяем - если мяч далеко от платформы, не останавливаемся!
-            if time_to_paddle > TIME_STOP_THRESHOLD and time_to_paddle != float("inf"):
-                # Мяч ещё далеко - продолжаем движение к цели
-                movement = (
-                    1 if optimal_x > current_x else (-1 if optimal_x < current_x else 0)
-                )
-                if movement != 0:
-                    self._logger.debug(
-                        f"[FIXED TARGET] Мяч ещё далеко (time={time_to_paddle:.1f}), "
-                        f"distance={abs(distance):.1f}px < tolerance={tolerance}, продолжаем движение: {movement}"
-                    )
-                    return movement
+        # ✅ ✅ ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Платформа НИКОГДА не останавливается пока мяч не достиг её!
+        # Убрано условие остановки по tolerance. Платформа двигается к цели до самого последнего момента.
+        # Это полностью устраняет зацикливание движения из стороны в сторону!
+        movement = 1 if distance > 0 else (-1 if distance < 0 else 0)
+        
+        # Останавливаемся ТОЛЬКО если мяч уже коснулся платформы
+        if ball_y >= paddle_y or (time_to_paddle < 0.3 and time_to_paddle > 0 and abs(distance) <= 2):
             return 0
+            
+        self._logger.debug(
+            f"[NEW TARGET] Движение: {movement}, current={current_x:.1f}, target={optimal_x:.1f}, distance={abs(distance):.1f}px, time_to_paddle={time_to_paddle:.1f}"
+        )
+        return movement
 
         movement = 1 if distance > 0 else (-1 if distance < 0 else 0)
         return movement
@@ -424,8 +423,9 @@ class PaddleMovementAdaptiveMixin:
                         self.target_tracker.reset_target_position()
                         self.separation_zone_tracker.target_reset_frame = 0
                         self.separation_zone_tracker.last_reset_reason = "loop_detector"
-                        # Устанавливаем счетчик отключения защиты
-                        self._loop_detector_disable_frames = 200
+                        # ✅ ИСПРАВЛЕНО: Убрано отключение защиты на 200 кадров
+                        # Это была главная причина потери мяча!
+                        self._loop_detector_disable_frames = 0
                         self._loop_detector_frame_counter = 0
                 # Если защита отключена - не блокируем выполнение
                 if self._loop_detector_disable_frames > 0:

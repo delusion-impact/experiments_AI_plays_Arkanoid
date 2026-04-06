@@ -190,7 +190,7 @@ def _find_best_position_by_simulation(
         if hit_confidence > 0:
             score = _calculate_position_score(
                 brick_y, brick_center_x, screen_width,
-                hit_confidence, is_critical
+                hit_confidence, is_critical, game_state
             )
 
             if score > best_score:
@@ -245,7 +245,8 @@ def _calculate_position_score(
     brick_center_x: float,
     screen_width: int,
     hit_confidence: float,
-    is_critical: bool
+    is_critical: bool,
+    game_state: GameState
 ) -> float:
     """Рассчитывает рейтинг позиции для выбора оптимального варианта."""
     paddle_y = game_state.paddle_position.y
