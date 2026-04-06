@@ -39,6 +39,25 @@ def ensure_safe_paddle_position(
     Returns:
         Скорректированная позиция центра платформы
     """
+    # Валидация входных параметров
+    if paddle_center_x is None:
+        return 0.0
+    if landing_x is None:
+        return paddle_center_x
+    if paddle_half_width is None or paddle_half_width <= 0:
+        return paddle_center_x
+    if screen_width is None or screen_width <= 0:
+        return paddle_center_x
+    
+    # Приведение типов и защита от некорректных значений
+    try:
+        paddle_center_x = float(paddle_center_x)
+        landing_x = float(landing_x)
+        paddle_half_width = float(paddle_half_width)
+        screen_width = int(screen_width)
+    except (TypeError, ValueError):
+        return paddle_center_x
+    
     safe_edge_distance = SAFE_EDGE_DISTANCE
 
     # Вычисляем края платформы при текущей позиции

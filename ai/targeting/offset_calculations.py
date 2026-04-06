@@ -52,7 +52,25 @@ def calculate_optimal_offset(
     Returns:
         Смещение от -1.0 до 1.0 (0 — центр платформы)
     """
+    # Валидация входных параметров
+    if landing_x is None:
+        return 0.0
     if not target_brick or not game_state:
+        return 0.0
+    if paddle_width is None or paddle_width <= 0:
+        return 0.0
+    if hit_patterns is None:
+        hit_patterns = {}
+    
+    # Приведение типов
+    try:
+        landing_x = float(landing_x)
+        paddle_width = int(paddle_width)
+    except (TypeError, ValueError):
+        return 0.0
+
+    # Защита от отсутствия атрибутов в game_state
+    if not hasattr(game_state, 'remaining_bricks'):
         return 0.0
 
     bricks_count = len(game_state.remaining_bricks)

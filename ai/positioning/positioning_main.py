@@ -46,12 +46,17 @@ class PositioningMainMixin(AIPlayerProtocol):
         """
         if not self.current_game_state:
             return self.screen_width // 2
+        
+        if not hasattr(self, 'config') or self.config is None or not hasattr(self.config, 'paddle'):
+            boundary_offset = 0
+        else:
+            boundary_offset = getattr(self.config.paddle, 'boundary_offset', 0)
 
         return handle_ceiling_bounce(
             game_state=self.current_game_state,
             screen_width=self.screen_width,
             paddle_width=self.paddle_width,
-            boundary_offset=self.config.paddle.boundary_offset,
+            boundary_offset=boundary_offset,
             brick_coordinates=getattr(self.targeting_system, 'brick_coordinates', None)
         )
 

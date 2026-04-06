@@ -102,7 +102,20 @@ class PositionCalculator:
         zones: dict,
     ) -> Optional[float]:
         """Рассчитывает позицию с учетом целевого кирпича."""
+        # Валидация входных параметров
+        if landing_x is None:
+            return None
         if not target_brick:
+            return None
+        if not game_state:
+            return None
+        if zones is None:
+            zones = {}
+        
+        # Защита от отсутствия атрибутов в self
+        if not hasattr(self, 'targeting_system') or self.targeting_system is None:
+            return None
+        if not hasattr(self, 'paddle_width') or self.paddle_width <= 0:
             return None
 
         optimal_offset = self.calculate_optimal_offset(
@@ -136,7 +149,18 @@ class PositionCalculator:
         self, landing_x: float, game_state: GameState
     ) -> Optional[float]:
         """Вычисляет позицию платформы для максимизации разрушений."""
+        # Валидация входных параметров
+        if landing_x is None:
+            return None
         if not game_state:
+            return None
+        
+        # Защита от отсутствия атрибутов
+        if not hasattr(self, 'trajectory_predictor') or self.trajectory_predictor is None:
+            return None
+        if not hasattr(self, 'paddle_width') or self.paddle_width <= 0:
+            return None
+        if not hasattr(game_state, 'paddle_position'):
             return None
 
         paddle_y = game_state.paddle_position.y
