@@ -218,32 +218,18 @@ def setup_ai_player_for_training(
     # Активируем AI систему для режима обучения
     ai_player.activate()  # ВАЖНО: активируем AI систему
 
-    # В режиме обучения используем оптимальную скорость из обучения
-    try:
-        optimal_speed = ai_player.get_optimal_ball_speed()
-        # ✅ ИСПОЛЬЗУЕМ ЦЕНТРАЛИЗОВАННЫЕ КОНСТАНТЫ вместо магического числа 10
-        if optimal_speed > BALL_SPEED_MAX // 3:  # Если больше трети максимума
-            ball.current_speed = optimal_speed
-            # Устанавливаем начальные скорости движения
-            ball.vel_x = optimal_speed
-            ball.vel_y = -optimal_speed
-        else:
-            ball.set_speed(optimal_speed, settings_manager)
-        # Не выводим в exe файле
-        if not getattr(sys, "frozen", False):
-            print(
-                f"Режим обучения: Игра запущена. AI активен: {ai_player.is_active}, "
-                f"Скорость мяча: {optimal_speed}, Множитель платформы: {ai_player.get_optimal_paddle_speed_multiplier():.2f}"
-            )
-    except Exception as e:
-        # Не выводим в exe файле
-        if not getattr(sys, "frozen", False):
-            print(f"[ERROR] Ошибка при настройке скорости в режиме обучения: {e}")
-            import traceback
-
-            traceback.print_exc()
-        # Используем скорость по умолчанию из констант
-        ball.set_speed(BALL_SPEED_DEFAULT, settings_manager)
+    # ✅ ИСПРАВЛЕНО: Никогда не перезаписываем скорость мяча установленную пользователем
+    # Используем скорость из настроек игры ВСЕГДА, даже в режиме обучения
+    # Это исправляет баг игнорирования параметра ball_speed=15
+    
+    ball_speed = settings_manager.get_ball_speed()
+    ball.set_speed(ball_speed, settings_manager)
+    
+    if not getattr(sys, "frozen", False):
+        print(
+            f"Режим обучения: Игра запущена. AI активен: {ai_player.is_active}, "
+            f"Скорость мяча: {ball_speed}, Множитель платформы: {ai_player.get_optimal_paddle_speed_multiplier():.2f}"
+        )
 
 
 def start_background_music(sound_enabled: bool, settings_manager: Any = None) -> None:

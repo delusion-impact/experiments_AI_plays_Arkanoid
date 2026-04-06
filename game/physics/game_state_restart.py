@@ -205,12 +205,9 @@ def _create_new_game_objects(ai_player: AIPlayer, settings_manager: Any, is_vict
     new_paddle = Paddle()
     new_ball = Ball()
     
-    optimal_ball_speed = ai_player.get_optimal_ball_speed()
-    if optimal_ball_speed > BALL_SPEED_MAX // 3:
-        clamped_speed = min(optimal_ball_speed, BALL_SPEED_MAX)
-        new_ball.current_speed = clamped_speed
-    else:
-        new_ball.set_speed(optimal_ball_speed, settings_manager)
+    # ✅ ИСПРАВЛЕНО: ПРИ ПЕРЕЗАПУСКЕ ВСЕГДА ИСПОЛЬЗУЕМ СКОРОСТЬ ИЗ НАСТРОЕК ПОЛЬЗОВАТЕЛЯ
+    target_speed = settings_manager.get_ball_speed()
+    new_ball.set_speed(target_speed, settings_manager)
     
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0

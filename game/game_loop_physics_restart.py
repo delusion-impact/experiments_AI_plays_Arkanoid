@@ -196,12 +196,9 @@ def handle_game_restart_training(
     # Автоматически перезапускаем игру в режиме обучения
     new_paddle = Paddle()
     new_ball = Ball()
-    # ✅ ИСПРАВЛЕНО: При перезапуске игры после поражения СОХРАНЯЕМ достигнутую скорость минус значение константы
-    # Скорость никогда не сбрасывается ниже базового значения и выше максимального
-    target_speed = max(
-        BALL_SPEED_DEFAULT,
-        min(BALL_SPEED_MAX, ball.current_speed - BALL_SPEED_REDUCTION_ON_LOSS),
-    )
+    # ✅ ИСПРАВЛЕНО: ПРИ ПЕРЕЗАПУСКЕ ВСЕГДА ИСПОЛЬЗУЕМ СКОРОСТЬ ИЗ НАСТРОЕК ПОЛЬЗОВАТЕЛЯ
+    # Скорость НИКОГДА больше не увеличивается автоматически
+    target_speed = settings_manager.get_ball_speed()
     new_ball.set_speed(target_speed)
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0

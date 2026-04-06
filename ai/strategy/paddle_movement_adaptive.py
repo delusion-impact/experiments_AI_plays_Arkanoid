@@ -409,34 +409,26 @@ class PaddleMovementAdaptiveMixin:
 
             WALL_BOUNCE_THRESHOLD = 3.5
             
-            # ✅ Исправленный детектор зацикливания: временное отключение на 200 кадров
-            if abs(current_x - self._loop_detector_last_x) < 1:
+            # ✅ Исправленный детектор зацикливания: НИКОГДА НЕ ОТКЛЮЧАЕМ ЗАЩИТУ
+            if abs(current_x - self._loop_detector_last_x) < 15:  # ✅ Порог увеличен до 15px
                 self._loop_detector_frame_counter += 1
                 
                 # При достижении порога срабатывания
                 if self._loop_detector_frame_counter >= 10:
-                    if self._loop_detector_disable_frames == 0:
-                        self._logger.critical(
-                            f"[LOOP DETECTOR] Обнаружено зацикливание! Позиция {current_x} не менялась 10 кадров, "
-                            f"сбрасываем цель и отключаем защиту на 200 кадров"
-                        )
-                        self.target_tracker.reset_target_position()
-                        self.separation_zone_tracker.target_reset_frame = 0
-                        self.separation_zone_tracker.last_reset_reason = "loop_detector"
-                        # ✅ ИСПРАВЛЕНО: Убрано отключение защиты на 200 кадров
-                        # Это была главная причина потери мяча!
-                        self._loop_detector_disable_frames = 0
-                        self._loop_detector_frame_counter = 0
-                # Если защита отключена - не блокируем выполнение
-                if self._loop_detector_disable_frames > 0:
-                    self._loop_detector_disable_frames -= 1
-                    self._logger.debug(f"[LOOP DETECTOR] Защита отключена, осталось кадров: {self._loop_detector_disable_frames}")
-                    # Продолжаем нормальную работу, не возвращаем None
+                    self._logger.critical(
+                        f"[LOOP DETECTOR] Обнаружено зацикливание! Позиция {current_x} не менялась 10 кадров, "
+                        f"сбрасываем цель"
+                    )
+                    self.target_tracker.reset_target_position()
+                    self.separation_zone_tracker.target_reset_frame = 0
+                    self.separation_zone_tracker.last_reset_reason = "loop_detector"
+                    
+                    # ✅ ИСПРАВЛЕНО: Полностью удалена логика отключения защиты
+                    # Защита НИКОГДА больше не отключается!
+                    self._loop_detector_frame_counter = 0
             else:
                 self._loop_detector_frame_counter = 0
-                if self._loop_detector_disable_frames == 0:
-                    # Сбрасываем статус только когда таймер истек
-                    self._loop_detector_active = False
+                self._loop_detector_active = False
                 
             self._loop_detector_last_x = current_x
     
