@@ -41,10 +41,9 @@ class AIPlayerStateMixin(AIPlayerProtocol):
         self._cached_intersection = None
 
         # Сбрасываем статистику кэша
-        self._brick_cache_stats = {
-            "hits": 0,
-            "misses": 0,
-        }
+        from game.game_state_container import game_state
+        game_state.ai.brick_cache_hits = 0
+        game_state.ai.brick_cache_misses = 0
 
         # Логируем инвалидацию кэша
         self._logger.debug(

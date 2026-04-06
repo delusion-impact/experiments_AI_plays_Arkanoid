@@ -121,6 +121,9 @@ def handle_game_restart_training(
     else:
         # Сбрасываем счетчик, если условие не выполнено
         _consecutive_perfect_wins = 0
+    
+    # ✅ СОХРАНЯЕМ ОБНОВЛЕННОЕ ЗНАЧЕНИЕ В ЦЕНТРАЛИЗОВАННОЕ ХРАНИЛИЩЕ
+    game_state.game.set('consecutive_perfect_wins', _consecutive_perfect_wins)
 
     # Если было хотя бы 6 последовательных побед без потери жизней (2 игры по 3 матча), увеличиваем скорость мяча
     if _consecutive_perfect_wins >= 6:
