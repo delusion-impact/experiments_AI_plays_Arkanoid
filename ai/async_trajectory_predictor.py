@@ -72,7 +72,7 @@ class AsyncTrajectoryPredictor:
             return []
 
     async def predict_paddle_intersection_async(
-        self, game_state: GameState, paddle_y: float, timeout: float = 0.03
+        self, game_state: GameState, paddle_y: float, timeout: float = 0.15
     ) -> Optional[Point]:
         """
         Асинхронное предсказание точки пересечения мяча с платформой.

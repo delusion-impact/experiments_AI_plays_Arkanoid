@@ -42,9 +42,8 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             movement_counts[movement] = movement_counts.get(movement, 0) + 1
             
         max_count = max(movement_counts.values())
-        if max_count >= threshold * 0.8:
-            if max_count >= threshold:
-                return True
+        if max_count >= threshold:
+            return True
         return False
 
 

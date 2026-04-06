@@ -39,6 +39,7 @@ class PaddleMovementAdaptiveMixin:
     _loop_detector_last_x: int = 0
     _loop_detector_frame_counter: int = 0
     _loop_detector_active: bool = False
+    _loop_detector_disable_frames: int = 0
 
     def _set_new_target(
         self,
@@ -409,11 +410,13 @@ class PaddleMovementAdaptiveMixin:
 
             WALL_BOUNCE_THRESHOLD = 3.5
             
-            # ✅ Детектор зацикливания: если позиция не меняется 10 кадров - принудительный сброс
+            # ✅ Исправленный детектор зацикливания: временное отключение на 200 кадров
             if abs(current_x - self._loop_detector_last_x) < 1:
                 self._loop_detector_frame_counter += 1
+                
+                # При достижении порога срабатывания
                 if self._loop_detector_frame_counter >= 10:
-                    if not self._loop_detector_active:
+                    if self._loop_detector_disable_frames == 0:
                         self._logger.critical(
                             f"[LOOP DETECTOR] Обнаружено зацикливание! Позиция {current_x} не менялась 10 кадров, "
                             f"сбрасываем цель и отключаем защиту на 200 кадров"
@@ -421,11 +424,19 @@ class PaddleMovementAdaptiveMixin:
                         self.target_tracker.reset_target_position()
                         self.separation_zone_tracker.target_reset_frame = 0
                         self.separation_zone_tracker.last_reset_reason = "loop_detector"
-                        self._loop_detector_active = True
-                    return None
+                        # Устанавливаем счетчик отключения защиты
+                        self._loop_detector_disable_frames = 200
+                        self._loop_detector_frame_counter = 0
+                # Если защита отключена - не блокируем выполнение
+                if self._loop_detector_disable_frames > 0:
+                    self._loop_detector_disable_frames -= 1
+                    self._logger.debug(f"[LOOP DETECTOR] Защита отключена, осталось кадров: {self._loop_detector_disable_frames}")
+                    # Продолжаем нормальную работу, не возвращаем None
             else:
                 self._loop_detector_frame_counter = 0
-                self._loop_detector_active = False
+                if self._loop_detector_disable_frames == 0:
+                    # Сбрасываем статус только когда таймер истек
+                    self._loop_detector_active = False
                 
             self._loop_detector_last_x = current_x
     
