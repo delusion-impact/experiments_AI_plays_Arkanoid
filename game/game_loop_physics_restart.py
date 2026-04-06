@@ -22,6 +22,7 @@ from .game_config import (
 from .game_models import Ball, Paddle
 from .game_utils import build_bricks
 from ai.ai_player import AIPlayer
+from . import game_state
 
 
 def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
@@ -73,12 +74,6 @@ def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
     return vel_x, vel_y
 
 
-# Глобальные переменные для отслеживания последовательных побед с сохранением жизней
-_consecutive_perfect_wins: int = (
-    0  # Количество последовательных побед без потери жизней
-)
-
-
 def handle_game_restart_training(
     ball: Ball,
     paddle: Paddle,
@@ -111,7 +106,7 @@ def handle_game_restart_training(
     Returns:
         Tuple: (new_paddle, new_ball, new_bricks, new_score, new_lives_left, game_over, game_started, new_game_start_time)
     """
-    global _consecutive_perfect_wins
+    _consecutive_perfect_wins = game_state.game.get('consecutive_perfect_wins', 0)
 
     # Проверяем условие для увеличения скорости мяча:
     # - Это победа
