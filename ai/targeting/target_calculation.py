@@ -131,10 +131,14 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     f"для {bricks_count} кирпичей! Используем fallback с прицеливанием."
                 )
 
-            # Всегда вызываем _calculate_precision_position, который имеет fallback логику
-            return self._calculate_precision_position(
-                landing_x, ball_y, zones, bricks_count, ball_speed, user_rules
-            )
+            # ✅ ИСПРАВЛЕНО: Удален бесконечный рекурсивный вызов
+            # Возвращаем результат расчета вместо рекурсии
+            if optimal_position is None:
+                optimal_position = self._calculate_fallback_position(
+                    landing_x, ball_y, zones, bricks_count
+                )
+            
+            return int(optimal_position)
 
         # На поздних этапах используем стратегию максимизации разрушений
         if bricks_count <= 15:
@@ -271,6 +275,10 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     < zones["paddle_zone_start"]
                 )
                 if in_separation_zone:
+                    # ✅ ИСПРАВЛЕНО: Сбрасываем предыдущую цель перед установкой новой
+                    self.separation_zone_tracker.target_position_set = False
+                    self.separation_zone_tracker.target_position = None
+                    
                     self._set_target_position_if_needed(
                         int(optimal_position), "last_brick_precision"
                     )

@@ -20,7 +20,7 @@ LOOP_DISTANCE_THRESHOLD: int = 50
 LOOP_STRATEGY_CHANGE_COOLDOWN: int = 10
 LOOP_MOVEMENT_HISTORY_SIZE: int = 10
 LOOP_POSITION_HISTORY_SIZE: int = 20
-LOOP_TRAJECTORY_HISTORY_SIZE: int = 10
+LOOP_TRAJECTORY_HISTORY_SIZE: int = 15
 LOOP_PADDLE_EDGE_OFFSET: int = 70
 LOOP_BRICK_WIDTH_DEFAULT: int = 60
 LOOP_OFFSET_MAGNITUDE: int = 30
@@ -82,6 +82,36 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         """Проверяет счетчик отскоков от потолка"""
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
         return ceiling_bounces >= LOOP_MIN_CEILING_BOUNCES
+        
+    def _check_vertical_bounce_loop(self) -> bool:
+        """
+        Детектор вертикальных отскоков между платформой и потолком.
+        Проверяет паттерн когда мяч летает только вертикально без горизонтального смещения.
+        """
+        trajectory_history = self.loop_prevention_system["trajectory_history"]
+        
+        if len(trajectory_history) < 8:
+            return False
+            
+        # Берем последние 8 позиций мяча
+        recent_positions = trajectory_history[-8:]
+        
+        # Проверяем горизонтальное смещение за весь период
+        min_x = min(pos.get("ball_x", 0) for pos in recent_positions)
+        max_x = max(pos.get("ball_x", 0) for pos in recent_positions)
+        horizontal_deviation = max_x - min_x
+        
+        # Если отклонение меньше 5 пикселей - это чистый вертикальный цикл
+        if horizontal_deviation < 5:
+            # Проверяем что мяч действительно отскакивает между платформой и потолком
+            ball_y = self.current_game_state.ball_position.y
+            paddle_y = self.current_game_state.paddle_position.y
+            
+            # Мяч находится в зоне между платформой и потолком
+            if 50 < ball_y < paddle_y - 100:
+                return True
+                
+        return False
 
 
     def _check_y_position_loop(self) -> bool:
@@ -120,6 +150,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             return True
             
         if self._check_y_position_loop():
+            return True
+            
+        if self._check_vertical_bounce_loop():
             return True
             
         return False
@@ -246,7 +279,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 "timestamp": time.time(),
             }
             self.loop_prevention_system["trajectory_history"].append(trajectory_info)
-            if len(self.loop_prevention_system["trajectory_history"]) > 10:
+            if len(self.loop_prevention_system["trajectory_history"]) > LOOP_TRAJECTORY_HISTORY_SIZE:
                 self.loop_prevention_system["trajectory_history"] = (
-                    self.loop_prevention_system["trajectory_history"][-5:]
+                    self.loop_prevention_system["trajectory_history"][-LOOP_TRAJECTORY_HISTORY_SIZE:]
                 )

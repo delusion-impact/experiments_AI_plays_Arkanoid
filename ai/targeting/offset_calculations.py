@@ -152,9 +152,13 @@ def _calculate_offset_for_multiple_bricks(
     target_x = max(brick_left, min(brick_right, target_x))
 
     delta_x = target_x - landing_x
-    delta_y = game_state.paddle_position.y - brick_center_y
+    delta_y = brick_center_y - game_state.paddle_position.y
 
     if delta_y <= 0:
+        return 0.0
+    
+    # Минимальное расстояние для корректного расчёта угла
+    if delta_y < 20:
         return 0.0
 
     target_angle = math.atan2(delta_x, delta_y)

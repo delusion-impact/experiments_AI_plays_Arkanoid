@@ -30,6 +30,11 @@ class AsyncTrajectoryPredictor:
         self.trajectory_predictor = TrajectoryPredictor(screen_width, screen_height)
         self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
         self._loop: Optional[asyncio.AbstractEventLoop] = None
+        
+        # Кэш расчетов траектории
+        self._cache = {}
+        self._cache_ttl = 3  # кадры
+        self._last_ball_state = None
 
     def _get_event_loop(self) -> asyncio.AbstractEventLoop:
         """Получает или создает event loop для асинхронных операций"""
@@ -85,9 +90,18 @@ class AsyncTrajectoryPredictor:
         Returns:
             Точка пересечения или None если пересечения не будет
         """
+        # Проверка кэша
+        cache_key = self._get_cache_key(game_state, "predict_paddle_intersection", paddle_y)
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+            
+        # Если мяч не изменил состояние - не пересчитываем
+        if not self._is_ball_state_changed(game_state) and self._cache:
+            return next(iter(self._cache.values()), None)
+            
         loop = self._get_event_loop()
         try:
-            return await asyncio.wait_for(
+            result = await asyncio.wait_for(
                 loop.run_in_executor(
                     self.executor,
                     self.trajectory_predictor.predict_paddle_intersection,
@@ -97,7 +111,17 @@ class AsyncTrajectoryPredictor:
                 timeout=timeout
             )
         except asyncio.TimeoutError:
-            return None
+            # Синхронный фоллбэк при таймауте
+            result = self.predict_paddle_intersection_sync(game_state, paddle_y)
+            
+        # Сохраняем в кэш
+        self._cache[cache_key] = result
+        
+        # Очищаем старые записи кэша
+        if len(self._cache) > 10:
+            self._cache = dict(list(self._cache.items())[-5:])
+            
+        return result
 
     async def predict_after_bounce_trajectory_async(
         self, game_state: GameState, bounce_point: Point, bounce_x: float, timeout: float = 0.04
@@ -272,9 +296,38 @@ class AsyncTrajectoryPredictor:
             game_state, ball_y, paddle_y
         )
 
+    def _get_cache_key(self, game_state: GameState, method_name: str, *args) -> str:
+        """Генерирует ключ кэша для расчета"""
+        ball_pos = game_state.ball_position
+        ball_vel = game_state.ball_velocity
+        key_parts = [
+            method_name,
+            int(ball_pos.x), int(ball_pos.y),
+            int(ball_vel.x), int(ball_vel.y),
+            *[str(arg) for arg in args]
+        ]
+        return "_".join(map(str, key_parts))
+
+    def _is_ball_state_changed(self, game_state: GameState) -> bool:
+        """Проверяет изменилось ли состояние мяча достаточно для пересчета"""
+        current_state = (
+            int(game_state.ball_position.x),
+            int(game_state.ball_position.y),
+            int(game_state.ball_velocity.x),
+            int(game_state.ball_velocity.y)
+        )
+        
+        if self._last_ball_state == current_state:
+            return False
+            
+        self._last_ball_state = current_state
+        return True
+
     def clear_cache(self) -> None:
         """Очищает кэш предиктора траектории"""
         self.trajectory_predictor.clear_cache()
+        self._cache.clear()
+        self._last_ball_state = None
 
     def shutdown(self) -> None:
         """Закрывает executor и освобождает ресурсы"""
