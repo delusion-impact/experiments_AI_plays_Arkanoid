@@ -36,6 +36,21 @@ def predict_landing_position(
     Исправленная версия с правильным расчетом отскоков от стен.
     Добавлен Safety margin для высокоскоростных мячей.
     """
+    if game_state is None:
+        return screen_width / 2.0
+    
+    if not isinstance(screen_width, int) or screen_width <= 0:
+        return 400.0
+    
+    if not isinstance(ball_radius, int) or ball_radius < 0:
+        ball_radius = 8
+    
+    if not isinstance(boundary_offset, int) or boundary_offset < 0:
+        boundary_offset = 0
+    
+    if not isinstance(paddle_width, int) or paddle_width <= 0:
+        paddle_width = 120
+
     ball_x = game_state.ball_position.x
     ball_y = game_state.ball_position.y
     vel_x = game_state.ball_velocity.x
@@ -111,6 +126,15 @@ def track_ball_position(
     ball_radius: int
 ) -> float:
     """Следим за текущей позицией мяча с небольшим упреждением."""
+    if game_state is None:
+        return screen_width / 2.0
+    
+    if not isinstance(screen_width, int) or screen_width <= 0:
+        return 400.0
+    
+    if not isinstance(ball_radius, int) or ball_radius < 0:
+        ball_radius = 8
+
     ball_x = game_state.ball_position.x
     vel_x = game_state.ball_velocity.x
 
