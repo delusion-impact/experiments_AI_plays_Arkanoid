@@ -250,3 +250,5 @@ node_modules/
 .early.coverage
 /ai/logs/
 /ai/ai/logs/
+/logs/ai/
+/logs/game/
