@@ -13,7 +13,7 @@ AI_DIRS = {"ai", "ai_player", "ai_plays", "ai"}
 GAME_DIRS = {"game", "arkanoid", "game_core", "game"}
 
 for root, dirs, files in os.walk(".."):
-    if any(skip in root for skip in ["tests", "utils", "docs", "__pycache__", ".git"]):
+    if any(skip in root for skip in ["tests", "utils", ".docs", "__pycache__", ".git"]):
         continue
 
     dir_name = os.path.basename(root)
