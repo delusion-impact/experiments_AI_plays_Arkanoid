@@ -44,7 +44,7 @@ class AsyncTrajectoryPredictor:
         return loop
 
     async def predict_trajectory_async(
-        self, game_state: GameState, max_points: int = 120
+        self, game_state: GameState, max_points: int = 120, timeout: float = 0.05
     ) -> List[Point]:
         """
         Асинхронное предсказание траектории мяча.
@@ -52,20 +52,27 @@ class AsyncTrajectoryPredictor:
         Args:
             game_state: Текущее состояние игры
             max_points: Максимальное количество точек в траектории
+            timeout: Максимальное время выполнения операции в секундах
 
         Returns:
             Список точек траектории
         """
         loop = self._get_event_loop()
-        return await loop.run_in_executor(
-            self.executor,
-            self.trajectory_predictor.predict_trajectory,
-            game_state,
-            max_points,
-        )
+        try:
+            return await asyncio.wait_for(
+                loop.run_in_executor(
+                    self.executor,
+                    self.trajectory_predictor.predict_trajectory,
+                    game_state,
+                    max_points,
+                ),
+                timeout=timeout
+            )
+        except asyncio.TimeoutError:
+            return []
 
     async def predict_paddle_intersection_async(
-        self, game_state: GameState, paddle_y: float
+        self, game_state: GameState, paddle_y: float, timeout: float = 0.03
     ) -> Optional[Point]:
         """
         Асинхронное предсказание точки пересечения мяча с платформой.
@@ -73,20 +80,27 @@ class AsyncTrajectoryPredictor:
         Args:
             game_state: Текущее состояние игры
             paddle_y: Y-координата платформы
+            timeout: Максимальное время выполнения операции в секундах
 
         Returns:
             Точка пересечения или None если пересечения не будет
         """
         loop = self._get_event_loop()
-        return await loop.run_in_executor(
-            self.executor,
-            self.trajectory_predictor.predict_paddle_intersection,
-            game_state,
-            paddle_y,
-        )
+        try:
+            return await asyncio.wait_for(
+                loop.run_in_executor(
+                    self.executor,
+                    self.trajectory_predictor.predict_paddle_intersection,
+                    game_state,
+                    paddle_y,
+                ),
+                timeout=timeout
+            )
+        except asyncio.TimeoutError:
+            return None
 
     async def predict_after_bounce_trajectory_async(
-        self, game_state: GameState, bounce_point: Point, bounce_x: float
+        self, game_state: GameState, bounce_point: Point, bounce_x: float, timeout: float = 0.04
     ) -> List[Point]:
         """
         Асинхронное предсказание траектории мяча после отскока от платформы.
@@ -95,21 +109,28 @@ class AsyncTrajectoryPredictor:
             game_state: Текущее состояние игры
             bounce_point: Точка отскока
             bounce_x: X-координата точки отскока на платформе
+            timeout: Максимальное время выполнения операции в секундах
 
         Returns:
             Траектория после отскока
         """
         loop = self._get_event_loop()
-        return await loop.run_in_executor(
-            self.executor,
-            self.trajectory_predictor.predict_after_bounce_trajectory,
-            game_state,
-            bounce_point,
-            bounce_x,
-        )
+        try:
+            return await asyncio.wait_for(
+                loop.run_in_executor(
+                    self.executor,
+                    self.trajectory_predictor.predict_after_bounce_trajectory,
+                    game_state,
+                    bounce_point,
+                    bounce_x,
+                ),
+                timeout=timeout
+            )
+        except asyncio.TimeoutError:
+            return []
 
     async def get_optimized_trajectory_async(
-        self, game_state: GameState, max_relevant_points: int = 40
+        self, game_state: GameState, max_relevant_points: int = 40, timeout: float = 0.06
     ) -> List[Point]:
         """
         Асинхронное получение оптимизированной траектории.
@@ -117,20 +138,27 @@ class AsyncTrajectoryPredictor:
         Args:
             game_state: Текущее состояние игры
             max_relevant_points: Максимальное количество релевантных точек для возврата
+            timeout: Максимальное время выполнения операции в секундах
 
         Returns:
             Список точек траектории (оптимизированный)
         """
         loop = self._get_event_loop()
-        return await loop.run_in_executor(
-            self.executor,
-            self.trajectory_predictor.get_optimized_trajectory,
-            game_state,
-            max_relevant_points,
-        )
+        try:
+            return await asyncio.wait_for(
+                loop.run_in_executor(
+                    self.executor,
+                    self.trajectory_predictor.get_optimized_trajectory,
+                    game_state,
+                    max_relevant_points,
+                ),
+                timeout=timeout
+            )
+        except asyncio.TimeoutError:
+            return []
 
     async def get_adaptive_trajectory_async(
-        self, game_state: GameState, ball_y: float, paddle_y: float
+        self, game_state: GameState, ball_y: float, paddle_y: float, timeout: float = 0.07
     ) -> List[Point]:
         """
         Асинхронное получение адаптивной траектории.
@@ -139,18 +167,25 @@ class AsyncTrajectoryPredictor:
             game_state: Текущее состояние игры
             ball_y: Y-координата мяча
             paddle_y: Y-координата платформы
+            timeout: Максимальное время выполнения операции в секундах
 
         Returns:
             Список точек траектории (адаптивный размер)
         """
         loop = self._get_event_loop()
-        return await loop.run_in_executor(
-            self.executor,
-            self.trajectory_predictor.get_adaptive_trajectory,
-            game_state,
-            ball_y,
-            paddle_y,
-        )
+        try:
+            return await asyncio.wait_for(
+                loop.run_in_executor(
+                    self.executor,
+                    self.trajectory_predictor.get_adaptive_trajectory,
+                    game_state,
+                    ball_y,
+                    paddle_y,
+                ),
+                timeout=timeout
+            )
+        except asyncio.TimeoutError:
+            return []
 
     def predict_trajectory_sync(
         self, game_state: GameState, max_points: int = 120
