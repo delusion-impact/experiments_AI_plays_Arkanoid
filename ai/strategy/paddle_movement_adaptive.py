@@ -34,6 +34,11 @@ class PaddleMovementAdaptiveMixin:
     - _handle_fixed_target
     - логика работы с ZoneHandler / TargetTracker
     """
+    
+    # Детектор зацикливания
+    _loop_detector_last_x: int = 0
+    _loop_detector_frame_counter: int = 0
+    _loop_detector_active: bool = False
 
     def _set_new_target(
         self,
@@ -268,24 +273,33 @@ class PaddleMovementAdaptiveMixin:
                         self.separation_zone_tracker, "MIN_RESET_INTERVAL", MIN_RESET_INTERVAL
                     )
                     frames_since = 0
-                    if hasattr(self.separation_zone_tracker, "target_reset_frame"):
-                        try:
-                            import pygame
-
-                            frames_since = (
-                                pygame.time.get_ticks()
-                                - self.separation_zone_tracker.target_reset_frame
-                            )
-                        except Exception:
-                            pass
-
-                    if frames_since < reset_interval:
+                    reset_reason = getattr(self.separation_zone_tracker, "last_reset_reason", None)
+                    
+                    # ✅ ИСКЛЮЧЕНИЕ: Если последний сброс был по причине близости к стенке - разрешаем немедленный перезапись цели
+                    # Это предотвращает гонку условий и зацикливание
+                    if reset_reason == "wall_proximity":
                         self._logger.debug(
-                            f"[NEW TARGET] Защита от зацикливания: игнорируем новую позицию {optimal_x:.1f}, "
-                            f"сохраняем {current_source}={current_target:.1f} (сброс был {frames_since}ms назад)"
+                            f"[NEW TARGET] Разрешён перезапись цели после сброса у стенки, сбрасываем защиту"
                         )
-                        optimal_x = current_target
-                        use_original_source = True
+                    else:
+                        if hasattr(self.separation_zone_tracker, "target_reset_frame"):
+                            try:
+                                import pygame
+
+                                frames_since = (
+                                    pygame.time.get_ticks()
+                                    - self.separation_zone_tracker.target_reset_frame
+                                )
+                            except Exception:
+                                pass
+
+                        if frames_since < reset_interval:
+                            self._logger.debug(
+                                f"[NEW TARGET] Защита от зацикливания: игнорируем новую позицию {optimal_x:.1f}, "
+                                f"сохраняем {current_source}={current_target:.1f} (сброс был {frames_since}ms назад)"
+                            )
+                            optimal_x = current_target
+                            use_original_source = True
                     # Если сброс был давно - разрешаем новую позицию и source
 
         # Используем либо original source, либо new_target
@@ -296,6 +310,10 @@ class PaddleMovementAdaptiveMixin:
         self.target_tracker.set_target_position(
             optimal_x, source_to_use, self._logger, current_x
         )
+        
+        # Сброс детектора зацикливания при установке новой цели
+        self._loop_detector_frame_counter = 0
+        self._loop_detector_active = False
 
         distance = optimal_x - current_x
         tolerance = self._get_adaptive_tolerance(
@@ -367,6 +385,127 @@ class PaddleMovementAdaptiveMixin:
         in_separation_zone = (
             separation_zone_start <= ball_y < paddle_zone_start and ball_vel_y > 0
         )
+
+        if self.current_game_state:
+            current_vel_x = (
+                self.current_game_state.ball_velocity.x
+                if hasattr(self.current_game_state, "ball_velocity")
+                else 0
+            )
+
+            ball_x = self.current_game_state.ball_position.x
+            ball_radius = getattr(self.config, "ball", None)
+            ball_radius = (
+                ball_radius.radius
+                if ball_radius and hasattr(ball_radius, "radius")
+                else DEFAULT_BALL_RADIUS
+            )
+            distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
+            time_to_paddle = (
+                distance_to_paddle_y / ball_vel_y
+                if ball_vel_y > 0 and distance_to_paddle_y > 0
+                else float("inf")
+            )
+
+            WALL_BOUNCE_THRESHOLD = 3.5
+            
+            # ✅ Детектор зацикливания: если позиция не меняется 10 кадров - принудительный сброс
+            if abs(current_x - self._loop_detector_last_x) < 1:
+                self._loop_detector_frame_counter += 1
+                if self._loop_detector_frame_counter >= 10:
+                    if not self._loop_detector_active:
+                        self._logger.critical(
+                            f"[LOOP DETECTOR] Обнаружено зацикливание! Позиция {current_x} не менялась 10 кадров, "
+                            f"сбрасываем цель и отключаем защиту на 200 кадров"
+                        )
+                        self.target_tracker.reset_target_position()
+                        self.separation_zone_tracker.target_reset_frame = 0
+                        self.separation_zone_tracker.last_reset_reason = "loop_detector"
+                        self._loop_detector_active = True
+                    return None
+            else:
+                self._loop_detector_frame_counter = 0
+                self._loop_detector_active = False
+                
+            self._loop_detector_last_x = current_x
+    
+            if time_to_paddle != float("inf") and time_to_paddle > 0:
+                if current_vel_x > 0:
+                    distance_to_right_wall = self.screen_width - ball_radius - ball_x
+                    if distance_to_right_wall > 0:
+                        time_to_right_wall = (
+                            distance_to_right_wall / current_vel_x
+                            if current_vel_x > 0
+                            else float("inf")
+                        )
+                        if (
+                            0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
+                            and time_to_right_wall < time_to_paddle
+                        ):
+                            self._logger.debug(
+                                f"[FIXED TARGET WALL CHECK] Мяч очень близко к правой стене! "
+                                f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
+                                f"сбрасываем цель для пересчета"
+                            )
+                            self.target_tracker.reset_target_position()
+                            self.target_tracker.update_saved_velocity(current_vel_x)
+                            return None
+
+                elif current_vel_x < 0:
+                    distance_to_left_wall = ball_x - ball_radius
+                    if distance_to_left_wall > 0:
+                        time_to_left_wall = (
+                            distance_to_left_wall / abs(current_vel_x)
+                            if current_vel_x < 0
+                            else float("inf")
+                        )
+                        if (
+                            0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
+                            and time_to_left_wall < time_to_paddle
+                        ):
+                            self._logger.debug(
+                                f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
+                                f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
+                                f"сбрасываем цель для пересчета"
+                            )
+                            self.target_tracker.reset_target_position()
+                            self.target_tracker.update_saved_velocity(current_vel_x)
+                            return None
+
+            self.target_tracker.update_saved_velocity(current_vel_x)
+
+            brick_bounce_detected_here = False
+            if (
+                self._last_ball_position is not None
+                and self._last_ball_velocity is not None
+            ):
+                last_vel_y = self._last_ball_velocity.y
+                vel_y_direction_change = last_vel_y > 0 and ball_vel_y < 0
+                position_change = abs(ball_x - self._last_ball_position.x)
+                y_change = ball_y - self._last_ball_position.y
+                vel_y_change = abs(ball_vel_y - last_vel_y)
+
+                if ball_y > 30:
+                    if (
+                        vel_y_direction_change
+                        or (position_change > 15 and y_change < -3)
+                        or (vel_y_change > 5 and y_change < -3)
+                    ):
+                        vel_x_change = abs(current_vel_x - self._last_ball_velocity.x)
+                        if vel_x_change < 15 or vel_y_direction_change:
+                            brick_bounce_detected_here = True
+                            self._logger.debug(
+                                "[FIXED TARGET] Обнаружен отскок от блока! Сбрасываем зафиксированную цель"
+                            )
+
+            if self.target_tracker.check_wall_bounce(current_vel_x):
+                self.target_tracker.reset_target_position()
+                self.target_tracker.update_saved_velocity(current_vel_x)
+                return None
+            elif brick_bounce_detected_here:
+                self.target_tracker.reset_target_position()
+                self.target_tracker.update_saved_velocity(current_vel_x)
+                return None
 
         if self.target_tracker.is_target_set():
             brick_bounce_detected_immediate = self._detect_brick_bounce()
@@ -464,47 +603,6 @@ class PaddleMovementAdaptiveMixin:
                         corrected_target, "direct_prediction", self._logger, current_x
                     )
                     current_target = corrected_target
-
-        if self.current_game_state:
-            current_vel_x = (
-                self.current_game_state.ball_velocity.x
-                if hasattr(self.current_game_state, "ball_velocity")
-                else 0
-            )
-
-            brick_bounce_detected_here = False
-            if (
-                self._last_ball_position is not None
-                and self._last_ball_velocity is not None
-            ):
-                ball_x = self.current_game_state.ball_position.x
-                last_vel_y = self._last_ball_velocity.y
-                vel_y_direction_change = last_vel_y > 0 and ball_vel_y < 0
-                position_change = abs(ball_x - self._last_ball_position.x)
-                y_change = ball_y - self._last_ball_position.y
-                vel_y_change = abs(ball_vel_y - last_vel_y)
-
-                if ball_y > 30:
-                    if (
-                        vel_y_direction_change
-                        or (position_change > 15 and y_change < -3)
-                        or (vel_y_change > 5 and y_change < -3)
-                    ):
-                        vel_x_change = abs(current_vel_x - self._last_ball_velocity.x)
-                        if vel_x_change < 15 or vel_y_direction_change:
-                            brick_bounce_detected_here = True
-                            self._logger.debug(
-                                "[FIXED TARGET] Обнаружен отскок от блока! Сбрасываем зафиксированную цель"
-                            )
-
-            if self.target_tracker.check_wall_bounce(current_vel_x):
-                self.target_tracker.reset_target_position()
-                self.target_tracker.update_saved_velocity(current_vel_x)
-                return None
-            elif brick_bounce_detected_here:
-                self.target_tracker.reset_target_position()
-                self.target_tracker.update_saved_velocity(current_vel_x)
-                return None
 
             ball_x = self.current_game_state.ball_position.x
             ball_radius = getattr(self.config, "ball", None)
