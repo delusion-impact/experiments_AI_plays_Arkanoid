@@ -203,7 +203,7 @@ def handle_game_restart_training(
         BALL_SPEED_DEFAULT,
         min(BALL_SPEED_MAX, ball.current_speed - BALL_SPEED_REDUCTION_ON_LOSS),
     )
-    new_ball.set_speed(target_speed, settings_manager)
+    new_ball.set_speed(target_speed)
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0
 
@@ -701,8 +701,8 @@ def handle_victory_check(
     training_mode: bool,
     ai_player: Optional[AIPlayer],
     logger: Any,
-    settings_manager: Any,
     training_rounds: int,
+    settings_manager: Any,
 ) -> Tuple[
     bool,
     Optional[Paddle],
@@ -737,7 +737,32 @@ def handle_victory_check(
     Returns:
         Tuple: (should_exit, new_paddle, new_ball, new_bricks, new_score, new_lives_left, new_game_over, new_game_started, new_game_start_time, new_ai_player, new_training_rounds)
     """
-    if bricks:
+    # DEBUG: Логируем входящие параметры для диагностики
+    logger.debug(
+        f"[HANDLE_VICTORY_CHECK] START - training_rounds type={type(training_rounds)}, "
+        f"value={training_rounds}, ai_player type={type(ai_player) if ai_player else None}"
+    )
+    # ✅ Безопасная проверка типа параметра training_rounds
+    if isinstance(training_rounds, AIPlayer):
+        # Логируем ошибку ТОЛЬКО ОДИН РАЗ при первом возникновении
+        if not hasattr(handle_victory_check, '_error_logged'):
+            logger.error(
+                f"[CRITICAL BUG] training_rounds передан как AIPlayer! Используем training_rounds=0. "
+                f"Это означает ошибку порядка параметров при вызове функции."
+            )
+            handle_victory_check._error_logged = True
+        actual_training_rounds = 0
+    elif not isinstance(training_rounds, int) or training_rounds < 0:
+        if not hasattr(handle_victory_check, '_type_error_logged'):
+            logger.error(
+                f"[BUG] Некорректное значение training_rounds: тип={type(training_rounds)}, значение={training_rounds}. Используем 0."
+            )
+            handle_victory_check._type_error_logged = True
+        actual_training_rounds = 0
+    else:
+        actual_training_rounds = training_rounds
+        
+    if len(bricks) > 0:
         return False, None, None, None, None, None, None, None, None, None, None
 
     # В режиме обучения не показываем экран результатов, сразу перезапускаем
@@ -764,6 +789,8 @@ def handle_victory_check(
         logger,
         is_victory=True,
     )
+    # ✅ ИСПРАВЛЕНО: Используем actual_training_rounds вместо training_rounds
+    # для корректного инкрементирования счётчика раундов
     return (
         False,
         new_paddle,
@@ -775,5 +802,5 @@ def handle_victory_check(
         new_game_started,
         new_game_start_time,
         ai_player,
-        training_rounds + 1,
+        actual_training_rounds + 1,
     )

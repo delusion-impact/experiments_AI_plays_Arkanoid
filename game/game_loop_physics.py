@@ -328,6 +328,11 @@ def process_ball_physics_and_collisions(
     )
     score += score_increase
 
+    # DEBUG: Логируем параметры перед вызовом handle_victory_check
+    logger.debug(
+        f"[VICTORY_CHECK CALL] training_rounds={training_rounds} (type={type(training_rounds)}), "
+        f"ai_player={ai_player} (type={type(ai_player) if ai_player else None})"
+    )
     (
         should_exit,
         new_paddle,
@@ -351,8 +356,14 @@ def process_ball_physics_and_collisions(
         training_mode,
         ai_player,
         logger,
-        settings_manager,
         training_rounds,
+        settings_manager,
+    )
+    # DEBUG: Логируем результат handle_victory_check
+    logger.debug(
+        f"[HANDLE_VICTORY_CHECK] RESULT - should_exit={should_exit}, "
+        f"new_paddle={new_paddle is not None}, new_ai_player type={type(new_ai_player) if new_ai_player else None}, "
+        f"new_training_rounds type={type(new_training_rounds) if new_training_rounds is not None else None}, value={new_training_rounds}"
     )
     if should_exit:
         return True, None, None, None, None, None, None, None, None, None, None

@@ -145,4 +145,5 @@ def setup_root_logger() -> None:
 
 
 # Автоматически настраиваем root logger при импорте модуля
-setup_root_logger()
+# ❌ ОТКЛЮЧЕНО: Рекурсивная инициализация блокирует запуск pygame
+# setup_root_logger()

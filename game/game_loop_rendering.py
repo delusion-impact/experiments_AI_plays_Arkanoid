@@ -56,19 +56,8 @@ def render_game_frame(
         ai_player: Объект AI игрока
         logger: Логгер
     """
-    # Отладочное сообщение только в первых 3 кадрах
-    if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Конец блока if not game_over, переходим к отрисовке")
-        logger.debug(
-            f"[AI DEBUG] Начинаем отрисовку, game_over=False, bricks={len(bricks) if 'bricks' in locals() else 'N/A'}"
-        )
-
     # КРИТИЧНО: Отрисовка игры
-    if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Вызываем screen.fill()...")
     screen.fill((10, 10, 30))  # Темно-синий фон
-    if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] screen.fill() завершен")
     draw_bricks(screen, bricks)  # Отрисовка кубиков
 
     # Отрисовка платформы с цветными секциями для подсказки направления отскока
@@ -118,8 +107,4 @@ def render_game_frame(
     pygame.display.flip()
     clock.tick(FPS)
 
-    # Отладочное сообщение только в первом кадре (только в файл, не в консоль)
-    if frame_counter == 1:
-        logger.debug(
-            f"[AI DEBUG] Первый кадр отрисован, bricks={len(bricks)}, paddle.x={paddle.rect.x}, ball.x={ball.rect.centerx}, game_started={game_started}"
-        )
+

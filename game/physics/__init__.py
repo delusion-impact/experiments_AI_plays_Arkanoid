@@ -38,7 +38,7 @@ from game.physics.game_state_collision import (
     handle_paddle_side_collision,
 )
 
-from game.physics.game_state_victory import (
+from game.game_loop_physics_restart import (
     handle_victory_check,
 )
 

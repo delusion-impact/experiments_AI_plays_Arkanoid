@@ -30,8 +30,7 @@ except ImportError:
 try:
     from .game_loop_initialization import (
         initialize_pygame,
-        initialize_managers,
-        load_background_music,
+        initialize_mand_music,
         initialize_game_objects,
         initialize_game_variables,
         create_ai_player_system,
@@ -490,6 +489,11 @@ def main() -> None:
 
             # Обрабатываем физику мяча и столкновения используя модуль game_loop_physics
             if game_started:
+                # DEBUG: Логируем training_rounds перед вызовом process_ball_physics_and_collisions
+                logger.debug(
+                    f"[MAIN LOOP] Перед process_ball_physics_and_collisions: "
+                    f"training_rounds={training_rounds} (type={type(training_rounds)})"
+                )
                 physics_result = process_ball_physics_and_collisions(
                     ball,
                     paddle,
@@ -516,9 +520,9 @@ def main() -> None:
                 if new_paddle is not None:
                     processed_bricks = _handle_level_generation(physics_result[3])
                     
-                    restart_params = list(physics_result[1:9])
+                    restart_params = list(physics_result[1:10])
                     restart_params[2] = processed_bricks
-                    restart_params = tuple(restart_params) + (ai_player, paddle, ball, bricks, score, lives_left, game_over, game_started, game_start_time, ai_player)
+                    restart_params = tuple(restart_params) + (paddle, ball, bricks, score, lives_left, game_over, game_started, game_start_time, ai_player)
                     (
                         paddle,
                         ball,
