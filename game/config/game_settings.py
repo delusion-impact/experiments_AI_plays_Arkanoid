@@ -219,13 +219,24 @@ class RealFileSystem:
 
     def read_json(self, path: Path) -> Dict[str, Any]:
         """Читает JSON из файла"""
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except OSError as e:
+            logger.error(f"Ошибка чтения файла настроек {path}: {e}")
+            raise
+        except json.JSONDecodeError as e:
+            logger.error(f"Некорректный JSON формат в файле настроек {path}: {e}")
+            raise
 
     def write_json(self, path: Path, data: Dict[str, Any]) -> None:
         """Записывает JSON в файл"""
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        except OSError as e:
+            logger.error(f"Ошибка записи в файл настроек {path}: {e}")
+            raise
 
     def exists(self, path: Path) -> bool:
         """Проверяет существование файла/директории"""
@@ -297,21 +308,21 @@ _settings_file_path_cache: Optional[str] = None
 def get_game_directory() -> str:
     """
     Определяет каталог игры.
-    При запуске из студии разработки использует src/resources,
+    При запуске из студии разработки использует src/.resources,
     иначе использует директорию exe файла.
 
     Returns:
-        Путь к каталогу игры (где находятся resources)
+        Путь к каталогу игры (где находятся .resources)
     """
     # Проверяем, запущено ли приложение как exe или как скрипт Python
     if not getattr(sys, "frozen", False):
         # Если приложение запущено как скрипт Python (из студии разработки)
-        # Используем game/resources/ теперь это единственный правильный путь
+        # Используем game/.resources/ теперь это единственный правильный путь
         current_dir = os.path.dirname(os.path.abspath(__file__))  # game/config/
         game_dir = os.path.dirname(current_dir)  # game/
         resources_dir = os.path.join(
-            game_dir, "resources"
-        )  # /game/resources/ - правильный путь
+            game_dir, ".resources"
+        )  # /game/.resources/ - правильный путь
         return resources_dir
 
     # Для exe файлов используем директорию exe файла (там находятся ресурсы после сборки)
@@ -340,14 +351,14 @@ def get_settings_file_path() -> str:
     try:
         game_dir = get_game_directory()
 
-        # В exe файле ресурсы уже встроены, не создаем каталог resources
+        # В exe файле ресурсы уже встроены, не создаем каталог .resources
         # Сохраняем файл настроек напрямую в директории exe файла
         if getattr(sys, "frozen", False):
             # В exe файле сохраняем напрямую в директории exe
             settings_path = os.path.join(game_dir, "settings.json")
         else:
-            # В режиме разработки game_dir уже содержит путь к resources/
-            # Используем его напрямую, не добавляя еще один resources/
+            # В режиме разработки game_dir уже содержит путь к .resources/
+            # Используем его напрямую, не добавляя еще один .resources/
             resources_dir = game_dir
 
             # Создаем каталог, если он не существует
@@ -356,12 +367,12 @@ def get_settings_file_path() -> str:
                     os.makedirs(resources_dir, exist_ok=True)
                 except (OSError, PermissionError) as e:
                     logger.warning(f"Не удалось создать каталог {resources_dir}: {e}")
-                    # Если не удается создать каталог, используем fallback - src/resources
+                    # Если не удается создать каталог, используем fallback - src/.resources
                     current_dir = os.path.dirname(
                         os.path.abspath(__file__)
                     )  # src/game/
                     src_dir = os.path.dirname(current_dir)  # src/
-                    fallback_dir = os.path.join(src_dir, "resources")  # src/resources/
+                    fallback_dir = os.path.join(src_dir, ".resources")  # src/.resources/
                     resources_dir = safe_join_path(fallback_dir, "")
                     if not os.path.exists(resources_dir):
                         try:

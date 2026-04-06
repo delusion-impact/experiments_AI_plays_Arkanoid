@@ -44,7 +44,7 @@ class TestResourcePath:
             delattr(sys, "_MEIPASS")
 
         path = resource_path("images/test.png")
-        assert "resources" in path
+        assert ".resources" in path
         assert "images" in path
         assert "test.png" in path
 

@@ -9,6 +9,24 @@ Adaptive / zone-based логика для движения платформы.
 from typing import Dict, Optional
 
 
+# Константы адаптивного движения платформы
+DEFAULT_BALL_RADIUS: int = 8
+PROTECTED_SOURCE_MAX_DIFF: int = 80
+MIN_RESET_INTERVAL: int = 150
+TIME_STOP_THRESHOLD: float = 2.0
+WALL_BOUNCE_THRESHOLD: float = 3.0
+CRITICAL_DISTANCE_PX: int = 15
+CRITICAL_PROXIMITY_PX: int = 50
+EDGE_THRESHOLD_PX: int = 100
+TIME_CRITICAL_STOP: float = 3.0
+TIME_BUFFER_IGNORE: float = 5.0
+BUFFER_MULTIPLIER_CRITICAL: float = 0.0
+BUFFER_MULTIPLIER_SPEED_28: float = 0.12
+BUFFER_MULTIPLIER_SPEED_25: float = 0.10
+BUFFER_MULTIPLIER_SPEED_20: float = 0.08
+BUFFER_MULTIPLIER_DEFAULT: float = 0.15
+
+
 class PaddleMovementAdaptiveMixin:
     """
     Миксин для адаптивной логики:
@@ -102,7 +120,7 @@ class PaddleMovementAdaptiveMixin:
             last_vel_y = self.separation_zone_tracker.last_ball_vel_y
             if last_vel_y is not None and last_vel_y <= 0 and ball_vel_y > 0:
                 self._logger.debug(
-                    f"[NEW TARGET] Мяч сменил направление, сбрасываем старую цель и устанавливаем новую"
+                    "[NEW TARGET] Мяч сменил направление, сбрасываем старую цель и устанавливаем новую"
                 )
                 self.target_tracker.reset_target_position()
             elif last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
@@ -113,8 +131,8 @@ class PaddleMovementAdaptiveMixin:
                 self.target_tracker.reset_target_position()
             elif brick_bounce_detected_here:
                 self._logger.debug(
-                    f"[NEW TARGET] Обнаружен отскок от блока в зоне разделения! "
-                    f"Сбрасываем цель и пересчитываем"
+                    "[NEW TARGET] Обнаружен отскок от блока в зоне разделения! "
+                    "Сбрасываем цель и пересчитываем"
                 )
                 self.target_tracker.reset_target_position()
             else:
@@ -188,16 +206,11 @@ class PaddleMovementAdaptiveMixin:
             and time_to_paddle > 0
         ):
             ball_x = self.current_game_state.ball_position.x
-            ball_vel_x = (
-                self.current_game_state.ball_velocity.x
-                if hasattr(self.current_game_state, "ball_velocity")
-                else 0
-            )
             ball_radius = getattr(self.config, "ball", None)
             ball_radius = (
                 ball_radius.radius
                 if ball_radius and hasattr(ball_radius, "radius")
-                else 8
+                else DEFAULT_BALL_RADIUS
             )
 
             # ✅ ИСПРАВЛЕНИЕ: Не ставим платформу у стены!
@@ -242,7 +255,7 @@ class PaddleMovementAdaptiveMixin:
             current_target = self.target_tracker.get_target_position()
             if current_target is not None:
                 # Проверяем, если разница небольшая (менее 80px) - сохраняем старую позицию и source
-                if abs(current_target - optimal_x) < 80:
+                if abs(current_target - optimal_x) < PROTECTED_SOURCE_MAX_DIFF:
                     self._logger.debug(
                         f"[NEW TARGET] Защита от зацикливания: сохраняем {current_source} позицию {current_target:.1f} "
                         f"(новая={optimal_x:.1f}, разница={abs(current_target - optimal_x):.1f}px < 80px)"
@@ -252,7 +265,7 @@ class PaddleMovementAdaptiveMixin:
                 else:
                     # Если разница большая - проверяем, был ли сброс недавно
                     reset_interval = getattr(
-                        self.separation_zone_tracker, "MIN_RESET_INTERVAL", 150
+                        self.separation_zone_tracker, "MIN_RESET_INTERVAL", MIN_RESET_INTERVAL
                     )
                     frames_since = 0
                     if hasattr(self.separation_zone_tracker, "target_reset_frame"):
@@ -263,7 +276,7 @@ class PaddleMovementAdaptiveMixin:
                                 pygame.time.get_ticks()
                                 - self.separation_zone_tracker.target_reset_frame
                             )
-                        except:
+                        except Exception:
                             pass
 
                     if frames_since < reset_interval:
@@ -300,7 +313,7 @@ class PaddleMovementAdaptiveMixin:
 
         if abs(distance) <= tolerance:
             # Проверяем - если мяч далеко от платформы, не останавливаемся!
-            if time_to_paddle > 2 and time_to_paddle != float("inf"):
+            if time_to_paddle > TIME_STOP_THRESHOLD and time_to_paddle != float("inf"):
                 # Мяч ещё далеко - продолжаем движение к цели
                 movement = (
                     1 if optimal_x > current_x else (-1 if optimal_x < current_x else 0)
@@ -481,7 +494,7 @@ class PaddleMovementAdaptiveMixin:
                         if vel_x_change < 15 or vel_y_direction_change:
                             brick_bounce_detected_here = True
                             self._logger.debug(
-                                f"[FIXED TARGET] Обнаружен отскок от блока! Сбрасываем зафиксированную цель"
+                                "[FIXED TARGET] Обнаружен отскок от блока! Сбрасываем зафиксированную цель"
                             )
 
             if self.target_tracker.check_wall_bounce(current_vel_x):
@@ -498,7 +511,7 @@ class PaddleMovementAdaptiveMixin:
             ball_radius = (
                 ball_radius.radius
                 if ball_radius and hasattr(ball_radius, "radius")
-                else 8
+                else DEFAULT_BALL_RADIUS
             )
             distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
             time_to_paddle = (
@@ -655,12 +668,6 @@ class PaddleMovementAdaptiveMixin:
         frames_available = (
             max(1, int(time_to_paddle)) if time_to_paddle != float("inf") else 999
         )
-        max_reachable_distance = paddle_speed * frames_available
-
-        should_continue_moving = time_to_paddle > 3 or (
-            time_to_paddle > 0 and distance_to_target > max_reachable_distance * 0.8
-        )
-
         if distance_to_target > tolerance + buffer_zone:
             movement = (
                 1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
@@ -677,7 +684,7 @@ class PaddleMovementAdaptiveMixin:
                 return movement
         elif distance_to_target <= tolerance:
             if ball_y >= paddle_y:
-                self._logger.debug(f"[FIXED TARGET] Мяч достиг платформы, возвращаем 0")
+                self._logger.debug("[FIXED TARGET] Мяч достиг платформы, возвращаем 0")
                 return 0
 
             # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Не останавливаем платформу если она далеко от цели!
@@ -711,12 +718,12 @@ class PaddleMovementAdaptiveMixin:
                     return movement
 
             # Останавливаемся только если мы очень близко к цели
-            self._logger.debug(f"[FIXED TARGET] Платформа близко к цели, возвращаем 0")
+            self._logger.debug("[FIXED TARGET] Платформа близко к цели, возвращаем 0")
             return 0
         else:
             # ✅ ИСПРАВЛЕНИЕ: Не останавливаемся в буферной зоне если мяч близко!
             # При time_to_paddle < 5 кадров - игнорируем буферную зону
-            if time_to_paddle < 5 and time_to_paddle > 0:
+            if time_to_paddle < TIME_BUFFER_IGNORE and time_to_paddle > 0:
                 movement = (
                     1
                     if target_pos > current_x
@@ -727,7 +734,7 @@ class PaddleMovementAdaptiveMixin:
                         f"[FIXED TARGET] Мяч близко (time={time_to_paddle:.1f}), игнорируем буферную зону, продолжаем движение: {movement}"
                     )
                     return movement
-            self._logger.debug(f"[FIXED TARGET] В буферной зоне, останавливаемся")
+            self._logger.debug("[FIXED TARGET] В буферной зоне, останавливаемся")
             return 0
 
         return None

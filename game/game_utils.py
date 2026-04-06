@@ -30,25 +30,25 @@ def resource_path(relative_path: str) -> str:
 
     Args:
         relative_path: Относительный путь к ресурсу (например, "FVCK_AI.mp3" или "images/d2.gif")
-                      Путь должен быть относительно resources/
+                      Путь должен быть относительно .resources/
 
     Returns:
         Абсолютный путь к ресурсу, нормализованный для текущей ОС
 
     Note:
-        В режиме разработки использует директорию resources/ в корне проекта.
-        В скомпилированном exe (PyInstaller) ресурсы находятся в _MEIPASS/resources/.
+        В режиме разработки использует директорию .resources/ в корне проекта.
+        В скомпилированном exe (PyInstaller) ресурсы находятся в _MEIPASS/.resources/.
     """
     try:
         # PyInstaller создает временную папку и сохраняет путь в _MEIPASS
         base_path = sys._MEIPASS  # type: ignore[attr-defined]
-        # В exe ресурсы находятся в resources/ (как указано в --add-data)
+        # В exe ресурсы находятся в .resources/ (как указано в --add-data)
         resources_path = os.path.join(base_path, "resources")
     except AttributeError:
-        # В режиме разработки файл находится в game/, нужно подняться на уровень вверх и войти в resources/
+        # В режиме разработки файл находится в game/, нужно подняться на уровень вверх и войти в .resources/
         current_dir = os.path.dirname(os.path.abspath(__file__))  # game/
         project_root = os.path.dirname(current_dir)  # корень проекта
-        resources_path = os.path.join(project_root, "resources")  # resources/
+        resources_path = os.path.join(project_root, "resources")  # .resources/
 
     # Используем os.path.join для кросс-платформенной совместимости
     # и нормализуем путь для корректной работы на всех ОС

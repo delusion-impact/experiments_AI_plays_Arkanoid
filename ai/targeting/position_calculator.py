@@ -21,6 +21,11 @@ from ..config import AIConfig
 from ..game_state import GameState
 
 
+# Константы расчёта позиций
+SAFE_SCREEN_MARGIN: int = 30
+DEFAULT_BRICK_HEIGHT: int = 20
+
+
 class PositionCalculator:
     """
     Класс для расчета позиций платформы для прицеливания.
@@ -109,7 +114,6 @@ class PositionCalculator:
         paddle_half_width = self.paddle_width / 2
         optimal_position = landing_x - (optimal_offset * paddle_half_width)
 
-        safe_margin = 30
         boundary_offset = self.config.paddle.boundary_offset
         min_position = paddle_half_width + boundary_offset
         max_position = self.screen_width - paddle_half_width - boundary_offset
@@ -117,10 +121,10 @@ class PositionCalculator:
 
         paddle_left_edge = optimal_position - paddle_half_width
         paddle_right_edge = optimal_position + paddle_half_width
-        if paddle_left_edge < safe_margin:
-            optimal_position = safe_margin + paddle_half_width
-        elif paddle_right_edge > self.screen_width - safe_margin:
-            optimal_position = self.screen_width - safe_margin - paddle_half_width
+        if paddle_left_edge < SAFE_SCREEN_MARGIN:
+            optimal_position = SAFE_SCREEN_MARGIN + paddle_half_width
+        elif paddle_right_edge > self.screen_width - SAFE_SCREEN_MARGIN:
+            optimal_position = self.screen_width - SAFE_SCREEN_MARGIN - paddle_half_width
 
         optimal_position = self._ensure_safe_paddle_position(
             optimal_position, landing_x, paddle_half_width
@@ -179,7 +183,7 @@ class PositionCalculator:
                     brick_x = getattr(brick, "x", 0)
                     brick_y = getattr(brick, "y", 0)
                     brick_width = getattr(brick, "width", self.config.brick.default_width)
-                    brick_height = getattr(brick, "height", 20)
+                    brick_height = getattr(brick, "height", DEFAULT_BRICK_HEIGHT)
 
                     if (
                         brick_x - ball_radius

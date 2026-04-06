@@ -70,8 +70,12 @@ class PerformanceAnalytics:
             analysis_file = os.path.join(
                 self.logs_dir, f"analysis_{self.session_id}.json"
             )
-            with open(analysis_file, "w", encoding="utf-8") as f:
-                json.dump(analysis_result, f, ensure_ascii=False, indent=2)
+            try:
+                with open(analysis_file, "w", encoding="utf-8") as f:
+                    json.dump(analysis_result, f, ensure_ascii=False, indent=2)
+            except (OSError, IOError, TypeError) as e:
+                if not is_frozen():
+                    print(f"[LOG] Ошибка сохранения анализа: {e}")
 
             # КРИТИЧНО: Удаляем старые session логи, оставляя только последний (самый новый)
             try:

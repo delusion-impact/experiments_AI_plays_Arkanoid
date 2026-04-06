@@ -71,11 +71,15 @@ class RotatingLinesFileHandler(logging.FileHandler):
                 self._rotate_file()
 
             # Записываем запись
-            super().emit(record)
-            self.current_line_count += 1
-
-            # ✅ ДОБАВЛЕНО: Флюшим после каждой записи для немедленной записи
-            self.flush()
+            try:
+                super().emit(record)
+                self.current_line_count += 1
+                
+                # ✅ ДОБАВЛЕНО: Флюшим после каждой записи для немедленной записи
+                self.flush()
+            except (OSError, IOError):
+                # Ошибки записи логов не должны прерывать работу игры
+                pass
 
     def _rotate_file(self) -> None:
         """Создает новый файл для логирования."""

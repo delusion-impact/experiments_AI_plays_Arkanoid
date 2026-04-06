@@ -13,8 +13,15 @@ def analyze_session_logs(session_file: str) -> Dict[str, Any]:
     if not os.path.exists(session_file):
         return {}
 
-    with open(session_file, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    try:
+        with open(session_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except OSError as e:
+        print(f"Ошибка чтения файла лога сессии {session_file}: {e}")
+        return {}
+    except json.JSONDecodeError as e:
+        print(f"Некорректный JSON формат в файле лога сессии {session_file}: {e}")
+        return {}
 
     actions = data.get("actions", [])
 
@@ -74,8 +81,12 @@ def analyze_text_logs(log_file: str) -> Dict[str, Any]:
     if not os.path.exists(log_file):
         return {}
 
-    with open(log_file, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+    try:
+        with open(log_file, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+    except OSError as e:
+        print(f"Ошибка чтения текстового лога {log_file}: {e}")
+        return {}
 
     # Ищем паттерны
     ball_lost_patterns = []

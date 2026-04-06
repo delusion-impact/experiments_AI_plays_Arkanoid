@@ -469,8 +469,10 @@ class PerformanceLogger(AsyncLogger):
                     ensure_ascii=False,
                     indent=2,
                 )
-        except Exception:
-            pass
+        except OSError as e:
+            logger.warning(f"Не удалось сохранить лог сессии в файл {self.session_log_file}: {e}")
+        except TypeError as e:
+            logger.warning(f"Ошибка сериализации данных лога сессии: {e}")
 
     def get_recent_actions(self, count: int = 10) -> List[Dict[str, Any]]:
         """
@@ -503,7 +505,11 @@ class PerformanceLogger(AsyncLogger):
             try:
                 with open(results_file, "r", encoding="utf-8") as f:
                     existing_results = json.load(f)
-            except Exception:
+            except OSError as e:
+                logger.warning(f"Не удалось загрузить результаты игр из файла {results_file}: {e}")
+                existing_results = []
+            except json.JSONDecodeError as e:
+                logger.warning(f"Некорректный формат JSON в файле результатов игр {results_file}: {e}")
                 existing_results = []
 
         existing_results.append(game_result)
@@ -517,8 +523,10 @@ class PerformanceLogger(AsyncLogger):
                     ensure_ascii=False,
                     indent=2,
                 )
-        except Exception:
-            pass
+        except OSError as e:
+            logger.warning(f"Не удалось сохранить результаты игр в файл {results_file}: {e}")
+        except TypeError as e:
+            logger.warning(f"Ошибка сериализации результатов игр: {e}")
 
 
 # ============================================================================

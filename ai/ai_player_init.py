@@ -170,11 +170,16 @@ class AIPlayerInitMixin:
         # Настраиваем handler только если еще не настроен
         if not logger.handlers:
             # Создаем базовую директорию для логов если её нет
-            base_logs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "logs", "game")
+            # ✅ ИСПРАВЛЕНО: Всегда используем корневую папку logs/ проекта
+            # Ошибка дублирования была здесь: относительный путь .. создавал логи внутри ai/ai/
+            project_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+            base_logs_dir = os.path.join(project_root, "logs", "game")
+            
             try:
                 os.makedirs(base_logs_dir, exist_ok=True)
             except (OSError, PermissionError):
-                base_logs_dir = os.path.join("logs", "game")
+                # Fallback только если корень недоступен
+                base_logs_dir = os.path.join(os.getcwd(), "logs", "game")
                 os.makedirs(base_logs_dir, exist_ok=True)
 
             # Очищаем старые логи при первом запуске (когда создается первый экземпляр)

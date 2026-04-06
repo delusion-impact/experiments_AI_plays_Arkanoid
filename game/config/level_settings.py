@@ -205,13 +205,24 @@ class LevelRealFileSystem:
 
     def read_json(self, path: Path) -> Dict[str, Any]:
         """Читает JSON из файла"""
-        with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except OSError as e:
+            logger.error(f"Ошибка чтения файла {path}: {e}")
+            raise
+        except json.JSONDecodeError as e:
+            logger.error(f"Некорректный JSON формат в файле {path}: {e}")
+            raise
 
     def write_json(self, path: Path, data: Dict[str, Any]) -> None:
         """Записывает JSON в файл"""
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        except OSError as e:
+            logger.error(f"Ошибка записи в файл {path}: {e}")
+            raise
 
     def exists(self, path: Path) -> bool:
         """Проверяет существование файла/директории"""
@@ -241,7 +252,7 @@ def get_levels_directory() -> str:
     if not getattr(sys, "frozen", False):
         current_dir = os.path.dirname(os.path.abspath(__file__))
         src_dir = os.path.dirname(current_dir)
-        return os.path.join(src_dir, "resources")
+        return os.path.join(src_dir, ".resources")
     return os.path.dirname(sys.executable)
 
 

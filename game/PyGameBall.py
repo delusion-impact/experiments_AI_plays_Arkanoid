@@ -461,6 +461,9 @@ def main() -> None:
                 assert (
                     ai_player is not None
                 ), "ai_player должен быть создан в режиме обучения"
+                if ai_player is None:
+                    logger.error("[CRITICAL ERROR] ai_player is None in training mode! Recreating...")
+                    ai_player = create_ai_player_system(logger)
                 update_ai_logic(
                     ai_player,
                     ball,
@@ -515,7 +518,7 @@ def main() -> None:
                     
                     restart_params = list(physics_result[1:9])
                     restart_params[2] = processed_bricks
-                    restart_params = tuple(restart_params) + (paddle, ball, bricks, score, lives_left, game_over, game_started, game_start_time, ai_player)
+                    restart_params = tuple(restart_params) + (ai_player, paddle, ball, bricks, score, lives_left, game_over, game_started, game_start_time, ai_player)
                     (
                         paddle,
                         ball,

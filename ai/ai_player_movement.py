@@ -8,6 +8,22 @@ import time
 
 from .ai_player_protocol import AIPlayerProtocol
 
+# Константы для адаптивного движения платформы
+PADDLE_MIN_SPEED: int = 42
+PADDLE_MAX_SPEED: int = 75
+BALL_SPEED_MULTIPLIER: float = 3.0
+MIN_DISTANCE_THRESHOLD: int = 5
+TIME_CRITICAL_LEVEL1: int = 20
+TIME_CRITICAL_LEVEL2: int = 40
+TIME_CRITICAL_LEVEL3: int = 80
+DISTANCE_LEVEL1: int = 150
+DISTANCE_LEVEL2: int = 100
+DISTANCE_LEVEL3: int = 50
+DISTANCE_VARIATION_THRESHOLD: int = 20
+SPEED_RATIO_BASE: float = 5.0
+SPEED_MULTIPLIER_BASE: float = 0.7
+SPEED_MULTIPLIER_RATIO: float = 0.6
+
 
 class AIPlayerMovementMixin(AIPlayerProtocol):
     """
@@ -21,16 +37,16 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         """
         Рассчитывает адаптивную скорость платформы на основе физики игры.
         """
-        base_paddle_speed = max(42, min(int(ball_speed * 3.0), 75))
-        min_speed = 42
-        max_speed = 75
+        base_paddle_speed = max(PADDLE_MIN_SPEED, min(int(ball_speed * BALL_SPEED_MULTIPLIER), PADDLE_MAX_SPEED))
+        min_speed = PADDLE_MIN_SPEED
+        max_speed = PADDLE_MAX_SPEED
 
         if not self.current_game_state:
             return base_paddle_speed
 
         distance_to_optimal = abs(optimal_x - current_x)
 
-        if distance_to_optimal <= 5:
+        if distance_to_optimal <= MIN_DISTANCE_THRESHOLD:
             return min_speed
 
         time_to_meeting: float = 0.0
@@ -49,17 +65,17 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         required_speed: float = float(base_paddle_speed)
 
         if time_to_meeting > 0 and time_to_meeting != float("inf"):
-            if time_to_meeting <= 20:
+            if time_to_meeting <= TIME_CRITICAL_LEVEL1:
                 required_speed = max(
                     float(base_paddle_speed * 2.5),
                     float(distance_to_optimal) / max(time_to_meeting * 0.5, 1),
                 )
-            elif time_to_meeting <= 40:
+            elif time_to_meeting <= TIME_CRITICAL_LEVEL2:
                 required_speed = max(
                     float(base_paddle_speed * 2.0),
                     float(distance_to_optimal) / max(time_to_meeting * 0.6, 1),
                 )
-            elif time_to_meeting <= 80:
+            elif time_to_meeting <= TIME_CRITICAL_LEVEL3:
                 required_speed = max(
                     float(base_paddle_speed * 1.5),
                     float(distance_to_optimal) / max(time_to_meeting * 0.8, 1),
@@ -70,15 +86,15 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
             # ✅ ИСПРАВЛЕНО: Убрано искусственное ограничение скорости
             required_speed = base_paddle_speed
 
-        speed_ratio = float(ball_speed) / 5.0
-        speed_multiplier = 0.7 + speed_ratio * 0.6
+        speed_ratio = float(ball_speed) / SPEED_RATIO_BASE
+        speed_multiplier = SPEED_MULTIPLIER_BASE + speed_ratio * SPEED_MULTIPLIER_RATIO
         required_speed *= speed_multiplier
 
-        if distance_to_optimal > 150:
+        if distance_to_optimal > DISTANCE_LEVEL1:
             required_speed *= 1.4
-        elif distance_to_optimal > 100:
+        elif distance_to_optimal > DISTANCE_LEVEL2:
             required_speed *= 1.2
-        elif distance_to_optimal > 50:
+        elif distance_to_optimal > DISTANCE_LEVEL3:
             required_speed *= 1.1
 
         if (

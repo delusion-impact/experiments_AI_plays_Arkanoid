@@ -74,7 +74,7 @@ instance/
 .scrapy
 
 # Sphinx documentation
-docs/_build/
+.docs/_build/
 
 # PyBuilder
 .pybuilder/
@@ -229,11 +229,21 @@ __marimo__/
 /-p/
 /.kilocode/
 
+# ✅ ИСПРАВЛЕНО: Блокируем ВСЕ логи ВНЕ корневой папки logs/
+# Никогда логи не должны создаваться внутри ai/ или game/
+ai/**/*.log
+ai/**/*.json
+!ai/ai/models/*.json
+!ai/models/*.json
+game/**/*.log
+game/**/*.json
+
+# Разрешены ТОЛЬКО логи в корневой папке logs/
+!/logs/**
+
 # AI session logs (temporary files, not needed in repo)
-ai/logs/session_*.json
-ai/logs/analysis_*.json
-PygameArkanoid/ai/logs/session_*.json
-PygameArkanoid/ai/logs/analysis_*.json
+logs/ai/session_*.json
+logs/ai/analysis_*.json
 
 node_modules/
 

@@ -82,7 +82,7 @@ name='Arkanoid',  # Измените на желаемое имя
 2. Поместите его в папку `resources/`
 3. Отредактируйте `arkanoid.spec`:
 ```python
-icon=str(project_root / 'resources' / 'icon.ico'),
+icon=str(project_root / '.resources' / 'icon.ico'),
 ```
 
 ### Показать консоль для отладки

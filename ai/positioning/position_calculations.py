@@ -10,6 +10,20 @@ from typing import Optional
 from ai.game_state import GameState
 
 
+# Константы расчёта позиций
+PADDLE_HEIGHT: int = 15
+VELOCITY_ZERO_THRESHOLD: float = 0.001
+PREDICTION_TIME_STEPS: int = 3
+
+# Пороги скорости для коррекции
+BALL_SPEED_HIGH_THRESHOLD: float = 25.0
+BALL_SPEED_MEDIUM_THRESHOLD: float = 20.0
+
+# Коэффициенты коррекции
+HIGH_SPEED_CORRECTION_FACTOR: float = 0.08
+MEDIUM_SPEED_CORRECTION_FACTOR: float = 0.04
+
+
 def predict_landing_position(
     game_state: GameState,
     screen_width: int,
@@ -31,7 +45,7 @@ def predict_landing_position(
     if vel_y <= 0:
         return ball_x
 
-    paddle_height = 15
+    paddle_height = PADDLE_HEIGHT
     paddle_top = paddle_y - paddle_height / 2
     distance_y = (paddle_top - ball_radius) - ball_y
 
@@ -48,7 +62,7 @@ def predict_landing_position(
     min_center_x = ball_radius
     max_center_x = screen_width - ball_radius
 
-    while remaining_time > 0 and abs(current_vel_x) > 0.001:
+    while remaining_time > 0 and abs(current_vel_x) > VELOCITY_ZERO_THRESHOLD:
         new_x = current_x + current_vel_x * remaining_time
 
         if new_x < min_center_x:
@@ -79,15 +93,13 @@ def predict_landing_position(
 
     # Safety margin для высокоскоростных мячей
     ball_speed = abs(vel_y)
-    if ball_speed >= 25:
+    if ball_speed >= BALL_SPEED_HIGH_THRESHOLD:
         center_x = screen_width / 2
-        correction_factor = 0.08
-        corrected_x = predicted_x + (center_x - predicted_x) * correction_factor
+        corrected_x = predicted_x + (center_x - predicted_x) * HIGH_SPEED_CORRECTION_FACTOR
         predicted_x = max(min_x, min(max_x, corrected_x))
-    elif ball_speed >= 20:
+    elif ball_speed >= BALL_SPEED_MEDIUM_THRESHOLD:
         center_x = screen_width / 2
-        correction_factor = 0.04
-        corrected_x = predicted_x + (center_x - predicted_x) * correction_factor
+        corrected_x = predicted_x + (center_x - predicted_x) * MEDIUM_SPEED_CORRECTION_FACTOR
         predicted_x = max(min_x, min(max_x, corrected_x))
 
     return predicted_x
@@ -102,7 +114,7 @@ def track_ball_position(
     ball_x = game_state.ball_position.x
     vel_x = game_state.ball_velocity.x
 
-    prediction_time = 3
+    prediction_time = PREDICTION_TIME_STEPS
     predicted_x = ball_x + vel_x * prediction_time
 
     min_x = ball_radius

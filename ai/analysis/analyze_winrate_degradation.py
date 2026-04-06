@@ -16,8 +16,18 @@ def load_game_results() -> List[Dict[str, Any]]:
         print(f"Файл {results_file} не найден!")
         return []
 
-    with open(results_file, "r", encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(results_file, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"Ошибка парсинга JSON в файле {results_file}: {e}")
+        return []
+    except PermissionError:
+        print(f"Нет прав доступа к файлу {results_file}")
+        return []
+    except OSError as e:
+        print(f"Ошибка чтения файла {results_file}: {e}")
+        return []
 
 
 def analyze_winrate_trend(results: List[Dict[str, Any]]) -> Dict[str, Any]:

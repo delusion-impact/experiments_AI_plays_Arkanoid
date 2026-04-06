@@ -430,26 +430,23 @@ class PerformanceLogger:
             "game_results": self.game_results,
         }
 
+        # КРИТИЧНО: Используем прямую запись вместо атомарной (избегаем проблем с правами доступа)
+        # Если файл заблокирован или недоступен, просто пропускаем сохранение
         try:
-            # КРИТИЧНО: Используем прямую запись вместо атомарной (избегаем проблем с правами доступа)
-            # Если файл заблокирован или недоступен, просто пропускаем сохранение
-            try:
-                with open(self.session_log_file, "w", encoding="utf-8") as f:
-                    json.dump(
-                        session_data,
-                        f,
-                        cls=CustomJSONEncoder,
-                        ensure_ascii=False,
-                        indent=2,
-                    )
-            except (PermissionError, OSError):
-                # Файл заблокирован или нет прав доступа - пропускаем сохранение
-                # НЕ выводим предупреждение, чтобы не засорять консоль
-                pass
-        except Exception:
-            # Не блокируем выполнение при ошибке сохранения
-            # НЕ выводим предупреждение, чтобы не засорять консоль и не блокировать игру
+            with open(self.session_log_file, "w", encoding="utf-8") as f:
+                json.dump(
+                    session_data,
+                    f,
+                    cls=CustomJSONEncoder,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+        except (PermissionError, OSError):
+            # Файл заблокирован или нет прав доступа - пропускаем сохранение
             pass
+        except TypeError as e:
+            if not is_frozen():
+                print(f"[LOG] Ошибка сериализации данных лога сессии: {e}")
 
     def save_game_result(self, game_result: Dict[str, Any]):
         """Сохраняет результат игры в общий файл"""
@@ -472,7 +469,13 @@ class PerformanceLogger:
             try:
                 with open(results_file, "r", encoding="utf-8") as f:
                     existing_results = json.load(f)
-            except Exception:
+            except OSError as e:
+                if not is_frozen():
+                    print(f"[LOG] Не удалось загрузить результаты игр из файла {results_file}: {e}")
+                existing_results = []
+            except json.JSONDecodeError as e:
+                if not is_frozen():
+                    print(f"[LOG] Некорректный формат JSON в файле результатов игр {results_file}: {e}")
                 existing_results = []
 
         # Добавляем новый результат
@@ -487,5 +490,9 @@ class PerformanceLogger:
                     ensure_ascii=False,
                     indent=2,
                 )
-        except Exception as e:
-            print(f"Ошибка при сохранении результата игры: {e}")
+        except OSError as e:
+            if not is_frozen():
+                print(f"[LOG] Не удалось сохранить результаты игр в файл {results_file}: {e}")
+        except TypeError as e:
+            if not is_frozen():
+                print(f"[LOG] Ошибка сериализации при сохранении результатов игр: {e}")

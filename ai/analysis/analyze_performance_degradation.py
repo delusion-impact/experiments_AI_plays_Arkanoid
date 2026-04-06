@@ -7,7 +7,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Any
 
 
 @dataclass
@@ -44,7 +44,7 @@ class LogAnalyzer:
         self.log_dir = log_dir
         self.movement_events: List[MovementEvent] = []
         self.bounce_events: List[BounceEvent] = []
-        self.metrics: Dict[str, any] = defaultdict(list)
+        self.metrics: Dict[str, List[Any]] = defaultdict(list)
 
     def parse_log_file(self, file_path: Path) -> None:
         """Парсит один лог-файл"""
@@ -53,134 +53,138 @@ class LogAnalyzer:
         last_vel_y: Optional[float] = None
         current_target: Optional[float] = None
 
-        with open(file_path, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
+        try:
+            with open(file_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
 
-                # Парсим временную метку
-                timestamp_match = re.search(
-                    r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", line
-                )
-                timestamp = timestamp_match.group(1) if timestamp_match else ""
-
-                # Ищем события NEW TARGET
-                new_target_match = re.search(
-                    r"\[NEW TARGET\].*current_x=([\d.]+).*target_pos=([\d.]+).*distance=([\d.]+)px.*paddle_speed=(\d+)",
-                    line,
-                )
-                if new_target_match:
-                    current_x = float(new_target_match.group(1))
-                    target_pos = float(new_target_match.group(2))
-                    distance = float(new_target_match.group(3))
-                    paddle_speed = int(new_target_match.group(4))
-
-                    # Извлекаем ball_y и ball_vel_y из предыдущих строк
-                    ball_y, ball_vel_y = self._extract_ball_info_from_context(line)
-
-                    # Определяем действие
-                    action_match = re.search(
-                        r"Расстояние до цели слишком мало.*?(\d+\.?\d*)px", line
+                    # Парсим временную метку
+                    timestamp_match = re.search(
+                        r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", line
                     )
-                    if action_match:
-                        action = "stopped_small_distance"
-                    else:
-                        action = "moving"
+                    timestamp = timestamp_match.group(1) if timestamp_match else ""
 
-                    event = MovementEvent(
-                        timestamp=timestamp,
-                        current_x=current_x,
-                        target_pos=target_pos,
-                        distance=distance,
-                        paddle_speed=paddle_speed,
-                        tolerance=None,
-                        buffer_zone=None,
-                        ball_y=ball_y,
-                        ball_vel_y=ball_vel_y,
-                        movement_type="NEW_TARGET",
-                        action=action,
-                        movement_result=(
-                            1
-                            if target_pos > current_x
-                            else (-1 if target_pos < current_x else 0)
-                        ),
+                    # Ищем события NEW TARGET
+                    new_target_match = re.search(
+                        r"\[NEW TARGET\].*current_x=([\d.]+).*target_pos=([\d.]+).*distance=([\d.]+)px.*paddle_speed=(\d+)",
+                        line,
                     )
-                    self.movement_events.append(event)
+                    if new_target_match:
+                        current_x = float(new_target_match.group(1))
+                        target_pos = float(new_target_match.group(2))
+                        distance = float(new_target_match.group(3))
+                        paddle_speed = int(new_target_match.group(4))
 
-                # Ищем события FIXED TARGET
-                fixed_target_match = re.search(
-                    r"\[FIXED TARGET\].*current_x=([\d.]+).*target_pos=([\d.]+).*distance=([\d.]+)px.*tolerance=(\d+).*buffer_zone=([\d.]+).*ball_y=([\d.]+).*paddle_speed=(\d+)",
-                    line,
-                )
-                if fixed_target_match:
-                    current_x = float(fixed_target_match.group(1))
-                    target_pos = float(fixed_target_match.group(2))
-                    distance = float(fixed_target_match.group(3))
-                    tolerance = float(fixed_target_match.group(4))
-                    buffer_zone = float(fixed_target_match.group(5))
-                    ball_y = float(fixed_target_match.group(6))
-                    paddle_speed = int(fixed_target_match.group(7))
+                        # Извлекаем ball_y и ball_vel_y из предыдущих строк
+                        ball_y, ball_vel_y = self._extract_ball_info_from_context(line)
 
-                    # Определяем действие
-                    if "Достигли цели" in line:
-                        action = "stopped_target_reached"
-                        movement_result = 0
-                    elif "В буферной зоне" in line:
-                        action = "stopped_buffer_zone"
-                        movement_result = 0
-                    elif "Движение:" in line:
-                        action_match = re.search(r"Движение: (-?\d+)", line)
-                        movement_result = (
-                            int(action_match.group(1)) if action_match else 0
+                        # Определяем действие
+                        action_match = re.search(
+                            r"Расстояние до цели слишком мало.*?(\d+\.?\d*)px", line
                         )
-                        action = "moving"
-                    else:
-                        action = "unknown"
-                        movement_result = 0
+                        if action_match:
+                            action = "stopped_small_distance"
+                        else:
+                            action = "moving"
 
-                    # Извлекаем ball_vel_y
-                    ball_vel_y = self._extract_ball_vel_y_from_context(line)
+                        event = MovementEvent(
+                            timestamp=timestamp,
+                            current_x=current_x,
+                            target_pos=target_pos,
+                            distance=distance,
+                            paddle_speed=paddle_speed,
+                            tolerance=None,
+                            buffer_zone=None,
+                            ball_y=ball_y,
+                            ball_vel_y=ball_vel_y,
+                            movement_type="NEW_TARGET",
+                            action=action,
+                            movement_result=(
+                                1
+                                if target_pos > current_x
+                                else (-1 if target_pos < current_x else 0)
+                            ),
+                        )
+                        self.movement_events.append(event)
 
-                    event = MovementEvent(
-                        timestamp=timestamp,
-                        current_x=current_x,
-                        target_pos=target_pos,
-                        distance=distance,
-                        paddle_speed=paddle_speed,
-                        tolerance=tolerance,
-                        buffer_zone=buffer_zone,
-                        ball_y=ball_y,
-                        ball_vel_y=ball_vel_y,
-                        movement_type="FIXED_TARGET",
-                        action=action,
-                        movement_result=movement_result,
+                    # Ищем события FIXED TARGET
+                    fixed_target_match = re.search(
+                        r"\[FIXED TARGET\].*current_x=([\d.]+).*target_pos=([\d.]+).*distance=([\d.]+)px.*tolerance=(\d+).*buffer_zone=([\d.]+).*ball_y=([\d.]+).*paddle_speed=(\d+)",
+                        line,
                     )
-                    self.movement_events.append(event)
+                    if fixed_target_match:
+                        current_x = float(fixed_target_match.group(1))
+                        target_pos = float(fixed_target_match.group(2))
+                        distance = float(fixed_target_match.group(3))
+                        tolerance = float(fixed_target_match.group(4))
+                        buffer_zone = float(fixed_target_match.group(5))
+                        ball_y = float(fixed_target_match.group(6))
+                        paddle_speed = int(fixed_target_match.group(7))
 
-                # Ищем отскоки
-                if last_vel_y is not None:
-                    ball_vel_match = re.search(r"ball_vel_y=(-?\d+\.?\d*)", line)
-                    if ball_vel_match:
-                        current_vel_y = float(ball_vel_match.group(1))
-                        # Отскок от верхней границы (вниз -> вверх)
-                        if last_vel_y > 0 and current_vel_y < 0:
-                            ball_y = self._extract_ball_y_from_context(line)
-                            bounce = BounceEvent(
-                                timestamp=timestamp,
-                                ball_y=ball_y,
-                                vel_y_before=last_vel_y,
-                                vel_y_after=current_vel_y,
-                                bounce_type="top",
+                        # Определяем действие
+                        if "Достигли цели" in line:
+                            action = "stopped_target_reached"
+                            movement_result = 0
+                        elif "В буферной зоне" in line:
+                            action = "stopped_buffer_zone"
+                            movement_result = 0
+                        elif "Движение:" in line:
+                            action_match = re.search(r"Движение: (-?\d+)", line)
+                            movement_result = (
+                                int(action_match.group(1)) if action_match else 0
                             )
-                            self.bounce_events.append(bounce)
-                        last_vel_y = current_vel_y
-                    elif "ball_vel_y=" in line:
-                        last_vel_y = None
-                else:
-                    ball_vel_match = re.search(r"ball_vel_y=(-?\d+\.?\d*)", line)
-                    if ball_vel_match:
-                        last_vel_y = float(ball_vel_match.group(1))
+                            action = "moving"
+                        else:
+                            action = "unknown"
+                            movement_result = 0
+
+                        # Извлекаем ball_vel_y
+                        ball_vel_y = self._extract_ball_vel_y_from_context(line)
+
+                        event = MovementEvent(
+                            timestamp=timestamp,
+                            current_x=current_x,
+                            target_pos=target_pos,
+                            distance=distance,
+                            paddle_speed=paddle_speed,
+                            tolerance=tolerance,
+                            buffer_zone=buffer_zone,
+                            ball_y=ball_y,
+                            ball_vel_y=ball_vel_y,
+                            movement_type="FIXED_TARGET",
+                            action=action,
+                            movement_result=movement_result,
+                        )
+                        self.movement_events.append(event)
+
+                    # Ищем отскоки
+                    if last_vel_y is not None:
+                        ball_vel_match = re.search(r"ball_vel_y=(-?\d+\.?\d*)", line)
+                        if ball_vel_match:
+                            current_vel_y = float(ball_vel_match.group(1))
+                            # Отскок от верхней границы (вниз -> вверх)
+                            if last_vel_y > 0 and current_vel_y < 0:
+                                ball_y = self._extract_ball_y_from_context(line)
+                                bounce = BounceEvent(
+                                    timestamp=timestamp,
+                                    ball_y=ball_y,
+                                    vel_y_before=last_vel_y,
+                                    vel_y_after=current_vel_y,
+                                    bounce_type="top",
+                                )
+                                self.bounce_events.append(bounce)
+                            last_vel_y = current_vel_y
+                        elif "ball_vel_y=" in line:
+                            last_vel_y = None
+                    else:
+                        ball_vel_match = re.search(r"ball_vel_y=(-?\d+\.?\d*)", line)
+                        if ball_vel_match:
+                            last_vel_y = float(ball_vel_match.group(1))
+
+        except Exception as e:
+            print(f"Ошибка при обработке файла {file_path.name}: {e}")
 
     def _extract_ball_info_from_context(self, line: str) -> Tuple[float, float]:
         """Извлекает ball_y и ball_vel_y из контекста строки"""
@@ -203,7 +207,7 @@ class LogAnalyzer:
         ball_vel_match = re.search(r"ball_vel_y=(-?\d+\.?\d*)", line)
         return float(ball_vel_match.group(1)) if ball_vel_match else 0.0
 
-    def analyze_performance(self) -> Dict[str, any]:
+    def analyze_performance(self) -> Dict[str, Any]:
         """Анализирует производительность на основе собранных данных"""
         analysis = {
             "total_movements": len(self.movement_events),
@@ -426,8 +430,13 @@ def main():
 
     # Сохраняем отчет в каталог analysis
     report_file = script_dir / "performance_analysis_report.txt"
-    with open(report_file, "w", encoding="utf-8") as f:
-        f.write(report)
+    try:
+        with open(report_file, "w", encoding="utf-8") as f:
+            f.write(report)
+    except PermissionError:
+        print(f"Нет прав доступа для записи в файл {report_file}")
+    except OSError as e:
+        print(f"Ошибка записи отчета в {report_file}: {e}")
 
     print(f"\nОтчет сохранен в: {report_file}")
 

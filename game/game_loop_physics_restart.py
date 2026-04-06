@@ -662,6 +662,10 @@ def apply_restart_result(
         assert (
             new_game_start_time is not None
         ), "new_game_start_time must not be None when new_paddle is not None"
+        # Защитная проверка: если new_ai_player None - используем существующий
+        if new_ai_player is None:
+            new_ai_player = ai_player
+            
         return (
             new_paddle,
             new_ball,

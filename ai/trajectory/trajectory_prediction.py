@@ -25,17 +25,48 @@ from ai.trajectory.ball_simulation import (
 from ai.config import PaddleConfig
 
 
+# Константы предсказания траектории
+DEFAULT_CACHE_MAX_SIZE: int = 200
+DEFAULT_GRAVITY: float = 0.5
+DEFAULT_MAX_POINTS: int = 120
+MAX_POINTS_FAST_BALL: int = 40
+MAX_POINTS_MEDIUM_BALL: int = 60
+MAX_POINTS_SLOW_BALL: int = 80
+MAX_POINTS_AFTER_BOUNCE: int = 80
+MAX_RELEVANT_POINTS_DEFAULT: int = 40
+
+# Пороги скорости мяча
+BALL_SPEED_FAST_THRESHOLD: float = 50.0
+BALL_SPEED_MEDIUM_THRESHOLD: float = 40.0
+BALL_SPEED_SLOW_THRESHOLD: float = 30.0
+
+# Пороги расстояний для адаптивного режима
+DISTANCE_VERY_CLOSE: int = 50
+DISTANCE_CLOSE: int = 150
+DISTANCE_MEDIUM: int = 300
+
+# Пороги стратегии расчёта
+ULTRA_FAST_BRICK_THRESHOLD: int = 15
+FAST_BRICK_THRESHOLD: int = 10
+ULTRA_FAST_BALL_HEIGHT: int = 250
+FAST_BALL_HEIGHT: int = 300
+
+# Константы физики отскока
+BOUNCE_VELOCITY_REDUCTION: float = 1.0
+BRICKS_FALLBACK_COUNT: int = 50
+
+
 class TrajectoryPredictor:
     """Класс для предсказания траектории мяча"""
 
     def __init__(self, screen_width: int = 800, screen_height: int = 600) -> None:
         self.screen_width: int = screen_width
         self.screen_height: int = screen_height
-        self.gravity: float = 0.5
-        self._cache = TrajectoryCache(max_size=200)
+        self.gravity: float = DEFAULT_GRAVITY
+        self._cache = TrajectoryCache(max_size=DEFAULT_CACHE_MAX_SIZE)
 
     def predict_trajectory(
-        self, game_state: GameState, max_points: int = 120
+        self, game_state: GameState, max_points: int = DEFAULT_MAX_POINTS
     ) -> List[Point]:
         """Предсказывает траекторию мяча с кэшированием результатов"""
         max_points = self._adapt_max_points(game_state, max_points)
@@ -57,17 +88,17 @@ class TrajectoryPredictor:
     ) -> Optional[Point]:
         """Предсказывает точку пересечения мяча с платформой"""
         ball_speed = abs(game_state.ball_velocity.y)
-        bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 50
+        bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else BRICKS_FALLBACK_COUNT
         ball_y = game_state.ball_position.y
 
         # Выбор стратегии расчёта в зависимости от условий
         if bricks_count <= 1:
             return self._full_trajectory_simulation(game_state, paddle_y)
 
-        if ball_speed >= 50 and bricks_count >= 15 and ball_y < 250:
+        if ball_speed >= BALL_SPEED_FAST_THRESHOLD and bricks_count >= ULTRA_FAST_BRICK_THRESHOLD and ball_y < ULTRA_FAST_BALL_HEIGHT:
             return calculate_ultra_fast_intersection(game_state, paddle_y, self.screen_width)
 
-        if ball_speed >= 40 and bricks_count >= 10 and ball_y < 300:
+        if ball_speed >= BALL_SPEED_MEDIUM_THRESHOLD and bricks_count >= FAST_BRICK_THRESHOLD and ball_y < FAST_BALL_HEIGHT:
             return calculate_simple_intersection(game_state, paddle_y, self.screen_width)
 
         return self._full_trajectory_simulation(game_state, paddle_y)
@@ -177,7 +208,7 @@ class TrajectoryPredictor:
         relative_offset = (bounce_x - paddle_center) / (game_state.paddle_width / 2)
         relative_offset = max(-1.0, min(1.0, relative_offset))
 
-        max_horizontal_speed = game_state.ball_speed - 1
+        max_horizontal_speed = game_state.ball_speed - BOUNCE_VELOCITY_REDUCTION
         new_vel_x = int(relative_offset * max_horizontal_speed)
 
         # Ограничиваем скорость

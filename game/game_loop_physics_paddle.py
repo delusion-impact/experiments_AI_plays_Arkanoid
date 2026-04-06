@@ -43,13 +43,24 @@ def check_paddle_collisions(
         ):
             ball_hits_paddle_top = False
         else:
+            # ✅ ИСПРАВЛЕНИЕ: Добавлен допуск +8 пикселей для компенсации разницы координат
+            distance = ball.rect.bottom - paddle.rect.top
             ball_hits_paddle_top = (
                 ball.rect.colliderect(paddle.rect)
                 and ball.vel_y > 0
                 and paddle.rect.left - 15 <= ball.rect.centerx <= paddle.rect.right + 15
-                and ball.rect.bottom >= paddle.rect.top
-                and ball.rect.bottom <= paddle.rect.top + 15
-                and ball.rect.top < paddle.rect.top + 10
+                and ball.rect.bottom >= paddle.rect.top - 8
+                and ball.rect.bottom <= paddle.rect.top + 22
+                and ball.rect.top < paddle.rect.top + 18
+            )
+            
+            # ✅ Детальное логирование разницы координат
+            import logging
+            collision_logger = logging.getLogger('collision_debug')
+            collision_logger.debug(
+                f"[COLLISION CHECK] ball.bottom={ball.rect.bottom:.1f} paddle.top={paddle.rect.top:.1f} "
+                f"distance={distance:.1f}px ball.top={ball.rect.top:.1f} "
+                f"vel_y={ball.vel_y} result={ball_hits_paddle_top}"
             )
         if frame_counter <= 3:
             logger.debug(f"[AI DEBUG] ball_hits_paddle_top={ball_hits_paddle_top}")
@@ -134,6 +145,29 @@ def handle_paddle_top_bounce(
     logger: Any,
     bricks: list,
 ) -> None:
+    # ✅ ИСПРАВЛЕНИЕ: СНАЧАЛА регистрируем перехват ПОКА мяч еще касается платформы!
+    import logging
+    debug_logger = logging.getLogger('reaction_debug')
+    
+    debug_logger.debug(f"[GAME PHYSICS] 🏓 ПОПАЛИ В ПЛАТФОРМУ! Успешный отскок мяча!")
+    debug_logger.debug(f"[GAME PHYSICS] Checking: ai_player={ai_player is not None}, hasattr={hasattr(ai_player, 'reaction_time_tracker') if ai_player else False}, is_not_none={ai_player.reaction_time_tracker is not None if ai_player else False}")
+    
+    if (
+        ai_player is not None
+        and hasattr(ai_player, "reaction_time_tracker")
+        and ai_player.reaction_time_tracker is not None
+    ):
+        debug_logger.debug(f"[GAME PHYSICS] ✅ ВСЕ УСЛОВИЯ ПРОЙДЕНЫ! ВЫЗЫВАЕМ on_ball_intercepted(True)!")
+        
+        # Сначала регистрируем успешный перехват мяча
+        ai_player.reaction_time_tracker.on_ball_intercepted(success=True)
+        # Только после этого сбрасываем состояние для следующего цикла
+        ai_player.reaction_time_tracker.on_ball_bounce()
+        
+        debug_logger.debug(f"[GAME PHYSICS] ✅ ✅ ✅ УСПЕШНЫЙ ПЕРЕХВАТ ЗАРЕГИСТРИРОВАН!")
+    else:
+        debug_logger.debug(f"[GAME PHYSICS] ❌ Условие не пройдено! Регистрация пропущена!")
+
     if training_mode and ai_player is not None:
         ai_player.performance_logger.log_ball_paddle_positions(
             ball.rect.centerx,
@@ -268,20 +302,6 @@ def handle_paddle_top_bounce(
         logger.debug(
             f"[PHYSICS] NOT calling _reevaluate_after_bounce! training_mode={training_mode}, ai_player is not None={ai_player is not None}"
         )
-
-    # Регистрируем успешный перехват мяча для метрик реакции
-    logger.debug(
-        f"[REACTION] Checking intercept: ai_player={ai_player is not None}, has_tracker={hasattr(ai_player, 'reaction_time_tracker') if ai_player else False}"
-    )
-    if (
-        ai_player is not None
-        and hasattr(ai_player, "reaction_time_tracker")
-        and ai_player.reaction_time_tracker is not None
-    ):
-        # Вызываем правильный метод on_ball_bounce() - он обновит successful_intercept до True
-        ai_player.reaction_time_tracker.on_ball_bounce()
-    else:
-        logger.debug(f"[REACTION] on_ball_bounce NOT called - check failed!")
 
 
 def handle_ball_stuck(

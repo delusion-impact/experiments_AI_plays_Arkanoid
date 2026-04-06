@@ -13,6 +13,21 @@ from ai.trajectory.trajectory_prediction import TrajectoryPredictor
 from ai.targeting.safety_helpers import ensure_safe_paddle_position
 
 
+# Константы расчёта позиций для малого количества кирпичей
+MAX_ALLOWED_OFFSET: float = 1.5
+ANGLE_CALCULATION_DISTANCE: int = 50
+DEFAULT_BRICK_HEIGHT: int = 20
+DEFAULT_BRICK_WIDTH: int = 60
+BRICK_DISTANCE_SCORE_BASE: float = 10000.0
+LOW_BRICK_BONUS_SCORE: float = 5000.0
+CRITICAL_MODE_HIT_BONUS: float = 50000.0
+CRITICAL_MODE_MIN_CONFIDENCE_BONUS: float = 100000.0
+CENTER_DISTANCE_WEIGHT: float = 0.1
+MIN_DISTANCE_DIVISOR: int = 1
+MIN_CONFIDENCE_THRESHOLD: float = 0.2
+BRICK_COUNT_THRESHOLD: int = 10
+
+
 def calculate_precise_position_for_few_bricks(
     landing_x: float,
     game_state: GameState,
@@ -41,7 +56,7 @@ def calculate_precise_position_for_few_bricks(
     bricks = game_state.remaining_bricks
     bricks_count = len(bricks)
 
-    if bricks_count > 10:
+    if bricks_count > BRICK_COUNT_THRESHOLD:
         return None
 
     is_critical = bricks_count == 1
@@ -95,9 +110,8 @@ def _calculate_fallback_position(
         brick_center_x = brick_x + brick_width / 2
 
         dx = brick_center_x - landing_x
-        max_offset = 1.5
         required_offset = max(
-            -max_offset, min(max_offset, dx / (paddle_half_width * max_offset))
+            -MAX_ALLOWED_OFFSET, min(MAX_ALLOWED_OFFSET, dx / (paddle_half_width * MAX_ALLOWED_OFFSET))
         )
 
         optimal_position = landing_x - (required_offset * paddle_half_width)
@@ -106,15 +120,15 @@ def _calculate_fallback_position(
             bricks,
             key=lambda b: (
                 game_state.paddle_position.y - getattr(b, "y", 0),
-                abs((getattr(b, "x", 0) + getattr(b, "width", 60) / 2) - landing_x),
+                abs((getattr(b, "x", 0) + getattr(b, "width", DEFAULT_BRICK_WIDTH) / 2) - landing_x),
             ),
         )
         brick_center_x = (
             getattr(closest_brick, "x", 0)
-            + getattr(closest_brick, "width", 60) / 2
+            + getattr(closest_brick, "width", DEFAULT_BRICK_WIDTH) / 2
         )
         dx = brick_center_x - landing_x
-        required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * 1.5)))
+        required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * MAX_ALLOWED_OFFSET)))
         optimal_position = landing_x - (required_offset * paddle_half_width)
 
     min_position = paddle_half_width
@@ -142,7 +156,7 @@ def _find_best_position_by_simulation(
         brick_x = getattr(brick, "x", 0)
         brick_y = getattr(brick, "y", 0)
         brick_width = getattr(brick, "width", config.brick.default_width)
-        brick_height = getattr(brick, "height", 20)
+        brick_height = getattr(brick, "height", DEFAULT_BRICK_HEIGHT)
         brick_center_x = brick_x + brick_width / 2
         brick_center_y = brick_y + brick_height / 2
 
@@ -153,7 +167,7 @@ def _find_best_position_by_simulation(
             continue
 
         target_angle = math.atan2(dx, dy)
-        max_angle = math.atan2(paddle_half_width, 50)
+        max_angle = math.atan2(paddle_half_width, ANGLE_CALCULATION_DISTANCE)
         normalized_angle = max(-max_angle, min(max_angle, target_angle))
         required_offset = normalized_angle / max_angle if max_angle > 0 else 0
 
@@ -236,17 +250,17 @@ def _calculate_position_score(
     """Рассчитывает рейтинг позиции для выбора оптимального варианта."""
     paddle_y = game_state.paddle_position.y
     distance_to_paddle = paddle_y - brick_y
-    score = 10000.0 / max(distance_to_paddle, 1)
+    score = BRICK_DISTANCE_SCORE_BASE / max(distance_to_paddle, MIN_DISTANCE_DIVISOR)
 
     if brick_y > 200:
-        score += 5000.0
+        score += LOW_BRICK_BONUS_SCORE
 
     center_distance = abs(brick_center_x - screen_width // 2)
-    score -= center_distance * 0.1
+    score -= center_distance * CENTER_DISTANCE_WEIGHT
 
     if is_critical:
-        score += hit_confidence * 50000.0
-        if hit_confidence > 0.2:
-            score += 100000.0
+        score += hit_confidence * CRITICAL_MODE_HIT_BONUS
+        if hit_confidence > MIN_CONFIDENCE_THRESHOLD:
+            score += CRITICAL_MODE_MIN_CONFIDENCE_BONUS
 
     return score

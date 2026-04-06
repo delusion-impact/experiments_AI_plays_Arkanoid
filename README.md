@@ -140,7 +140,7 @@ pytest tests/ -v --tb=short
 
 ## 📈 Визуализация проекта
 
-![Block Cloud](resources/blockcloud.png)
+![Block Cloud](.resources/blockcloud.png)
 
 Визуализация связей между модулями проекта, сгенерированная модулем [`dupa.py`](utils/dupa.py).
 
@@ -164,13 +164,13 @@ pytest tests/ -v --tb=short
 
 ## 📚 Документация
 
-- [Структура проекта](docs/docs/PROJECT_STRUCTURE.md)
-- [Архитектура AI](docs/docs/AI_ARCHITECTURE.md)
-- [Диаграмма архитектуры AI](docs/docs/AI_ARCHITECTURE_DIAGRAM.md)
-- [Многопоточность](docs/docs/MULTITHREADING_GUIDE.md)
-- [Руководство по сбросу обучения](docs/docs/RESET_LEARNING_GUIDE.md)
-- [Кластеризация траекторий и метрики](docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md)
-- [Метрики времени реакции](docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md)
+- [Структура проекта](.docs/docs/PROJECT_STRUCTURE.md)
+- [Архитектура AI](.docs/docs/AI_ARCHITECTURE.md)
+- [Диаграмма архитектуры AI](.docs/docs/AI_ARCHITECTURE_DIAGRAM.md)
+- [Многопоточность](.docs/docs/MULTITHREADING_GUIDE.md)
+- [Руководство по сбросу обучения](.docs/docs/RESET_LEARNING_GUIDE.md)
+- [Кластеризация траекторий и метрики](.docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md)
+- [Метрики времени реакции](.docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md)
 
 ## 🔧 Конфигурация
 
@@ -182,8 +182,8 @@ pytest tests/ -v --tb=short
 
 ## 📊 Возможности AI
 
-![AI HAS NO Capabilities](resources/5000.png)
-![AI HAS NO Capabilities](resources/no_error.png)
+![AI HAS NO Capabilities](.resources/5000.png)
+![AI HAS NO Capabilities](.resources/no_error.png)
 
 - Предсказание траектории мяча с использованием ML
 - Адаптивное позиционирование ракетки
@@ -264,9 +264,9 @@ pytest tests/ -v --tb=short
     - [`physics/game_state_victory.py`](game/physics/game_state_victory.py) — победа
     - [`game/physics/__init__.py`](game/physics/__init__.py) — фасад физики
   - **Расширенная документация:**
-    - [`docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md`](docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md) — кластеризация траекторий
-    - [`docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md`](docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md) — метрики времени реакции
-    - [`docs/docs/AI_ARCHITECTURE_DIAGRAM.md`](docs/docs/AI_ARCHITECTURE_DIAGRAM.md) — диаграмма архитектуры
+    - [`docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md`](.docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md) — кластеризация траекторий
+    - [`docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md`](.docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md) — метрики времени реакции
+    - [`docs/docs/AI_ARCHITECTURE_DIAGRAM.md`](.docs/docs/AI_ARCHITECTURE_DIAGRAM.md) — диаграмма архитектуры
 - **Обновление структуры проекта** — подтверждено соответствие актуальной структуре:
   - Все файлы AI системы реорганизованы в пакеты по функциональности
   - Используется паттерн Mixin для расширения функциональности AIPlayer

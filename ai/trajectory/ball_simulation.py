@@ -11,6 +11,10 @@ from ai.game_state import GameState, Point
 
 
 BALL_RADIUS = 8
+MIN_VELOCITY_THRESHOLD: float = 0.1
+VELOCITY_ZERO_THRESHOLD: float = 0.001
+DEFAULT_BRICK_WIDTH: int = 60
+DEFAULT_BRICK_HEIGHT: int = 20
 
 
 def simulate_ball_trajectory(
@@ -60,7 +64,7 @@ def calculate_simple_intersection(
     vel_x = game_state.ball_velocity.x
     vel_y = game_state.ball_velocity.y
 
-    if abs(vel_y) < 0.1:
+    if abs(vel_y) < MIN_VELOCITY_THRESHOLD:
         return None
 
     time_to_paddle = (paddle_y - ball_y) / vel_y
@@ -74,7 +78,7 @@ def calculate_simple_intersection(
     current_vel_x = vel_x
     remaining_time = time_to_paddle
 
-    while remaining_time > 0 and abs(current_vel_x) > 0.001:
+    while remaining_time > 0 and abs(current_vel_x) > VELOCITY_ZERO_THRESHOLD:
         new_x = current_x + current_vel_x * remaining_time
 
         if new_x < min_x:
@@ -116,7 +120,7 @@ def calculate_ultra_fast_intersection(
     vel_x = game_state.ball_velocity.x
     vel_y = game_state.ball_velocity.y
 
-    if abs(vel_y) < 0.1:
+    if abs(vel_y) < MIN_VELOCITY_THRESHOLD:
         return None
 
     time_to_paddle = (paddle_y - ball_y) / vel_y
@@ -166,13 +170,13 @@ def _prepare_bricks_simulation(game_state: GameState) -> List[Dict[str, Any]]:
         brick_right = getattr(
             brick,
             "right",
-            brick_left + getattr(brick, "width", 60),
+            brick_left + getattr(brick, "width", DEFAULT_BRICK_WIDTH),
         )
         brick_top = getattr(brick, "top", getattr(brick, "y", 0))
         brick_bottom = getattr(
             brick,
             "bottom",
-            brick_top + getattr(brick, "height", 20),
+            brick_top + getattr(brick, "height", DEFAULT_BRICK_HEIGHT),
         )
         sim_bricks.append({
             "left": brick_left,
