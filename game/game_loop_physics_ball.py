@@ -41,6 +41,11 @@ def update_ball_physics(
     # КРИТИЧНО: Проверяем отскок от потолка БЕЗ попадания в кубики ПЕРЕД обновлением мяча
     ball_was_at_top = ball.rect.top <= 0 and ball.vel_y < 0
 
+    # Сохраняем предыдущее положение мяча ДО обновления для диагностики туннелирования
+    prev_ball_y = ball.rect.centery
+    prev_ball_top = ball.rect.top
+    prev_ball_bottom = ball.rect.bottom
+
     try:
         ball.update()
     except Exception as e:
@@ -54,6 +59,22 @@ def update_ball_physics(
     # КРИТИЧНО: Проверяем, не попал ли мяч обратно в платформу после ball.update()
     just_bounced = getattr(ball, "_just_bounced", False)
     bounce_frame = getattr(ball, "_bounce_frame", -1)
+    # ✅ ДИАГНОСТИКА ТУННЕЛИРОВАНИЯ: Логируем разницу между кадрами
+    if ball.vel_y > 0 and paddle.rect.top - prev_ball_bottom > 0 and ball.rect.top - paddle.rect.bottom < 0:
+        # Мяч ПРОЛЕТЕЛ ЧЕРЕЗ платформу между кадрами!
+        if ai_player is not None and hasattr(ai_player, "performance_logger"):
+            ai_player.performance_logger.log_ball_paddle_positions(
+                ball.rect.centerx,
+                ball.rect.centery,
+                ball.vel_x,
+                ball.vel_y,
+                paddle.rect.x,
+                paddle.rect.y,
+                paddle.rect.width,
+                paddle.rect.height,
+                f"TUNNEL_DETECTED! PREV_BOTTOM={prev_ball_bottom} PADDLE_TOP={paddle.rect.top} CURR_TOP={ball.rect.top} DISTANCE={paddle.rect.top - prev_ball_bottom}",
+            )
+
     if (
         ball.rect.colliderect(paddle.rect)
         and ball.vel_y > 0
@@ -79,9 +100,10 @@ def update_ball_physics(
         ):
             try:
                 ai_player.reaction_time_tracker.on_ball_bounce()
+                ai_player.reaction_time_tracker.on_ball_intercepted(success=True)
             except Exception as e:
                 print(
-                    f"[REACTION ERROR] Failed to call on_ball_bounce in update_ball_physics: {e}"
+                    f"[REACTION ERROR] Failed to call on_ball_intercepted in update_ball_physics: {e}"
                 )
 
     # Сбрасываем флаг отскока через несколько кадров
