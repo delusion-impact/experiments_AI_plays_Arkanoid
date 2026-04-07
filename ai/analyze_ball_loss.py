@@ -164,7 +164,7 @@ def _calculate_distance_statistics(losses: List[Dict[str, Any]]) -> Dict[str, fl
     return {
         "avg_horizontal_distance": sum(distances) / len(distances),
         "max_horizontal_distance": max(distances),
-        "min_horizontal_distance": min(distances)
+        "min_horizontal_distance": min(distances),
     }
 
 
@@ -177,7 +177,7 @@ def _calculate_prediction_errors(losses: List[Dict[str, Any]]) -> Dict[str, floa
         return {}
     return {
         "avg_prediction_error": sum(prediction_errors) / len(prediction_errors),
-        "max_prediction_error": max(prediction_errors)
+        "max_prediction_error": max(prediction_errors),
     }
 
 
@@ -191,42 +191,47 @@ def _calculate_optimal_distance_stats(losses: List[Dict[str, Any]]) -> Dict[str,
     if not distances_to_optimal:
         return {}
     return {
-        "avg_distance_to_optimal": sum(distances_to_optimal) / len(distances_to_optimal),
+        "avg_distance_to_optimal": sum(distances_to_optimal)
+        / len(distances_to_optimal),
         "max_distance_to_optimal": max(distances_to_optimal),
-        "min_distance_to_optimal": min(distances_to_optimal)
+        "min_distance_to_optimal": min(distances_to_optimal),
     }
 
 
-def _detect_target_mismatch_issues(losses: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], Dict[str, float]]:
+def _detect_target_mismatch_issues(
+    losses: List[Dict[str, Any]],
+) -> Tuple[List[Dict[str, Any]], Dict[str, float]]:
     """Выявляет проблемы с несоответствием целевых позиций"""
     issues = []
     target_differences = []
-    
+
     for loss in losses:
         if "optimal_x" in loss and "saved_target_position" in loss:
             diff = abs(loss["optimal_x"] - loss["saved_target_position"])
             target_differences.append(diff)
             if diff > 100:
-                issues.append({
-                    "type": "TARGET_MISMATCH",
-                    "description": f'Большая разница между optimal_x ({loss["optimal_x"]:.1f}) и saved_target ({loss["saved_target_position"]:.1f}): {diff:.1f}px',
-                    "loss": loss,
-                })
-    
+                issues.append(
+                    {
+                        "type": "TARGET_MISMATCH",
+                        "description": f'Большая разница между optimal_x ({loss["optimal_x"]:.1f}) и saved_target ({loss["saved_target_position"]:.1f}): {diff:.1f}px',
+                        "loss": loss,
+                    }
+                )
+
     stats = {}
     if target_differences:
         stats = {
             "avg_target_difference": sum(target_differences) / len(target_differences),
-            "max_target_difference": max(target_differences)
+            "max_target_difference": max(target_differences),
         }
-    
+
     return issues, stats
 
 
 def _detect_paddle_speed_issues(losses: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Выявляет проблемы с недостаточной скоростью платформы"""
     issues = []
-    
+
     for loss in losses:
         if "distance_to_optimal" in loss and "paddle_adjusted_speed" in loss:
             distance = loss["distance_to_optimal"]
@@ -238,32 +243,42 @@ def _detect_paddle_speed_issues(losses: List[Dict[str, Any]]) -> List[Dict[str, 
                     ball_vel_y = loss["ball_vel_y"]
                     if ball_vel_y > 0:
                         time_to_paddle = (paddle_y - ball_y) / ball_vel_y
-                        frames_to_reach = distance / speed if speed > 0 else float("inf")
+                        frames_to_reach = (
+                            distance / speed if speed > 0 else float("inf")
+                        )
                         if frames_to_reach > time_to_paddle * 1.2:
-                            issues.append({
-                                "type": "PADDLE_TOO_SLOW",
-                                "description": f"Платформа не успевает: нужно {frames_to_reach:.1f} кадров, но есть только {time_to_paddle:.1f} кадров",
-                                "loss": loss,
-                            })
-    
+                            issues.append(
+                                {
+                                    "type": "PADDLE_TOO_SLOW",
+                                    "description": f"Платформа не успевает: нужно {frames_to_reach:.1f} кадров, но есть только {time_to_paddle:.1f} кадров",
+                                    "loss": loss,
+                                }
+                            )
+
     return issues
 
 
 def _detect_wrong_target_issues(losses: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Выявляет проблемы с неправильно установленными целевыми позициями"""
     issues = []
-    
+
     for loss in losses:
-        if loss.get("target_position_set") and "saved_target_position" in loss and "optimal_x" in loss:
+        if (
+            loss.get("target_position_set")
+            and "saved_target_position" in loss
+            and "optimal_x" in loss
+        ):
             saved = loss["saved_target_position"]
             optimal = loss["optimal_x"]
             if abs(saved - optimal) > 50:
-                issues.append({
-                    "type": "WRONG_TARGET_SET",
-                    "description": f"Целевая позиция установлена неправильно: saved={saved:.1f}, optimal={optimal:.1f}, разница={abs(saved-optimal):.1f}px",
-                    "loss": loss,
-                })
-    
+                issues.append(
+                    {
+                        "type": "WRONG_TARGET_SET",
+                        "description": f"Целевая позиция установлена неправильно: saved={saved:.1f}, optimal={optimal:.1f}, разница={abs(saved-optimal):.1f}px",
+                        "loss": loss,
+                    }
+                )
+
     return issues
 
 
@@ -283,11 +298,11 @@ def analyze_losses(losses: List[Dict[str, Any]]) -> Dict[str, Any]:
     analysis["statistics"].update(_calculate_distance_statistics(losses))
     analysis["statistics"].update(_calculate_prediction_errors(losses))
     analysis["statistics"].update(_calculate_optimal_distance_stats(losses))
-    
+
     mismatch_issues, target_stats = _detect_target_mismatch_issues(losses)
     analysis["statistics"].update(target_stats)
     analysis["issues"].extend(mismatch_issues)
-    
+
     analysis["issues"].extend(_detect_paddle_speed_issues(losses))
     analysis["issues"].extend(_detect_wrong_target_issues(losses))
 

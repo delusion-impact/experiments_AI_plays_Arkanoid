@@ -74,7 +74,7 @@ class RotatingLinesFileHandler(logging.FileHandler):
             try:
                 super().emit(record)
                 self.current_line_count += 1
-                
+
                 # ✅ ДОБАВЛЕНО: Флюшим после каждой записи для немедленной записи
                 self.flush()
             except (OSError, IOError):

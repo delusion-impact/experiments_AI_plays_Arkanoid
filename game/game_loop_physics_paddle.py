@@ -53,10 +53,11 @@ def check_paddle_collisions(
                 and ball.rect.bottom <= paddle.rect.top + 22
                 and ball.rect.top < paddle.rect.top + 18
             )
-            
+
             # ✅ Детальное логирование разницы координат
             import logging
-            collision_logger = logging.getLogger('collision_debug')
+
+            collision_logger = logging.getLogger("collision_debug")
             collision_logger.debug(
                 f"[COLLISION CHECK] ball.bottom={ball.rect.bottom:.1f} paddle.top={paddle.rect.top:.1f} "
                 f"distance={distance:.1f}px ball.top={ball.rect.top:.1f} "
@@ -147,26 +148,35 @@ def handle_paddle_top_bounce(
 ) -> None:
     # ✅ ИСПРАВЛЕНИЕ: СНАЧАЛА регистрируем перехват ПОКА мяч еще касается платформы!
     import logging
-    debug_logger = logging.getLogger('reaction_debug')
-    
+
+    debug_logger = logging.getLogger("reaction_debug")
+
     debug_logger.debug(f"[GAME PHYSICS] 🏓 ПОПАЛИ В ПЛАТФОРМУ! Успешный отскок мяча!")
-    debug_logger.debug(f"[GAME PHYSICS] Checking: ai_player={ai_player is not None}, hasattr={hasattr(ai_player, 'reaction_time_tracker') if ai_player else False}, is_not_none={ai_player.reaction_time_tracker is not None if ai_player else False}")
-    
+    debug_logger.debug(
+        f"[GAME PHYSICS] Checking: ai_player={ai_player is not None}, hasattr={hasattr(ai_player, 'reaction_time_tracker') if ai_player else False}, is_not_none={ai_player.reaction_time_tracker is not None if ai_player else False}"
+    )
+
     if (
         ai_player is not None
         and hasattr(ai_player, "reaction_time_tracker")
         and ai_player.reaction_time_tracker is not None
     ):
-        debug_logger.debug(f"[GAME PHYSICS] ✅ ВСЕ УСЛОВИЯ ПРОЙДЕНЫ! ВЫЗЫВАЕМ on_ball_intercepted(True)!")
-        
+        debug_logger.debug(
+            f"[GAME PHYSICS] ✅ ВСЕ УСЛОВИЯ ПРОЙДЕНЫ! ВЫЗЫВАЕМ on_ball_intercepted(True)!"
+        )
+
         # Сначала регистрируем успешный перехват мяча
         ai_player.reaction_time_tracker.on_ball_intercepted(success=True)
         # Только после этого сбрасываем состояние для следующего цикла
         ai_player.reaction_time_tracker.on_ball_bounce()
-        
-        debug_logger.debug(f"[GAME PHYSICS] ✅ ✅ ✅ УСПЕШНЫЙ ПЕРЕХВАТ ЗАРЕГИСТРИРОВАН!")
+
+        debug_logger.debug(
+            f"[GAME PHYSICS] ✅ ✅ ✅ УСПЕШНЫЙ ПЕРЕХВАТ ЗАРЕГИСТРИРОВАН!"
+        )
     else:
-        debug_logger.debug(f"[GAME PHYSICS] ❌ Условие не пройдено! Регистрация пропущена!")
+        debug_logger.debug(
+            f"[GAME PHYSICS] ❌ Условие не пройдено! Регистрация пропущена!"
+        )
 
     if training_mode and ai_player is not None:
         ai_player.performance_logger.log_ball_paddle_positions(

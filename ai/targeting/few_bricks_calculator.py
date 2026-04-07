@@ -12,7 +12,6 @@ from ai.game_state import GameState
 from ai.trajectory.trajectory_prediction import TrajectoryPredictor
 from ai.targeting.safety_helpers import ensure_safe_paddle_position
 
-
 # Константы расчёта позиций для малого количества кирпичей
 MAX_ALLOWED_OFFSET: float = 1.5
 ANGLE_CALCULATION_DISTANCE: int = 50
@@ -34,7 +33,7 @@ def calculate_precise_position_for_few_bricks(
     screen_width: int,
     paddle_width: int,
     config: Any,
-    trajectory_predictor: TrajectoryPredictor
+    trajectory_predictor: TrajectoryPredictor,
 ) -> Optional[float]:
     """
     Вычисляет точную позицию платформы для попадания в оставшиеся блоки (1-10 блоков).
@@ -69,26 +68,32 @@ def calculate_precise_position_for_few_bricks(
 
     if intersection_point is None:
         return _calculate_fallback_position(
-            landing_x, bricks, is_critical,
-            paddle_half_width, screen_width, config
+            landing_x, bricks, is_critical, paddle_half_width, screen_width, config
         )
 
     best_position = _find_best_position_by_simulation(
-        bricks, is_critical, intersection_point,
-        paddle_half_width, screen_width, config,
-        trajectory_predictor, game_state
+        bricks,
+        is_critical,
+        intersection_point,
+        paddle_half_width,
+        screen_width,
+        config,
+        trajectory_predictor,
+        game_state,
     )
 
     if best_position is None:
         best_position = _calculate_fallback_position(
-            landing_x, bricks, is_critical,
-            paddle_half_width, screen_width, config
+            landing_x, bricks, is_critical, paddle_half_width, screen_width, config
         )
 
     if best_position is not None:
         best_position = ensure_safe_paddle_position(
-            best_position, landing_x, paddle_half_width,
-            screen_width, config.paddle.boundary_offset
+            best_position,
+            landing_x,
+            paddle_half_width,
+            screen_width,
+            config.paddle.boundary_offset,
         )
 
     return best_position
@@ -100,7 +105,7 @@ def _calculate_fallback_position(
     is_critical: bool,
     paddle_half_width: float,
     screen_width: int,
-    config: Any
+    config: Any,
 ) -> float:
     """Рассчитывает упрощённую позицию когда предсказание траектории не доступно."""
     if is_critical:
@@ -111,7 +116,8 @@ def _calculate_fallback_position(
 
         dx = brick_center_x - landing_x
         required_offset = max(
-            -MAX_ALLOWED_OFFSET, min(MAX_ALLOWED_OFFSET, dx / (paddle_half_width * MAX_ALLOWED_OFFSET))
+            -MAX_ALLOWED_OFFSET,
+            min(MAX_ALLOWED_OFFSET, dx / (paddle_half_width * MAX_ALLOWED_OFFSET)),
         )
 
         optimal_position = landing_x - (required_offset * paddle_half_width)
@@ -120,7 +126,10 @@ def _calculate_fallback_position(
             bricks,
             key=lambda b: (
                 game_state.paddle_position.y - getattr(b, "y", 0),
-                abs((getattr(b, "x", 0) + getattr(b, "width", DEFAULT_BRICK_WIDTH) / 2) - landing_x),
+                abs(
+                    (getattr(b, "x", 0) + getattr(b, "width", DEFAULT_BRICK_WIDTH) / 2)
+                    - landing_x
+                ),
             ),
         )
         brick_center_x = (
@@ -128,7 +137,9 @@ def _calculate_fallback_position(
             + getattr(closest_brick, "width", DEFAULT_BRICK_WIDTH) / 2
         )
         dx = brick_center_x - landing_x
-        required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * MAX_ALLOWED_OFFSET)))
+        required_offset = max(
+            -1.0, min(1.0, dx / (paddle_half_width * MAX_ALLOWED_OFFSET))
+        )
         optimal_position = landing_x - (required_offset * paddle_half_width)
 
     min_position = paddle_half_width
@@ -146,7 +157,7 @@ def _find_best_position_by_simulation(
     screen_width: int,
     config: Any,
     trajectory_predictor: TrajectoryPredictor,
-    game_state: GameState
+    game_state: GameState,
 ) -> Optional[float]:
     """Ищет лучшую позицию платформы через симуляцию траекторий."""
     best_position = None
@@ -183,14 +194,22 @@ def _find_best_position_by_simulation(
         )
 
         hit_confidence = _calculate_hit_confidence(
-            after_bounce_trajectory, brick_x, brick_y,
-            brick_width, brick_height, config.ball.radius
+            after_bounce_trajectory,
+            brick_x,
+            brick_y,
+            brick_width,
+            brick_height,
+            config.ball.radius,
         )
 
         if hit_confidence > 0:
             score = _calculate_position_score(
-                brick_y, brick_center_x, screen_width,
-                hit_confidence, is_critical, game_state
+                brick_y,
+                brick_center_x,
+                screen_width,
+                hit_confidence,
+                is_critical,
+                game_state,
             )
 
             if score > best_score:
@@ -206,7 +225,7 @@ def _calculate_hit_confidence(
     brick_y: float,
     brick_width: float,
     brick_height: float,
-    ball_radius: float
+    ball_radius: float,
 ) -> float:
     """Рассчитывает уверенность в попадании по кирпичу для данной траектории."""
     hit_confidence = 0.0
@@ -219,9 +238,7 @@ def _calculate_hit_confidence(
             brick_x - brick_width / 2 - ball_radius
             <= point.x
             <= brick_x + brick_width / 2 + ball_radius
-            and brick_y - ball_radius
-            <= point.y
-            <= brick_y + brick_height + ball_radius
+            and brick_y - ball_radius <= point.y <= brick_y + brick_height + ball_radius
         ):
             center_x = brick_x + brick_width / 2
             center_y = brick_y + brick_height / 2
@@ -246,7 +263,7 @@ def _calculate_position_score(
     screen_width: int,
     hit_confidence: float,
     is_critical: bool,
-    game_state: GameState
+    game_state: GameState,
 ) -> float:
     """Рассчитывает рейтинг позиции для выбора оптимального варианта."""
     paddle_y = game_state.paddle_position.y

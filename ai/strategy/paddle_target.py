@@ -83,34 +83,42 @@ class PaddleTargetSetter:
 
         # Проверяем зацикливание и применяем смещение если нужно
         self._change_strategy_if_looping()
-        
+
         optimal_x = self.get_optimal_paddle_position()
-        
+
         # Применяем смещение для выхода из зацикливания если оно обнаружено
         loop_offset = self.loop_prevention_system.get("loop_exit_offset", 0)
-        if loop_offset != 0 and self.loop_prevention_system.get("loop_exit_cooldown", 0) > 0:
+        if (
+            loop_offset != 0
+            and self.loop_prevention_system.get("loop_exit_cooldown", 0) > 0
+        ):
             optimal_x += loop_offset
-            self._logger.debug(f"[LOOP EXIT] Применено смещение {loop_offset}px к целевой позиции")
+            self._logger.debug(
+                f"[LOOP EXIT] Применено смещение {loop_offset}px к целевой позиции"
+            )
 
         # ✅ Память отбиваний - предотвращение повторяющихся ударов
         if optimal_x is not None:
             hit_history = self.empty_bounce_tracker.get("hit_positions_history", [])
-            
+
             # Если последний удар был в ту же точку с допуском 20px
             if len(hit_history) >= 2:
                 last_hit = hit_history[-1]
                 if abs(optimal_x - last_hit) < 20:
                     # Смещаем цель на случайное значение
                     import random
+
                     offset = random.randint(-30, 30)
                     optimal_x += offset
-                    
+
                     # Сохраняем новую позицию в историю
                     self.empty_bounce_tracker["hit_positions_history"].append(optimal_x)
-                    
+
                     # Ограничиваем размер истории
                     if len(self.empty_bounce_tracker["hit_positions_history"]) > 5:
-                        self.empty_bounce_tracker["hit_positions_history"] = self.empty_bounce_tracker["hit_positions_history"][-5:]
+                        self.empty_bounce_tracker["hit_positions_history"] = (
+                            self.empty_bounce_tracker["hit_positions_history"][-5:]
+                        )
 
         if optimal_x is None:
             return self._fallback_movement(current_x, paddle_speed)
@@ -143,7 +151,7 @@ class PaddleTargetSetter:
             offset = self.loop_prevention_system.get("loop_exit_offset", 0)
             optimal_x += offset
             self.loop_prevention_system["loop_exit_cooldown"] -= 1
-            
+
             if self.loop_prevention_system["loop_exit_cooldown"] <= 0:
                 self.loop_prevention_system["loop_exit_offset"] = 0
 

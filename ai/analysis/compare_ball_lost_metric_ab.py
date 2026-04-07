@@ -26,7 +26,6 @@ import re
 from dataclasses import dataclass
 from typing import Iterable, List, Tuple
 
-
 BALL_LOST_PATTERN = re.compile(
     r"\[BALL LOST\].*?offset=([+-]?\d+)px.*?расст\.\s*до\s*цели=([+-]?\d+)px",
     re.IGNORECASE,
@@ -130,7 +129,11 @@ def analyze_variant(name: str, source_path: str, max_examples: int = 8) -> Varia
                         movement_sample = _parse_movement_sample_same_line(raw_line)
                         if movement_sample is not None:
                             movement_trace.append(
-                                (movement_sample[0], movement_sample[1], raw_line.strip())
+                                (
+                                    movement_sample[0],
+                                    movement_sample[1],
+                                    raw_line.strip(),
+                                )
                             )
                             continue
 
@@ -216,8 +219,7 @@ def _print_variant(stats: VariantStats) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=(
-            "Сравнение A/B метрики: "
-            "distance_to_optimal <= 5px && abs(offset) > 60px"
+            "Сравнение A/B метрики: " "distance_to_optimal <= 5px && abs(offset) > 60px"
         )
     )
     parser.add_argument(
@@ -238,9 +240,7 @@ def main() -> None:
     stats_b = analyze_variant("B", args.b, max_examples=args.examples)
 
     print("BALL LOST A/B METRIC COMPARISON")
-    print(
-        "metric condition: distance_to_optimal <= 5px AND abs(offset) > 60px"
-    )
+    print("metric condition: distance_to_optimal <= 5px AND abs(offset) > 60px")
     print(
         "loop condition: in 10-sample window direction_changes>=7 "
         "and position_span<=140px"

@@ -42,6 +42,7 @@ class AIPlayerStateMixin(AIPlayerProtocol):
 
         # Сбрасываем статистику кэша
         from game.game_state_container import game_state
+
         game_state.ai.brick_cache_hits = 0
         game_state.ai.brick_cache_misses = 0
 

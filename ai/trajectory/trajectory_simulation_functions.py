@@ -9,15 +9,11 @@ from typing import Dict, List, Optional, Tuple
 
 from ai.game_state import GameState, Point
 
-
 BALL_RADIUS = 8
 
 
 def simulate_trajectory(
-    game_state: GameState,
-    max_points: int,
-    screen_width: int,
-    screen_height: int
+    game_state: GameState, max_points: int, screen_width: int, screen_height: int
 ) -> List[Point]:
     """Симулирует траекторию мяча"""
     trajectory = []
@@ -56,9 +52,7 @@ def simulate_trajectory(
 
 
 def simulate_intersection(
-    game_state: GameState,
-    paddle_y: float,
-    screen_width: int
+    game_state: GameState, paddle_y: float, screen_width: int
 ) -> Optional[Point]:
     """Симулирует движение до платформы"""
     ball_x = game_state.ball_position.x
@@ -81,11 +75,15 @@ def simulate_intersection(
     bounce_count = 0
     max_bounces = 3
 
-    while remaining_time > 0 and abs(current_vel_x) > 0.001 and bounce_count < max_bounces:
+    while (
+        remaining_time > 0 and abs(current_vel_x) > 0.001 and bounce_count < max_bounces
+    ):
         new_x = current_x + current_vel_x * remaining_time
 
         if new_x < min_x:
-            time_to_wall = (min_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+            time_to_wall = (
+                (min_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+            )
             if time_to_wall > 0 and time_to_wall < remaining_time:
                 current_x = min_x
                 remaining_time -= time_to_wall
@@ -95,7 +93,9 @@ def simulate_intersection(
                 current_x = new_x
                 break
         elif new_x > max_x:
-            time_to_wall = (max_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+            time_to_wall = (
+                (max_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+            )
             if time_to_wall > 0 and time_to_wall < remaining_time:
                 current_x = max_x
                 remaining_time -= time_to_wall
@@ -123,13 +123,15 @@ def _create_bricks_copy(game_state: GameState) -> List[Dict]:
             "right": getattr(
                 brick,
                 "right",
-                getattr(brick, "left", getattr(brick, "x", 0)) + getattr(brick, "width", 60),
+                getattr(brick, "left", getattr(brick, "x", 0))
+                + getattr(brick, "width", 60),
             ),
             "top": getattr(brick, "top", getattr(brick, "y", 0)),
             "bottom": getattr(
                 brick,
                 "bottom",
-                getattr(brick, "top", getattr(brick, "y", 0)) + getattr(brick, "height", 20),
+                getattr(brick, "top", getattr(brick, "y", 0))
+                + getattr(brick, "height", 20),
             ),
         }
         sim_bricks.append(brick_data)
@@ -151,7 +153,10 @@ def _handle_brick_collision(
             brick_left - BALL_RADIUS <= next_x <= brick_right + BALL_RADIUS
             and brick_top - BALL_RADIUS <= next_y <= brick_bottom + BALL_RADIUS
         ):
-            center_in_brick = brick_left <= next_x <= brick_right and brick_top <= next_y <= brick_bottom
+            center_in_brick = (
+                brick_left <= next_x <= brick_right
+                and brick_top <= next_y <= brick_bottom
+            )
             closest_x = max(brick_left, min(next_x, brick_right))
             closest_y = max(brick_top, min(next_y, brick_bottom))
             distance = math.sqrt((next_x - closest_x) ** 2 + (next_y - closest_y) ** 2)

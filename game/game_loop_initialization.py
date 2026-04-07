@@ -221,10 +221,10 @@ def setup_ai_player_for_training(
     # ✅ ИСПРАВЛЕНО: Никогда не перезаписываем скорость мяча установленную пользователем
     # Используем скорость из настроек игры ВСЕГДА, даже в режиме обучения
     # Это исправляет баг игнорирования параметра ball_speed=15
-    
+
     ball_speed = settings_manager.get_ball_speed()
     ball.set_speed(ball_speed, settings_manager)
-    
+
     if not getattr(sys, "frozen", False):
         print(
             f"Режим обучения: Игра запущена. AI активен: {ai_player.is_active}, "
@@ -247,7 +247,7 @@ def start_background_music(sound_enabled: bool, settings_manager: Any = None) ->
             music_on_start = settings_manager.get_music_on_start()
         except Exception:
             music_on_start = True  # По умолчанию включаем музыку
-    
+
     if sound_enabled and music_on_start:
         try:
             pygame.mixer.music.play(-1)  # Цикличное воспроизведение фоновой музыки

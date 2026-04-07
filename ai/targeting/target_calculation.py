@@ -137,7 +137,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 optimal_position = self._calculate_fallback_position(
                     landing_x, ball_y, zones, bricks_count
                 )
-            
+
             return int(optimal_position)
 
         # На поздних этапах используем стратегию максимизации разрушений
@@ -278,7 +278,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     # ✅ ИСПРАВЛЕНО: Сбрасываем предыдущую цель перед установкой новой
                     self.separation_zone_tracker.target_position_set = False
                     self.separation_zone_tracker.target_position = None
-                    
+
                     self._set_target_position_if_needed(
                         int(optimal_position), "last_brick_precision"
                     )

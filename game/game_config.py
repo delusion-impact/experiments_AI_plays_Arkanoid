@@ -22,7 +22,7 @@ PADDLE_SPEED: int = (
 # Размеры и скорость мяча
 BALL_SIZE: int = 16
 # ✅ ЦЕНТРАЛИЗОВАННЫЕ КОНСТАНТЫ СКОРОСТИ МЯЧА
-BALL_SPEED_DEFAULT: int = 15  # Начальная скорость мяча
+BALL_SPEED_DEFAULT: int = 25  # Начальная скорость мяча
 BALL_SPEED_MIN: int = 1  # Минимальная скорость мяча
 BALL_SPEED_MAX: int = 30  # Максимальная скорость мяча
 
@@ -99,4 +99,3 @@ RANDOM_BALL_START_DIRECTION: bool = (
 ENABLE_LEVEL_GENERATION: bool = True  # Включить генерацию уровней после победы
 MIN_BRICKS_PER_LEVEL: int = 10  # Минимальное количество кирпичей
 MAX_BRICKS_PER_LEVEL: int = 50  # Максимальное количество кирпичей (по умолчанию 5x10)
-

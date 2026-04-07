@@ -79,7 +79,9 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self.current_game_state = None
         self.last_paddle_position = None
         self.last_action_time = time.time()
-        self.is_active = False
+        # ✅ ИСПРАВЛЕНО: Никогда не отключаем ИИ полностью при сбросе
+        # ✅ Раньше здесь стояло self.is_active = False что полностью отключало ИИ навсегда после первого рестарта
+        self.is_active = True
 
         # Сброс всех систем
         self.targeting_system.reset()
@@ -163,7 +165,6 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         # ✅ ИЗМЕНЕНО: Начальная скорость мяча = 15 (раньше 30)
         # При победе: +1, при проигрыше: -1, диапазон 1-30
         initial_ball_speed = self.performance_metrics.get("current_ball_speed", 15)
-
 
         # ✅ НИКОГДА НЕ СБРАСЫВАЕМ performance_metrics
         # ✅ ПОЛНОСТЬЮ УДАЛЕНО ВСЁ ЧТО ПЕРЕЗАПИСЫВАЕТ ЭТОТ СЛОВАРЬ
@@ -267,18 +268,22 @@ class AIPlayerResetMixin(AIPlayerProtocol):
 
             # ✅ Логика прогрессии скорости мяча
             current_speed = self.performance_metrics.get("current_ball_speed", 15)
-            
+
             if is_victory:
                 self.performance_metrics["games_won"] += 1
                 # ✅ При победе увеличиваем скорость на 1
                 new_speed = min(current_speed + 1, 30)
                 self.performance_metrics["current_ball_speed"] = new_speed
-                self._logger.info(f"[SPEED PROGRESSION] Победа! Скорость мяча увеличена: {current_speed} → {new_speed}")
+                self._logger.info(
+                    f"[SPEED PROGRESSION] Победа! Скорость мяча увеличена: {current_speed} → {new_speed}"
+                )
             else:
                 # ✅ При поражении уменьшаем скорость на 1
                 new_speed = max(current_speed - 1, 1)
                 self.performance_metrics["current_ball_speed"] = new_speed
-                self._logger.info(f"[SPEED PROGRESSION] Поражение! Скорость мяча уменьшена: {current_speed} → {new_speed}")
+                self._logger.info(
+                    f"[SPEED PROGRESSION] Поражение! Скорость мяча уменьшена: {current_speed} → {new_speed}"
+                )
 
             # ✅ Обновление лучшего времени прохождения
             if is_victory and game_duration > 0:

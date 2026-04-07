@@ -33,109 +33,127 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         """Проверяет зацикливание по истории движений платформы - только реальные циклы"""
         history = self.loop_prevention_system["movement_history"]
         threshold = self.loop_prevention_system["loop_detection_threshold"]
-        
-        if len(history) < threshold * 3:
+
+        if len(history) < threshold * 2:
             return False
-            
+
         # Ищем паттерн A <-> B циклического движения между двумя позициями
         # Только тогда когда платформа действительно двигается туда-сюда
         changes = 0
         last_movement = None
-        
+
         for movement in history:
             if last_movement is not None and movement != last_movement:
                 changes += 1
             last_movement = movement
-            
-        # Если больше 4 раз поменяли направление без прогресса - это цикл
-        return changes >= threshold * 2
 
+        # Если больше 4 раз поменяли направление без прогресса - это цикл
+        detected = changes >= threshold * 2
+
+        if detected and hasattr(self, "_logger"):
+            self._logger.debug(
+                f"[LOOP DETECTOR] Обнаружен цикл движений: история={len(history)}, changes={changes}, threshold={threshold}"
+            )
+
+        return detected
 
     def _check_vertical_trajectories(self) -> bool:
         """Проверяет наличие повторяющихся вертикальных траекторий мяча"""
         trajectory_history = self.loop_prevention_system["trajectory_history"]
-        
-        if len(trajectory_history) < LOOP_DETECTION_MIN_HISTORY or not self.current_game_state:
+
+        if (
+            len(trajectory_history) < LOOP_DETECTION_MIN_HISTORY
+            or not self.current_game_state
+        ):
             return False
-            
+
         recent_trajectories = trajectory_history[-LOOP_DETECTION_MIN_HISTORY:]
         vertical_count = 0
-        
+
         ball_vel_x = None
         if hasattr(self.current_game_state, "ball_velocity"):
             ball_vel_x = self.current_game_state.ball_velocity.x
-            
+
         for traj in recent_trajectories:
             prev_ball_x = traj.get("ball_x")
             if prev_ball_x is None:
                 continue
-                
+
             current_ball_x = self.current_game_state.ball_position.x
             is_vertical = abs(current_ball_x - prev_ball_x) < LOOP_VERTICAL_TOLERANCE
-            
+
             if ball_vel_x is not None:
-                is_vertical = is_vertical and abs(ball_vel_x) < LOOP_VERTICAL_VELOCITY_THRESHOLD
-                
+                is_vertical = (
+                    is_vertical and abs(ball_vel_x) < LOOP_VERTICAL_VELOCITY_THRESHOLD
+                )
+
             if is_vertical:
                 vertical_count += 1
-                
-        return vertical_count >= LOOP_DETECTION_MIN_HISTORY
 
+        return vertical_count >= LOOP_DETECTION_MIN_HISTORY
 
     def _check_ceiling_bounces(self) -> bool:
         """Проверяет счетчик отскоков от потолка"""
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
         return ceiling_bounces >= LOOP_MIN_CEILING_BOUNCES
-        
+
     def _check_vertical_bounce_loop(self) -> bool:
         """
         Детектор вертикальных отскоков между платформой и потолком.
         Проверяет паттерн когда мяч летает только вертикально без горизонтального смещения.
         """
         trajectory_history = self.loop_prevention_system["trajectory_history"]
-        
+
         if len(trajectory_history) < 8:
             return False
-            
+
         # Берем последние 8 позиций мяча
         recent_positions = trajectory_history[-8:]
-        
+
         # Проверяем горизонтальное смещение за весь период
         min_x = min(pos.get("ball_x", 0) for pos in recent_positions)
         max_x = max(pos.get("ball_x", 0) for pos in recent_positions)
         horizontal_deviation = max_x - min_x
-        
+
         # Если отклонение меньше 5 пикселей - это чистый вертикальный цикл
         if horizontal_deviation < 5:
             # Проверяем что мяч действительно отскакивает между платформой и потолком
             ball_y = self.current_game_state.ball_position.y
             paddle_y = self.current_game_state.paddle_position.y
-            
+
             # Мяч находится в зоне между платформой и потолком
             if 50 < ball_y < paddle_y - 100:
                 return True
-                
-        return False
 
+        return False
 
     def _check_y_position_loop(self) -> bool:
         """Проверяет зацикливание по Y координате мяча"""
         trajectory_history = self.loop_prevention_system["trajectory_history"]
-        
-        if len(trajectory_history) < LOOP_Y_POSITION_MIN_HISTORY or not self.current_game_state:
+
+        if (
+            len(trajectory_history) < LOOP_Y_POSITION_MIN_HISTORY
+            or not self.current_game_state
+        ):
             return False
-            
-        recent_y_positions = [t.get("ball_y", 0) for t in trajectory_history[-LOOP_Y_POSITION_MIN_HISTORY:]]
+
+        recent_y_positions = [
+            t.get("ball_y", 0)
+            for t in trajectory_history[-LOOP_Y_POSITION_MIN_HISTORY:]
+        ]
         if not recent_y_positions:
             return False
-            
+
         y_variance = max(recent_y_positions) - min(recent_y_positions)
         ball_y = self.current_game_state.ball_position.y
         paddle_y = self.current_game_state.paddle_position.y
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
-        
-        return y_variance < LOOP_Y_VARIANCE_THRESHOLD and ball_y < paddle_y - LOOP_DISTANCE_THRESHOLD and ceiling_bounces >= 1
 
+        return (
+            y_variance < LOOP_Y_VARIANCE_THRESHOLD
+            and ball_y < paddle_y - LOOP_DISTANCE_THRESHOLD
+            and ceiling_bounces >= 1
+        )
 
     def _detect_loop_pattern(self) -> bool:
         """
@@ -146,19 +164,19 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         """
         if self._check_movement_loop():
             return True
-            
+
         if self._check_vertical_trajectories():
             return True
-            
+
         if self._check_ceiling_bounces():
             return True
-            
+
         if self._check_y_position_loop():
             return True
-            
+
         if self._check_vertical_bounce_loop():
             return True
-            
+
         return False
 
     def _change_strategy_if_looping(self) -> None:
@@ -180,16 +198,21 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             )
 
         # Кулдаун
-        self.loop_prevention_system["strategy_change_cooldown"] = LOOP_STRATEGY_CHANGE_COOLDOWN
+        self.loop_prevention_system["strategy_change_cooldown"] = (
+            LOOP_STRATEGY_CHANGE_COOLDOWN
+        )
 
         # ✅ Интеллектуальный выход из зацикливания
         # Добавляем случайное смещение в точку отбития для изменения траектории мяча
         import random
+
         offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)
-        
+
         # Сохраняем смещение которое будет применено к целевой позиции
         self.loop_prevention_system["loop_exit_offset"] = offset
-        self.loop_prevention_system["loop_exit_cooldown"] = LOOP_STRATEGY_CHANGE_COOLDOWN
+        self.loop_prevention_system["loop_exit_cooldown"] = (
+            LOOP_STRATEGY_CHANGE_COOLDOWN
+        )
 
     def _apply_alternative_strategy(self, optimal_position: int) -> int:
         """
@@ -253,16 +276,21 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         """Обновляет данные отслеживания зацикливания."""
         # История движений
         self.loop_prevention_system["movement_history"].append(movement)
-        if len(self.loop_prevention_system["movement_history"]) > 10:
+        if len(self.loop_prevention_system["movement_history"]) > 20:
             self.loop_prevention_system["movement_history"] = (
-                self.loop_prevention_system["movement_history"][-10:]
+                self.loop_prevention_system["movement_history"][-20:]
             )
 
         # История позиций
         self.loop_prevention_system["position_history"].append(current_x)
-        if len(self.loop_prevention_system["position_history"]) > LOOP_POSITION_HISTORY_SIZE:
+        if (
+            len(self.loop_prevention_system["position_history"])
+            > LOOP_POSITION_HISTORY_SIZE
+        ):
             self.loop_prevention_system["position_history"] = (
-                self.loop_prevention_system["position_history"][-LOOP_POSITION_HISTORY_SIZE:]
+                self.loop_prevention_system["position_history"][
+                    -LOOP_POSITION_HISTORY_SIZE:
+                ]
             )
 
         # История траекторий
@@ -276,7 +304,12 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 "timestamp": time.time(),
             }
             self.loop_prevention_system["trajectory_history"].append(trajectory_info)
-            if len(self.loop_prevention_system["trajectory_history"]) > LOOP_TRAJECTORY_HISTORY_SIZE:
+            if (
+                len(self.loop_prevention_system["trajectory_history"])
+                > LOOP_TRAJECTORY_HISTORY_SIZE
+            ):
                 self.loop_prevention_system["trajectory_history"] = (
-                    self.loop_prevention_system["trajectory_history"][-LOOP_TRAJECTORY_HISTORY_SIZE:]
+                    self.loop_prevention_system["trajectory_history"][
+                        -LOOP_TRAJECTORY_HISTORY_SIZE:
+                    ]
                 )

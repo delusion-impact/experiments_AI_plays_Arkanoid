@@ -10,7 +10,6 @@ from typing import Any, Optional
 
 from ai.game_state import GameState
 
-
 # Константы расчёта смещений
 ANGLE_CALCULATION_DISTANCE: int = 50
 DEFAULT_BRICK_WIDTH: int = 60
@@ -37,7 +36,7 @@ def calculate_optimal_offset(
     target_brick: Any,
     game_state: GameState,
     paddle_width: int,
-    hit_patterns: dict
+    hit_patterns: dict,
 ) -> float:
     """
     Рассчитывает оптимальное смещение на платформе для попадания в кубик.
@@ -61,7 +60,7 @@ def calculate_optimal_offset(
         return 0.0
     if hit_patterns is None:
         hit_patterns = {}
-    
+
     # Приведение типов
     try:
         landing_x = float(landing_x)
@@ -70,31 +69,43 @@ def calculate_optimal_offset(
         return 0.0
 
     # Защита от отсутствия атрибутов в game_state
-    if not hasattr(game_state, 'remaining_bricks'):
+    if not hasattr(game_state, "remaining_bricks"):
         return 0.0
 
     bricks_count = len(game_state.remaining_bricks)
 
     if bricks_count == 1:
-        return _calculate_offset_for_last_brick(landing_x, target_brick, game_state, paddle_width)
+        return _calculate_offset_for_last_brick(
+            landing_x, target_brick, game_state, paddle_width
+        )
 
-    return _calculate_offset_for_multiple_bricks(landing_x, target_brick, game_state, hit_patterns)
+    return _calculate_offset_for_multiple_bricks(
+        landing_x, target_brick, game_state, hit_patterns
+    )
 
 
 def _calculate_offset_for_last_brick(
-    landing_x: float,
-    target_brick: Any,
-    game_state: GameState,
-    paddle_width: int
+    landing_x: float, target_brick: Any, game_state: GameState, paddle_width: int
 ) -> float:
     """Рассчитывает смещение для случая когда остался только один кирпич."""
-    brick_center_x = getattr(target_brick, "x", 0) + getattr(target_brick, "width", DEFAULT_BRICK_WIDTH) / 2
+    brick_center_x = (
+        getattr(target_brick, "x", 0)
+        + getattr(target_brick, "width", DEFAULT_BRICK_WIDTH) / 2
+    )
     brick_y = getattr(target_brick, "y", 0)
 
     ball_x = game_state.ball_position.x
     paddle_y = game_state.paddle_position.y
-    vel_x = getattr(game_state.ball_velocity, "x", 0) if hasattr(game_state, "ball_velocity") else 0
-    vel_y = getattr(game_state.ball_velocity, "y", 0) if hasattr(game_state, "ball_velocity") else 0
+    vel_x = (
+        getattr(game_state.ball_velocity, "x", 0)
+        if hasattr(game_state, "ball_velocity")
+        else 0
+    )
+    vel_y = (
+        getattr(game_state.ball_velocity, "y", 0)
+        if hasattr(game_state, "ball_velocity")
+        else 0
+    )
 
     distance_to_brick = brick_y - paddle_y
     horizontal_distance_needed = brick_center_x - landing_x
@@ -120,10 +131,7 @@ def _calculate_offset_for_last_brick(
 
 
 def _calculate_offset_for_multiple_bricks(
-    landing_x: float,
-    target_brick: Any,
-    game_state: GameState,
-    hit_patterns: dict
+    landing_x: float, target_brick: Any, game_state: GameState, hit_patterns: dict
 ) -> float:
     """Рассчитывает смещение для случая когда осталось несколько кирпичей."""
     brick_x = getattr(target_brick, "x", 0)
@@ -139,9 +147,13 @@ def _calculate_offset_for_multiple_bricks(
     if abs(ball_vel_x) > 0:
         ball_x = game_state.ball_position.x
         if ball_vel_x > 0 and ball_x < brick_center_x:
-            target_x = brick_center_x + min(brick_width * EDGE_OFFSET_RATIO, MAX_EDGE_OFFSET)
+            target_x = brick_center_x + min(
+                brick_width * EDGE_OFFSET_RATIO, MAX_EDGE_OFFSET
+            )
         elif ball_vel_x < 0 and ball_x > brick_center_x:
-            target_x = brick_center_x - min(brick_width * EDGE_OFFSET_RATIO, MAX_EDGE_OFFSET)
+            target_x = brick_center_x - min(
+                brick_width * EDGE_OFFSET_RATIO, MAX_EDGE_OFFSET
+            )
         else:
             target_x = brick_center_x
     else:
@@ -156,7 +168,7 @@ def _calculate_offset_for_multiple_bricks(
 
     if delta_y <= 0:
         return 0.0
-    
+
     # Минимальное расстояние для корректного расчёта угла
     if delta_y < 20:
         return 0.0
@@ -184,7 +196,9 @@ def _apply_offset_corrections(offset: float, delta_x: float) -> float:
     return offset
 
 
-def adjust_offset_from_history(offset: float, target_brick: Any, hit_patterns: dict) -> float:
+def adjust_offset_from_history(
+    offset: float, target_brick: Any, hit_patterns: dict
+) -> float:
     """
     Корректирует смещение на основе истории успешных ударов по данному кубику.
 

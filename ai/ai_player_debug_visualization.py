@@ -20,7 +20,6 @@ if TYPE_CHECKING:
 
 from .ai_player_protocol import AIPlayerProtocol
 
-
 # Константы визуализации отладочной панели
 DEBUG_FONT_SIZE: int = 16
 DEBUG_LINE_HEIGHT: int = 20
@@ -71,10 +70,14 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 game_session = self.performance_metrics.get("game_session_counter", 1)
                 if game_session == 0:
                     game_session = 1
-                learning_progress = self.performance_metrics.get("learning_progress", 0.0)
+                learning_progress = self.performance_metrics.get(
+                    "learning_progress", 0.0
+                )
                 accuracy = self.performance_metrics.get("average_accuracy", 0.0)
             else:
-                self._logger.warning(f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}")
+                self._logger.warning(
+                    f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}"
+                )
                 game_session = 1
                 learning_progress = 0.01
                 accuracy = 0.9472
@@ -83,33 +86,42 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             game_session = 1
             learning_progress = 0.0
             accuracy = 0.0
-        
-        return accuracy, learning_progress, game_session
 
+        return accuracy, learning_progress, game_session
 
     def _add_reaction_metrics(self, info_lines: List[str]) -> None:
         """Добавляет метрики времени реакции в информационные строки"""
-        if hasattr(self, "reaction_time_tracker") and self.reaction_time_tracker is not None:
+        if (
+            hasattr(self, "reaction_time_tracker")
+            and self.reaction_time_tracker is not None
+        ):
             try:
                 self.reaction_time_tracker.calculate_metrics()
                 metrics = self.reaction_time_tracker.get_metrics()
                 events_count = len(self.reaction_time_tracker._metrics.events)
-                
+
                 self._logger.debug(f"[HUD] events_count = {events_count}")
-                self._logger.debug(f"[HUD] metrics.total_events = {metrics.total_events}")
-                self._logger.debug(f"[HUD] metrics.intercept_success_rate = {metrics.intercept_success_rate:.1%}")
-                
+                self._logger.debug(
+                    f"[HUD] metrics.total_events = {metrics.total_events}"
+                )
+                self._logger.debug(
+                    f"[HUD] metrics.intercept_success_rate = {metrics.intercept_success_rate:.1%}"
+                )
+
                 if metrics.total_events > 0 or events_count > 0:
                     info_lines.append(f"Reaction: {metrics.avg_reaction_time_ms:.3f}ms")
-                    info_lines.append(f"Intercept: {metrics.intercept_success_rate:.1%}")
-                    self._logger.debug(f"[HUD] ✅ SHOWING Intercept: {metrics.intercept_success_rate:.1%}")
+                    info_lines.append(
+                        f"Intercept: {metrics.intercept_success_rate:.1%}"
+                    )
+                    self._logger.debug(
+                        f"[HUD] ✅ SHOWING Intercept: {metrics.intercept_success_rate:.1%}"
+                    )
                 else:
                     info_lines.append("Reaction: -- (waiting for data)")
                     info_lines.append("Intercept: 0.0%")
                     self._logger.debug(f"[HUD] ❌ Showing 0% - no events")
             except Exception as e:
                 print(f"[REACTION ERROR] {e}")
-
 
     def _add_warning_metrics(self, info_lines: List[str]) -> None:
         """Добавляет предупреждающие метрики в информационные строки"""
@@ -119,13 +131,12 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         if ceiling_bounces > 0:
             info_lines.append(f"[WARNING] Ceiling bounces: {ceiling_bounces}")
 
-
     def _add_best_time_metric(self, info_lines: List[str]) -> None:
         """Добавляет метрику лучшего времени прохождения уровня"""
         best_time = None
         if isinstance(self.performance_metrics, dict):
             best_time = self.performance_metrics.get("best_time_50_bricks")
-        
+
         if best_time is not None and best_time > 0:
             if best_time >= 60:
                 minutes = int(best_time // 60)
@@ -136,20 +147,19 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         else:
             info_lines.append(f"Best: -- (50 blocks)")
 
-
     def _render_debug_panel(self, screen: Any, info_lines: List[str]) -> None:
         """Отрисовывает панель отладочной информации на экране"""
         if pygame is None:
             return
-        
+
         font = pygame.font.SysFont("arial", DEBUG_FONT_SIZE)
         box_height = len(info_lines) * DEBUG_LINE_HEIGHT + DEBUG_BOX_PADDING
-        
+
         debug_surface = pygame.Surface((DEBUG_BOX_WIDTH, box_height))
         debug_surface.set_alpha(DEBUG_BOX_ALPHA)
         debug_surface.fill((0, 0, 0))
         screen.blit(debug_surface, (DEBUG_BOX_POSITION_X, DEBUG_BOX_POSITION_Y))
-        
+
         y_offset = DEBUG_TEXT_START_Y
         for line in info_lines:
             if "[WARNING]" in line:
@@ -159,7 +169,6 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             screen.blit(text_surface, (DEBUG_TEXT_OFFSET_X, y_offset))
             y_offset += DEBUG_LINE_HEIGHT
 
-
     def visualize_debug_info(self, screen: Any) -> None:
         """
         Отображает отладочную информацию AI системы на экране.
@@ -168,10 +177,14 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             screen: Объект поверхности pygame для отрисовки.
         """
         try:
-            self._logger.debug(f"[DEBUG STATS] performance_metrics = {self.performance_metrics}")
-            
+            self._logger.debug(
+                f"[DEBUG STATS] performance_metrics = {self.performance_metrics}"
+            )
+
             accuracy, learning_progress, game_session = self._collect_debug_metrics()
-            self._logger.debug(f"[DEBUG STATS] FINAL VALUES: accuracy={accuracy:.2%}, learning={learning_progress:.2%}, games={game_session}")
+            self._logger.debug(
+                f"[DEBUG STATS] FINAL VALUES: accuracy={accuracy:.2%}, learning={learning_progress:.2%}, games={game_session}"
+            )
 
             info_lines = [
                 f"Learning: {learning_progress:.2%}",
@@ -184,7 +197,12 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             # self._add_best_time_metric(info_lines)
             # self._render_debug_panel(screen, info_lines)
 
-            if self.is_active and self.current_game_state and self.is_ball_moving_towards_paddle() and self.debug_mode:
+            if (
+                self.is_active
+                and self.current_game_state
+                and self.is_ball_moving_towards_paddle()
+                and self.debug_mode
+            ):
                 self._draw_predicted_trajectory(screen)
 
         except (AttributeError, TypeError) as e:
@@ -231,7 +249,10 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
 
                     if pygame is not None:
                         pygame.draw.circle(
-                            screen, color, (int(point.x), int(point.y)), TRAJECTORY_POINT_RADIUS
+                            screen,
+                            color,
+                            (int(point.x), int(point.y)),
+                            TRAJECTORY_POINT_RADIUS,
                         )
 
             # Рисуем точку пересечения с платформой
@@ -247,7 +268,10 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 and pygame is not None
             ):
                 pygame.draw.circle(
-                    screen, COLOR_RED, (int(intersection.x), int(intersection.y)), INTERSECTION_POINT_RADIUS
+                    screen,
+                    COLOR_RED,
+                    (int(intersection.x), int(intersection.y)),
+                    INTERSECTION_POINT_RADIUS,
                 )
 
         except (AttributeError, TypeError) as e:

@@ -9,7 +9,6 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ai.game_state import GameState, Point
 
-
 BALL_RADIUS = 8
 MIN_VELOCITY_THRESHOLD: float = 0.1
 VELOCITY_ZERO_THRESHOLD: float = 0.001
@@ -18,10 +17,7 @@ DEFAULT_BRICK_HEIGHT: int = 20
 
 
 def simulate_ball_trajectory(
-    game_state: GameState,
-    max_points: int,
-    screen_width: int,
-    screen_height: int
+    game_state: GameState, max_points: int, screen_width: int, screen_height: int
 ) -> List[Point]:
     """Симулировать полную траекторию движения мяча"""
     trajectory = []
@@ -51,9 +47,7 @@ def simulate_ball_trajectory(
 
 
 def calculate_simple_intersection(
-    game_state: GameState,
-    paddle_y: float,
-    screen_width: int
+    game_state: GameState, paddle_y: float, screen_width: int
 ) -> Optional[Point]:
     """Упрощённый расчёт пересечения без проверки блоков"""
     if game_state.ball_velocity.y <= 0:
@@ -82,7 +76,9 @@ def calculate_simple_intersection(
         new_x = current_x + current_vel_x * remaining_time
 
         if new_x < min_x:
-            time_to_wall = (min_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+            time_to_wall = (
+                (min_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+            )
             if time_to_wall > 0 and time_to_wall < remaining_time:
                 current_x = min_x
                 remaining_time -= time_to_wall
@@ -91,7 +87,9 @@ def calculate_simple_intersection(
                 current_x = new_x
                 break
         elif new_x > max_x:
-            time_to_wall = (max_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+            time_to_wall = (
+                (max_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+            )
             if time_to_wall > 0 and time_to_wall < remaining_time:
                 current_x = max_x
                 remaining_time -= time_to_wall
@@ -107,9 +105,7 @@ def calculate_simple_intersection(
 
 
 def calculate_ultra_fast_intersection(
-    game_state: GameState,
-    paddle_y: float,
-    screen_width: int
+    game_state: GameState, paddle_y: float, screen_width: int
 ) -> Optional[Point]:
     """Максимально быстрый расчёт для очень высоких скоростей"""
     if game_state.ball_velocity.y <= 0:
@@ -178,17 +174,21 @@ def _prepare_bricks_simulation(game_state: GameState) -> List[Dict[str, Any]]:
             "bottom",
             brick_top + getattr(brick, "height", DEFAULT_BRICK_HEIGHT),
         )
-        sim_bricks.append({
-            "left": brick_left,
-            "right": brick_right,
-            "top": brick_top,
-            "bottom": brick_bottom,
-        })
+        sim_bricks.append(
+            {
+                "left": brick_left,
+                "right": brick_right,
+                "top": brick_top,
+                "bottom": brick_bottom,
+            }
+        )
 
     return sim_bricks
 
 
-def _handle_wall_bounce_x(pos_x: float, vel_x: float, screen_width: int) -> Tuple[float, float]:
+def _handle_wall_bounce_x(
+    pos_x: float, vel_x: float, screen_width: int
+) -> Tuple[float, float]:
     """Обработать отскок от боковых стен"""
     if pos_x <= 0 or pos_x >= screen_width:
         vel_x *= -1
@@ -205,10 +205,7 @@ def _handle_wall_bounce_y(pos_y: float, vel_y: float) -> Tuple[float, float]:
 
 
 def _handle_brick_collisions(
-    next_x: float,
-    next_y: float,
-    sim_bricks: List[Dict[str, Any]],
-    vel_y: float
+    next_x: float, next_y: float, sim_bricks: List[Dict[str, Any]], vel_y: float
 ) -> Tuple[List[Dict[str, Any]], float]:
     """Обработать столкновения мяча с блоками"""
     if not sim_bricks:
@@ -224,10 +221,15 @@ def _handle_brick_collisions(
             brick_left - BALL_RADIUS <= next_x <= brick_right + BALL_RADIUS
             and brick_top - BALL_RADIUS <= next_y <= brick_bottom + BALL_RADIUS
         ):
-            center_in_brick = brick_left <= next_x <= brick_right and brick_top <= next_y <= brick_bottom
+            center_in_brick = (
+                brick_left <= next_x <= brick_right
+                and brick_top <= next_y <= brick_bottom
+            )
             closest_x = max(brick_left, min(next_x, brick_right))
             closest_y = max(brick_top, min(next_y, brick_bottom))
-            distance_to_brick = math.sqrt((next_x - closest_x) ** 2 + (next_y - closest_y) ** 2)
+            distance_to_brick = math.sqrt(
+                (next_x - closest_x) ** 2 + (next_y - closest_y) ** 2
+            )
 
             if center_in_brick or distance_to_brick <= BALL_RADIUS:
                 vel_y *= -1

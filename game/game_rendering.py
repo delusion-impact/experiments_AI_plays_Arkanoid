@@ -135,38 +135,47 @@ def draw_hud(
 
     # ✅ ЕДИНАЯ СТРОКА HUD
     speed_display = ball.get_speed()
-    
+
     # ✅ ИСПРАВЛЕНО: Если есть AI - берем актуальную скорость из него
     if ai_player is not None:
-        if hasattr(ai_player, "performance_metrics") and isinstance(ai_player.performance_metrics, dict):
+        if hasattr(ai_player, "performance_metrics") and isinstance(
+            ai_player.performance_metrics, dict
+        ):
             ai_speed = ai_player.performance_metrics.get("current_ball_speed")
             if ai_speed is not None and ai_speed > 0:
                 speed_display = ai_speed
 
     hud_parts = []
-    
+
     if ai_player is not None:
         # ✅ Intercept метрика
         intercept_value = 0
         try:
-            if hasattr(ai_player, "reaction_time_tracker") and ai_player.reaction_time_tracker is not None:
+            if (
+                hasattr(ai_player, "reaction_time_tracker")
+                and ai_player.reaction_time_tracker is not None
+            ):
                 ai_player.reaction_time_tracker.calculate_metrics()
                 metrics = ai_player.reaction_time_tracker.get_metrics()
                 intercept_value = metrics.intercept_success_rate
         except Exception:
             intercept_value = 0.0
 
-        hud_parts.extend([
-            f"games: {game_value}",
-            f"best: {best_value:.0f}",
-            f"intercept: {intercept_value:.0%}",
-            f"learning: {learning_value:.0%}",
-        ])
-    
-    hud_parts.extend([
-        f"жизни: {lives_left}",
-        f"скорость: {speed_display:.0f}",
-    ])
+        hud_parts.extend(
+            [
+                f"games: {game_value}",
+                f"best: {best_value:.0f}",
+                f"intercept: {intercept_value:.0%}",
+                f"learning: {learning_value:.0%}",
+            ]
+        )
+
+    hud_parts.extend(
+        [
+            f"жизни: {lives_left}",
+            f"скорость: {speed_display:.0f}",
+        ]
+    )
 
     text = " | ".join(hud_parts)
 

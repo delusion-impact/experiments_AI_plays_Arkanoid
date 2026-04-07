@@ -22,13 +22,18 @@ import json
 import os
 import sys
 
+
 class BufferedLogger(logging.Logger):
     """Заглушка для обратной совместимости"""
+
     pass
+
 
 class BufferedLoggerAdapter(logging.LoggerAdapter):
     """Заглушка для обратной совместимости"""
+
     pass
+
 
 def get_ai_directory() -> str:
     """Прокси-функция для обратной совместимости"""
@@ -37,34 +42,45 @@ def get_ai_directory() -> str:
         return os.path.join(current_dir, "ai")
     return os.path.join(os.path.dirname(sys.executable), "ai")
 
+
 CustomJSONEncoder = json.JSONEncoder
 
 DEFAULT_FPS = 60
 
+
 # Прокси-функции для обратной совместимости
 def get_async_logging_setup():
     from ai.utils.loggers import get_async_logging_setup
+
     return get_async_logging_setup()
+
 
 def stop_async_logging():
     from ai.utils.loggers import stop_async_logging
+
     return stop_async_logging()
+
 
 class PerformanceAnalyzer:
     """Заглушка - используй ReactionMetrics"""
+
     pass
+
 
 def calculate_performance_score(*args, **kwargs):
     """Заглушка"""
     return 100.0
 
+
 def get_performance_grade(*args, **kwargs):
     """Заглушка"""
     return "A"
 
+
 def compare_to_human(*args, **kwargs):
     """Заглушка"""
     return True
+
 
 __all__ = [
     "AsyncLogger",

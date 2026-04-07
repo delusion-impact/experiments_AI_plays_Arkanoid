@@ -67,7 +67,9 @@ def update_ball_physics(
         ball.vel_y > 0 and prev_ball_bottom < paddle.rect.top <= ball.rect.bottom
     )
     horizontally_near_paddle = (
-        paddle.rect.left - BALL_SIZE <= ball.rect.centerx <= paddle.rect.right + BALL_SIZE
+        paddle.rect.left - BALL_SIZE
+        <= ball.rect.centerx
+        <= paddle.rect.right + BALL_SIZE
     )
     if crossed_paddle_top_between_frames and horizontally_near_paddle:
         # Мяч ПРОШЕЛ через верхнюю границу платформы между кадрами.

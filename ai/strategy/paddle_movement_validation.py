@@ -126,7 +126,7 @@ class PaddleMovementValidationMixin:
         self.loop_prevention_system["movement_history"].append(movement)
         if len(self.loop_prevention_system["movement_history"]) > 10:
             self.loop_prevention_system["movement_history"] = (
-                self.loop_prevention_system["movement_history"][-10:]
+                self.loop_prevention_system["movement_history"][-20:]
             )
 
         self.loop_prevention_system["position_history"].append(current_x)

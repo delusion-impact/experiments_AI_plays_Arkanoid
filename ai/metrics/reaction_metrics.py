@@ -257,27 +257,38 @@ class ReactionTimeTracker:
             success: True если перехват был успешным (мяч отбит)
         """
         import logging
-        logger = logging.getLogger('reaction_debug')
-        
+
+        logger = logging.getLogger("reaction_debug")
+
         logger.debug(f"CALL on_ball_intercepted(success={success}) called")
         logger.debug(f"_current_event exists: {self._current_event is not None}")
-        
+
         if self._current_event:
-            logger.debug(f"Before set: successful_intercept = {self._current_event.successful_intercept}")
+            logger.debug(
+                f"Before set: successful_intercept = {self._current_event.successful_intercept}"
+            )
             self._current_event.successful_intercept = success
-            logger.debug(f"After set: successful_intercept = {self._current_event.successful_intercept}")
-            
+            logger.debug(
+                f"After set: successful_intercept = {self._current_event.successful_intercept}"
+            )
+
             self._metrics.events.append(self._current_event)
-            logger.debug(f"✅ Event ADDED! Total events now: {len(self._metrics.events)}, success={success}")
-            
+            logger.debug(
+                f"✅ Event ADDED! Total events now: {len(self._metrics.events)}, success={success}"
+            )
+
             # Проверяем добавилось ли значение правильно
             last_event = self._metrics.events[-1]
-            logger.debug(f"Last event in array: successful_intercept = {last_event.successful_intercept}")
-            
+            logger.debug(
+                f"Last event in array: successful_intercept = {last_event.successful_intercept}"
+            )
+
             # Принудительно пересчитываем метрики сразу после добавления события
             self.calculate_metrics()
-            logger.debug(f"✅ Metrics recalculated. intercept_success_rate = {self._metrics.intercept_success_rate:.1%}")
-            
+            logger.debug(
+                f"✅ Metrics recalculated. intercept_success_rate = {self._metrics.intercept_success_rate:.1%}"
+            )
+
             self._current_event = None
         else:
             logger.debug(f"❌ FAILED: _current_event is None!")
@@ -292,20 +303,23 @@ class ReactionTimeTracker:
         Вызывается когда мяч не был перехвачен и упал.
         """
         import logging
-        logger = logging.getLogger('reaction_debug')
-        
+
+        logger = logging.getLogger("reaction_debug")
+
         logger.debug(f"CALL on_ball_lost() called")
         logger.debug(f"_current_event exists: {self._current_event is not None}")
-        
+
         if self._current_event:
             logger.debug(f"Setting successful_intercept = False")
             self._current_event.successful_intercept = False
             self._metrics.events.append(self._current_event)
             logger.debug(f"✅ Event added! Total events: {len(self._metrics.events)}")
-            
+
             self.calculate_metrics()
-            logger.debug(f"✅ Metrics recalculated. intercept_success_rate = {self._metrics.intercept_success_rate:.1%}")
-            
+            logger.debug(
+                f"✅ Metrics recalculated. intercept_success_rate = {self._metrics.intercept_success_rate:.1%}"
+            )
+
             self._current_event = None
         else:
             logger.debug(f"❌ _current_event is None!")
@@ -375,17 +389,20 @@ class ReactionTimeTracker:
         # Успешность перехватов
         successful = sum(1 for e in events if e.successful_intercept is True)
         total = sum(1 for e in events if e.successful_intercept is not None)
-        
+
         import logging
-        logger = logging.getLogger('reaction_debug')
-        
+
+        logger = logging.getLogger("reaction_debug")
+
         logger.debug(f"[CALC] events count = {len(events)}")
         logger.debug(f"[CALC] total processed events = {total}")
         logger.debug(f"[CALC] successful count = {successful}")
-        
+
         if total > 0:
             self._metrics.intercept_success_rate = successful / total
-            logger.debug(f"[CALC] intercept_success_rate = {self._metrics.intercept_success_rate:.1%}")
+            logger.debug(
+                f"[CALC] intercept_success_rate = {self._metrics.intercept_success_rate:.1%}"
+            )
         else:
             self._metrics.intercept_success_rate = 0.0
             logger.debug(f"[CALC] NO processed events!")

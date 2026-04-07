@@ -85,7 +85,12 @@ class PerformanceLogger:
         self.enable_session_logging = enable_session_logging
 
         # Создаем директорию для логов если её нет
-        self.logs_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "logs", "ai")
+        self.logs_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "..",
+            "logs",
+            "ai",
+        )
         try:
             os.makedirs(self.logs_dir, exist_ok=True)
         except (OSError, PermissionError) as e:
@@ -471,11 +476,15 @@ class PerformanceLogger:
                     existing_results = json.load(f)
             except OSError as e:
                 if not is_frozen():
-                    print(f"[LOG] Не удалось загрузить результаты игр из файла {results_file}: {e}")
+                    print(
+                        f"[LOG] Не удалось загрузить результаты игр из файла {results_file}: {e}"
+                    )
                 existing_results = []
             except json.JSONDecodeError as e:
                 if not is_frozen():
-                    print(f"[LOG] Некорректный формат JSON в файле результатов игр {results_file}: {e}")
+                    print(
+                        f"[LOG] Некорректный формат JSON в файле результатов игр {results_file}: {e}"
+                    )
                 existing_results = []
 
         # Добавляем новый результат
@@ -492,7 +501,9 @@ class PerformanceLogger:
                 )
         except OSError as e:
             if not is_frozen():
-                print(f"[LOG] Не удалось сохранить результаты игр в файл {results_file}: {e}")
+                print(
+                    f"[LOG] Не удалось сохранить результаты игр в файл {results_file}: {e}"
+                )
         except TypeError as e:
             if not is_frozen():
                 print(f"[LOG] Ошибка сериализации при сохранении результатов игр: {e}")

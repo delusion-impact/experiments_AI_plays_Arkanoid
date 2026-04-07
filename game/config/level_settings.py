@@ -68,8 +68,6 @@ class LevelSettingsConstants:
     DEFAULT_MIN_DISTANCE_TO_PADDLE: int = 325  # Минимальное расстояние до платформы
     DEFAULT_LEVEL_SEED: int = 0  # Seed для генерации (0 = случайно)
 
-
-
     # Настройки сохранения/загрузки уровней
     MAX_LEVEL_FILE_SIZE: int = 1024 * 1024  # 1 MB
 

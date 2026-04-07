@@ -9,7 +9,6 @@ from typing import Optional
 
 from ai.game_state import GameState
 
-
 # Константы расчёта позиций
 PADDLE_HEIGHT: int = 15
 VELOCITY_ZERO_THRESHOLD: float = 0.001
@@ -29,7 +28,7 @@ def predict_landing_position(
     screen_width: int,
     ball_radius: int,
     boundary_offset: int,
-    paddle_width: int
+    paddle_width: int,
 ) -> float:
     """
     Точное предсказание X-координаты, где мяч встретится с платформой.
@@ -38,16 +37,16 @@ def predict_landing_position(
     """
     if game_state is None:
         return screen_width / 2.0
-    
+
     if not isinstance(screen_width, int) or screen_width <= 0:
         return 400.0
-    
+
     if not isinstance(ball_radius, int) or ball_radius < 0:
         ball_radius = 8
-    
+
     if not isinstance(boundary_offset, int) or boundary_offset < 0:
         boundary_offset = 0
-    
+
     if not isinstance(paddle_width, int) or paddle_width <= 0:
         paddle_width = 120
 
@@ -81,7 +80,9 @@ def predict_landing_position(
         new_x = current_x + current_vel_x * remaining_time
 
         if new_x < min_center_x:
-            time_to_wall = (min_center_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+            time_to_wall = (
+                (min_center_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+            )
             if time_to_wall > 0 and time_to_wall < remaining_time:
                 current_x = min_center_x
                 remaining_time -= time_to_wall
@@ -90,7 +91,9 @@ def predict_landing_position(
                 current_x = new_x
                 break
         elif new_x > max_center_x:
-            time_to_wall = (max_center_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+            time_to_wall = (
+                (max_center_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+            )
             if time_to_wall > 0 and time_to_wall < remaining_time:
                 current_x = max_center_x
                 remaining_time -= time_to_wall
@@ -110,28 +113,30 @@ def predict_landing_position(
     ball_speed = abs(vel_y)
     if ball_speed >= BALL_SPEED_HIGH_THRESHOLD:
         center_x = screen_width / 2
-        corrected_x = predicted_x + (center_x - predicted_x) * HIGH_SPEED_CORRECTION_FACTOR
+        corrected_x = (
+            predicted_x + (center_x - predicted_x) * HIGH_SPEED_CORRECTION_FACTOR
+        )
         predicted_x = max(min_x, min(max_x, corrected_x))
     elif ball_speed >= BALL_SPEED_MEDIUM_THRESHOLD:
         center_x = screen_width / 2
-        corrected_x = predicted_x + (center_x - predicted_x) * MEDIUM_SPEED_CORRECTION_FACTOR
+        corrected_x = (
+            predicted_x + (center_x - predicted_x) * MEDIUM_SPEED_CORRECTION_FACTOR
+        )
         predicted_x = max(min_x, min(max_x, corrected_x))
 
     return predicted_x
 
 
 def track_ball_position(
-    game_state: GameState,
-    screen_width: int,
-    ball_radius: int
+    game_state: GameState, screen_width: int, ball_radius: int
 ) -> float:
     """Следим за текущей позицией мяча с небольшим упреждением."""
     if game_state is None:
         return screen_width / 2.0
-    
+
     if not isinstance(screen_width, int) or screen_width <= 0:
         return 400.0
-    
+
     if not isinstance(ball_radius, int) or ball_radius < 0:
         ball_radius = 8
 

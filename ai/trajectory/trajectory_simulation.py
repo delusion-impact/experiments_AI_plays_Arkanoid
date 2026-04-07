@@ -11,7 +11,7 @@ from ai.game_state import GameState, Point
 from ai.trajectory.trajectory_simulation_functions import (
     simulate_trajectory,
     simulate_intersection,
-    BALL_RADIUS
+    BALL_RADIUS,
 )
 
 
@@ -32,7 +32,7 @@ class TrajectorySimulator:
             game_state=game_state,
             max_points=max_points,
             screen_width=self.screen_width,
-            screen_height=self.screen_height
+            screen_height=self.screen_height,
         )
 
     def simulate_intersection(
@@ -40,9 +40,7 @@ class TrajectorySimulator:
     ) -> Optional[Point]:
         """Симулирует движение до платформы"""
         return simulate_intersection(
-            game_state=game_state,
-            paddle_y=paddle_y,
-            screen_width=self.screen_width
+            game_state=game_state, paddle_y=paddle_y, screen_width=self.screen_width
         )
 
     def simulate_full_trajectory(

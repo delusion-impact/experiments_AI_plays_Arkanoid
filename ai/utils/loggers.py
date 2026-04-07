@@ -210,7 +210,12 @@ class PerformanceLogger(AsyncLogger):
         )
 
         # Создаем директорию для логов если её нет
-        self.logs_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "logs", "ai")
+        self.logs_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "..",
+            "logs",
+            "ai",
+        )
         try:
             os.makedirs(self.logs_dir, exist_ok=True)
         except (OSError, PermissionError):
@@ -470,7 +475,9 @@ class PerformanceLogger(AsyncLogger):
                     indent=2,
                 )
         except OSError as e:
-            logger.warning(f"Не удалось сохранить лог сессии в файл {self.session_log_file}: {e}")
+            logger.warning(
+                f"Не удалось сохранить лог сессии в файл {self.session_log_file}: {e}"
+            )
         except TypeError as e:
             logger.warning(f"Ошибка сериализации данных лога сессии: {e}")
 
@@ -506,10 +513,14 @@ class PerformanceLogger(AsyncLogger):
                 with open(results_file, "r", encoding="utf-8") as f:
                     existing_results = json.load(f)
             except OSError as e:
-                logger.warning(f"Не удалось загрузить результаты игр из файла {results_file}: {e}")
+                logger.warning(
+                    f"Не удалось загрузить результаты игр из файла {results_file}: {e}"
+                )
                 existing_results = []
             except json.JSONDecodeError as e:
-                logger.warning(f"Некорректный формат JSON в файле результатов игр {results_file}: {e}")
+                logger.warning(
+                    f"Некорректный формат JSON в файле результатов игр {results_file}: {e}"
+                )
                 existing_results = []
 
         existing_results.append(game_result)
@@ -524,7 +535,9 @@ class PerformanceLogger(AsyncLogger):
                     indent=2,
                 )
         except OSError as e:
-            logger.warning(f"Не удалось сохранить результаты игр в файл {results_file}: {e}")
+            logger.warning(
+                f"Не удалось сохранить результаты игр в файл {results_file}: {e}"
+            )
         except TypeError as e:
             logger.warning(f"Ошибка сериализации результатов игр: {e}")
 
@@ -571,14 +584,19 @@ from ai.metrics.reaction_metrics import (
 # Константы
 DEFAULT_FPS = 60
 
+
 # Классы логирования
 class BufferedLogger(logging.Logger):
     """Заглушка для обратной совместимости"""
+
     pass
+
 
 class BufferedLoggerAdapter(logging.LoggerAdapter):
     """Заглушка для обратной совместимости"""
+
     pass
+
 
 __all__ = [
     "AsyncLogger",

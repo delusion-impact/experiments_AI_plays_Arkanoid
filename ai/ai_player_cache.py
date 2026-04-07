@@ -20,7 +20,7 @@ class AIPlayerCacheMixin(AIPlayerProtocol):
             Словарь со статистикой: hits, misses, hit_rate
         """
         from game.game_state_container import game_state
-        
+
         total = game_state.ai.brick_cache_hits + game_state.ai.brick_cache_misses
         hit_rate = game_state.ai.brick_cache_hits / total if total > 0 else 0.0
         return {

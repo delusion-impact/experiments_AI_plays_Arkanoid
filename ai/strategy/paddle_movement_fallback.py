@@ -156,7 +156,11 @@ class PaddleMovementFallbackMixin:
         for i in range(1, len(recent_movements)):
             prev_movement = recent_movements[i - 1]
             current_movement = recent_movements[i]
-            if prev_movement != 0 and current_movement != 0 and prev_movement != current_movement:
+            if (
+                prev_movement != 0
+                and current_movement != 0
+                and prev_movement != current_movement
+            ):
                 alternating_changes += 1
 
         position_history = self.loop_prevention_system["position_history"]

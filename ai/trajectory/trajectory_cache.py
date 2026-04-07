@@ -78,7 +78,9 @@ class TrajectoryCache:
         ball_y = round(game_state.ball_position.y / 5) * 5
         vel_x = round(game_state.ball_velocity.x)
         vel_y = round(game_state.ball_velocity.y)
-        brick_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
+        brick_count = (
+            len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
+        )
         return f"traj_{ball_x}_{ball_y}_{vel_x}_{vel_y}_{brick_count}_{max_points}"
 
     @staticmethod
@@ -89,17 +91,23 @@ class TrajectoryCache:
         vel_x = round(game_state.ball_velocity.x)
         vel_y = round(game_state.ball_velocity.y)
         paddle_y_rounded = round(paddle_y / 5) * 5
-        brick_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
+        brick_count = (
+            len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
+        )
         return f"intersect_{ball_x}_{ball_y}_{vel_x}_{vel_y}_{brick_count}_{paddle_y_rounded}"
 
     @staticmethod
-    def create_after_bounce_key(game_state: GameState, bounce_point: Point, bounce_x: float) -> str:
+    def create_after_bounce_key(
+        game_state: GameState, bounce_point: Point, bounce_x: float
+    ) -> str:
         """Создать ключ кэша для расчёта траектории после отскока"""
         bounce_x_rounded = round(bounce_point.x / 5) * 5
         bounce_y_rounded = round(bounce_point.y / 5) * 5
         bounce_x_pos = round(bounce_x / 5) * 5
         vel_y = round(game_state.ball_velocity.y)
-        return f"after_bounce_{bounce_x_rounded}_{bounce_y_rounded}_{bounce_x_pos}_{vel_y}"
+        return (
+            f"after_bounce_{bounce_x_rounded}_{bounce_y_rounded}_{bounce_x_pos}_{vel_y}"
+        )
 
     def _update_access_order(self, cache_type: str, key: str) -> None:
         """Обновить порядок доступа для LRU стратегии"""
@@ -107,7 +115,9 @@ class TrajectoryCache:
             self._cache_access_order[cache_type].remove(key)
         self._cache_access_order[cache_type].append(key)
 
-    def _store_result(self, cache_dict: Dict[str, Any], cache_type: str, key: str, value: Any) -> None:
+    def _store_result(
+        self, cache_dict: Dict[str, Any], cache_type: str, key: str, value: Any
+    ) -> None:
         """Сохранить результат в кэш с автоматической очисткой при переполнении"""
         if len(cache_dict) >= self._max_size:
             self._evict_old_entries(cache_dict, cache_type)
@@ -118,14 +128,14 @@ class TrajectoryCache:
     def _evict_old_entries(self, cache_dict: Dict[str, Any], cache_type: str) -> None:
         """Удалить наименее используемые записи из кэша (LRU)"""
         if self._cache_access_order[cache_type]:
-            keys_to_remove = self._cache_access_order[cache_type][:self._max_size // 4]
+            keys_to_remove = self._cache_access_order[cache_type][: self._max_size // 4]
             for k in keys_to_remove:
                 if k in cache_dict:
                     del cache_dict[k]
                 if k in self._cache_access_order[cache_type]:
                     self._cache_access_order[cache_type].remove(k)
         else:
-            keys_to_remove = list(cache_dict.keys())[:self._max_size // 4]
+            keys_to_remove = list(cache_dict.keys())[: self._max_size // 4]
             for k in keys_to_remove:
                 del cache_dict[k]
 

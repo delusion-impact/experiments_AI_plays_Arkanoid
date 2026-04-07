@@ -19,14 +19,16 @@ import threading
 import time
 from typing import Any, Dict, List, Optional
 
-
 # ============================================================================
 # ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДЛЯ ОПРЕДЕЛЕНИЯ ПУТЕЙ
 # ============================================================================
 
+
 def get_project_root() -> str:
     """Возвращает абсолютный путь к корню проекта."""
-    return os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    return os.path.abspath(
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    )
 
 
 def is_frozen() -> bool:
@@ -40,7 +42,7 @@ def get_logs_base_dir() -> str:
     """
     project_root = get_project_root()
     logs_dir = os.path.join(project_root, "logs")
-    
+
     try:
         os.makedirs(logs_dir, exist_ok=True)
     except (OSError, PermissionError):
@@ -52,13 +54,14 @@ def get_logs_base_dir() -> str:
                 os.makedirs(logs_dir, exist_ok=True)
         except:
             pass
-    
+
     return logs_dir
 
 
 # ============================================================================
 # Async Logger - Основная обёртка для асинхронного логирования
 # ============================================================================
+
 
 class AsyncLogger:
     """
@@ -152,6 +155,7 @@ class AsyncLogger:
 # ============================================================================
 # Performance Logger - Логирование производительности с метриками
 # ============================================================================
+
 
 class _CustomJSONEncoder(json.JSONEncoder):
     """Кастомный JSON encoder для сериализации Point и других объектов."""
@@ -466,7 +470,9 @@ class PerformanceLogger(AsyncLogger):
                 )
         except OSError as e:
             logger = logging.getLogger(__name__)
-            logger.warning(f"Не удалось сохранить лог сессии в файл {self.session_log_file}: {e}")
+            logger.warning(
+                f"Не удалось сохранить лог сессии в файл {self.session_log_file}: {e}"
+            )
         except TypeError as e:
             logger = logging.getLogger(__name__)
             logger.warning(f"Ошибка сериализации данных лога сессии: {e}")
@@ -491,7 +497,7 @@ class PerformanceLogger(AsyncLogger):
             os.makedirs(ai_dir, exist_ok=True)
         except (OSError, PermissionError):
             pass
-            
+
         results_file = os.path.join(ai_dir, "all_game_results.json")
 
         existing_results = []
@@ -501,11 +507,15 @@ class PerformanceLogger(AsyncLogger):
                     existing_results = json.load(f)
             except OSError as e:
                 logger = logging.getLogger(__name__)
-                logger.warning(f"Не удалось загрузить результаты игр из файла {results_file}: {e}")
+                logger.warning(
+                    f"Не удалось загрузить результаты игр из файла {results_file}: {e}"
+                )
                 existing_results = []
             except json.JSONDecodeError as e:
                 logger = logging.getLogger(__name__)
-                logger.warning(f"Некорректный формат JSON в файле результатов игр {results_file}: {e}")
+                logger.warning(
+                    f"Некорректный формат JSON в файле результатов игр {results_file}: {e}"
+                )
                 existing_results = []
 
         existing_results.append(game_result)
@@ -521,7 +531,9 @@ class PerformanceLogger(AsyncLogger):
                 )
         except OSError as e:
             logger = logging.getLogger(__name__)
-            logger.warning(f"Не удалось сохранить результаты игр в файл {results_file}: {e}")
+            logger.warning(
+                f"Не удалось сохранить результаты игр в файл {results_file}: {e}"
+            )
         except TypeError as e:
             logger = logging.getLogger(__name__)
             logger.warning(f"Ошибка сериализации результатов игр: {e}")
@@ -569,14 +581,19 @@ from ai.metrics.reaction_metrics import (
 # Константы
 DEFAULT_FPS = 60
 
+
 # Классы логирования
 class BufferedLogger(logging.Logger):
     """Заглушка для обратной совместимости"""
+
     pass
+
 
 class BufferedLoggerAdapter(logging.LoggerAdapter):
     """Заглушка для обратной совместимости"""
+
     pass
+
 
 __all__ = [
     "AsyncLogger",

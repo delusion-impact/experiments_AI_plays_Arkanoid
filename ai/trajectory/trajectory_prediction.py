@@ -20,10 +20,9 @@ from ai.trajectory.ball_simulation import (
     simulate_ball_trajectory,
     calculate_simple_intersection,
     calculate_ultra_fast_intersection,
-    BALL_RADIUS
+    BALL_RADIUS,
 )
 from ai.config import PaddleConfig
-
 
 # Константы предсказания траектории
 DEFAULT_CACHE_MAX_SIZE: int = 200
@@ -88,18 +87,34 @@ class TrajectoryPredictor:
     ) -> Optional[Point]:
         """Предсказывает точку пересечения мяча с платформой"""
         ball_speed = abs(game_state.ball_velocity.y)
-        bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else BRICKS_FALLBACK_COUNT
+        bricks_count = (
+            len(game_state.remaining_bricks)
+            if game_state.remaining_bricks
+            else BRICKS_FALLBACK_COUNT
+        )
         ball_y = game_state.ball_position.y
 
         # Выбор стратегии расчёта в зависимости от условий
         if bricks_count <= 1:
             return self._full_trajectory_simulation(game_state, paddle_y)
 
-        if ball_speed >= BALL_SPEED_FAST_THRESHOLD and bricks_count >= ULTRA_FAST_BRICK_THRESHOLD and ball_y < ULTRA_FAST_BALL_HEIGHT:
-            return calculate_ultra_fast_intersection(game_state, paddle_y, self.screen_width)
+        if (
+            ball_speed >= BALL_SPEED_FAST_THRESHOLD
+            and bricks_count >= ULTRA_FAST_BRICK_THRESHOLD
+            and ball_y < ULTRA_FAST_BALL_HEIGHT
+        ):
+            return calculate_ultra_fast_intersection(
+                game_state, paddle_y, self.screen_width
+            )
 
-        if ball_speed >= BALL_SPEED_MEDIUM_THRESHOLD and bricks_count >= FAST_BRICK_THRESHOLD and ball_y < FAST_BALL_HEIGHT:
-            return calculate_simple_intersection(game_state, paddle_y, self.screen_width)
+        if (
+            ball_speed >= BALL_SPEED_MEDIUM_THRESHOLD
+            and bricks_count >= FAST_BRICK_THRESHOLD
+            and ball_y < FAST_BALL_HEIGHT
+        ):
+            return calculate_simple_intersection(
+                game_state, paddle_y, self.screen_width
+            )
 
         return self._full_trajectory_simulation(game_state, paddle_y)
 
@@ -107,7 +122,9 @@ class TrajectoryPredictor:
         self, game_state: GameState, bounce_point: Point, bounce_x: float
     ) -> List[Point]:
         """Предсказывает траекторию мяча после отскока от платформы"""
-        cache_key = TrajectoryCache.create_after_bounce_key(game_state, bounce_point, bounce_x)
+        cache_key = TrajectoryCache.create_after_bounce_key(
+            game_state, bounce_point, bounce_x
+        )
         cached = self._cache.get_after_bounce(cache_key)
         if cached is not None:
             return cached

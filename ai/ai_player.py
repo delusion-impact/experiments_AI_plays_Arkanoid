@@ -259,6 +259,7 @@ class AIPlayer(
 
         try:
             from game.game_config import BALL_SPEED_DEFAULT
+
             initial_ball_speed = BALL_SPEED_DEFAULT
         except ImportError:
             initial_ball_speed = 15  # Fallback значение

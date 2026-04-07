@@ -15,7 +15,7 @@ def handle_ceiling_bounce(
     screen_width: int,
     paddle_width: int,
     boundary_offset: int,
-    brick_coordinates: Optional[list[dict]] = None
+    brick_coordinates: Optional[list[dict]] = None,
 ) -> int:
     """
     Специальная логика для позиционирования при отскоке мяча от потолка.
@@ -29,7 +29,9 @@ def handle_ceiling_bounce(
     if ball_y < 30 and vel_y > 0:
         if abs(vel_x) < 2:
             if brick_coordinates:
-                avg_brick_x = sum(c["x"] for c in brick_coordinates) / len(brick_coordinates)
+                avg_brick_x = sum(c["x"] for c in brick_coordinates) / len(
+                    brick_coordinates
+                )
                 target_x = (ball_x + avg_brick_x) / 2.0
             else:
                 center_x = screen_width // 2

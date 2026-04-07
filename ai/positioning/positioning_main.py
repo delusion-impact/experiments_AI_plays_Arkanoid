@@ -11,9 +11,14 @@
 from typing import Optional
 
 from ..ai_player_protocol import AIPlayerProtocol
-from ai.positioning.position_calculations import predict_landing_position, track_ball_position
+from ai.positioning.position_calculations import (
+    predict_landing_position,
+    track_ball_position,
+)
 from ai.positioning.ceiling_bounce_handler import handle_ceiling_bounce
-from ai.positioning.few_bricks_optimizer import calculate_precise_position_for_few_bricks
+from ai.positioning.few_bricks_optimizer import (
+    calculate_precise_position_for_few_bricks,
+)
 
 
 class PositioningMainMixin(AIPlayerProtocol):
@@ -36,7 +41,7 @@ class PositioningMainMixin(AIPlayerProtocol):
             screen_width=self.screen_width,
             ball_radius=self.config.ball.radius,
             boundary_offset=self.config.paddle.boundary_offset,
-            paddle_width=self.paddle_width
+            paddle_width=self.paddle_width,
         )
 
     def _handle_ceiling_bounce_positioning(self) -> int:
@@ -46,18 +51,22 @@ class PositioningMainMixin(AIPlayerProtocol):
         """
         if not self.current_game_state:
             return self.screen_width // 2
-        
-        if not hasattr(self, 'config') or self.config is None or not hasattr(self.config, 'paddle'):
+
+        if (
+            not hasattr(self, "config")
+            or self.config is None
+            or not hasattr(self.config, "paddle")
+        ):
             boundary_offset = 0
         else:
-            boundary_offset = getattr(self.config.paddle, 'boundary_offset', 0)
+            boundary_offset = getattr(self.config.paddle, "boundary_offset", 0)
 
         return handle_ceiling_bounce(
             game_state=self.current_game_state,
             screen_width=self.screen_width,
             paddle_width=self.paddle_width,
             boundary_offset=boundary_offset,
-            brick_coordinates=getattr(self.targeting_system, 'brick_coordinates', None)
+            brick_coordinates=getattr(self.targeting_system, "brick_coordinates", None),
         )
 
     def _track_ball_position(self) -> float:
@@ -68,7 +77,7 @@ class PositioningMainMixin(AIPlayerProtocol):
         return track_ball_position(
             game_state=self.current_game_state,
             screen_width=self.screen_width,
-            ball_radius=self.config.ball.radius
+            ball_radius=self.config.ball.radius,
         )
 
     def _calculate_precise_position_for_few_bricks(
@@ -88,5 +97,5 @@ class PositioningMainMixin(AIPlayerProtocol):
             paddle_width=self.paddle_width,
             boundary_offset=self.config.paddle.boundary_offset,
             ball_radius=self.config.ball.radius,
-            trajectory_predictor=self.trajectory_predictor
+            trajectory_predictor=self.trajectory_predictor,
         )

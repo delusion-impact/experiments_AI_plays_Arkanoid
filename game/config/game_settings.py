@@ -320,7 +320,7 @@ def get_game_directory() -> str:
         # Используем game/.resources/ теперь это единственный правильный путь
         current_dir = os.path.dirname(os.path.abspath(__file__))  # game/config/
         game_dir = os.path.dirname(current_dir)  # game/
-        resources_dir = game_dir  
+        resources_dir = game_dir
         return resources_dir
 
     # Для exe файлов используем директорию exe файла (там находятся ресурсы после сборки)
@@ -370,7 +370,9 @@ def get_settings_file_path() -> str:
                         os.path.abspath(__file__)
                     )  # src/game/
                     src_dir = os.path.dirname(current_dir)  # src/
-                    fallback_dir = os.path.join(src_dir, ".resources")  # src/.resources/
+                    fallback_dir = os.path.join(
+                        src_dir, ".resources"
+                    )  # src/.resources/
                     resources_dir = safe_join_path(fallback_dir, "")
                     if not os.path.exists(resources_dir):
                         try:
@@ -499,7 +501,7 @@ class SettingsManager:
             self._dirty = False  # После загрузки данные не изменены
 
             logger.debug(f"Настройки загружены из {self._settings_file}")
-            
+
             # Логирование статуса музыки
             music_status = self.get_music_on_start()
             if music_status:

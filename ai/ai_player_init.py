@@ -96,19 +96,19 @@ class AIPlayerInitMixin:
                 settings_manager = SettingsManager(lazy_load=False)
                 should_delete = settings_manager.get_delete_ai_logs_on_start()
                 music_enabled = settings_manager.get_music_on_start()
-                
+
                 # Всегда отображаем текущий статус в логах
                 if not is_frozen():
                     if should_delete:
                         print("[LOG] Удаление логов при старте ВКЛЮЧЕНО в настройках")
                     else:
                         print("[LOG] Удаление логов при старте ОТКЛЮЧЕНО в настройках")
-                    
+
                     if music_enabled:
                         print("[MUSIC] Музыка при старте ВКЛЮЧЕНО в настройках")
                     else:
                         print("[MUSIC] Музыка при старте ОТКЛЮЧЕНО в настройках")
-                        
+
             except Exception as e:
                 # Если не удалось загрузить настройки, НЕ УДАЛЯЕМ логи по умолчанию!
                 should_delete = False
@@ -173,9 +173,11 @@ class AIPlayerInitMixin:
             # Создаем базовую директорию для логов если её нет
             # ✅ ИСПРАВЛЕНО: Всегда используем корневую папку logs/ проекта
             # Ошибка дублирования была здесь: относительный путь .. создавал логи внутри ai/ai/
-            project_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+            project_root = os.path.abspath(
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+            )
             base_logs_dir = os.path.join(project_root, "logs", "game")
-            
+
             try:
                 os.makedirs(base_logs_dir, exist_ok=True)
             except (OSError, PermissionError):

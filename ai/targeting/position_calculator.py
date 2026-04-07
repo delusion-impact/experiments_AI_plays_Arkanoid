@@ -14,12 +14,14 @@ from typing import Any, Optional
 
 from ai.trajectory.trajectory_prediction import TrajectoryPredictor
 from ai.targeting.safety_helpers import ensure_safe_paddle_position
-from ai.targeting.offset_calculations import calculate_optimal_offset, adjust_offset_from_history
+from ai.targeting.offset_calculations import (
+    calculate_optimal_offset,
+    adjust_offset_from_history,
+)
 from ai.targeting.few_bricks_calculator import calculate_precise_position_for_few_bricks
 
 from ..config import AIConfig
 from ..game_state import GameState
-
 
 # Константы расчёта позиций
 SAFE_SCREEN_MARGIN: int = 30
@@ -66,8 +68,11 @@ class PositionCalculator:
     ) -> float:
         """Метод сохранён для обратной совместимости."""
         return ensure_safe_paddle_position(
-            paddle_center_x, landing_x, paddle_half_width,
-            self.screen_width, self.config.paddle.boundary_offset
+            paddle_center_x,
+            landing_x,
+            paddle_half_width,
+            self.screen_width,
+            self.config.paddle.boundary_offset,
         )
 
     def calculate_optimal_offset(
@@ -75,8 +80,11 @@ class PositionCalculator:
     ) -> float:
         """Рассчитывает оптимальное смещение на платформе для попадания в кубик."""
         return calculate_optimal_offset(
-            landing_x, target_brick, game_state,
-            self.paddle_width, self.targeting_system.hit_patterns
+            landing_x,
+            target_brick,
+            game_state,
+            self.paddle_width,
+            self.targeting_system.hit_patterns,
         )
 
     def adjust_offset_from_history(self, offset: float, target_brick: Any) -> float:
@@ -90,8 +98,12 @@ class PositionCalculator:
     ) -> Optional[float]:
         """Вычисляет точную позицию платформы для попадания в оставшиеся блоки."""
         return calculate_precise_position_for_few_bricks(
-            landing_x, game_state, self.screen_width,
-            self.paddle_width, self.config, self.trajectory_predictor
+            landing_x,
+            game_state,
+            self.screen_width,
+            self.paddle_width,
+            self.config,
+            self.trajectory_predictor,
         )
 
     def calculate_position_with_target_brick(
@@ -111,11 +123,11 @@ class PositionCalculator:
             return None
         if zones is None:
             zones = {}
-        
+
         # Защита от отсутствия атрибутов в self
-        if not hasattr(self, 'targeting_system') or self.targeting_system is None:
+        if not hasattr(self, "targeting_system") or self.targeting_system is None:
             return None
-        if not hasattr(self, 'paddle_width') or self.paddle_width <= 0:
+        if not hasattr(self, "paddle_width") or self.paddle_width <= 0:
             return None
 
         optimal_offset = self.calculate_optimal_offset(
@@ -137,7 +149,9 @@ class PositionCalculator:
         if paddle_left_edge < SAFE_SCREEN_MARGIN:
             optimal_position = SAFE_SCREEN_MARGIN + paddle_half_width
         elif paddle_right_edge > self.screen_width - SAFE_SCREEN_MARGIN:
-            optimal_position = self.screen_width - SAFE_SCREEN_MARGIN - paddle_half_width
+            optimal_position = (
+                self.screen_width - SAFE_SCREEN_MARGIN - paddle_half_width
+            )
 
         optimal_position = self._ensure_safe_paddle_position(
             optimal_position, landing_x, paddle_half_width
@@ -154,13 +168,16 @@ class PositionCalculator:
             return None
         if not game_state:
             return None
-        
+
         # Защита от отсутствия атрибутов
-        if not hasattr(self, 'trajectory_predictor') or self.trajectory_predictor is None:
+        if (
+            not hasattr(self, "trajectory_predictor")
+            or self.trajectory_predictor is None
+        ):
             return None
-        if not hasattr(self, 'paddle_width') or self.paddle_width <= 0:
+        if not hasattr(self, "paddle_width") or self.paddle_width <= 0:
             return None
-        if not hasattr(game_state, 'paddle_position'):
+        if not hasattr(game_state, "paddle_position"):
             return None
 
         paddle_y = game_state.paddle_position.y
@@ -206,7 +223,9 @@ class PositionCalculator:
 
                     brick_x = getattr(brick, "x", 0)
                     brick_y = getattr(brick, "y", 0)
-                    brick_width = getattr(brick, "width", self.config.brick.default_width)
+                    brick_width = getattr(
+                        brick, "width", self.config.brick.default_width
+                    )
                     brick_height = getattr(brick, "height", DEFAULT_BRICK_HEIGHT)
 
                     if (
@@ -227,7 +246,9 @@ class PositionCalculator:
         optimal_position = landing_x - (best_offset * paddle_half_width)
 
         min_position = paddle_half_width
-        max_position = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+        max_position = (
+            self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+        )
         optimal_position = max(min_position, min(max_position, optimal_position))
 
         optimal_position = self._ensure_safe_paddle_position(

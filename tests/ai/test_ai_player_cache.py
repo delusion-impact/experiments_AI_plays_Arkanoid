@@ -8,7 +8,7 @@ from game.game_state_container import GameStateContainer
 
 class TestAIPlayerCacheMixin:
     """Тесты для миксина AIPlayerCacheMixin."""
-    
+
     def setup_method(self):
         """Подготовка перед каждым тестом: сброс глобального состояния."""
         GameStateContainer().reset_all()
@@ -30,7 +30,7 @@ class TestAIPlayerCacheMixin:
 
     def test_get_brick_cache_stats_with_hits(self):
         """Тест получения статистики кэша с попаданиями."""
-        
+
         state = GameStateContainer()
         state.ai.brick_cache_hits = 10
         state.ai.brick_cache_misses = 5
@@ -49,7 +49,7 @@ class TestAIPlayerCacheMixin:
 
     def test_get_brick_cache_stats_perfect_hit_rate(self):
         """Тест статистики с идеальным hit rate."""
-        
+
         state = GameStateContainer()
         state.ai.brick_cache_hits = 20
         state.ai.brick_cache_misses = 0

@@ -38,7 +38,10 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         """
         Рассчитывает адаптивную скорость платформы на основе физики игры.
         """
-        base_paddle_speed = max(PADDLE_MIN_SPEED, min(int(ball_speed * BALL_SPEED_MULTIPLIER), PADDLE_MAX_SPEED))
+        base_paddle_speed = max(
+            PADDLE_MIN_SPEED,
+            min(int(ball_speed * BALL_SPEED_MULTIPLIER), PADDLE_MAX_SPEED),
+        )
         min_speed = PADDLE_MIN_SPEED
         max_speed = PADDLE_MAX_SPEED
 
@@ -46,22 +49,22 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
             return base_paddle_speed
 
         distance_to_optimal = abs(optimal_x - current_x)
-        
+
         # ✅ КРИТИЧЕСКАЯ ЗОНА: Мяч близко к платформе
         if self.is_ball_moving_towards_paddle() and self.current_game_state:
             ball_y = self.current_game_state.ball_position.y
             paddle_y = self.current_game_state.paddle_position.y
             ball_vel_y = self.current_game_state.ball_velocity.y
-            
+
             # Рассчитываем оставшееся время до столкновения
             time_to_impact = (paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 999
-            
+
             # ✅ РЕЖИМ ЭКСТРЕННОГО ДВИЖЕНИЯ: меньше 12 кадров до падения
             if time_to_impact < 12:
                 # Полностью отключаем ВСЕ ограничения, пороги и сглаживание
                 # Движемся на максимальной скорости прямо к цели
                 return PADDLE_MAX_SPEED if optimal_x > current_x else -PADDLE_MAX_SPEED
-            
+
             # ✅ ЗОНА ВЫСОКОГО ПРИОРИТЕТА: меньше 30 кадров
             elif time_to_impact < 30:
                 # НИКАКОГО ПОРОГА ОСТАНОВКИ. Движемся пока не доедем точно.
@@ -99,18 +102,22 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
                     # Единственная цель - не пропустить мяч
                     ball_x = self.current_game_state.ball_position.x
                     emergency_target = self._clamp_paddle_position(int(ball_x))
-                    
+
                     distance_to_ball = abs(emergency_target - current_x)
-                    
+
                     self._logger.warning(
                         f"[EMERGENCY MODE] Осталось {time_to_meeting:.1f} кадров до падения! "
                         f"Целевая позиция {optimal_x:.0f}px, актуальная позиция мяча {ball_x:.0f}px, "
                         f"дистанция до мяча {distance_to_ball:.0f}px. Движемся прямо под мяч!"
                     )
-                    
+
                     # Максимальная возможная скорость, никаких ограничений
-                    return PADDLE_MAX_SPEED if emergency_target > current_x else -PADDLE_MAX_SPEED
-            
+                    return (
+                        PADDLE_MAX_SPEED
+                        if emergency_target > current_x
+                        else -PADDLE_MAX_SPEED
+                    )
+
             elif time_to_meeting <= TIME_CRITICAL_LEVEL1:
                 required_speed = max(
                     float(base_paddle_speed * 2.5),
@@ -154,7 +161,9 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
                 and time_to_meeting > 0
             ):
                 # Динамический множитель скорости при критической нехватке времени
-                needed_speed_ratio = distance_to_optimal / (time_to_meeting * ball_speed * 0.8)
+                needed_speed_ratio = distance_to_optimal / (
+                    time_to_meeting * ball_speed * 0.8
+                )
                 dynamic_multiplier = 1.0 + min(0.5, (needed_speed_ratio - 1.0) * 0.7)
                 required_speed *= dynamic_multiplier
 
@@ -205,7 +214,7 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         self.loop_prevention_system["movement_history"].append(movement)
         if len(self.loop_prevention_system["movement_history"]) > 20:
             self.loop_prevention_system["movement_history"] = (
-                self.loop_prevention_system["movement_history"][-10:]
+                self.loop_prevention_system["movement_history"][-20:]
             )
 
         self.loop_prevention_system["position_history"].append(current_x)

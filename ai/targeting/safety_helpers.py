@@ -10,9 +10,10 @@ from typing import Optional
 
 from ai.config import PaddleConfig
 
-
 # Константы безопасности позиционирования
-SAFE_EDGE_DISTANCE: int = 25  # Минимальное расстояние от края платформы до точки попадания мяча
+SAFE_EDGE_DISTANCE: int = (
+    25  # Минимальное расстояние от края платформы до точки попадания мяча
+)
 SAFE_SCREEN_MARGIN: int = 30
 
 
@@ -21,7 +22,7 @@ def ensure_safe_paddle_position(
     landing_x: float,
     paddle_half_width: float,
     screen_width: int,
-    boundary_offset: Optional[int] = None
+    boundary_offset: Optional[int] = None,
 ) -> float:
     """
     Обеспечивает безопасную позицию платформы, предотвращая попадание мяча в углы.
@@ -48,7 +49,7 @@ def ensure_safe_paddle_position(
         return paddle_center_x
     if screen_width is None or screen_width <= 0:
         return paddle_center_x
-    
+
     # Приведение типов и защита от некорректных значений
     try:
         paddle_center_x = float(paddle_center_x)
@@ -57,7 +58,7 @@ def ensure_safe_paddle_position(
         screen_width = int(screen_width)
     except (TypeError, ValueError):
         return paddle_center_x
-    
+
     safe_edge_distance = SAFE_EDGE_DISTANCE
 
     # Вычисляем края платформы при текущей позиции

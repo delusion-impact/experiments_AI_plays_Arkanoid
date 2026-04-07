@@ -106,5 +106,3 @@ def render_game_frame(
 
     pygame.display.flip()
     clock.tick(FPS)
-
-

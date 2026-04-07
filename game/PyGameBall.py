@@ -241,12 +241,14 @@ def _setup_console_encoding() -> None:
     """Настройка кодировки консоли для Windows и перенаправление вывода в exe сборке"""
     if getattr(sys, "frozen", False):
         import io
+
         try:
             sys.stdout = io.StringIO()
             sys.stderr = io.StringIO()
         except (AttributeError, ValueError):
             try:
                 import os
+
                 devnull = os.devnull
                 sys.stdout = open(devnull, "w")
                 sys.stderr = open(devnull, "w")
@@ -255,17 +257,25 @@ def _setup_console_encoding() -> None:
     elif sys.platform == "win32":
         try:
             import io
+
             sys.stdout = io.TextIOWrapper(
-                sys.stdout.buffer, encoding="utf-8", errors="replace",
-                line_buffering=True, write_through=True
+                sys.stdout.buffer,
+                encoding="utf-8",
+                errors="replace",
+                line_buffering=True,
+                write_through=True,
             )
             sys.stderr = io.TextIOWrapper(
-                sys.stderr.buffer, encoding="utf-8", errors="replace",
-                line_buffering=True, write_through=True
+                sys.stderr.buffer,
+                encoding="utf-8",
+                errors="replace",
+                line_buffering=True,
+                write_through=True,
             )
         except (AttributeError, ValueError):
             try:
                 import os
+
                 os.system("chcp 65001 >nul 2>&1")
             except:
                 pass
@@ -283,9 +293,13 @@ def _handle_level_generation(new_bricks):
                 ENABLE_LEVEL_GENERATION = False
 
         if ENABLE_LEVEL_GENERATION and generate_new_level is not None:
-            print(f"[DEBUG] Генерация уровня: ENABLE={ENABLE_LEVEL_GENERATION}, func={generate_new_level}")
+            print(
+                f"[DEBUG] Генерация уровня: ENABLE={ENABLE_LEVEL_GENERATION}, func={generate_new_level}"
+            )
             new_bricks = generate_new_level()
-            print(f"[DEBUG] Сгенерировано кирпичей: {len(new_bricks) if new_bricks else 0}")
+            print(
+                f"[DEBUG] Сгенерировано кирпичей: {len(new_bricks) if new_bricks else 0}"
+            )
     return new_bricks
 
 
@@ -303,7 +317,9 @@ def _log_freeze_stats(frame_counter, freeze_monitor, logger):
             )
 
 
-def _finalize_game_exit(training_mode, ai_player, training_rounds, logger, freeze_monitor):
+def _finalize_game_exit(
+    training_mode, ai_player, training_rounds, logger, freeze_monitor
+):
     """Финальная обработка при выходе из игры"""
     save_training_data_on_exit(
         training_mode,
@@ -461,7 +477,9 @@ def main() -> None:
                     ai_player is not None
                 ), "ai_player должен быть создан в режиме обучения"
                 if ai_player is None:
-                    logger.error("[CRITICAL ERROR] ai_player is None in training mode! Recreating...")
+                    logger.error(
+                        "[CRITICAL ERROR] ai_player is None in training mode! Recreating..."
+                    )
                     ai_player = create_ai_player_system(logger)
                 update_ai_logic(
                     ai_player,
@@ -511,7 +529,7 @@ def main() -> None:
                     training_rounds,
                 )
                 should_exit = physics_result[0]
-                
+
                 if should_exit:
                     pygame.quit()
                     return
@@ -519,10 +537,20 @@ def main() -> None:
                 new_paddle = physics_result[1]
                 if new_paddle is not None:
                     processed_bricks = _handle_level_generation(physics_result[3])
-                    
+
                     restart_params = list(physics_result[1:10])
                     restart_params[2] = processed_bricks
-                    restart_params = tuple(restart_params) + (paddle, ball, bricks, score, lives_left, game_over, game_started, game_start_time, ai_player)
+                    restart_params = tuple(restart_params) + (
+                        paddle,
+                        ball,
+                        bricks,
+                        score,
+                        lives_left,
+                        game_over,
+                        game_started,
+                        game_start_time,
+                        ai_player,
+                    )
                     (
                         paddle,
                         ball,
@@ -534,7 +562,7 @@ def main() -> None:
                         game_start_time,
                         ai_player,
                     ) = apply_restart_result(*restart_params)
-                    
+
                     new_training_rounds = physics_result[9]
                     if new_training_rounds is not None:
                         training_rounds = new_training_rounds
@@ -542,9 +570,15 @@ def main() -> None:
 
                 # Обновляем отдельные переменные состояния
                 score = physics_result[4] if physics_result[4] is not None else score
-                lives_left = physics_result[5] if physics_result[5] is not None else lives_left
-                game_over = physics_result[6] if physics_result[6] is not None else game_over
-                game_started = physics_result[7] if physics_result[7] is not None else game_started
+                lives_left = (
+                    physics_result[5] if physics_result[5] is not None else lives_left
+                )
+                game_over = (
+                    physics_result[6] if physics_result[6] is not None else game_over
+                )
+                game_started = (
+                    physics_result[7] if physics_result[7] is not None else game_started
+                )
 
         # Отрисовка игры используя модуль game_loop_rendering
         render_game_frame(
@@ -570,7 +604,9 @@ def main() -> None:
 
         # В режиме обучения игра продолжается до завершения
 
-    _finalize_game_exit(training_mode, ai_player, training_rounds, logger, freeze_monitor)
+    _finalize_game_exit(
+        training_mode, ai_player, training_rounds, logger, freeze_monitor
+    )
 
 
 if __name__ == "__main__":

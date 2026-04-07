@@ -47,12 +47,14 @@ def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
     # Выбираем случайно левый или правый сектор
     use_left_sector = random.choice([True, False])
 
+    # ✅ ИСПРАВЛЕНО: Диапазон углов 35°-55°, исключены граничные 30° и 60°
+    # Это убирает слишком горизонтальные полеты при которых платформа не успевает
     if use_left_sector:
-        # Левый сектор: от -60° до -30°
-        angle_degrees = random.uniform(-60, -30)
+        # Левый сектор: от -55° до -35°
+        angle_degrees = random.uniform(-55, -35)
     else:
-        # Правый сектор: от +30° до +60°
-        angle_degrees = random.uniform(30, 60)
+        # Правый сектор: от +35° до +55°
+        angle_degrees = random.uniform(35, 55)
 
     # Конвертируем в радианы
     angle_radians = math.radians(angle_degrees)
@@ -107,38 +109,28 @@ def handle_game_restart_training(
     Returns:
         Tuple: (new_paddle, new_ball, new_bricks, new_score, new_lives_left, game_over, game_started, new_game_start_time)
     """
-    _consecutive_perfect_wins = game_state.game.get('consecutive_perfect_wins', 0)
+    _consecutive_perfect_wins = game_state.game.get("consecutive_perfect_wins", 0)
 
-    # Увеличиваем скорость после КАЖДОЙ победы (+1), в пределах [BALL_SPEED_MIN, BALL_SPEED_MAX]
+    # ✅ ИСПРАВЛЕНО: Увеличение скорости теперь ТОЛЬКО в on_game_end() в AIPlayer
+    # Убрано дублирующее увеличение которое давало +2 скорости за победу
     if is_victory:
-        victory_counter = game_state.game.get('victory_counter', 0)
-        
+        victory_counter = game_state.game.get("victory_counter", 0)
+
         # Инкрементируем счетчик побед
         new_victory_counter = victory_counter + 1
-        # GameStateDomain uses attribute-style storage via set/get, not dict item assignment
         game_state.game.set("victory_counter", new_victory_counter)
-        
-        # Получаем текущую скорость из AI/мяча, нормализуем в разрешенный диапазон и увеличиваем на 1
-        current_ai_speed = ai_player.get_optimal_ball_speed() if ai_player else ball.current_speed
-        current_ai_speed = max(BALL_SPEED_MIN, min(BALL_SPEED_MAX, int(current_ai_speed)))
-        new_speed = min(BALL_SPEED_MAX, current_ai_speed + 1)
 
-        # Обновляем скорость во всех местах где она хранится
-        if ai_player:
-            if hasattr(ai_player, "training_parameters"):
-                ai_player.training_parameters["ball_speed"] = new_speed
-            if hasattr(ai_player, "performance_metrics"):
-                ai_player.performance_metrics["current_ball_speed"] = new_speed
-            if hasattr(ai_player, "current_ball_speed"):
-                ai_player.current_ball_speed = new_speed
+        # ✅ Теперь используем уже обновленную скорость из AI которая рассчиталась в on_game_end()
+        if ai_player and hasattr(ai_player, "performance_metrics"):
+            new_speed = ai_player.performance_metrics.get(
+                "current_ball_speed", BALL_SPEED_DEFAULT
+            )
+            ball.set_speed(new_speed)
 
-        # Обновляем скорость в текущем объекте мяча, чтобы HUD сразу показывал актуальное значение
-        ball.set_speed(new_speed)
-
-        logger.info(
-            f"[SPEED INCREASE] Скорость мяча увеличена после победы: {current_ai_speed} -> {new_speed}"
-        )
-        print(f"[SPEED] Скорость мяча увеличена до {new_speed}")
+            logger.info(
+                f"[SPEED] Используется обновленная скорость после победы: {new_speed}"
+            )
+            print(f"[SPEED] Скорость мяча установлена: {new_speed}")
     if not training_mode or ai_player is None:
         # В обычном режиме не перезапускаем автоматически
         return paddle, ball, bricks, score, lives_left, True, False, game_start_time
@@ -197,7 +189,9 @@ def handle_game_restart_training(
     new_ball = Ball()
     # ✅ ИСПРАВЛЕНО: ПРИ ПЕРЕЗАПУСКЕ ИСПОЛЬЗУЕМ СКОРОСТЬ ИЗ СОСТОЯНИЯ AI
     if ai_player and hasattr(ai_player, "performance_metrics"):
-        target_speed = ai_player.performance_metrics.get("current_ball_speed", BALL_SPEED_DEFAULT)
+        target_speed = ai_player.performance_metrics.get(
+            "current_ball_speed", BALL_SPEED_DEFAULT
+        )
     else:
         target_speed = settings_manager.get_ball_speed()
     target_speed = max(BALL_SPEED_MIN, min(BALL_SPEED_MAX, int(target_speed)))
@@ -664,7 +658,7 @@ def apply_restart_result(
         # Защитная проверка: если new_ai_player None - используем существующий
         if new_ai_player is None:
             new_ai_player = ai_player
-            
+
         return (
             new_paddle,
             new_ball,
@@ -744,7 +738,7 @@ def handle_victory_check(
         actual_training_rounds = 0
     else:
         actual_training_rounds = training_rounds
-        
+
     if len(bricks) > 0:
         return False, None, None, None, None, None, None, None, None, None, None
 

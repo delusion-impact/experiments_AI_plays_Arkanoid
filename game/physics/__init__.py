@@ -11,8 +11,11 @@ Modules:
 - main_physics: Main processing function
 """
 
-from game.physics.ball_physics import (
+from game.game_loop_physics_ball import (
     update_ball_physics,
+)
+
+from game.game_loop_physics_paddle import (
     check_paddle_collisions,
     handle_paddle_top_bounce,
     handle_ball_stuck,
@@ -31,18 +34,20 @@ from game.physics.game_state_restart import (
     handle_game_restart_training,
     apply_restart_result,
     position_ball_on_paddle,
-    set_random_ball_angle,
 )
 
-from game.physics.game_state_collision import (
-    handle_paddle_side_collision,
+from game.physics.game_state_restart_helpers import (
+    set_random_ball_angle,
+    create_new_game_objects,
+    finalize_game_restart,
 )
 
 from game.game_loop_physics_restart import (
+    handle_paddle_side_collision,
     handle_victory_check,
 )
 
-from game.physics.main_physics import (
+from game.game_loop_physics import (
     process_ball_physics_and_collisions,
 )
 
@@ -58,6 +63,8 @@ __all__ = [
     "apply_restart_result",
     "position_ball_on_paddle",
     "set_random_ball_angle",
+    "create_new_game_objects",
+    "finalize_game_restart",
     "handle_paddle_side_collision",
     "handle_victory_check",
     "process_ball_physics_and_collisions",

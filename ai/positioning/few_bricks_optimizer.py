@@ -10,7 +10,6 @@ from typing import Optional
 from ai.game_state import GameState
 from ai.trajectory.trajectory_prediction import TrajectoryPredictor
 
-
 # Константы оптимизатора малого количества блоков
 MAX_BRICKS_COUNT: int = 10
 CRITICAL_BRICK_COUNT: int = 1
@@ -46,7 +45,7 @@ def calculate_precise_position_for_few_bricks(
     paddle_width: int,
     boundary_offset: int,
     ball_radius: int,
-    trajectory_predictor: TrajectoryPredictor
+    trajectory_predictor: TrajectoryPredictor,
 ) -> Optional[float]:
     """
     Вычисляет точную позицию платформы для попадания в оставшиеся блоки (1-10 блоков).
@@ -151,7 +150,10 @@ def calculate_precise_position_for_few_bricks(
 
             if min_distance_to_brick <= MISS_DISTANCE_THRESHOLD:
                 will_hit = True
-                hit_confidence = max(MIN_HIT_CONFIDENCE, 1.0 - (min_distance_to_brick / MISS_DISTANCE_THRESHOLD))
+                hit_confidence = max(
+                    MIN_HIT_CONFIDENCE,
+                    1.0 - (min_distance_to_brick / MISS_DISTANCE_THRESHOLD),
+                )
 
         if will_hit:
             distance_to_paddle = paddle_y - brick_y

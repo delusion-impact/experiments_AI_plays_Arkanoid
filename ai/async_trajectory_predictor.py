@@ -30,7 +30,7 @@ class AsyncTrajectoryPredictor:
         self.trajectory_predictor = TrajectoryPredictor(screen_width, screen_height)
         self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
         self._loop: Optional[asyncio.AbstractEventLoop] = None
-        
+
         # Кэш расчетов траектории
         self._cache = {}
         self._cache_ttl = 3  # кадры
@@ -71,7 +71,7 @@ class AsyncTrajectoryPredictor:
                     game_state,
                     max_points,
                 ),
-                timeout=timeout
+                timeout=timeout,
             )
         except asyncio.TimeoutError:
             return []
@@ -91,14 +91,16 @@ class AsyncTrajectoryPredictor:
             Точка пересечения или None если пересечения не будет
         """
         # Проверка кэша
-        cache_key = self._get_cache_key(game_state, "predict_paddle_intersection", paddle_y)
+        cache_key = self._get_cache_key(
+            game_state, "predict_paddle_intersection", paddle_y
+        )
         if cache_key in self._cache:
             return self._cache[cache_key]
-            
+
         # Если мяч не изменил состояние - не пересчитываем
         if not self._is_ball_state_changed(game_state) and self._cache:
             return next(iter(self._cache.values()), None)
-            
+
         loop = self._get_event_loop()
         try:
             result = await asyncio.wait_for(
@@ -108,23 +110,27 @@ class AsyncTrajectoryPredictor:
                     game_state,
                     paddle_y,
                 ),
-                timeout=timeout
+                timeout=timeout,
             )
         except asyncio.TimeoutError:
             # Синхронный фоллбэк при таймауте
             result = self.predict_paddle_intersection_sync(game_state, paddle_y)
-            
+
         # Сохраняем в кэш
         self._cache[cache_key] = result
-        
+
         # Очищаем старые записи кэша
         if len(self._cache) > 10:
             self._cache = dict(list(self._cache.items())[-5:])
-            
+
         return result
 
     async def predict_after_bounce_trajectory_async(
-        self, game_state: GameState, bounce_point: Point, bounce_x: float, timeout: float = 0.04
+        self,
+        game_state: GameState,
+        bounce_point: Point,
+        bounce_x: float,
+        timeout: float = 0.04,
     ) -> List[Point]:
         """
         Асинхронное предсказание траектории мяча после отскока от платформы.
@@ -148,13 +154,16 @@ class AsyncTrajectoryPredictor:
                     bounce_point,
                     bounce_x,
                 ),
-                timeout=timeout
+                timeout=timeout,
             )
         except asyncio.TimeoutError:
             return []
 
     async def get_optimized_trajectory_async(
-        self, game_state: GameState, max_relevant_points: int = 40, timeout: float = 0.06
+        self,
+        game_state: GameState,
+        max_relevant_points: int = 40,
+        timeout: float = 0.06,
     ) -> List[Point]:
         """
         Асинхронное получение оптимизированной траектории.
@@ -176,13 +185,17 @@ class AsyncTrajectoryPredictor:
                     game_state,
                     max_relevant_points,
                 ),
-                timeout=timeout
+                timeout=timeout,
             )
         except asyncio.TimeoutError:
             return []
 
     async def get_adaptive_trajectory_async(
-        self, game_state: GameState, ball_y: float, paddle_y: float, timeout: float = 0.07
+        self,
+        game_state: GameState,
+        ball_y: float,
+        paddle_y: float,
+        timeout: float = 0.07,
     ) -> List[Point]:
         """
         Асинхронное получение адаптивной траектории.
@@ -206,7 +219,7 @@ class AsyncTrajectoryPredictor:
                     ball_y,
                     paddle_y,
                 ),
-                timeout=timeout
+                timeout=timeout,
             )
         except asyncio.TimeoutError:
             return []
@@ -302,9 +315,11 @@ class AsyncTrajectoryPredictor:
         ball_vel = game_state.ball_velocity
         key_parts = [
             method_name,
-            int(ball_pos.x), int(ball_pos.y),
-            int(ball_vel.x), int(ball_vel.y),
-            *[str(arg) for arg in args]
+            int(ball_pos.x),
+            int(ball_pos.y),
+            int(ball_vel.x),
+            int(ball_vel.y),
+            *[str(arg) for arg in args],
         ]
         return "_".join(map(str, key_parts))
 
@@ -314,12 +329,12 @@ class AsyncTrajectoryPredictor:
             int(game_state.ball_position.x),
             int(game_state.ball_position.y),
             int(game_state.ball_velocity.x),
-            int(game_state.ball_velocity.y)
+            int(game_state.ball_velocity.y),
         )
-        
+
         if self._last_ball_state == current_state:
             return False
-            
+
         self._last_ball_state = current_state
         return True
 
