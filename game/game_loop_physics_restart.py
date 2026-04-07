@@ -15,6 +15,7 @@ from .game_config import (
     MAX_LIVES,
     BALL_SPEED_MAX,
     BALL_SPEED_DEFAULT,
+    BALL_SPEED_MIN,
     BALL_SPEED_REDUCTION_ON_LOSS,
     RANDOM_BALL_START_DIRECTION,
     BALL_SIZE,
@@ -108,31 +109,36 @@ def handle_game_restart_training(
     """
     _consecutive_perfect_wins = game_state.game.get('consecutive_perfect_wins', 0)
 
-    # ✅ ИСПРАВЛЕНО: УВЕЛИЧИВАЕМ СКОРОСТЬ ПОСЛЕ КАЖДОЙ ПОБЕДЫ
+    # Увеличиваем скорость после КАЖДОЙ победы (+1), в пределах [BALL_SPEED_MIN, BALL_SPEED_MAX]
     if is_victory:
-        # Получаем текущую скорость из AI и увеличиваем её на 1
-        current_ai_speed = (
-            ai_player.get_optimal_ball_speed() if ai_player else ball.current_speed
+        victory_counter = game_state.game.get('victory_counter', 0)
+        
+        # Инкрементируем счетчик побед
+        new_victory_counter = victory_counter + 1
+        # GameStateDomain uses attribute-style storage via set/get, not dict item assignment
+        game_state.game.set("victory_counter", new_victory_counter)
+        
+        # Получаем текущую скорость из AI/мяча, нормализуем в разрешенный диапазон и увеличиваем на 1
+        current_ai_speed = ai_player.get_optimal_ball_speed() if ai_player else ball.current_speed
+        current_ai_speed = max(BALL_SPEED_MIN, min(BALL_SPEED_MAX, int(current_ai_speed)))
+        new_speed = min(BALL_SPEED_MAX, current_ai_speed + 1)
+
+        # Обновляем скорость во всех местах где она хранится
+        if ai_player:
+            if hasattr(ai_player, "training_parameters"):
+                ai_player.training_parameters["ball_speed"] = new_speed
+            if hasattr(ai_player, "performance_metrics"):
+                ai_player.performance_metrics["current_ball_speed"] = new_speed
+            if hasattr(ai_player, "current_ball_speed"):
+                ai_player.current_ball_speed = new_speed
+
+        # Обновляем скорость в текущем объекте мяча, чтобы HUD сразу показывал актуальное значение
+        ball.set_speed(new_speed)
+
+        logger.info(
+            f"[SPEED INCREASE] Скорость мяча увеличена после победы: {current_ai_speed} -> {new_speed}"
         )
-        if current_ai_speed < BALL_SPEED_MAX:
-            new_speed = min(BALL_SPEED_MAX, current_ai_speed + 1)
-            # Обновляем скорость во всех местах где она хранится
-            if ai_player:
-                if hasattr(ai_player, "training_parameters"):
-                    ai_player.training_parameters["ball_speed"] = new_speed
-                if hasattr(ai_player, "performance_metrics"):
-                    ai_player.performance_metrics["current_ball_speed"] = new_speed
-                if hasattr(ai_player, "current_ball_speed"):
-                    ai_player.current_ball_speed = new_speed
-            
-            # ✅ ИСПРАВЛЕНО: Обновляем скорость И В ТЕКУЩЕМ объекте мяча
-            # чтобы HUD сразу показал правильное значение до перезапуска раунда
-            ball.set_speed(new_speed)
-                    
-            logger.info(
-                f"[SPEED INCREASE] Скорость мяча увеличена после победы: {current_ai_speed} -> {new_speed}"
-            )
-            print(f"[SPEED] ✅ Скорость мяча увеличена до {new_speed}")
+        print(f"[SPEED] ✅ Скорость мяча увеличена до {new_speed}")
     if not training_mode or ai_player is None:
         # В обычном режиме не перезапускаем автоматически
         return paddle, ball, bricks, score, lives_left, True, False, game_start_time
@@ -191,10 +197,11 @@ def handle_game_restart_training(
     new_ball = Ball()
     # ✅ ИСПРАВЛЕНО: ПРИ ПЕРЕЗАПУСКЕ ИСПОЛЬЗУЕМ СКОРОСТЬ ИЗ СОСТОЯНИЯ AI
     if ai_player and hasattr(ai_player, "performance_metrics"):
-        target_speed = ai_player.performance_metrics.get("current_ball_speed", 15)
+        target_speed = ai_player.performance_metrics.get("current_ball_speed", BALL_SPEED_DEFAULT)
     else:
         target_speed = settings_manager.get_ball_speed()
-        
+    target_speed = max(BALL_SPEED_MIN, min(BALL_SPEED_MAX, int(target_speed)))
+
     new_ball.set_speed(target_speed)
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0

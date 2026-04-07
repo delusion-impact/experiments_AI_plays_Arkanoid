@@ -11,9 +11,11 @@ from typing import Tuple, Optional, Any
 try:
     from .game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
+    from .game_config import BALL_SPEED_MIN
 except ImportError:
     from game.game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
+    from game.game_config import BALL_SPEED_MIN
 
 from .game_loop_physics_ball import update_ball_physics
 from .game_loop_physics_paddle import (
@@ -223,7 +225,7 @@ def process_ball_physics_and_collisions(
             ai_player.on_ball_lost()
         # ✅ ИСПРАВЛЕНО: Оставлен ЕДИНСТВЕННЫЙ вызов decrease_speed() при потере мяча
         # Все остальные вызовы в других файлах удалены
-        if ball.current_speed > 1:
+        if ball.current_speed > BALL_SPEED_MIN:
             ball.decrease_speed()
             if ai_player is not None and hasattr(ai_player, "training_parameters"):
                 ai_player.training_parameters["ball_speed"] = ball.current_speed
