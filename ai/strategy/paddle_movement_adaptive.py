@@ -738,13 +738,16 @@ class PaddleMovementAdaptiveMixin:
         frames_available = (
             max(1, int(time_to_paddle)) if time_to_paddle != float("inf") else 999
         )
+        # ✅ ИСПРАВЛЕНО: Детектор зацикливания вызывается ВСЕГДА на каждом кадре
+        # Независимо от того движется платформа или стоит
+        self._update_loop_tracking(movement, int(current_x), int(target_pos))
+        self._update_smoothness_tracking(movement, current_x)
+        
         if distance_to_target > tolerance + buffer_zone:
             movement = (
                 1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
             )
             if movement != 0:
-                self._update_loop_tracking(movement, int(current_x), int(target_pos))
-                self._update_smoothness_tracking(movement, current_x)
                 self._log_paddle_movement(
                     current_x, target_pos, "moving_to_fixed_target", 1.0
                 )
