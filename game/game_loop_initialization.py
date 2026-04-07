@@ -102,7 +102,7 @@ def load_background_music() -> None:
                 # Пробуем альтернативный путь относительно текущей директории
                 alt_path = os.path.join(
                     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                    "resources",
+                    ".resources",
                     "FVCK_AI.mp3",
                 )
                 alt_path = os.path.normpath(alt_path)

@@ -320,9 +320,7 @@ def get_game_directory() -> str:
         # Используем game/.resources/ теперь это единственный правильный путь
         current_dir = os.path.dirname(os.path.abspath(__file__))  # game/config/
         game_dir = os.path.dirname(current_dir)  # game/
-        resources_dir = os.path.join(
-            game_dir, ".resources"
-        )  # /game/.resources/ - правильный путь
+        resources_dir = game_dir  
         return resources_dir
 
     # Для exe файлов используем директорию exe файла (там находятся ресурсы после сборки)

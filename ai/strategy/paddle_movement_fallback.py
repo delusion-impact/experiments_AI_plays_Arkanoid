@@ -143,13 +143,29 @@ class PaddleMovementFallbackMixin:
         for movement in recent_movements:
             movement_counts[movement] = movement_counts.get(movement, 0) + 1
 
-        max_count = max(movement_counts.values())
-        if max_count >= threshold * 0.8:
+        # [ANTI-LOOP FIX]
+        # Строгая детекция "статичного" цикла: N кадров подряд без движения.
+        static_count = movement_counts.get(0, 0)
+        if static_count >= threshold:
             return True
+
+        # [ANTI-LOOP FIX]
+        # Детекция "качелей": частая смена направления (-1 <-> +1)
+        # с минимальным прогрессом по позиции.
+        alternating_changes = 0
+        for i in range(1, len(recent_movements)):
+            prev_movement = recent_movements[i - 1]
+            current_movement = recent_movements[i]
+            if prev_movement != 0 and current_movement != 0 and prev_movement != current_movement:
+                alternating_changes += 1
 
         position_history = self.loop_prevention_system["position_history"]
         if len(position_history) >= 10:
             recent_positions = position_history[-10:]
+            position_span = max(recent_positions) - min(recent_positions)
+            if alternating_changes >= max(3, threshold - 1) and position_span < 140:
+                return True
+
             if len(set(recent_positions[-8:])) <= 2:
                 return True
 
@@ -170,10 +186,10 @@ class PaddleMovementFallbackMixin:
             strategies
         )
 
-        self.loop_prevention_system["strategy_change_cooldown"] = 10
-        self.loop_prevention_system["movement_history"] = []
-        self.loop_prevention_system["position_history"] = []
-        self.loop_prevention_system["trajectory_history"] = []
+        # [ANTI-LOOP FIX]
+        # Не очищаем историю полностью: иначе детектор "слепнет" на много кадров
+        # и алгоритм может повторно уйти в цикл без защиты.
+        self.loop_prevention_system["strategy_change_cooldown"] = 15
 
     def _apply_alternative_strategy(self, optimal_position: int) -> int:
         """
@@ -188,6 +204,14 @@ class PaddleMovementFallbackMixin:
         strategy_index = self.loop_prevention_system["current_strategy_index"]
         strategy = self.loop_prevention_system["alternative_strategies"][strategy_index]
         screen_center = self.screen_width // 2
+
+        # [ANTI-LOOP FIX]
+        # В эндшпиле (мало кирпичей) НЕ используем центр/края,
+        # иначе ломается точное прицеливание и появляется "качеля".
+        if self.current_game_state:
+            bricks_left = len(self.current_game_state.remaining_bricks)
+            if bricks_left <= 3:
+                return optimal_position
 
         if strategy == "center_focus":
             return screen_center

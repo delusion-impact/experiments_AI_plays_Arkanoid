@@ -25,6 +25,10 @@ BUFFER_MULTIPLIER_SPEED_28: float = 0.12
 BUFFER_MULTIPLIER_SPEED_25: float = 0.10
 BUFFER_MULTIPLIER_SPEED_20: float = 0.08
 BUFFER_MULTIPLIER_DEFAULT: float = 0.15
+# [AB_FIX] Порог "финальной зоны перехвата":
+# когда мяч уже очень близко к платформе, фиксированную цель нужно
+# пересчитывать на КАЖДОМ кадре, иначе возможна ошибка "до цели 0px, но offset большой".
+FINAL_INTERCEPT_DISTANCE_PX: int = 140
 
 
 class PaddleMovementAdaptiveMixin:
@@ -83,6 +87,10 @@ class PaddleMovementAdaptiveMixin:
             return None
 
         paddle_y = self.current_game_state.paddle_position.y
+        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
+        in_final_intercept_zone = (
+            ball_vel_y > 0 and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
+        )
         if ball_y >= paddle_y:
             return None
 
@@ -138,7 +146,17 @@ class PaddleMovementAdaptiveMixin:
                 self.target_tracker.reset_target_position()
             else:
                 if in_separation_zone:
-                    if self.current_game_state:
+                    if in_final_intercept_zone:
+                        # [AB_FIX] В финальной зоне не держим "старую" цель.
+                        # Даже небольшое изменение траектории у стен/кирпичей
+                        # здесь приводит к заметному промаху.
+                        self._logger.debug(
+                            f"[AB_FIX][FINAL ZONE][NEW TARGET] "
+                            f"ball_y={ball_y:.1f}, dist_to_paddle={distance_to_paddle_y:.1f}px -> "
+                            f"принудительный reset target и live-пересчет"
+                        )
+                        self.target_tracker.reset_target_position()
+                    elif self.current_game_state:
                         current_vel_x = (
                             self.current_game_state.ball_velocity.x
                             if hasattr(self.current_game_state, "ball_velocity")
@@ -529,6 +547,42 @@ class PaddleMovementAdaptiveMixin:
         if current_target is None:
             return None
 
+        # [AB_FIX] Финальная зона перехвата:
+        # обновляем target каждый кадр по "живому" предсказанию.
+        # Это ключевая правка для кейсов:
+        #   - [BALL LOST] offset=68px, distance_to_optimal=0px
+        #   - [BALL LOST] offset=83px, distance_to_optimal=2px
+        # где платформа успевала к старой цели, но не к реальной точке падения.
+        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
+        in_final_intercept_zone = (
+            ball_vel_y > 0 and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
+        )
+        if in_final_intercept_zone and self.current_game_state:
+            live_target = None
+            try:
+                if getattr(self, "trajectory_predictor", None) is not None:
+                    intersection_point = self.trajectory_predictor.predict_paddle_intersection(
+                        self.current_game_state, self.current_game_state.paddle_position.y
+                    )
+                    if intersection_point is not None:
+                        live_target = intersection_point.x
+            except Exception:
+                live_target = None
+
+            if live_target is None:
+                # Fallback для A/B: если предсказание недоступно, едем под мяч.
+                live_target = self.current_game_state.ball_position.x
+
+            corrected_target = self._clamp_paddle_position(int(live_target))
+            self.target_tracker.set_target_position(
+                corrected_target, "final_zone_live_recalc", self._logger, current_x
+            )
+            current_target = corrected_target
+            self._logger.debug(
+                f"[AB_FIX][FINAL ZONE][FIXED TARGET] "
+                f"dist_to_paddle={distance_to_paddle_y:.1f}px, live_target={current_target:.1f}"
+            )
+
         if self.current_game_state:
             intersection_point = self.trajectory_predictor.predict_paddle_intersection(
                 self.current_game_state, self.current_game_state.paddle_position.y
@@ -738,15 +792,16 @@ class PaddleMovementAdaptiveMixin:
         frames_available = (
             max(1, int(time_to_paddle)) if time_to_paddle != float("inf") else 999
         )
-        
-        # ✅ ИСПРАВЛЕНО: Инициализируем movement перед использованием
-        movement = 0
-        
-        # ✅ ИСПРАВЛЕНО: Детектор зацикливания вызывается ВСЕГДА на каждом кадре
-        # Независимо от того движется платформа или стоит
-        self._update_loop_tracking(movement, int(current_x), int(target_pos))
-        self._update_smoothness_tracking(movement, current_x)
-        
+
+        # [ANTI-LOOP FIX]
+        # Раньше в историю зацикливания всегда записывался movement=0 ДО вычисления
+        # реального движения. Из-за этого детектор видел ложную картину и не ловил
+        # качели -1/+1. Теперь пишем в историю фактическое решение в момент return.
+        def _finalize_and_return(movement_value: int) -> int:
+            self._update_loop_tracking(movement_value, int(current_x), int(target_pos))
+            self._update_smoothness_tracking(movement_value, current_x)
+            return movement_value
+
         if distance_to_target > tolerance + buffer_zone:
             movement = (
                 1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
@@ -758,11 +813,11 @@ class PaddleMovementAdaptiveMixin:
                 self._logger.debug(
                     f"[FIXED TARGET] Движение: {movement}, distance={distance_to_target:.1f}px"
                 )
-                return movement
+                return _finalize_and_return(movement)
         elif distance_to_target <= tolerance:
             if ball_y >= paddle_y:
                 self._logger.debug("[FIXED TARGET] Мяч достиг платформы, возвращаем 0")
-                return 0
+                return _finalize_and_return(0)
 
             # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Не останавливаем платформу если она далеко от цели!
             # Даже если time_to_paddle < 1, платформа должна продолжить движение к цели
@@ -778,7 +833,7 @@ class PaddleMovementAdaptiveMixin:
                     self._logger.debug(
                         f"[FIXED TARGET] Платформа далеко от цели ({distance_to_target:.1f}px > {tolerance}), продолжаем движение: {movement}"
                     )
-                    return movement
+                    return _finalize_and_return(movement)
 
             # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Всегда проверяем возможность добраться до цели
             # Если мяч близко (time_to_paddle < 3 кадра), продолжаем движение
@@ -792,11 +847,11 @@ class PaddleMovementAdaptiveMixin:
                     self._logger.debug(
                         f"[FIXED TARGET] Мяч близко (time={time_to_paddle:.1f}), продолжаем движение: {movement}"
                     )
-                    return movement
+                    return _finalize_and_return(movement)
 
             # Останавливаемся только если мы очень близко к цели
             self._logger.debug("[FIXED TARGET] Платформа близко к цели, возвращаем 0")
-            return 0
+            return _finalize_and_return(0)
         else:
             # ✅ ИСПРАВЛЕНИЕ: Не останавливаемся в буферной зоне если мяч близко!
             # При time_to_paddle < 5 кадров - игнорируем буферную зону
@@ -810,8 +865,8 @@ class PaddleMovementAdaptiveMixin:
                     self._logger.debug(
                         f"[FIXED TARGET] Мяч близко (time={time_to_paddle:.1f}), игнорируем буферную зону, продолжаем движение: {movement}"
                     )
-                    return movement
+                    return _finalize_and_return(movement)
             self._logger.debug("[FIXED TARGET] В буферной зоне, останавливаемся")
-            return 0
+            return _finalize_and_return(0)
 
         return None

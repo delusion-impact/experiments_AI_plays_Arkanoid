@@ -281,6 +281,12 @@ class PaddleMovementStrategy(
                 f"in_zone={in_sep_zone}, target_set={self.separation_zone_tracker.target_position_set}"
             )
 
+            # [ANTI-LOOP FIX]
+            # Зацикливание чаще всего возникает именно в fixed_target/new_target ветках
+            # (когда осталось мало блоков), а не в normal_movement.
+            # Проверяем анти-луп до обработки этих веток на каждом кадре.
+            self._change_strategy_if_looping()
+
             # Фиксация целевой позиции
             fixed_target_result = self._handle_fixed_target(
                 current_x, paddle_speed, ball_y, ball_vel_y, zones

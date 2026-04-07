@@ -59,9 +59,18 @@ def update_ball_physics(
     # КРИТИЧНО: Проверяем, не попал ли мяч обратно в платформу после ball.update()
     just_bounced = getattr(ball, "_just_bounced", False)
     bounce_frame = getattr(ball, "_bounce_frame", -1)
-    # ✅ ДИАГНОСТИКА ТУННЕЛИРОВАНИЯ: Логируем разницу между кадрами
-    if ball.vel_y > 0 and paddle.rect.top - prev_ball_bottom > 0 and ball.rect.top - paddle.rect.bottom < 0:
-        # Мяч ПРОЛЕТЕЛ ЧЕРЕЗ платформу между кадрами!
+    # [AB_FIX] ДИАГНОСТИКА ТУННЕЛИРОВАНИЯ (для A/B):
+    # Фиксируем только реальный переход через линию top платформы за один кадр:
+    #   prev_bottom < paddle_top <= curr_bottom
+    # плюс горизонтальная близость к платформе, чтобы убрать ложные срабатывания.
+    crossed_paddle_top_between_frames = (
+        ball.vel_y > 0 and prev_ball_bottom < paddle.rect.top <= ball.rect.bottom
+    )
+    horizontally_near_paddle = (
+        paddle.rect.left - BALL_SIZE <= ball.rect.centerx <= paddle.rect.right + BALL_SIZE
+    )
+    if crossed_paddle_top_between_frames and horizontally_near_paddle:
+        # Мяч ПРОШЕЛ через верхнюю границу платформы между кадрами.
         if ai_player is not None and hasattr(ai_player, "performance_logger"):
             ai_player.performance_logger.log_ball_paddle_positions(
                 ball.rect.centerx,

@@ -43,12 +43,12 @@ def resource_path(relative_path: str) -> str:
         # PyInstaller создает временную папку и сохраняет путь в _MEIPASS
         base_path = sys._MEIPASS  # type: ignore[attr-defined]
         # В exe ресурсы находятся в .resources/ (как указано в --add-data)
-        resources_path = os.path.join(base_path, "resources")
+        resources_path = os.path.join(base_path, ".resources")
     except AttributeError:
         # В режиме разработки файл находится в game/, нужно подняться на уровень вверх и войти в .resources/
         current_dir = os.path.dirname(os.path.abspath(__file__))  # game/
         project_root = os.path.dirname(current_dir)  # корень проекта
-        resources_path = os.path.join(project_root, "resources")  # .resources/
+        resources_path = os.path.join(project_root, ".resources")  # .resources/
 
     # Используем os.path.join для кросс-платформенной совместимости
     # и нормализуем путь для корректной работы на всех ОС
