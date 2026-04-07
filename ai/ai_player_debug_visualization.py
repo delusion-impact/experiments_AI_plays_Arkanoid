@@ -178,7 +178,6 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 f"Games: {game_session}",
             ]
 
-            self._add_reaction_metrics(info_lines)
             self._add_warning_metrics(info_lines)
             self._add_best_time_metric(info_lines)
             self._render_debug_panel(screen, info_lines)

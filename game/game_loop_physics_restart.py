@@ -138,7 +138,7 @@ def handle_game_restart_training(
         logger.info(
             f"[SPEED INCREASE] Скорость мяча увеличена после победы: {current_ai_speed} -> {new_speed}"
         )
-        print(f"[SPEED] ✅ Скорость мяча увеличена до {new_speed}")
+        print(f"[SPEED] Скорость мяча увеличена до {new_speed}")
     if not training_mode or ai_player is None:
         # В обычном режиме не перезапускаем автоматически
         return paddle, ball, bricks, score, lives_left, True, False, game_start_time

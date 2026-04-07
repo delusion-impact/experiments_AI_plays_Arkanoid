@@ -143,7 +143,7 @@ def handle_ball_loss(
                 loss_reason += f", расст. до цели={distance_to_optimal:.0f}px"
 
                 # Выводим краткую причину в консоль
-                print(f"[BALL LOST] {loss_reason}")
+                print(f"❌❌❌ [BALL LOST] {loss_reason}")
 
                 # Детальная информация в лог
                 logger.info(

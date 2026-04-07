@@ -119,21 +119,11 @@ class ZoneHandler:
             # Если позиция уже зафиксирована в зоне разделения - возвращаем None,
             # чтобы paddle_movement.py обработал движение к зафиксированной позиции
             if self.separation_zone_tracker.target_position_set:
-                # Проверяем, не изменилась ли скорость (отскок от стены)
-                fixed_position = self.separation_zone_tracker.target_position
-                if fixed_position is not None:
-                    saved_vel_x = self.separation_zone_tracker.saved_ball_vel_x
-                    current_vel_x = game_state.ball_velocity.x if game_state else 0
-
-                    # Если скорость изменилась - сбрасываем цель (это обработается в paddle_movement.py)
-                    if (
-                        saved_vel_x is not None
-                        and abs(current_vel_x - saved_vel_x)
-                        > self.config.ball.velocity_tolerance
-                    ):
-                        return None  # Продолжаем расчет - цель будет сброшена в paddle_movement.py
-                    # Иначе возвращаем None, чтобы paddle_movement.py обработал движение к зафиксированной позиции
-                    return None
+                # ✅ ИСПРАВЛЕНИЕ: Всегда пересчитываем цель каждые кадры
+                # Никогда не фиксируем цель навсегда - мяч может отскочить от кирпича в любой момент
+                self.separation_zone_tracker.target_position_set = False
+                self.separation_zone_tracker.target_position = None
+                return None
 
             # Если мяч только что вошел в зону разделения, отмечаем это И вызываем callback
             if not self.separation_zone_tracker.ball_entered_separation_zone:

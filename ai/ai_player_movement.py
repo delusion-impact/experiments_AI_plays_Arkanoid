@@ -12,7 +12,8 @@ from .ai_player_protocol import AIPlayerProtocol
 PADDLE_MIN_SPEED: int = 42
 PADDLE_MAX_SPEED: int = 75
 BALL_SPEED_MULTIPLIER: float = 3.0
-MIN_DISTANCE_THRESHOLD: int = 5
+MIN_DISTANCE_THRESHOLD: int = 2
+MIN_DISTANCE_THRESHOLD_CRITICAL: int = 0
 TIME_CRITICAL_LEVEL1: int = 20
 TIME_CRITICAL_LEVEL2: int = 40
 TIME_CRITICAL_LEVEL3: int = 80
@@ -45,8 +46,33 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
             return base_paddle_speed
 
         distance_to_optimal = abs(optimal_x - current_x)
+        
+        # ✅ КРИТИЧЕСКАЯ ЗОНА: Мяч близко к платформе
+        if self.is_ball_moving_towards_paddle() and self.current_game_state:
+            ball_y = self.current_game_state.ball_position.y
+            paddle_y = self.current_game_state.paddle_position.y
+            ball_vel_y = self.current_game_state.ball_velocity.y
+            
+            # Рассчитываем оставшееся время до столкновения
+            time_to_impact = (paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 999
+            
+            # ✅ РЕЖИМ ЭКСТРЕННОГО ДВИЖЕНИЯ: меньше 12 кадров до падения
+            if time_to_impact < 12:
+                # Полностью отключаем ВСЕ ограничения, пороги и сглаживание
+                # Движемся на максимальной скорости прямо к цели
+                return PADDLE_MAX_SPEED if optimal_x > current_x else -PADDLE_MAX_SPEED
+            
+            # ✅ ЗОНА ВЫСОКОГО ПРИОРИТЕТА: меньше 30 кадров
+            elif time_to_impact < 30:
+                # НИКАКОГО ПОРОГА ОСТАНОВКИ. Движемся пока не доедем точно.
+                threshold = 0
+            else:
+                # Обычный режим
+                threshold = MIN_DISTANCE_THRESHOLD
+        else:
+            threshold = MIN_DISTANCE_THRESHOLD
 
-        if distance_to_optimal <= MIN_DISTANCE_THRESHOLD:
+        if distance_to_optimal <= threshold:
             return min_speed
 
         time_to_meeting: float = 0.0
@@ -90,24 +116,29 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         speed_multiplier = SPEED_MULTIPLIER_BASE + speed_ratio * SPEED_MULTIPLIER_RATIO
         required_speed *= speed_multiplier
 
-        if distance_to_optimal > DISTANCE_LEVEL1:
-            required_speed *= 1.4
-        elif distance_to_optimal > DISTANCE_LEVEL2:
-            required_speed *= 1.2
-        elif distance_to_optimal > DISTANCE_LEVEL3:
-            required_speed *= 1.1
+        # ✅ В КРИТИЧЕСКОЙ ЗОНЕ ОТКЛЮЧАЕМ ВСЕ ОГРАНИЧЕНИЯ СКОРОСТИ
+        if time_to_meeting > 0 and time_to_meeting < 12:
+            # Экстренный режим: максимальная скорость без каких либо множителей
+            required_speed = PADDLE_MAX_SPEED
+        else:
+            # Обычный режим с множителями
+            if distance_to_optimal > DISTANCE_LEVEL1:
+                required_speed *= 1.4
+            elif distance_to_optimal > DISTANCE_LEVEL2:
+                required_speed *= 1.2
+            elif distance_to_optimal > DISTANCE_LEVEL3:
+                required_speed *= 1.1
 
-        if (
-            distance_to_optimal > time_to_meeting * ball_speed * 0.8
-            and time_to_meeting > 0
-        ):
-            # Динамический множитель скорости при критической нехватке времени
-            # Рассчитывается на основе реального соотношения расстояния к доступному времени
-            needed_speed_ratio = distance_to_optimal / (time_to_meeting * ball_speed * 0.8)
-            dynamic_multiplier = 1.0 + min(0.5, (needed_speed_ratio - 1.0) * 0.7)
-            required_speed *= dynamic_multiplier
+            if (
+                distance_to_optimal > time_to_meeting * ball_speed * 0.8
+                and time_to_meeting > 0
+            ):
+                # Динамический множитель скорости при критической нехватке времени
+                needed_speed_ratio = distance_to_optimal / (time_to_meeting * ball_speed * 0.8)
+                dynamic_multiplier = 1.0 + min(0.5, (needed_speed_ratio - 1.0) * 0.7)
+                required_speed *= dynamic_multiplier
 
-        required_speed = max(min_speed, min(max_speed, required_speed))
+            required_speed = max(min_speed, min(max_speed, required_speed))
 
         if distance_to_optimal > 20:
             variation = random.uniform(0.97, 1.03)
