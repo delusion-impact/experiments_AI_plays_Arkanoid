@@ -81,7 +81,16 @@ class PaddleTargetSetter:
         if ball_lost:
             return None
 
+        # Проверяем зацикливание и применяем смещение если нужно
+        self._change_strategy_if_looping()
+        
         optimal_x = self.get_optimal_paddle_position()
+        
+        # Применяем смещение для выхода из зацикливания если оно обнаружено
+        loop_offset = self.loop_prevention_system.get("loop_exit_offset", 0)
+        if loop_offset != 0 and self.loop_prevention_system.get("loop_exit_cooldown", 0) > 0:
+            optimal_x += loop_offset
+            self._logger.debug(f"[LOOP EXIT] Применено смещение {loop_offset}px к целевой позиции")
 
         # ✅ Память отбиваний - предотвращение повторяющихся ударов
         if optimal_x is not None:

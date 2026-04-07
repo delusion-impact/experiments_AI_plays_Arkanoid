@@ -70,15 +70,39 @@ class PaddleMovementValidationMixin:
         Returns:
             Направление движения (-1, 0, 1)
         """
-        if self.target_tracker.is_target_set():
-            effective_min_distance = 30
-        else:
-            penalty = self.smoothness_system["smoothness_penalty"]
-            effective_min_distance = self.smoothness_system["min_movement_distance"] * (
-                1 + penalty
-            )
+        # ✅ СИСТЕМА СГЛАЖИВАНИЯ ПОЛНОСТЬЮ ОТКЛЮЧЕНА ДЛЯ ТЕСТИРОВАНИЯ
+        # ✅ ВСЕ ОГРАНИЧЕНИЯ УБРАНЫ
+        # is_critical_zone = False
+        # if self.current_game_state and self.is_ball_moving_towards_paddle():
+        #     ball_y = self.current_game_state.ball_position.y
+        #     paddle_y = self.current_game_state.paddle_position.y
+        #     ball_vel_y = self.current_game_state.ball_velocity.y
+        #
+        #     if ball_vel_y > 0:
+        #         time_to_meeting = (paddle_y - ball_y) / ball_vel_y
+        #         if time_to_meeting < 20:
+        #             is_critical_zone = True
+        #
+        # if is_critical_zone:
+        #     # В критической зоне никаких ограничений, двигаемся точно к цели
+        #     effective_min_distance = 0
+        # elif self.target_tracker.is_target_set():
+        #     effective_min_distance = 30
+        # else:
+        #     penalty = self.smoothness_system["smoothness_penalty"]
+        #     effective_min_distance = self.smoothness_system["min_movement_distance"] * (
+        #         1 + penalty
+        #     )
+        #
+        # if distance < effective_min_distance:
+        #     return 0
 
-        if distance < effective_min_distance:
+        # ✅ СГЛАЖИВАНИЕ ОТКЛЮЧЕНО: Всегда двигаемся точно к цели независимо от расстояния
+        if optimal_x > current_x:
+            return 1
+        elif optimal_x < current_x:
+            return -1
+        else:
             return 0
 
         if optimal_x > current_x:

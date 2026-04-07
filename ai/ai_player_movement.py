@@ -91,7 +91,27 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         required_speed: float = float(base_paddle_speed)
 
         if time_to_meeting > 0 and time_to_meeting != float("inf"):
-            if time_to_meeting <= TIME_CRITICAL_LEVEL1:
+            # ✅ КРИТИЧЕСКИЙ РЕЖИМ: меньше 15 кадров до падения мяча
+            if time_to_meeting < 15:
+                if self.current_game_state:
+                    # ✅ В экстренном режиме движемся ПРЯМО ПОД МЯЧ
+                    # Забываем про идеальные углы, прицеливание и стратегии
+                    # Единственная цель - не пропустить мяч
+                    ball_x = self.current_game_state.ball_position.x
+                    emergency_target = self._clamp_paddle_position(int(ball_x))
+                    
+                    distance_to_ball = abs(emergency_target - current_x)
+                    
+                    self._logger.warning(
+                        f"[EMERGENCY MODE] Осталось {time_to_meeting:.1f} кадров до падения! "
+                        f"Целевая позиция {optimal_x:.0f}px, актуальная позиция мяча {ball_x:.0f}px, "
+                        f"дистанция до мяча {distance_to_ball:.0f}px. Движемся прямо под мяч!"
+                    )
+                    
+                    # Максимальная возможная скорость, никаких ограничений
+                    return PADDLE_MAX_SPEED if emergency_target > current_x else -PADDLE_MAX_SPEED
+            
+            elif time_to_meeting <= TIME_CRITICAL_LEVEL1:
                 required_speed = max(
                     float(base_paddle_speed * 2.5),
                     float(distance_to_optimal) / max(time_to_meeting * 0.5, 1),

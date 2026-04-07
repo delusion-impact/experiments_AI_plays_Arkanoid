@@ -266,6 +266,7 @@ class PaddleMovementAdaptiveMixin:
             "few_bricks",
             "precision",
             "final_brick",
+            "final_zone_live_recalc",
         )
         is_protected = current_source in protected_sources
 
@@ -557,41 +558,69 @@ class PaddleMovementAdaptiveMixin:
         in_final_intercept_zone = (
             ball_vel_y > 0 and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
         )
-        if in_final_intercept_zone and self.current_game_state:
-            live_target = None
-            try:
-                if getattr(self, "trajectory_predictor", None) is not None:
-                    intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-                        self.current_game_state, self.current_game_state.paddle_position.y
+        # ✅ ФИНАЛЬНОЕ ИСПРАВЛЕНИЕ:
+        # ✅ КОГДА МЯЧ БЛИЗКО - ОБНОВЛЯЕМ ЦЕЛЬ НА КАЖДОМ КАДРЕ!
+        # ✅ Никогда больше не используем старую цель. Всегда актуальное предсказание.
+        if self.current_game_state:
+            ball_y = self.current_game_state.ball_position.y
+            paddle_y = self.current_game_state.paddle_position.y
+            ball_vel_y = self.current_game_state.ball_velocity.y
+            
+            if ball_vel_y > 0:
+                time_to_meeting = (paddle_y - ball_y) / ball_vel_y
+                # ✅ Если осталось меньше 25 кадров до падения мяча:
+                if time_to_meeting < 25:
+                    live_target = None
+                    try:
+                        if getattr(self, "trajectory_predictor", None) is not None:
+                            intersection_point = self.trajectory_predictor.predict_paddle_intersection(
+                                self.current_game_state, self.current_game_state.paddle_position.y
+                            )
+                            if intersection_point is not None:
+                                live_target = intersection_point.x
+                    except Exception:
+                        live_target = None
+
+                    if live_target is None:
+                        # ✅ Фоллбэк: если предсказание недоступно, едем ПРЯМО ПОД МЯЧ
+                        live_target = self.current_game_state.ball_position.x
+
+                    corrected_target = self._clamp_paddle_position(int(live_target))
+                    self.target_tracker.set_target_position(
+                        corrected_target, "final_zone_live_recalc", self._logger, current_x
                     )
-                    if intersection_point is not None:
-                        live_target = intersection_point.x
-            except Exception:
-                live_target = None
-
-            if live_target is None:
-                # Fallback для A/B: если предсказание недоступно, едем под мяч.
-                live_target = self.current_game_state.ball_position.x
-
-            corrected_target = self._clamp_paddle_position(int(live_target))
-            self.target_tracker.set_target_position(
-                corrected_target, "final_zone_live_recalc", self._logger, current_x
-            )
-            current_target = corrected_target
-            self._logger.debug(
-                f"[AB_FIX][FINAL ZONE][FIXED TARGET] "
-                f"dist_to_paddle={distance_to_paddle_y:.1f}px, live_target={current_target:.1f}"
-            )
+                    current_target = corrected_target
+                    self._logger.debug(
+                        f"[FINAL FIX][LIVE TARGET UPDATE] "
+                        f"time_to_meeting={time_to_meeting:.1f} кадров, "
+                        f"актуальная позиция мяча={self.current_game_state.ball_position.x:.1f}px, "
+                        f"актуальная цель={current_target:.1f}px"
+                    )
 
         if self.current_game_state:
-            intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-                self.current_game_state, self.current_game_state.paddle_position.y
+            # ✅ [FINAL FIX] Если цель установлена из финальной зоны - полностью пропускаем ВСЕ проверки и перезаписи
+            # Это абсолютный приоритет: когда до падения мяча <25 кадров - никакой код не должен трогать цель
+            current_source = (
+                self.target_tracker.get_target_source()
+                if hasattr(self.target_tracker, "get_target_source")
+                else None
             )
-
-            if intersection_point is None:
-                predicted_landing_x = self._predict_exact_landing_position()
+            
+            if current_source == "final_zone_live_recalc":
+                # ✅ Полностью отключаем ВСЕ проверки, фильтры, корректировки и перезаписи
+                # Цель была вычислена как самая последняя актуальная позиция - не трогаем её
+                self._logger.debug(
+                    "[FINAL FIX] Цель установлена из final_zone_live_recalc - пропускаем все проверки и перезаписи"
+                )
             else:
-                predicted_landing_x = intersection_point.x
+                intersection_point = self.trajectory_predictor.predict_paddle_intersection(
+                    self.current_game_state, self.current_game_state.paddle_position.y
+                )
+
+                if intersection_point is None:
+                    predicted_landing_x = self._predict_exact_landing_position()
+                else:
+                    predicted_landing_x = intersection_point.x
 
             # КРИТИЧНО: Не перезаписываем позицию для последнего кирпича (last_brick_precision)
             # Это предотвращает зацикливание между direct_prediction и last_brick_precision
@@ -603,10 +632,14 @@ class PaddleMovementAdaptiveMixin:
             is_last_brick_target = current_source == "last_brick_precision"
 
             # Также защищаем позиции few_bricks и precision от перезаписи
+            # ✅ [FINAL FIX] Добавлен final_zone_live_recalc как высший приоритет защищённого источника
+            # Этот источник устанавливается когда до падения мяча меньше 25 кадров
+            # Никогда не перезаписываем его - это последняя актуальная точка перехвата
             is_precision_target = current_source in (
                 "last_brick_precision",
                 "few_bricks",
                 "precision",
+                "final_zone_live_recalc",
             )
 
             if abs(current_target - predicted_landing_x) > 50:
@@ -742,9 +775,25 @@ class PaddleMovementAdaptiveMixin:
             or target_pos > self.screen_width - 100
         )
 
-        tolerance = self._get_adaptive_tolerance(
-            ball_vel_y, distance_to_target, paddle_speed, is_critical
+        # ✅ [FINAL FIX] Для источника final_zone_live_recalc полностью отключаем все ограничения
+        current_source = (
+            self.target_tracker.get_target_source()
+            if hasattr(self.target_tracker, "get_target_source")
+            else None
         )
+        
+        if current_source == "final_zone_live_recalc":
+            # ✅ Отключаем сглаживание, пороги остановки и любые ограничения
+            # В критической зоне платформа должна двигаться на максимальной скорости напрямую к цели
+            tolerance = 0
+            buffer_zone = 0
+            self._logger.debug(
+                "[FINAL FIX] Источник final_zone_live_recalc: отключены все ограничения скорости и сглаживание"
+            )
+        else:
+            tolerance = self._get_adaptive_tolerance(
+                ball_vel_y, distance_to_target, paddle_speed, is_critical
+            )
 
         ball_y = (
             self.current_game_state.ball_position.y if self.current_game_state else 0

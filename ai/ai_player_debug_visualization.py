@@ -178,9 +178,11 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 f"Games: {game_session}",
             ]
 
-            self._add_warning_metrics(info_lines)
-            self._add_best_time_metric(info_lines)
-            self._render_debug_panel(screen, info_lines)
+            # ✅ Старый блок HUD полностью отключен по требованию задачи
+            # Все метрики перенесены в верхнюю строку интерфейса
+            # self._add_warning_metrics(info_lines)
+            # self._add_best_time_metric(info_lines)
+            # self._render_debug_panel(screen, info_lines)
 
             if self.is_active and self.current_game_state and self.is_ball_moving_towards_paddle() and self.debug_mode:
                 self._draw_predicted_trajectory(screen)

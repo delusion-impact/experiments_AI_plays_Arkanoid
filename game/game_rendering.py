@@ -143,19 +143,30 @@ def draw_hud(
             if ai_speed is not None and ai_speed > 0:
                 speed_display = ai_speed
 
-    hud_parts = [
-        f"Очки: {score}",
-        f"Жизни: {lives_left}",
-        f"Скорость: {speed_display:.0f}",
-    ]
+    hud_parts = []
+    
+    if ai_player is not None:
+        # ✅ Intercept метрика
+        intercept_value = 0
+        try:
+            if hasattr(ai_player, "reaction_time_tracker") and ai_player.reaction_time_tracker is not None:
+                ai_player.reaction_time_tracker.calculate_metrics()
+                metrics = ai_player.reaction_time_tracker.get_metrics()
+                intercept_value = metrics.intercept_success_rate
+        except Exception:
+            intercept_value = 0.0
 
-    # ✅ УБРАНО ДУБЛИРОВАНИЕ МЕТРИК - они уже отображаются в левой панели
-    # if ai_player is not None:
-    #     hud_parts.extend([
-    #         f"learning: {learning_value:.0%}",
-    #         f"game: {game_value}",
-    #         f"best: {best_value:.0f}"
-    #     ])
+        hud_parts.extend([
+            f"games: {game_value}",
+            f"best: {best_value:.0f}",
+            f"intercept: {intercept_value:.0%}",
+            f"learning: {learning_value:.0%}",
+        ])
+    
+    hud_parts.extend([
+        f"жизни: {lives_left}",
+        f"скорость: {speed_display:.0f}",
+    ])
 
     text = " | ".join(hud_parts)
 
