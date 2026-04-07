@@ -35,11 +35,6 @@ class PaddleMovementAdaptiveMixin:
     - логика работы с ZoneHandler / TargetTracker
     """
     
-    # Детектор зацикливания
-    _loop_detector_last_x: int = 0
-    _loop_detector_frame_counter: int = 0
-    _loop_detector_active: bool = False
-    _loop_detector_disable_frames: int = 0
 
     def _set_new_target(
         self,
@@ -312,9 +307,6 @@ class PaddleMovementAdaptiveMixin:
             optimal_x, source_to_use, self._logger, current_x
         )
         
-        # Сброс детектора зацикливания при установке новой цели
-        self._loop_detector_frame_counter = 0
-        self._loop_detector_active = False
 
         distance = optimal_x - current_x
         tolerance = self._get_adaptive_tolerance(
@@ -408,29 +400,6 @@ class PaddleMovementAdaptiveMixin:
             )
 
             WALL_BOUNCE_THRESHOLD = 3.5
-            
-            # ✅ Исправленный детектор зацикливания: НИКОГДА НЕ ОТКЛЮЧАЕМ ЗАЩИТУ
-            if abs(current_x - self._loop_detector_last_x) < 15:  # ✅ Порог увеличен до 15px
-                self._loop_detector_frame_counter += 1
-                
-                # При достижении порога срабатывания
-                if self._loop_detector_frame_counter >= 10:
-                    self._logger.critical(
-                        f"[LOOP DETECTOR] Обнаружено зацикливание! Позиция {current_x} не менялась 10 кадров, "
-                        f"сбрасываем цель"
-                    )
-                    self.target_tracker.reset_target_position()
-                    self.separation_zone_tracker.target_reset_frame = 0
-                    self.separation_zone_tracker.last_reset_reason = "loop_detector"
-                    
-                    # ✅ ИСПРАВЛЕНО: Полностью удалена логика отключения защиты
-                    # Защита НИКОГДА больше не отключается!
-                    self._loop_detector_frame_counter = 0
-            else:
-                self._loop_detector_frame_counter = 0
-                self._loop_detector_active = False
-                
-            self._loop_detector_last_x = current_x
     
             if time_to_paddle != float("inf") and time_to_paddle > 0:
                 if current_vel_x > 0:

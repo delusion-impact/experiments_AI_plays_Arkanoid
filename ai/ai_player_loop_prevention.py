@@ -11,40 +11,44 @@ from .ai_player_protocol import AIPlayerProtocol
 
 # Константы для системы предотвращения зацикливания
 LOOP_DETECTION_MIN_HISTORY: int = 3
-LOOP_VERTICAL_TOLERANCE: int = 15  # ✅ Увеличено с 3 до 15 - детектируем небольшие смещения
-LOOP_VERTICAL_VELOCITY_THRESHOLD: int = 5  # ✅ Увеличено с 2 до 5
-LOOP_MIN_CEILING_BOUNCES: int = 1  # ✅ Уменьшено с 2 до 1 - срабатываем раньше
-LOOP_Y_POSITION_MIN_HISTORY: int = 5
-LOOP_Y_VARIANCE_THRESHOLD: int = 70  # ✅ Увеличено с 50 до 70
-LOOP_DISTANCE_THRESHOLD: int = 50
-LOOP_STRATEGY_CHANGE_COOLDOWN: int = 5  # ✅ Уменьшено с 10 до 5 - быстрее меняем стратегию
-LOOP_MOVEMENT_HISTORY_SIZE: int = 10
-LOOP_POSITION_HISTORY_SIZE: int = 20
-LOOP_TRAJECTORY_HISTORY_SIZE: int = 15
+LOOP_VERTICAL_TOLERANCE: int = 20
+LOOP_VERTICAL_VELOCITY_THRESHOLD: int = 8
+LOOP_MIN_CEILING_BOUNCES: int = 3
+LOOP_Y_POSITION_MIN_HISTORY: int = 8
+LOOP_Y_VARIANCE_THRESHOLD: int = 100
+LOOP_DISTANCE_THRESHOLD: int = 80
+LOOP_STRATEGY_CHANGE_COOLDOWN: int = 15
+LOOP_MOVEMENT_HISTORY_SIZE: int = 15
+LOOP_POSITION_HISTORY_SIZE: int = 30
+LOOP_TRAJECTORY_HISTORY_SIZE: int = 20
 LOOP_PADDLE_EDGE_OFFSET: int = 70
 LOOP_BRICK_WIDTH_DEFAULT: int = 60
-LOOP_OFFSET_MAGNITUDE: int = 40  # ✅ Увеличено с 30 до 40 - сильнее отклоняем мяч
+LOOP_OFFSET_MAGNITUDE: int = 50
 
 
 class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
     """Миксин для методов предотвращения зацикливания AIPlayer."""
 
     def _check_movement_loop(self) -> bool:
-        """Проверяет зацикливание по истории движений платформы"""
+        """Проверяет зацикливание по истории движений платформы - только реальные циклы"""
         history = self.loop_prevention_system["movement_history"]
         threshold = self.loop_prevention_system["loop_detection_threshold"]
         
-        if len(history) < threshold * 2:
+        if len(history) < threshold * 3:
             return False
             
-        movement_counts: dict[int, int] = {}
+        # Ищем паттерн A <-> B циклического движения между двумя позициями
+        # Только тогда когда платформа действительно двигается туда-сюда
+        changes = 0
+        last_movement = None
+        
         for movement in history:
-            movement_counts[movement] = movement_counts.get(movement, 0) + 1
+            if last_movement is not None and movement != last_movement:
+                changes += 1
+            last_movement = movement
             
-        max_count = max(movement_counts.values())
-        if max_count >= threshold:
-            return True
-        return False
+        # Если больше 4 раз поменяли направление без прогресса - это цикл
+        return changes >= threshold * 2
 
 
     def _check_vertical_trajectories(self) -> bool:
@@ -158,7 +162,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         return False
 
     def _change_strategy_if_looping(self) -> None:
-        """Меняет стратегию при обнаружении зацикливания."""
+        """Обрабатывает обнаружение зацикливания - только логирование и интеллектуальное смещение"""
         if not self._detect_loop_pattern():
             return
 
@@ -167,32 +171,25 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             self.loop_prevention_system["strategy_change_cooldown"] -= 1
             return
 
-        # Смена стратегии
-        strategies = self.loop_prevention_system["alternative_strategies"]
-        idx = self.loop_prevention_system["current_strategy_index"]
-        self.loop_prevention_system["current_strategy_index"] = (idx + 1) % len(
-            strategies
-        )
-        new_strategy = strategies[self.loop_prevention_system["current_strategy_index"]]
-
-        # ✅ ИСПРАВЛЕНО: Добавлено логирование при срабатывании защиты от зацикливания
+        # ✅ ИНТЕЛЛЕКТУАЛЬНЫЙ ВЫХОД ИЗ ЗАЦИКЛИВАНИЯ
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
         if hasattr(self, "_logger"):
-            self._logger.warning(
-                f"[LOOP PREVENTION] Обнаружено зацикливание! Меняем стратегию на: {new_strategy}, "
+            self._logger.info(
+                f"[LOOP PREVENTION] Обнаружено зацикливание! Используется интеллектуальное смещение точки отбития, "
                 f"ceiling_bounces={ceiling_bounces}"
             )
 
-        # Кулдаун и сброс истории
+        # Кулдаун
         self.loop_prevention_system["strategy_change_cooldown"] = LOOP_STRATEGY_CHANGE_COOLDOWN
 
-        self.loop_prevention_system["movement_history"] = []
-        self.loop_prevention_system["position_history"] = []
-        self.loop_prevention_system["trajectory_history"] = []
-
-        # ✅ ИСПРАВЛЕНО: Сбрасываем счетчик отскоков от потолка при смене стратегии
-        self.empty_bounce_tracker["ceiling_bounces"] = 0
-        self.empty_bounce_tracker["consecutive_empty_bounces"] = 0
+        # ✅ Интеллектуальный выход из зацикливания
+        # Добавляем случайное смещение в точку отбития для изменения траектории мяча
+        import random
+        offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)
+        
+        # Сохраняем смещение которое будет применено к целевой позиции
+        self.loop_prevention_system["loop_exit_offset"] = offset
+        self.loop_prevention_system["loop_exit_cooldown"] = LOOP_STRATEGY_CHANGE_COOLDOWN
 
     def _apply_alternative_strategy(self, optimal_position: int) -> int:
         """
@@ -263,9 +260,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         # История позиций
         self.loop_prevention_system["position_history"].append(current_x)
-        if len(self.loop_prevention_system["position_history"]) > 20:
+        if len(self.loop_prevention_system["position_history"]) > LOOP_POSITION_HISTORY_SIZE:
             self.loop_prevention_system["position_history"] = (
-                self.loop_prevention_system["position_history"][-10:]
+                self.loop_prevention_system["position_history"][-LOOP_POSITION_HISTORY_SIZE:]
             )
 
         # История траекторий

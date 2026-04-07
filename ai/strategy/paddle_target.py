@@ -83,6 +83,26 @@ class PaddleTargetSetter:
 
         optimal_x = self.get_optimal_paddle_position()
 
+        # ✅ Память отбиваний - предотвращение повторяющихся ударов
+        if optimal_x is not None:
+            hit_history = self.empty_bounce_tracker.get("hit_positions_history", [])
+            
+            # Если последний удар был в ту же точку с допуском 20px
+            if len(hit_history) >= 2:
+                last_hit = hit_history[-1]
+                if abs(optimal_x - last_hit) < 20:
+                    # Смещаем цель на случайное значение
+                    import random
+                    offset = random.randint(-30, 30)
+                    optimal_x += offset
+                    
+                    # Сохраняем новую позицию в историю
+                    self.empty_bounce_tracker["hit_positions_history"].append(optimal_x)
+                    
+                    # Ограничиваем размер истории
+                    if len(self.empty_bounce_tracker["hit_positions_history"]) > 5:
+                        self.empty_bounce_tracker["hit_positions_history"] = self.empty_bounce_tracker["hit_positions_history"][-5:]
+
         if optimal_x is None:
             return self._fallback_movement(current_x, paddle_speed)
 
@@ -108,6 +128,15 @@ class PaddleTargetSetter:
             if ball_vel_y > 0 and distance_to_paddle_y > 0
             else float("inf")
         )
+
+        # ✅ Применение смещения для выхода из зацикливания
+        if self.loop_prevention_system.get("loop_exit_cooldown", 0) > 0:
+            offset = self.loop_prevention_system.get("loop_exit_offset", 0)
+            optimal_x += offset
+            self.loop_prevention_system["loop_exit_cooldown"] -= 1
+            
+            if self.loop_prevention_system["loop_exit_cooldown"] <= 0:
+                self.loop_prevention_system["loop_exit_offset"] = 0
 
         optimal_x = self._clamp_paddle_position(int(optimal_x))
 

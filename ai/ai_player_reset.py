@@ -26,6 +26,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             "average_accuracy": 0.0,
             "learning_progress": 0.0,
             "best_time_50_bricks": None,
+            "current_ball_speed": 15,  # ✅ Начальная скорость по умолчанию
         }
 
     def reset_learning(self) -> None:
@@ -41,6 +42,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self.loop_prevention_system["trajectory_history"] = []
         self.loop_prevention_system["strategy_change_cooldown"] = 0
         self.loop_prevention_system["current_strategy_index"] = 0
+        self.loop_prevention_system["loop_exit_offset"] = 0
+        self.loop_prevention_system["loop_exit_cooldown"] = 0
 
         # Сброс системы плавности движения
         self.smoothness_system["recent_movements"] = []
@@ -120,6 +123,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
                 "predictive_targeting",
             ],
             "current_strategy_index": 0,
+            "loop_exit_offset": 0,
+            "loop_exit_cooldown": 0,
         }
 
         self.smoothness_system = {
@@ -140,6 +145,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self.empty_bounce_tracker["max_empty_bounces"] = self.config.max_empty_bounces
         self.empty_bounce_tracker["bounce_history"] = []
         self.empty_bounce_tracker["ceiling_bounces"] = 0
+        self.empty_bounce_tracker["hit_positions_history"] = []
+        self.empty_bounce_tracker["last_hit_offset"] = 0
 
         # Очистка кэшей
         self._brick_map_cache = None
@@ -155,12 +162,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
 
         # ✅ ИЗМЕНЕНО: Начальная скорость мяча = 15 (раньше 30)
         # При победе: +1, при проигрыше: -1, диапазон 1-30
-        try:
-            pass
+        initial_ball_speed = self.performance_metrics.get("current_ball_speed", 15)
 
-            initial_ball_speed = 30  # Начальная скорость = 30
-        except ImportError:
-            initial_ball_speed = 30  # Fallback значение
 
         # ✅ НИКОГДА НЕ СБРАСЫВАЕМ performance_metrics
         # ✅ ПОЛНОСТЬЮ УДАЛЕНО ВСЁ ЧТО ПЕРЕЗАПИСЫВАЕТ ЭТОТ СЛОВАРЬ
@@ -262,8 +265,20 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             # ✅ Инкремент счётчика сессий при перезапуске игры
             self.performance_metrics["game_session_counter"] += 1
 
+            # ✅ Логика прогрессии скорости мяча
+            current_speed = self.performance_metrics.get("current_ball_speed", 15)
+            
             if is_victory:
                 self.performance_metrics["games_won"] += 1
+                # ✅ При победе увеличиваем скорость на 1
+                new_speed = min(current_speed + 1, 30)
+                self.performance_metrics["current_ball_speed"] = new_speed
+                self._logger.info(f"[SPEED PROGRESSION] Победа! Скорость мяча увеличена: {current_speed} → {new_speed}")
+            else:
+                # ✅ При поражении уменьшаем скорость на 1
+                new_speed = max(current_speed - 1, 1)
+                self.performance_metrics["current_ball_speed"] = new_speed
+                self._logger.info(f"[SPEED PROGRESSION] Поражение! Скорость мяча уменьшена: {current_speed} → {new_speed}")
 
             # ✅ Обновление лучшего времени прохождения
             if is_victory and game_duration > 0:

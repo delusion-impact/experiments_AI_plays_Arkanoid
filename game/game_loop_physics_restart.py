@@ -108,38 +108,31 @@ def handle_game_restart_training(
     """
     _consecutive_perfect_wins = game_state.game.get('consecutive_perfect_wins', 0)
 
-    # Проверяем условие для увеличения скорости мяча:
-    # - Это победа
-    # - Все жизни сохранены (lives_left == MAX_LIVES)
-    # - Уже есть хотя бы одна последовательная победа с сохранением жизней
-    if is_victory and lives_left == MAX_LIVES:
-        # Увеличиваем счетчик последовательных побед без потери жизней
-        _consecutive_perfect_wins += 1
-        logger.info(
-            f"[PERFECT WIN] Последовательных побед без потери жизней: {_consecutive_perfect_wins}"
-        )
-    else:
-        # Сбрасываем счетчик, если условие не выполнено
-        _consecutive_perfect_wins = 0
-    
-    # ✅ СОХРАНЯЕМ ОБНОВЛЕННОЕ ЗНАЧЕНИЕ В ЦЕНТРАЛИЗОВАННОЕ ХРАНИЛИЩЕ
-    game_state.game.set('consecutive_perfect_wins', _consecutive_perfect_wins)
-
-    # Если было хотя бы 6 последовательных побед без потери жизней (2 игры по 3 матча), увеличиваем скорость мяча
-    if _consecutive_perfect_wins >= 6:
-        # Увеличиваем скорость мяча на 1 (до максимума)
-        # Получаем текущую скорость из AI и увеличиваем её
+    # ✅ ИСПРАВЛЕНО: УВЕЛИЧИВАЕМ СКОРОСТЬ ПОСЛЕ КАЖДОЙ ПОБЕДЫ
+    if is_victory:
+        # Получаем текущую скорость из AI и увеличиваем её на 1
         current_ai_speed = (
             ai_player.get_optimal_ball_speed() if ai_player else ball.current_speed
         )
         if current_ai_speed < BALL_SPEED_MAX:
             new_speed = min(BALL_SPEED_MAX, current_ai_speed + 1)
-            # Обновляем скорость в AI
-            if ai_player and hasattr(ai_player, "training_parameters"):
-                ai_player.training_parameters["ball_speed"] = new_speed
+            # Обновляем скорость во всех местах где она хранится
+            if ai_player:
+                if hasattr(ai_player, "training_parameters"):
+                    ai_player.training_parameters["ball_speed"] = new_speed
+                if hasattr(ai_player, "performance_metrics"):
+                    ai_player.performance_metrics["current_ball_speed"] = new_speed
+                if hasattr(ai_player, "current_ball_speed"):
+                    ai_player.current_ball_speed = new_speed
+            
+            # ✅ ИСПРАВЛЕНО: Обновляем скорость И В ТЕКУЩЕМ объекте мяча
+            # чтобы HUD сразу показал правильное значение до перезапуска раунда
+            ball.set_speed(new_speed)
+                    
             logger.info(
-                f"[SPEED RESTORE] Скорость мяча увеличена до {new_speed} после {_consecutive_perfect_wins} последовательных побед"
+                f"[SPEED INCREASE] Скорость мяча увеличена после победы: {current_ai_speed} -> {new_speed}"
             )
+            print(f"[SPEED] ✅ Скорость мяча увеличена до {new_speed}")
     if not training_mode or ai_player is None:
         # В обычном режиме не перезапускаем автоматически
         return paddle, ball, bricks, score, lives_left, True, False, game_start_time
@@ -196,9 +189,12 @@ def handle_game_restart_training(
     # Автоматически перезапускаем игру в режиме обучения
     new_paddle = Paddle()
     new_ball = Ball()
-    # ✅ ИСПРАВЛЕНО: ПРИ ПЕРЕЗАПУСКЕ ВСЕГДА ИСПОЛЬЗУЕМ СКОРОСТЬ ИЗ НАСТРОЕК ПОЛЬЗОВАТЕЛЯ
-    # Скорость НИКОГДА больше не увеличивается автоматически
-    target_speed = settings_manager.get_ball_speed()
+    # ✅ ИСПРАВЛЕНО: ПРИ ПЕРЕЗАПУСКЕ ИСПОЛЬЗУЕМ СКОРОСТЬ ИЗ СОСТОЯНИЯ AI
+    if ai_player and hasattr(ai_player, "performance_metrics"):
+        target_speed = ai_player.performance_metrics.get("current_ball_speed", 15)
+    else:
+        target_speed = settings_manager.get_ball_speed()
+        
     new_ball.set_speed(target_speed)
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0

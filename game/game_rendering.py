@@ -134,10 +134,19 @@ def draw_hud(
             pass
 
     # ✅ ЕДИНАЯ СТРОКА HUD
+    speed_display = ball.get_speed()
+    
+    # ✅ ИСПРАВЛЕНО: Если есть AI - берем актуальную скорость из него
+    if ai_player is not None:
+        if hasattr(ai_player, "performance_metrics") and isinstance(ai_player.performance_metrics, dict):
+            ai_speed = ai_player.performance_metrics.get("current_ball_speed")
+            if ai_speed is not None and ai_speed > 0:
+                speed_display = ai_speed
+
     hud_parts = [
         f"Очки: {score}",
         f"Жизни: {lives_left}",
-        f"Скорость: {ball.get_speed():.0f}",
+        f"Скорость: {speed_display:.0f}",
     ]
 
     # ✅ УБРАНО ДУБЛИРОВАНИЕ МЕТРИК - они уже отображаются в левой панели
