@@ -25,6 +25,24 @@ LOOP_PADDLE_EDGE_OFFSET: int = 70
 LOOP_BRICK_WIDTH_DEFAULT: int = 60
 LOOP_OFFSET_MAGNITUDE: int = 50
 
+# ✅ Детектор мелких высокочастотных осцилляций
+LOOP_SMALL_OSC_MIN_HISTORY: int = 12
+LOOP_SMALL_OSC_AMPLITUDE_MIN: int = 5
+LOOP_SMALL_OSC_AMPLITUDE_MAX: int = 35
+LOOP_SMALL_OSC_DIRECTION_CHANGES: int = 6
+LOOP_SMALL_OSC_COOLDOWN: int = 20
+LOOP_SMALL_OSC_OFFSET: int = 25
+
+# ✅ Детектор "Угловой осциллятор" - прецизионные осцилляции периодом 2 кадра
+LOOP_CORNER_OSC_MIN_HISTORY: int = 6
+LOOP_CORNER_OSC_AMPLITUDE_MIN: int = 2
+LOOP_CORNER_OSC_AMPLITUDE_MAX: int = 9
+LOOP_CORNER_OSC_MIN_REPEATS: int = 4
+
+# ✅ Таймер безопасности последнего сбитого блока - последняя линия защиты
+LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC: float = 3.0
+LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC: float = 15.0
+
 
 class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
     """Миксин для методов предотвращения зацикливания AIPlayer."""
@@ -33,9 +51,34 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         """Проверяет зацикливание по истории движений платформы - только реальные циклы"""
         history = self.loop_prevention_system["movement_history"]
         threshold = self.loop_prevention_system["loop_detection_threshold"]
+        position_history = self.loop_prevention_system["position_history"]
 
         if len(history) < threshold * 2:
             return False
+
+        # ✅ Детектор большого раскачивания платформы между двумя крайними точками
+        # Самая опасная ошибка когда мяч отбивается идеально ровно
+        if len(position_history) >= 8:
+            # Берем последние 8 позиций
+            recent = position_history[-8:]
+            min_pos = min(recent)
+            max_pos = max(recent)
+            travel_distance = max_pos - min_pos
+
+            # Если платформа преодолевает больше 30 пикселей и при этом возвращается ровно назад
+            if travel_distance > 30:
+                # Проверяем что есть как минимум три полных прохода туда и обратно
+                left_extremes = sum(1 for p in recent if abs(p - min_pos) < 30)
+                right_extremes = sum(1 for p in recent if abs(p - max_pos) < 30)
+                
+                # Если мы посещали обе крайние точки минимум по 3 раза - это большой цикл
+                if left_extremes >= 3 and right_extremes >= 3:
+                    if hasattr(self, "_logger"):
+                        self._logger.warning(
+                            f"[LOOP DETECTOR] ОБНАРУЖЕН БОЛЬШОЙ ЦИКЛ РАСКАЧИВАНИЯ! "
+                            f"Диапазон {min_pos} ↔ {max_pos}, дистанция={travel_distance}px"
+                        )
+                    return True
 
         # Ищем паттерн A <-> B циклического движения между двумя позициями
         # Только тогда когда платформа действительно двигается туда-сюда
@@ -55,6 +98,124 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 f"[LOOP DETECTOR] Обнаружен цикл движений: история={len(history)}, changes={changes}, threshold={threshold}"
             )
 
+        return detected
+
+    def _check_small_oscillations(self) -> bool:
+        """
+        ✅ Детектор мелких высокочастотных осцилляций
+        Диапазон: 10-30 пикселей, период 10-15 кадров
+        """
+        position_history = self.loop_prevention_system["position_history"]
+        
+        if len(position_history) < LOOP_SMALL_OSC_MIN_HISTORY:
+            return False
+        
+        recent = position_history[-LOOP_SMALL_OSC_MIN_HISTORY:]
+        min_pos = min(recent)
+        max_pos = max(recent)
+        amplitude = max_pos - min_pos
+        
+        # Проверяем амплитуду
+        if not (LOOP_SMALL_OSC_AMPLITUDE_MIN <= amplitude <= LOOP_SMALL_OSC_AMPLITUDE_MAX):
+            return False
+        
+        # Считаем количество смен направления
+        direction_changes = 0
+        prev_delta = None
+        
+        for i in range(1, len(recent)):
+            delta = recent[i] - recent[i-1]
+            if delta == 0:
+                continue
+                
+            current_dir = 1 if delta > 0 else -1
+            if prev_delta is not None and current_dir != prev_delta:
+                direction_changes += 1
+            prev_delta = current_dir
+        
+        detected = direction_changes >= LOOP_SMALL_OSC_DIRECTION_CHANGES
+        
+        if detected and hasattr(self, "_logger"):
+            self._logger.warning(
+                f"[LOOP DETECTOR] МЕЛКИЕ ОСЦИЛЛЯЦИИ! "
+                f"Амплитуда={amplitude}px, смен направления={direction_changes}"
+            )
+        
+        return detected
+
+    def _check_corner_oscillator(self) -> bool:
+        """
+        ✅ Детектор "Угловой осциллятор"
+        Паттерн: амплитуда 2-9 пикселей, смена направления каждый кадр, идеальная стабильность
+        Период: ровно 2 кадра
+        """
+        position_history = self.loop_prevention_system["position_history"]
+        
+        if len(position_history) < LOOP_CORNER_OSC_MIN_HISTORY:
+            return False
+        
+        recent = position_history[-LOOP_CORNER_OSC_MIN_HISTORY:]
+        min_pos = min(recent)
+        max_pos = max(recent)
+        amplitude = max_pos - min_pos
+        
+        # 🔍 ОТЛАДКА
+        if hasattr(self, "_logger"):
+            self._logger.debug(
+                f"[CORNER OSCILLATOR CHECK] История={recent}, амплитуда={amplitude}"
+            )
+        
+        # Проверка чередования направления движения
+        direction_changes = 0
+        prev_dir = None
+        
+        for i in range(1, len(recent)):
+            delta = recent[i] - recent[i-1]
+            if delta == 0:
+                continue
+                
+            current_dir = 1 if delta > 0 else -1
+            if prev_dir is not None and current_dir != prev_dir:
+                direction_changes += 1
+            prev_dir = current_dir
+        
+        # Требуем минимум 4 смены направления за 6 кадров (каждый кадр смена направления)
+        direction_ok = direction_changes >= LOOP_CORNER_OSC_MIN_REPEATS
+        
+        # Сначала убеждаемся что есть паттерн чередования
+        if not direction_ok:
+            return False
+            
+        # Только потом проверяем амплитуду
+        if not (LOOP_CORNER_OSC_AMPLITUDE_MIN <= amplitude <= LOOP_CORNER_OSC_AMPLITUDE_MAX):
+            return False
+        
+        # 🔍 ОТЛАДКА
+        if hasattr(self, "_logger"):
+            self._logger.debug(
+                f"[CORNER OSCILLATOR CHECK] Смен направления={direction_changes}, требуется={LOOP_CORNER_OSC_MIN_REPEATS}"
+            )
+        
+        # ✅ Проверка что все позиции лежат в диапазоне ±3 пикселя от двух крайних точек
+        # Устранена проблема с погрешностями физики когда позиции не совпадают точно
+        min_pos = min(recent)
+        max_pos = max(recent)
+        
+        all_positions_in_range = True
+        for pos in recent:
+            if not (abs(pos - min_pos) <= 3 or abs(pos - max_pos) <= 3):
+                all_positions_in_range = False
+                break
+        
+        detected = all_positions_in_range
+        
+        # ✅ ОТЛАДКА
+        if detected and hasattr(self, "_logger"):
+            self._logger.warning(
+                f"[LOOP DETECTOR] УГЛОВОЙ ОСЦИЛЛЯТОР ОБНАРУЖЕН! "
+                f"Амплитуда={amplitude}px, смен направления={direction_changes}, история={recent}"
+            )
+        
         return detected
 
     def _check_vertical_trajectories(self) -> bool:
@@ -127,6 +288,55 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         return False
 
+    def _check_no_brick_hit_timeout(self) -> bool:
+        """
+        ✅ ПОСЛЕДНЯЯ ЛИНИЯ ЗАЩИТЫ
+        Таймер таймаута без сбитых блоков.
+        Если за указанное время ни один блок не был сбит - значит мы в бесконечном цикле.
+        Это абсолютный гарант выхода из любого зацикливания включая "Угловой осциллятор".
+        """
+        import time
+        
+        current_time = time.time()
+        
+        # Инициализируем таймер при первом вызове
+        if "last_brick_hit_time" not in self.loop_prevention_system:
+            self.loop_prevention_system["last_brick_hit_time"] = current_time
+            
+        # Обновляем таймер ТОЛЬКО ЕСЛИ количество сбитых блоков УМЕНЬШАЕТСЯ
+        # Игнорируем любые другие изменения включая загрузку нового уровня
+        current_bricks_count = len(self.current_game_state.remaining_bricks) if self.current_game_state else 0
+        
+        if "last_brick_count" not in self.loop_prevention_system:
+            self.loop_prevention_system["last_brick_count"] = current_bricks_count
+            
+        if current_bricks_count < self.loop_prevention_system["last_brick_count"]:
+            self.loop_prevention_system["last_brick_hit_time"] = current_time
+            self.loop_prevention_system["last_brick_count"] = current_bricks_count
+            
+        # Проверяем адаптивный таймаут
+        time_since_last_hit = current_time - self.loop_prevention_system["last_brick_hit_time"]
+        
+        # ✅ АДАПТИВНЫЙ ТАЙМЕР
+        # Таймаут прямо пропорционален скорости мяча по вертикали
+        # Чем выше скорость мяча - тем меньше время ожидания
+        ball_vel_y = abs(self.current_game_state.ball_velocity.y) if (self.current_game_state and hasattr(self.current_game_state, 'ball_velocity')) else 10.0
+        
+        # Формула: таймаут = 60 / скорость_мяча
+        # Ограничиваем в диапазоне [3, 15] секунд
+        adaptive_timeout = 60.0 / max(ball_vel_y, 4.0)
+        adaptive_timeout = max(LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC, min(LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC, adaptive_timeout))
+        
+        detected = time_since_last_hit > adaptive_timeout
+        
+        if detected and hasattr(self, "_logger"):
+            self._logger.critical(
+                f"[LOOP DETECTOR] ✅ АКТИВИРОВАН АДАПТИВНЫЙ ТАЙМЕР БЕЗОПАСНОСТИ! "
+                f"Ни одного блока не сбито за {time_since_last_hit:.1f} секунд, ball_speed={ball_vel_y:.1f}, таймаут={adaptive_timeout:.1f}с. Принудительно выходим из цикла."
+            )
+        
+        return detected
+
     def _check_y_position_loop(self) -> bool:
         """Проверяет зацикливание по Y координате мяча"""
         trajectory_history = self.loop_prevention_system["trajectory_history"]
@@ -162,6 +372,16 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         Возвращает True, если обнаружен повторяющийся паттерн движений
         или вертикальные траектории мяча.
         """
+        # ✅ ПОСЛЕДНЯЯ ЛИНИЯ ЗАЩИТЫ - проверяется ПЕРВОЙ
+        if self._check_no_brick_hit_timeout():
+            return True
+        
+        if self._check_corner_oscillator():
+            return True
+        
+        if self._check_small_oscillations():
+            return True
+
         if self._check_movement_loop():
             return True
 
@@ -203,10 +423,36 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         )
 
         # ✅ Интеллектуальный выход из зацикливания
-        # Добавляем случайное смещение в точку отбития для изменения траектории мяча
-        import random
-
-        offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)
+        # Добавляем смещение в точку отбития для изменения траектории мяча
+        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+        
+        # Для большого раскачивания используем фиксированное сильное смещение а не случайное
+        if len(self.loop_prevention_system["position_history"]) >= 8:
+            recent = self.loop_prevention_system["position_history"][-8:]
+            travel_distance = max(recent) - min(recent)
+            if travel_distance > 400:
+                # Это большой цикл - используем гарантированный сильный сдвиг в одну сторону
+                # Смещаем точку отбития на 60 пикселей от центра платформы
+                offset = LOOP_OFFSET_MAGNITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGNITUDE
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP PREVENTION] БОЛЬШОЙ ЦИКЛ! Применяю принудительное смещение {offset}px"
+                    )
+            elif travel_distance <= 9:
+                # ✅ Угловой осциллятор - используем фиксированное смещение а не случайное
+                # Случайные смещения до 25px не выводят из этого паттерна
+                offset = LOOP_OFFSET_MAGNITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGNITUDE
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP PREVENTION] УГЛОВОЙ ОСЦИЛЛЯТОР! Применяю ПОЛНОЕ смещение {offset}px"
+                    )
+            else:
+                # Обычный маленький цикл - небольшое случайное смещение
+                import random
+                offset = random.randint(-LOOP_OFFSET_MAGNITUDE // 2, LOOP_OFFSET_MAGNITUDE // 2)
+        else:
+            import random
+            offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)
 
         # Сохраняем смещение которое будет применено к целевой позиции
         self.loop_prevention_system["loop_exit_offset"] = offset

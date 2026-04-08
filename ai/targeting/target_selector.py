@@ -257,7 +257,10 @@ class TargetSelector:
             return None
 
         # Предсказываем точку приземления
-        landing_x = self._predict_exact_landing_position(game_state)
+        intersection_point = self.trajectory_predictor.predict_paddle_intersection(
+            game_state, paddle_y
+        )
+        landing_x = intersection_point.x if intersection_point is not None else game_state.paddle_position.x
         paddle_center = game_state.paddle_position.x
         paddle_half_width = self.config.paddle.width / 2
 
@@ -408,3 +411,43 @@ class TargetSelector:
                 best_brick = brick
 
         return best_brick
+    def count_bricks_in_trajectory(self, trajectory, bricks):
+        """
+        Подсчитывает количество кирпичей, которые пересекаются с траекторией мяча.
+        """
+        if not trajectory or not bricks:
+            return 0
+            
+        count = 0
+        for point in trajectory:
+            for brick in bricks:
+                bx = getattr(brick, 'x', 0)
+                by = getattr(brick, 'y', 0)
+                bw = getattr(brick, 'width', 60)
+                bh = getattr(brick, 'height', 30)
+                
+                if (bx <= point.x <= bx + bw and 
+                    by <= point.y <= by + bh):
+                    count += 1
+                    
+        return count
+
+    def find_first_brick_in_trajectory(self, trajectory, bricks):
+        """
+        Находит первый кирпич с которым произойдет столкновение по траектории.
+        """
+        if not trajectory or not bricks:
+            return None
+            
+        for point in trajectory:
+            for brick in bricks:
+                bx = getattr(brick, 'x', 0)
+                by = getattr(brick, 'y', 0)
+                bw = getattr(brick, 'width', 60)
+                bh = getattr(brick, 'height', 30)
+                
+                if (bx <= point.x <= bx + bw and 
+                    by <= point.y <= by + bh):
+                    return brick
+                    
+        return None
