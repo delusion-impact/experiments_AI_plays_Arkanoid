@@ -26,7 +26,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             "average_accuracy": 0.0,
             "learning_progress": 0.0,
             "best_time_50_bricks": None,
-            "current_ball_speed": 15,  # ✅ Начальная скорость по умолчанию
+            "current_ball_speed": 25,  # ✅ ИСПРАВЛЕНО: Используем BALL_SPEED_DEFAULT=25 вместо 15
         }
 
     def reset_learning(self) -> None:
@@ -162,9 +162,9 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self._last_paddle_speed_multiplier = 1.0
         self._last_adjusted_paddle_speed = None
 
-        # ✅ ИЗМЕНЕНО: Начальная скорость мяча = 15 (раньше 30)
+        # ✅ ИСПРАВЛЕНО: Начальная скорость мяча = 25 (из BALL_SPEED_DEFAULT)
         # При победе: +1, при проигрыше: -1, диапазон 1-30
-        initial_ball_speed = self.performance_metrics.get("current_ball_speed", 15)
+        initial_ball_speed = self.performance_metrics.get("current_ball_speed", 25)
 
         # ✅ НИКОГДА НЕ СБРАСЫВАЕМ performance_metrics
         # ✅ ПОЛНОСТЬЮ УДАЛЕНО ВСЁ ЧТО ПЕРЕЗАПИСЫВАЕТ ЭТОТ СЛОВАРЬ
@@ -266,8 +266,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             # ✅ Инкремент счётчика сессий при перезапуске игры
             self.performance_metrics["game_session_counter"] += 1
 
-            # ✅ Логика прогрессии скорости мяча
-            current_speed = self.performance_metrics.get("current_ball_speed", 15)
+            # ✅ ИСПРАВЛЕНО: Логика прогрессии скорости мяча (fallback = 25)
+            current_speed = self.performance_metrics.get("current_ball_speed", 25)
 
             if is_victory:
                 self.performance_metrics["games_won"] += 1

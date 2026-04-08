@@ -262,7 +262,7 @@ class AIPlayer(
 
             initial_ball_speed = BALL_SPEED_DEFAULT
         except ImportError:
-            initial_ball_speed = 15  # Fallback значение
+            initial_ball_speed = 25  # ИСПРАВЛЕНО: Fallback значение = 25 (BALL_SPEED_DEFAULT)
 
         self.training_parameters: Dict[str, Any] = {
             "ball_speed": initial_ball_speed,  # Текущая скорость мяча (начальная скорость для обучения)

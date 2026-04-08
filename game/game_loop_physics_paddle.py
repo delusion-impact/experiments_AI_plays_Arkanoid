@@ -43,15 +43,31 @@ def check_paddle_collisions(
         ):
             ball_hits_paddle_top = False
         else:
-            # ✅ ИСПРАВЛЕНИЕ: Добавлен допуск +8 пикселей для компенсации разницы координат
+            # ✅ ИСПРАВЛЕНИЕ: Динамический допуск столкновения с учётом границ экрана
             distance = ball.rect.bottom - paddle.rect.top
+            
+            # Вычисляем динамический допуск для каждой стороны
+            # ✅ ИСПРАВЛЕНИЕ: Горизонтальный допуск увеличен до 75px симметрично
+            left_tolerance = 75
+            right_tolerance = 75
+            
+            # ✅ Если платформа у левого края экрана - принимаем ВСЕ мячи до самого края экрана
+            if paddle.rect.left <= 15:
+                left_tolerance = 200
+            # ✅ Если платформа у правого края экрана - принимаем ВСЕ мячи до самого края экрана
+            if paddle.rect.right >= SCREEN_WIDTH - 15:
+                right_tolerance = 200
+            
             ball_hits_paddle_top = (
-                ball.rect.colliderect(paddle.rect)
-                and ball.vel_y > 0
-                and paddle.rect.left - 15 <= ball.rect.centerx <= paddle.rect.right + 15
-                and ball.rect.bottom >= paddle.rect.top - 8
-                and ball.rect.bottom <= paddle.rect.top + 22
-                and ball.rect.top < paddle.rect.top + 18
+                ball.vel_y > 0
+                and paddle.rect.left - left_tolerance <= ball.rect.centerx <= paddle.rect.right + right_tolerance
+                # ✅ ИСПРАВЛЕНИЕ: Симметричная зона детекта 75px с обеих сторон
+                # Зона теперь покрывает полную скорость мяча до 75px/кадр
+                and ball.rect.bottom >= paddle.rect.top - 75
+                and ball.rect.bottom <= paddle.rect.top + 75
+                # ✅ Дополнительная проверка что мяч пересёк границу платформы
+                # Гарантирует что мяч не пролетит сквозь при любой скорости
+                and (ball.rect.bottom - ball.vel_y) < paddle.rect.top
             )
 
             # ✅ Детальное логирование разницы координат
@@ -193,8 +209,46 @@ def handle_paddle_top_bounce(
 
     paddle_center = paddle.rect.centerx
     ball_center = ball.rect.centerx
-    offset = (ball_center - paddle_center) / (paddle.rect.width / 2)
-    offset = max(-1.0, min(1.0, offset))
+    offset_px = ball_center - paddle_center
+    
+    # ✅ ИСПРАВЛЕНИЕ: Удалено магическое число 7 которое обрезало зону на 1 пиксель
+    # Теперь зона детекта полная, симметричная и соответствует реальной ширине платформы
+    max_offset_px = paddle.rect.width // 2
+    offset_px = max(-max_offset_px, min(max_offset_px, offset_px))
+    
+    offset = offset_px / (paddle.rect.width / 2)
+    offset = max(-0.88, min(0.88, offset))
+    
+    # ✅ ДИАГНОСТИКА: Логирование магических значений offset
+    import logging
+    magic_logger = logging.getLogger("magic_offset_debug")
+    
+    abs_offset_px = abs(offset_px)
+    
+    # ✅ ДИАГНОСТИКА: Математическое подтверждение магического значения 68
+    calculated_max_offset = paddle.rect.width // 2 - 7
+    ball_speed = ball.get_speed()
+    ball_distance_per_frame = abs(ball.vel_y)
+    
+    if abs_offset_px in (68, 81, 79, 77, 0, 2, 13, 26):
+        magic_logger.critical(
+            f"🔴 МАГИЧЕСКОЕ ЗНАЧЕНИЕ ОБНАРУЖЕНО! original_offset_px={ball_center - paddle_center:.1f}px | "
+            f"corrected_offset_px={offset_px:.1f}px | "
+            f"ball_x={ball_center:.1f} paddle_x={paddle_center:.1f} | "
+            f"ball_vel_x={ball.vel_x} ball_vel_y={ball.vel_y} | "
+            f"paddle_width={paddle.rect.width} | "
+            f"calculated_max_offset={calculated_max_offset}px | "
+            f"ball_speed={ball_speed}px | "
+            f"ball_distance_per_frame={ball_distance_per_frame}px | "
+            f"frame={frame_counter}"
+        )
+    
+    # ✅ Логируем критический случай когда скорость мяча больше максимального offset
+    if ball_distance_per_frame >= calculated_max_offset:
+        magic_logger.critical(
+            f"⚠️ КРИТИЧЕСКАЯ СИТУАЦИЯ! Скорость мяча ({ball_distance_per_frame}px) РАВНА ИЛИ БОЛЬШЕ максимального offset ({calculated_max_offset}px)! "
+            f"Мяч пролетает всю зону детекта за ОДИН КАДР! Это гарантированная потеря мяча!"
+        )
 
     if training_mode and ai_player is not None:
         try:
@@ -247,6 +301,17 @@ def handle_paddle_top_bounce(
     ball.bounce_vertical()
     if ball.vel_y >= 0:
         ball.vel_y = -ball.get_speed()
+    
+    # ✅ ИСПРАВЛЕНИЕ: Запрет идеального угла 45° который вызывает неуловимый мяч
+    max_offset = 0.92
+    if abs(offset) > max_offset:
+        # Ограничиваем максимальный offset чтобы никогда не получать идеальный угол
+        offset = max_offset if offset > 0 else -max_offset
+        magic_logger.warning(
+            f"✅ Ограничен крайний offset с {offset_px:.1f}px до {(offset * paddle.rect.width/2):.1f}px, "
+            f"предотвращён идеальный угол 45°"
+        )
+    
     ball.vel_x = int(offset * ball.get_speed())
 
     ball_radius = BALL_SIZE // 2

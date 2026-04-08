@@ -50,6 +50,13 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
 
         distance_to_optimal = abs(optimal_x - current_x)
 
+        # ✅ ИСПРАВЛЕНИЕ ПЕРЕСТРЕЛА ЦЕЛИ
+        # Если осталось меньше или равно максимальной скорости - прыгаем точно на цель
+        if distance_to_optimal <= PADDLE_MAX_SPEED:
+            # Точное позиционирование без перелета
+            delta = optimal_x - current_x
+            return delta
+
         # ✅ КРИТИЧЕСКАЯ ЗОНА: Мяч близко к платформе
         if self.is_ball_moving_towards_paddle() and self.current_game_state:
             ball_y = self.current_game_state.ball_position.y
@@ -61,9 +68,15 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
 
             # ✅ РЕЖИМ ЭКСТРЕННОГО ДВИЖЕНИЯ: меньше 12 кадров до падения
             if time_to_impact < 12:
-                # Полностью отключаем ВСЕ ограничения, пороги и сглаживание
-                # Движемся на максимальной скорости прямо к цели
-                return PADDLE_MAX_SPEED if optimal_x > current_x else -PADDLE_MAX_SPEED
+                # ✅ ИСПРАВЛЕНО: В экстренном режиме тоже не перелетаем цель
+                distance = abs(optimal_x - current_x)
+                if distance <= PADDLE_MAX_SPEED:
+                    # Точное позиционирование даже в экстренном режиме
+                    return optimal_x - current_x
+                else:
+                    # Полностью отключаем ВСЕ ограничения, пороги и сглаживание
+                    # Движемся на максимальной скорости прямо к цели
+                    return PADDLE_MAX_SPEED if optimal_x > current_x else -PADDLE_MAX_SPEED
 
             # ✅ ЗОНА ВЫСОКОГО ПРИОРИТЕТА: меньше 30 кадров
             elif time_to_impact < 30:

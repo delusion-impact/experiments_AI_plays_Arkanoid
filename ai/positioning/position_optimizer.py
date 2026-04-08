@@ -53,8 +53,13 @@ class PositionOptimizer:
         :return: Значение скорости движения (отрицательное - влево, положительное - вправо, 0 - не двигаться)
         """
         diff = target_x - current_x
-        if abs(diff) < paddle_speed:
-            return 0 if abs(diff) < 1 else (1 if diff > 0 else -1)
+        abs_diff = abs(diff)
+        
+        # ✅ ИСПРАВЛЕНИЕ ОШИБКИ ПЕРЕСТРЕЛА ЦЕЛИ
+        # Если осталось меньше или равно максимальной скорости - прыгаем точно на цель
+        if abs_diff <= paddle_speed:
+            return int(diff)
+            
         return paddle_speed if diff > 0 else -paddle_speed
 
     def get_target_position(self, *args, **kwargs) -> float:

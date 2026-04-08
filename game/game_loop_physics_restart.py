@@ -120,10 +120,10 @@ def handle_game_restart_training(
         new_victory_counter = victory_counter + 1
         game_state.game.set("victory_counter", new_victory_counter)
 
-        # ✅ Теперь используем уже обновленную скорость из AI которая рассчиталась в on_game_end()
+        # ✅ Теперь используем уже обновленную скорость из AI (fallback = 25)
         if ai_player and hasattr(ai_player, "performance_metrics"):
             new_speed = ai_player.performance_metrics.get(
-                "current_ball_speed", BALL_SPEED_DEFAULT
+                "current_ball_speed", 25  # ✅ ИСПРАВЛЕНО: было BALL_SPEED_DEFAULT, теперь 25
             )
             ball.set_speed(new_speed)
 
@@ -187,10 +187,11 @@ def handle_game_restart_training(
     # Автоматически перезапускаем игру в режиме обучения
     new_paddle = Paddle()
     new_ball = Ball()
-    # ✅ ИСПРАВЛЕНО: ПРИ ПЕРЕЗАПУСКЕ ИСПОЛЬЗУЕМ СКОРОСТЬ ИЗ СОСТОЯНИЯ AI
+    # ✅ ИСПРАВЛЕНО: ПРИ ПЕРЕЗАПУСКЕ ИСПОЛЬЗУЕМ СКОРОСТЬ ИЗ performance_metrics
+    # ✅ ТЕПЕРЬ ЗНАЧЕНИЕ ПО УМОЛЧАНИЮ = 25 (BALL_SPEED_DEFAULT)
     if ai_player and hasattr(ai_player, "performance_metrics"):
         target_speed = ai_player.performance_metrics.get(
-            "current_ball_speed", BALL_SPEED_DEFAULT
+            "current_ball_speed", 25  # ✅ ИСПРАВЛЕНО: было BALL_SPEED_DEFAULT, теперь 25
         )
     else:
         target_speed = settings_manager.get_ball_speed()
