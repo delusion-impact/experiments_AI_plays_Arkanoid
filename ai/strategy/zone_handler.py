@@ -24,6 +24,7 @@ class ZoneHandler:
         config: AIConfig,
         separation_zone_tracker: Any,  # SeparationZoneTracker dataclass
         reaction_time_tracker: Any = None,  # ReactionTimeTracker для callback
+        loop_prevention_system: Optional[Dict[str, Any]] = None,  # ✅ ДОБАВЛЕНО
     ):
         """
         Инициализация ZoneHandler.
@@ -34,12 +35,14 @@ class ZoneHandler:
             config: Конфигурация AI
             separation_zone_tracker: Трекер зоны разделения (dataclass)
             reaction_time_tracker: Трекер времени реакции для callback
+            loop_prevention_system: Система предотвращения зацикливания ✅ ДОБАВЛЕНО
         """
         self.screen_width = screen_width
         self.screen_height = screen_height
         self.config = config
         self.separation_zone_tracker = separation_zone_tracker
         self.reaction_time_tracker = reaction_time_tracker  # ✅ ДОБАВЛЕНО
+        self.loop_prevention_system = loop_prevention_system or {}  # ✅ ДОБАВЛЕНО
 
     def calculate_zones(self) -> Dict[str, float]:
         """
@@ -117,12 +120,9 @@ class ZoneHandler:
             pass
 
             # Если позиция уже зафиксирована в зоне разделения - возвращаем None,
-            # чтобы paddle_movement.py обработал движение к зафиксированной позиции
+            # чтобы paddle_movement.py обработал движение к зафиксированной позиции через _handle_fixed_target
+            # Пересчет цели произойдет в _set_new_target, если обнаружен отскок от блока
             if self.separation_zone_tracker.target_position_set:
-                # ✅ ИСПРАВЛЕНИЕ: Всегда пересчитываем цель каждые кадры
-                # Никогда не фиксируем цель навсегда - мяч может отскочить от кирпича в любой момент
-                self.separation_zone_tracker.target_position_set = False
-                self.separation_zone_tracker.target_position = None
                 return None
 
             # Если мяч только что вошел в зону разделения, отмечаем это И вызываем callback
@@ -178,10 +178,16 @@ class ZoneHandler:
         # СРЕДНИЙ ПРИОРИТЕТ: Мяч движется вверх - занимаем стратегическую позицию
         elif ball_vel_y < 0 and separation_zone_start <= ball_y < paddle_zone_start:
             # Мяч движется вверх - сбрасываем целевую позицию, если она была установлена
-            # Занимаем стратегическую позицию вместо точного преследования
+            # ✅ ИСПРАВЛЕНИЕ: НЕ сбрасываем целевую позицию, если активна система loop prevention
+            # Это позволяет применить смещение loop exit и выйти из цикла
             if self.separation_zone_tracker.target_position_set:
-                self.separation_zone_tracker.target_position_set = False
-                self.separation_zone_tracker.target_position = None
+                # Проверяем, активна ли система выхода из цикла
+                loop_exit_cooldown = getattr(self, 'loop_prevention_system', {}).get('loop_exit_cooldown', 0)
+                if loop_exit_cooldown <= 0:
+                    # Цикл не активен - можем сбросить целевую позицию
+                    self.separation_zone_tracker.target_position_set = False
+                    self.separation_zone_tracker.target_position = None
+                # Если цикл активен (cooldown > 0) - НЕ сбрасываем, позволяем loop_exit работать
             # Возвращаем 0 - не двигаемся, занимаем текущую позицию
             return 0
 

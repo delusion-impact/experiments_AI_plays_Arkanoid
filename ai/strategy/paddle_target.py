@@ -154,6 +154,8 @@ class PaddleTargetSetter:
 
             if self.loop_prevention_system["loop_exit_cooldown"] <= 0:
                 self.loop_prevention_system["loop_exit_offset"] = 0
+               # ✅ Сбрасываем флаг emergency_loop_exit после применения смещения
+                self.loop_prevention_system["emergency_loop_exit"] = False
 
         optimal_x = self._clamp_paddle_position(int(optimal_x))
 

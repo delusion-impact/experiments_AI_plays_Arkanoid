@@ -209,12 +209,18 @@ class AIPlayer(
             "trajectory_history": [],  # История траекторий мяча
             "loop_detection_threshold": self.config.loop_detection_threshold,  # Порог повторений
             "strategy_change_cooldown": 0,  # Кулдаун смены стратегии
+            "loop_exit_cooldown": 0,  # ✅ ИСПРАВЛЕНИЕ: Добавляем инициализацию loop_exit_cooldown
+            "loop_exit_offset": 0,  # ✅ ИСПРАВЛЕНИЕ: Добавляем инициализацию loop_exit_offset
+            "emergency_loop_exit": False,  # ✅ ДОБАВЛЕНИЕ: Флаг принудительного выхода из цикла
+            "emergency_target_position": None,  # ✅ ДОБАВЛЕНИЕ: Целевая позиция для принудительного выхода
             "alternative_strategies": [
                 "center_focus",
                 "edge_focus",
                 "predictive_targeting",
             ],
             "current_strategy_index": 0,
+            "last_brick_hit_time": time.time(),  # ✅ ИСПРАВЛЕНИЕ: Инициализируем один раз при создании
+            "last_brick_count": 0,  # ✅ ИСПРАВЛЕНИЕ: Счетчик блоков инициализируется один раз
         }
 
         # Система отслеживания плавности движения
@@ -324,6 +330,7 @@ class AIPlayer(
             config=self.config,
             separation_zone_tracker=self.separation_zone_tracker,
             reaction_time_tracker=self.reaction_time_tracker,  # ✅ ДОБАВЛЕНО
+            loop_prevention_system=self.loop_prevention_system,  # ✅ ИСПРАВЛЕНИЕ: Передаем loop_prevention_system
         )
 
         # TargetTracker для отслеживания целевой позиции

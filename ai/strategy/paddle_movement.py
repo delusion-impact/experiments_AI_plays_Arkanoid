@@ -32,12 +32,14 @@ from .paddle_movement_adaptive import PaddleMovementAdaptiveMixin
 from .paddle_movement_core import PaddleMovementStrategyBase
 from .paddle_movement_fallback import PaddleMovementFallbackMixin
 from .paddle_movement_validation import PaddleMovementValidationMixin
+from ..ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from .target_tracker import TargetTracker
 from .zone_handler import ZoneHandler
 
 
 class PaddleMovementStrategy(
     PaddleMovementStrategyBase,
+    AIPlayerLoopPreventionMixin,
     PaddleMovementFallbackMixin,
     PaddleMovementValidationMixin,
     PaddleMovementAdaptiveMixin,

@@ -127,6 +127,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             "current_strategy_index": 0,
             "loop_exit_offset": 0,
             "loop_exit_cooldown": 0,
+            "last_brick_hit_time": time.time(),  # ✅ ДОБАВЛЕНО: Инициализируем при сбросе
+            "last_brick_count": 0,  # ✅ ДОБАВЛЕНО: Инициализируем при сбросе
         }
 
         self.smoothness_system = {

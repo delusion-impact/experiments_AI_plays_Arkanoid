@@ -17,8 +17,8 @@ LOOP_MIN_CEILING_BOUNCES: int = 3
 LOOP_Y_POSITION_MIN_HISTORY: int = 8
 LOOP_Y_VARIANCE_THRESHOLD: int = 100
 LOOP_DISTANCE_THRESHOLD: int = 80
-LOOP_STRATEGY_CHANGE_COOLDOWN: int = 15
-LOOP_MOVEMENT_HISTORY_SIZE: int = 15
+LOOP_STRATEGY_CHANGE_COOLDOWN: int = 8
+LOOP_MOVEMENT_HISTORY_SIZE: int = 40
 LOOP_POSITION_HISTORY_SIZE: int = 30
 LOOP_TRAJECTORY_HISTORY_SIZE: int = 20
 LOOP_PADDLE_EDGE_OFFSET: int = 70
@@ -255,6 +255,8 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
     def _check_ceiling_bounces(self) -> bool:
         """Проверяет счетчик отскоков от потолка"""
+        if not hasattr(self, 'empty_bounce_tracker'):
+            return False
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
         return ceiling_bounces >= LOOP_MIN_CEILING_BOUNCES
 
@@ -294,26 +296,60 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         Таймер таймаута без сбитых блоков.
         Если за указанное время ни один блок не был сбит - значит мы в бесконечном цикле.
         Это абсолютный гарант выхода из любого зацикливания включая "Угловой осциллятор".
+
+        ✅ ИСПРАВЛЕНИЕ: last_brick_hit_time и last_brick_count инициализируются в __init__ один раз!
+        Это устраняет критическую ошибку когда таймер сбрасывался каждый кадр.
         """
         import time
         
         current_time = time.time()
         
-        # Инициализируем таймер при первом вызове
-        if "last_brick_hit_time" not in self.loop_prevention_system:
-            self.loop_prevention_system["last_brick_hit_time"] = current_time
-            
-        # Обновляем таймер ТОЛЬКО ЕСЛИ количество сбитых блоков УМЕНЬШАЕТСЯ
+        # ✅ ИСПРАВЛЕНИЕ: НЕ инициализируем таймер каждый кадр!
+        # Он был инициализирован в __init__ один раз при создании AIPlayer
+
+        # Обновляем таймер ТОЛЬКО ЕСЛИ количество сбитых блоков ИЗМЕНЯЕТСЯ
         # Игнорируем любые другие изменения включая загрузку нового уровня
         current_bricks_count = len(self.current_game_state.remaining_bricks) if self.current_game_state else 0
-        
-        if "last_brick_count" not in self.loop_prevention_system:
+
+        # ✅ ИСПРАВЛЕНИЕ: Разделенная логика сброса в зависимости от изменения количества блоков
+        if current_bricks_count != self.loop_prevention_system["last_brick_count"]:
+            old_brick_count = self.loop_prevention_system["last_brick_count"]
+
+            if current_bricks_count < old_brick_count:
+                # ✅ Уменьшение количества блоков - обычный сбой блока
+                # ВНИМАНИЕ: НЕ сбрасываем таймер! Он должен накапливаться для детектора timeout
+                # Сбрасываем только кулдауны СМЕНЫ СТРАТЕГИИ, но НЕ ОЧИЩАЕМ историю детекторов
+                self.loop_prevention_system["strategy_change_cooldown"] = 0
+                self.loop_prevention_system["loop_exit_cooldown"] = 0
+                self.loop_prevention_system["loop_exit_offset"] = 0
+
+                if hasattr(self, "_logger"):
+                    self._logger.debug(
+                        f"[LOOP PREVENTION] Сбит блок. Кулдауны сброшены. "
+                        f"Количество блоков: {old_brick_count} → {current_bricks_count}. "
+                        f"Таймер ПРОДОЛЖАЕТ РАБОТАТЬ для детектора timeout!"
+                    )
+
+            else:
+                # ✅ Увеличение или равенство количества блоков = РЕСТАРТ УРОВНЯ
+                # ВСЕГДА делаем ПОЛНЫЙ сброс всего состояния системы защиты включая таймер
+                self.loop_prevention_system["last_brick_hit_time"] = current_time
+                self.loop_prevention_system["strategy_change_cooldown"] = 0
+                self.loop_prevention_system["loop_exit_cooldown"] = 0
+                self.loop_prevention_system["loop_exit_offset"] = 0
+                self.loop_prevention_system["movement_history"].clear()
+                self.loop_prevention_system["position_history"].clear()
+                self.loop_prevention_system["trajectory_history"].clear()
+
+                if hasattr(self, "_logger"):
+                    self._logger.info(
+                        f"[LOOP PREVENTION] Загружен новый уровень. Полный сброс системы защиты. "
+                        f"Количество блоков: {old_brick_count} → {current_bricks_count}"
+                    )
+
+            # ✅ Обновляем сохраненное значение ПОСЛЕ логирования
             self.loop_prevention_system["last_brick_count"] = current_bricks_count
-            
-        if current_bricks_count < self.loop_prevention_system["last_brick_count"]:
-            self.loop_prevention_system["last_brick_hit_time"] = current_time
-            self.loop_prevention_system["last_brick_count"] = current_bricks_count
-            
+
         # Проверяем адаптивный таймаут
         time_since_last_hit = current_time - self.loop_prevention_system["last_brick_hit_time"]
         
@@ -357,7 +393,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         y_variance = max(recent_y_positions) - min(recent_y_positions)
         ball_y = self.current_game_state.ball_position.y
         paddle_y = self.current_game_state.paddle_position.y
-        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0 if hasattr(self, 'empty_bounce_tracker') else 0
 
         return (
             y_variance < LOOP_Y_VARIANCE_THRESHOLD
@@ -404,13 +440,66 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if not self._detect_loop_pattern():
             return
 
-        # Учитываем кулдаун
+        # ✅ ИСПРАВЛЕНО: Сначала проверяем цикл, потом уменьшаем кулдаун
+        cooldown_active = self.loop_prevention_system["strategy_change_cooldown"] > 0
+        
+        # ✅ КРИТИЧНОЕ ИСПРАВЛЕНИЕ: Если таймер безопасности сработал - ДЕЙСТВУЕМ!
+        if self._check_no_brick_hit_timeout():
+            # Принудительный выход из цикла - УСТАНАВЛИВАЕМ СПЕЦИАЛЬНЫЙ ФЛАГ
+            self.loop_prevention_system["emergency_loop_exit"] = True
+
+            # Принудительный выход из цикла
+            if hasattr(self, 'target_tracker') and hasattr(self.target_tracker, 'reset_target_position'):
+                self.target_tracker.reset_target_position()
+
+            # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: ПРИНУДИТЕЛЬНО ПЕРЕМЕЩАЕМ ПЛАТФОРМУ В ПРОТИВОПОЛОЖНЫЙ УГОЛ
+            # Это ПОСЛЕДНЯЯ ОПЦИЯ ЗАЩИТЫ - специально пропускаем мяч чтобы выйти из зацикливания
+            emergency_target = None
+            if self.current_game_state and hasattr(self.current_game_state, 'ball_position'):
+                ball_x = self.current_game_state.ball_position.x
+                screen_width = getattr(self, 'screen_width', 800)
+
+                # Вычисляем противоположный угол от положения мяча
+                if ball_x < screen_width // 2:
+                    # Мяч слева - перемещаем платформу ВПРАВО (в противоположный угол)
+                    emergency_target = screen_width - 80  # Близко к правому краю
+                else:
+                    # Мяч справа - перемещаем платформу ВЛЕВО (в противоположный угол)
+                    emergency_target = 80  # Близко к левому краю
+
+            if emergency_target is not None:
+                # Устанавливаем экстренную целевую позицию вместо смещения
+                self.loop_prevention_system["emergency_target_position"] = emergency_target
+                self.loop_prevention_system["loop_exit_cooldown"] = 40  # Увеличиваем кулдаун для большего времени
+
+                if hasattr(self, "_logger"):
+                    self._logger.critical(
+                        f"[EMERGENCY LOOP EXIT] КРИТИЧЕСКАЯ ЗАЩИТА АКТИВИРОВАНА! "
+                        f"Принудительно перемещаем платформу в противоположный угол (x={emergency_target}) "
+                        f"для выхода из бесконечного зацикливания! Мяч будет ПРОПУЩЕН!"
+                    )
+            else:
+                # Fallback на старое поведение если не можем вычислить позицию
+                self.loop_prevention_system["loop_exit_offset"] = 100
+                self.loop_prevention_system["loop_exit_cooldown"] = 20
+
+                if hasattr(self, "_logger"):
+                    self._logger.critical(
+                        f"[LOOP PREVENTION ACTIVATION] Таймер безопасности сработал! "
+                        f"Сбрасываем целевую позицию и применяем большое смещение {self.loop_prevention_system['loop_exit_offset']}px"
+                    )
+            return
+
+        # Уменьшаем кулдаун в любом случае
         if self.loop_prevention_system["strategy_change_cooldown"] > 0:
             self.loop_prevention_system["strategy_change_cooldown"] -= 1
+            
+        # Если кулдаун активен - выходим
+        if cooldown_active:
             return
 
         # ✅ ИНТЕЛЛЕКТУАЛЬНЫЙ ВЫХОД ИЗ ЗАЦИКЛИВАНИЯ
-        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0 if hasattr(self, 'empty_bounce_tracker') else 0
         if hasattr(self, "_logger"):
             self._logger.info(
                 f"[LOOP PREVENTION] Обнаружено зацикливание! Используется интеллектуальное смещение точки отбития, "
@@ -422,9 +511,11 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             LOOP_STRATEGY_CHANGE_COOLDOWN
         )
 
+
+
         # ✅ Интеллектуальный выход из зацикливания
         # Добавляем смещение в точку отбития для изменения траектории мяча
-        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0 if hasattr(self, 'empty_bounce_tracker') else 0
         
         # Для большого раскачивания используем фиксированное сильное смещение а не случайное
         if len(self.loop_prevention_system["position_history"]) >= 8:
@@ -441,7 +532,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             elif travel_distance <= 9:
                 # ✅ Угловой осциллятор - используем фиксированное смещение а не случайное
                 # Случайные смещения до 25px не выводят из этого паттерна
-                offset = LOOP_OFFSET_MAGNITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGNITUDE
+                offset = LOOP_OFFSET_MAGНITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGНITUDE
                 if hasattr(self, "_logger"):
                     self._logger.warning(
                         f"[LOOP PREVENTION] УГЛОВОЙ ОСЦИЛЛЯТОР! Применяю ПОЛНОЕ смещение {offset}px"
@@ -449,10 +540,10 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             else:
                 # Обычный маленький цикл - небольшое случайное смещение
                 import random
-                offset = random.randint(-LOOP_OFFSET_MAGNITUDE // 2, LOOP_OFFSET_MAGNITUDE // 2)
+                offset = random.randint(-LOOP_OFFSET_MAGНITUDE // 2, LOOP_OFFSET_MAGНITUDE // 2)
         else:
             import random
-            offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)
+            offset = random.randint(-LOOP_OFFSET_MAGНITUDE, LOOP_OFFSET_MAGНITUDE)
 
         # Сохраняем смещение которое будет применено к целевой позиции
         self.loop_prevention_system["loop_exit_offset"] = offset

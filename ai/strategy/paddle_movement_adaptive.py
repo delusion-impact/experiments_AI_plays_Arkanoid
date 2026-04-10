@@ -631,124 +631,169 @@ class PaddleMovementAdaptiveMixin:
                 else None
             )
 
-            if current_source == "final_zone_live_recalc":
+            # ✅ ИСПРАВЛЕНИЕ: Инициализируем predicted_landing_x ВСЕГДА, даже если current_source == "final_zone_live_recalc"
+            intersection_point = (
+                self.trajectory_predictor.predict_paddle_intersection(
+                    self.current_game_state,
+                    self.current_game_state.paddle_position.y,
+                )
+            )
+
+            if intersection_point is None:
+                predicted_landing_x = self._predict_exact_landing_position()
+            else:
+                predicted_landing_x = intersection_point.x
+
+            # ✅ КРИТИЧНОЕ ИСПРАВЛЕНИЕ: Если активен emergency_loop_exit - игнорируем ВСЕ блокировки!
+            emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
+            
+            # ✅ ДОБАВЛЕНИЕ: Если активен emergency_loop_exit - используем emergency_target_position!
+            if emergency_loop_exit:
+                emergency_target = self.loop_prevention_system.get("emergency_target_position")
+                if emergency_target is not None:
+                    self._logger.critical(
+                        f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНО устанавливаем цель в противоположный угол: {emergency_target}px"
+                    )
+                    corrected_target = self._clamp_paddle_position(int(emergency_target))
+                    self.target_tracker.set_target_position(
+                        corrected_target, "emergency_loop_exit", self._logger, current_x
+                    )
+                    current_target = corrected_target
+                    # Пропускаем всю остальную логику - едем прямо в emergency_target
+                    target_pos = int(current_target)
+                    distance_to_target = abs(current_x - target_pos)
+                    movement = (
+                        1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+                    )
+                    if movement != 0:
+                        self._logger.critical(
+                            f"[EMERGENCY LOOP EXIT] Принудительное движение: {movement}, distance={distance_to_target:.1f}px"
+                        )
+                        self._update_loop_tracking(movement, int(current_x), int(target_pos))
+                        self._update_smoothness_tracking(movement, current_x)
+                        return movement
+                    else:
+                        # Уже на месте - сбрасываем флаг
+                        self.loop_prevention_system["emergency_loop_exit"] = False
+                        self._logger.critical(
+                            "[EMERGENCY LOOP EXIT] Достигли emergency_target - сбрасываем флаг"
+                        )
+                        return 0
+            
+            if current_source == "final_zone_live_recalc" and not emergency_loop_exit:
                 # ✅ Полностью отключаем ВСЕ проверки, фильтры, корректировки и перезаписи
                 # Цель была вычислена как самая последняя актуальная позиция - не трогаем её
                 self._logger.debug(
                     "[FINAL FIX] Цель установлена из final_zone_live_recalc - пропускаем все проверки и перезаписи"
                 )
             else:
-                intersection_point = (
-                    self.trajectory_predictor.predict_paddle_intersection(
-                        self.current_game_state,
-                        self.current_game_state.paddle_position.y,
+                # ✅ Если emergency_loop_exit активен - игнорируем все блокировки и применяем смещение
+                if emergency_loop_exit:
+                    self._logger.critical(
+                        "[EMERGENCY LOOP EXIT] Игнорируем блокировки final_zone_live_recalc! "
+                        f"Применяем принудительное смещение для выхода из цикла"
                     )
+                
+                # КРИТИЧНО: Не перезаписываем позицию для последнего кирпича (last_brick_precision)
+                # Это предотвращает зацикливание между direct_prediction и last_brick_precision
+                current_source_check = (
+                    self.target_tracker.get_target_source()
+                    if hasattr(self.target_tracker, "get_target_source")
+                    else None
+                )
+                is_last_brick_target = current_source_check == "last_brick_precision"
+
+                # Также защищаем позиции few_bricks и precision от перезаписи
+                # ✅ [FINAL FIX] Добавлен final_zone_live_recalc как высший приоритет защищённого источника
+                # Этот источник устанавливается когда до падения мяча меньше 25 кадров
+                # Никогда не перезаписываем его - это последняя актуальная точка перехвата
+                is_precision_target = current_source_check in (
+                    "last_brick_precision",
+                    "few_bricks",
+                    "precision",
+                    "final_zone_live_recalc",
                 )
 
-                if intersection_point is None:
-                    predicted_landing_x = self._predict_exact_landing_position()
-                else:
-                    predicted_landing_x = intersection_point.x
-
-            # КРИТИЧНО: Не перезаписываем позицию для последнего кирпича (last_brick_precision)
-            # Это предотвращает зацикливание между direct_prediction и last_brick_precision
-            current_source = (
-                self.target_tracker.get_target_source()
-                if hasattr(self.target_tracker, "get_target_source")
-                else None
-            )
-            is_last_brick_target = current_source == "last_brick_precision"
-
-            # Также защищаем позиции few_bricks и precision от перезаписи
-            # ✅ [FINAL FIX] Добавлен final_zone_live_recalc как высший приоритет защищённого источника
-            # Этот источник устанавливается когда до падения мяча меньше 25 кадров
-            # Никогда не перезаписываем его - это последняя актуальная точка перехвата
-            is_precision_target = current_source in (
-                "last_brick_precision",
-                "few_bricks",
-                "precision",
-                "final_zone_live_recalc",
-            )
-
-            if abs(current_target - predicted_landing_x) > 50:
-                if is_last_brick_target or is_precision_target:
-                    self._logger.debug(
-                        f"[FIXED TARGET] Защита от зацикливания: не перезаписываем {current_source} "
-                        f"(разница {abs(current_target - predicted_landing_x):.1f}px)"
-                    )
-                    # Не перезаписываем - сохраняем текущую цель для последнего кирпича
-                else:
-                    self._logger.debug(
-                        f"[FIXED TARGET] Целевая позиция ({current_target:.1f}px) не соответствует "
-                        f"предсказанной позиции приземления ({predicted_landing_x:.1f}px, разница: {abs(current_target - predicted_landing_x):.1f}px), "
-                        f"используем предсказанную позицию напрямую"
-                    )
-                    corrected_target = self._clamp_paddle_position(
-                        int(predicted_landing_x)
-                    )
-                    self.target_tracker.set_target_position(
-                        corrected_target, "direct_prediction", self._logger, current_x
-                    )
-                    current_target = corrected_target
-
-            ball_x = self.current_game_state.ball_position.x
-            ball_radius = getattr(self.config, "ball", None)
-            ball_radius = (
-                ball_radius.radius
-                if ball_radius and hasattr(ball_radius, "radius")
-                else DEFAULT_BALL_RADIUS
-            )
-            distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
-            time_to_paddle = (
-                distance_to_paddle_y / ball_vel_y
-                if ball_vel_y > 0 and distance_to_paddle_y > 0
-                else float("inf")
-            )
-
-            WALL_BOUNCE_THRESHOLD = 3
-
-            if time_to_paddle != float("inf") and time_to_paddle > 0:
-                if current_vel_x > 0:
-                    distance_to_right_wall = self.screen_width - ball_radius - ball_x
-                    if distance_to_right_wall > 0:
-                        time_to_right_wall = (
-                            distance_to_right_wall / current_vel_x
-                            if current_vel_x > 0
-                            else float("inf")
+                if abs(current_target - predicted_landing_x) > 50:
+                    if is_last_brick_target or is_precision_target:
+                        self._logger.debug(
+                            f"[FIXED TARGET] Защита от зацикливания: не перезаписываем {current_source_check} "
+                            f"(разница {abs(current_target - predicted_landing_x):.1f}px)"
                         )
-                        if (
-                            0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
-                            and time_to_right_wall < time_to_paddle
-                        ):
-                            self._logger.debug(
-                                f"[FIXED TARGET WALL CHECK] Мяч очень близко к правой стене! "
-                                f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
-                                f"сбрасываем цель для пересчета"
-                            )
-                            self.target_tracker.reset_target_position()
-                            self.target_tracker.update_saved_velocity(current_vel_x)
-                            return None
-
-                elif current_vel_x < 0:
-                    distance_to_left_wall = ball_x - ball_radius
-                    if distance_to_left_wall > 0:
-                        time_to_left_wall = (
-                            distance_to_left_wall / abs(current_vel_x)
-                            if current_vel_x < 0
-                            else float("inf")
+                        # Не перезаписываем - сохраняем текущую цель для последнего кирпича
+                    else:
+                        self._logger.debug(
+                            f"[FIXED TARGET] Целевая позиция ({current_target:.1f}px) не соответствует "
+                            f"предсказанной позиции приземления ({predicted_landing_x:.1f}px, разница: {abs(current_target - predicted_landing_x):.1f}px), "
+                            f"используем предсказанную позицию напрямую"
                         )
-                        if (
-                            0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
-                            and time_to_left_wall < time_to_paddle
-                        ):
-                            self._logger.debug(
-                                f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
-                                f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
-                                f"сбрасываем цель для пересчета"
+                        corrected_target = self._clamp_paddle_position(
+                            int(predicted_landing_x)
+                        )
+                        self.target_tracker.set_target_position(
+                            corrected_target, "direct_prediction", self._logger, current_x
+                        )
+                        current_target = corrected_target
+
+                # ✅ Проверки стен и остальная логика выполняется только если это НЕ final_zone_live_recalc
+                ball_x = self.current_game_state.ball_position.x
+                ball_radius = getattr(self.config, "ball", None)
+                ball_radius = (
+                    ball_radius.radius
+                    if ball_radius and hasattr(ball_radius, "radius")
+                    else DEFAULT_BALL_RADIUS
+                )
+                distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
+                time_to_paddle = (
+                    distance_to_paddle_y / ball_vel_y
+                    if ball_vel_y > 0 and distance_to_paddle_y > 0
+                    else float("inf")
+                )
+
+                WALL_BOUNCE_THRESHOLD = 3
+
+                if time_to_paddle != float("inf") and time_to_paddle > 0:
+                    if current_vel_x > 0:
+                        distance_to_right_wall = self.screen_width - ball_radius - ball_x
+                        if distance_to_right_wall > 0:
+                            time_to_right_wall = (
+                                distance_to_right_wall / current_vel_x
+                                if current_vel_x > 0
+                                else float("inf")
                             )
-                            self.target_tracker.reset_target_position()
-                            self.target_tracker.update_saved_velocity(current_vel_x)
-                            return None
+                            if (
+                                0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
+                                and time_to_right_wall < time_to_paddle
+                            ):
+                                self._logger.debug(
+                                    f"[FIXED TARGET WALL CHECK] Мяч очень близко к правой стене! "
+                                    f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
+                                    f"сбрасываем цель для пересчета"
+                                )
+                                self.target_tracker.reset_target_position()
+                                self.target_tracker.update_saved_velocity(current_vel_x)
+                                return None
+
+                    elif current_vel_x < 0:
+                        distance_to_left_wall = ball_x - ball_radius
+                        if distance_to_left_wall > 0:
+                            time_to_left_wall = (
+                                distance_to_left_wall / abs(current_vel_x)
+                                if current_vel_x < 0
+                                else float("inf")
+                            )
+                            if (
+                                0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
+                                and time_to_left_wall < time_to_paddle
+                            ):
+                                self._logger.debug(
+                                    f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
+                                    f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
+                                    f"сбрасываем цель для пересчета"
+                                )
+                                self.target_tracker.reset_target_position()
+                                self.target_tracker.update_saved_velocity(current_vel_x)
+                                return None
 
             self.target_tracker.update_saved_velocity(current_vel_x)
 
