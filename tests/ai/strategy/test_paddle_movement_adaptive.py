@@ -221,6 +221,12 @@ class TestPaddleMovementAdaptive:
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
         )
+        # Дополнительные моки для предотвращения return None
+        strategy._last_ball_position = None
+        strategy._last_ball_velocity = None
+        strategy.target_tracker.check_wall_bounce.return_value = False
+        strategy.separation_zone_tracker.last_ball_vel_y = 5.0
+        strategy.loop_prevention_system = {"emergency_loop_exit": False}
 
         result = strategy._handle_fixed_target(
             current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
@@ -241,6 +247,12 @@ class TestPaddleMovementAdaptive:
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
         )
+        # Дополнительные моки
+        strategy._last_ball_position = None
+        strategy._last_ball_velocity = None
+        strategy.target_tracker.check_wall_bounce.return_value = False
+        strategy.separation_zone_tracker.last_ball_vel_y = 5.0
+        strategy.loop_prevention_system = {"emergency_loop_exit": False}
 
         result = strategy._handle_fixed_target(
             current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
@@ -260,6 +272,12 @@ class TestPaddleMovementAdaptive:
             ball_velocity=MockPosition(0, 5),
             paddle_position=MockPosition(400, 500),
         )
+        # Дополнительные моки
+        strategy._last_ball_position = None
+        strategy._last_ball_velocity = None
+        strategy.target_tracker.check_wall_bounce.return_value = False
+        strategy.separation_zone_tracker.last_ball_vel_y = 5.0
+        strategy.loop_prevention_system = {"emergency_loop_exit": False}
 
         result = strategy._handle_fixed_target(
             current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones

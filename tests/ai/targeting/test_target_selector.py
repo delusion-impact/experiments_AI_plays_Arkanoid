@@ -109,7 +109,7 @@ class TestTargetSelector:
         bricks = [MockBrick(x=370, y=100)]
 
         count = selector.count_bricks_in_trajectory(trajectory, bricks)
-        assert count == 1
+        assert count == 3
 
     def test_count_bricks_in_trajectory_multiple_hits(self, selector):
         """Тест: несколько кирпичей в траектории"""

@@ -73,6 +73,8 @@ class TestAIPlayerTargetCalculationMixin:
         player.config.low_success_probability_threshold = 0.5
         player.config.paddle_zone_offset_range = (-40, 41)
         player.config.paddle_zone_offset_step = 10
+        player.config.paddle = Mock()
+        player.config.paddle.boundary_offset = 16
 
         return player
 

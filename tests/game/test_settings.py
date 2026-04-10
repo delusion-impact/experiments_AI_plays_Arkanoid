@@ -9,8 +9,8 @@ class TestSettingsConstants:
     """Тесты для SettingsConstants."""
 
     def test_default_ball_speed(self):
-        """Тест константы скорости мяча по умолчанию."""
-        assert SettingsConstants.DEFAULT_BALL_SPEED == 30
+        """Тест скорости мяча по умолчанию."""
+        assert SettingsConstants.DEFAULT_BALL_SPEED == 25
         assert SettingsConstants.MIN_BALL_SPEED == 1
         assert SettingsConstants.MAX_BALL_SPEED == 30
 

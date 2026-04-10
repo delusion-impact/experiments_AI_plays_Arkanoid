@@ -22,6 +22,8 @@
 # Реэкспорт из game.config для обратной совместимости
 from .config.game_settings import (
     SettingsManager,
+    SettingsConstants,
+    SettingsValidator,
     get_settings_file_path,
 )
 
@@ -32,6 +34,8 @@ SETTINGS_FILE: str = get_settings_file_path()
 
 __all__ = [
     "SettingsManager",
+    "SettingsConstants",
+    "SettingsValidator",
     "get_settings_file_path",
     "SETTINGS_FILE",
 ]

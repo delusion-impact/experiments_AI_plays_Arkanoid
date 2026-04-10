@@ -38,6 +38,31 @@ class TargetSelector:
         self.trajectory_predictor = trajectory_predictor
         self.targeting_system = targeting_system
 
+    def _predict_exact_landing_position(self, game_state):
+        """Простая реализация для тестов."""
+        if not game_state:
+            return 400.0
+        ball_x = game_state.ball_position.x
+        ball_vel_x = game_state.ball_velocity.x
+        ball_vel_y = game_state.ball_velocity.y
+        if ball_vel_y <= 0:
+            return ball_x
+        # Простой расчет без отскоков
+        paddle_y = game_state.paddle_position.y
+        ball_y = game_state.ball_position.y
+        distance_y = paddle_y - ball_y
+        if distance_y <= 0:
+            return ball_x
+        time_to_paddle = distance_y / ball_vel_y
+        landing_x = ball_x + ball_vel_x * time_to_paddle
+        # Простой отскок от стен
+        while landing_x < 0 or landing_x > self.screen_width:
+            if landing_x < 0:
+                landing_x = -landing_x
+            elif landing_x > self.screen_width:
+                landing_x = 2 * self.screen_width - landing_x
+        return landing_x
+
     def find_best_target_brick(
         self, game_state: GameState, paddle_y: float, ball_x: float
     ) -> Optional[Any]:

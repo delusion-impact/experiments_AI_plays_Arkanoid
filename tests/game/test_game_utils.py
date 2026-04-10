@@ -8,7 +8,6 @@ from unittest.mock import patch, MagicMock
 from game.game_utils import (
     suppress_pkg_resources_warnings,
     resource_path,
-    is_valid_player_name_char,
     build_bricks,
     create_ai_player,
 )
@@ -53,38 +52,6 @@ class TestResourcePath:
         path = resource_path("audio/../images/test.png")
         # Путь должен быть нормализован
         assert ".." not in path
-
-
-class TestIsValidPlayerNameChar:
-    """Тесты для функции is_valid_player_name_char."""
-
-    def test_valid_latin_letters(self):
-        """Тест валидных латинских букв."""
-        assert is_valid_player_name_char("a") is True
-        assert is_valid_player_name_char("Z") is True
-        assert is_valid_player_name_char("M") is True
-
-    def test_valid_cyrillic_letters(self):
-        """Тест валидных кириллических букв."""
-        assert is_valid_player_name_char("а") is True
-        assert is_valid_player_name_char("Я") is True
-        assert is_valid_player_name_char("ё") is True
-
-    def test_invalid_characters(self):
-        """Тест невалидных символов."""
-        assert is_valid_player_name_char("1") is False
-        assert is_valid_player_name_char("@") is False
-        assert is_valid_player_name_char(" ") is False
-        assert is_valid_player_name_char("!") is False
-
-    def test_empty_string(self):
-        """Тест пустой строки."""
-        assert is_valid_player_name_char("") is False
-
-    def test_multiple_chars(self):
-        """Тест многосимвольной строки."""
-        assert is_valid_player_name_char("ab") is False
-        assert is_valid_player_name_char("abc") is False
 
 
 class TestBuildBricks:

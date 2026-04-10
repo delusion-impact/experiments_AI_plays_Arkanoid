@@ -443,7 +443,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         # ✅ ИСПРАВЛЕНО: Сначала проверяем цикл, потом уменьшаем кулдаун
         cooldown_active = self.loop_prevention_system["strategy_change_cooldown"] > 0
         
-        # ✅ КРИТИЧНОЕ ИСПРАВЛЕНИЕ: Если таймер безопасности сработал - ДЕЙСТВУЕМ!
+        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Если таймер безопасности сработал - ДЕЙСТВУЕМ!
         if self._check_no_brick_hit_timeout():
             # Принудительный выход из цикла - УСТАНАВЛИВАЕМ СПЕЦИАЛЬНЫЙ ФЛАГ
             self.loop_prevention_system["emergency_loop_exit"] = True
@@ -513,8 +513,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
 
 
-        # ✅ Интеллектуальный выход из зацикливания
-        # Добавляем смещение в точку отбития для изменения траектории мяча
+        # ✅ Интеллектуальный выход из зацикливания: добавляем смещение в точку отбития для изменения траектории мяча
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0 if hasattr(self, 'empty_bounce_tracker') else 0
         
         # Для большого раскачивания используем фиксированное сильное смещение а не случайное
@@ -532,7 +531,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             elif travel_distance <= 9:
                 # ✅ Угловой осциллятор - используем фиксированное смещение а не случайное
                 # Случайные смещения до 25px не выводят из этого паттерна
-                offset = LOOP_OFFSET_MAGНITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGНITUDE
+                offset = LOOP_OFFSET_MAGNITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGNITUDE
                 if hasattr(self, "_logger"):
                     self._logger.warning(
                         f"[LOOP PREVENTION] УГЛОВОЙ ОСЦИЛЛЯТОР! Применяю ПОЛНОЕ смещение {offset}px"
@@ -540,10 +539,10 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             else:
                 # Обычный маленький цикл - небольшое случайное смещение
                 import random
-                offset = random.randint(-LOOP_OFFSET_MAGНITUDE // 2, LOOP_OFFSET_MAGНITUDE // 2)
+                offset = random.randint(-LOOP_OFFSET_MAGNITUDE // 2, LOOP_OFFSET_MAGNITUDE // 2)
         else:
             import random
-            offset = random.randint(-LOOP_OFFSET_MAGНITUDE, LOOP_OFFSET_MAGНITUDE)
+            offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)
 
         # Сохраняем смещение которое будет применено к целевой позиции
         self.loop_prevention_system["loop_exit_offset"] = offset
