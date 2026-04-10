@@ -180,6 +180,33 @@ pytest tests/ -v --tb=short
 - Параметры AI
 - Настройки обучения
 
+Приоритет источников настроек (введён поведение):
+
+- 1) Системные переменные окружения / CLI (высший приоритет)
+  - Переменные окружения: `GAME_BALL_SPEED`, `GAME_DELETE_AI_LOGS_ON_START`, `GAME_MUSIC_ON_START`, `GAME_SETTINGS_VERSION`
+  - CLI: рекомендуется парсить аргументы и передавать в `SettingsManager(cli_args=...)`
+- 2) `game/settings.json` (постоянный файл настроек)
+- 3) Кодовые дефолты в `game/game_config.py` / `SettingsConstants` (используются при отсутствии файлов/переменных)
+
+Пример использования переменной окружения (PowerShell):
+```powershell
+.venv\Scripts\python.exe -c "import os; os.environ['GAME_BALL_SPEED']='9'; from game.config.game_settings import SettingsManager; print(SettingsManager(lazy_load=True).settings)"
+```
+
+Пример передачи CLI-аргументов в коде (рекомендуется):
+```python
+from argparse import ArgumentParser
+from game.config.game_settings import SettingsManager
+
+parser = ArgumentParser()
+parser.add_argument('--ball-speed', type=int)
+args = parser.parse_args()
+cli_overrides = {}
+if args.ball_speed is not None:
+    cli_overrides['ball_speed'] = args.ball_speed
+settings_manager = SettingsManager(cli_args=cli_overrides)
+```
+
 ## 📊 Возможности AI
 
 ![AI HAS NO Capabilities](.resources/5000.png)

@@ -256,10 +256,11 @@ class PaddleMovementStrategy(
                 )
                 is_last_brick = bricks_count == 1
                 if not is_last_brick:
-                    result = self.zone_handler.handle_bricks_zone(
+                    target_position = self.zone_handler.handle_bricks_zone(
                         ball_y, self.current_game_state
                     )
-                    return self._validate_movement(result)
+                    direction = self.calculate_movement_direction(current_x, target_position)
+                    return self._validate_movement(direction)
 
             # Обработка потерянного мяча
             lost_ball_result = self._handle_lost_ball(ball_y, current_x)
@@ -267,11 +268,12 @@ class PaddleMovementStrategy(
                 return self._validate_movement(lost_ball_result)
 
             # Обработка зоны разделения
-            separation_result = self.zone_handler.handle_separation_zone(
+            separation_target = self.zone_handler.handle_separation_zone(
                 ball_y, ball_vel_y, zones, self.current_game_state
             )
-            if separation_result is not None:
-                return self._validate_movement(separation_result)
+            if separation_target is not None:
+                direction = self.calculate_movement_direction(current_x, separation_target)
+                return self._validate_movement(direction)
 
             # DEBUG: Логируем информацию о зоне разделения
             in_sep_zone = (
@@ -313,6 +315,21 @@ class PaddleMovementStrategy(
             return self._validate_movement(
                 self._fallback_movement(current_x, paddle_speed)
             )
+
+    def calculate_movement_direction(self, current_x: int, target_x: int) -> int:
+        """
+        Рассчитывает направление движения к целевой позиции.
+        
+        Args:
+            current_x: Текущая позиция платформы
+            target_x: Целевая позиция
+            
+        Returns:
+            Направление движения: -1 (влево), 0 (остаться), 1 (вправо)
+        """
+        if abs(target_x - current_x) < 2:
+            return 0
+        return 1 if target_x > current_x else -1
 
     def _handle_normal_movement(self, current_x: int, paddle_speed: int) -> int:
         """

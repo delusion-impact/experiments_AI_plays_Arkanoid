@@ -56,6 +56,10 @@ class PaddleMovementFallbackMixin:
         Returns:
             Смещение платформы (-1, 0, 1)
         """
+        # Защита: если paddle_speed None или невалидный - используем значение по умолчанию
+        if paddle_speed is None or not isinstance(paddle_speed, (int, float)) or paddle_speed <= 0:
+            paddle_speed = 60
+            
         if not self.current_game_state:
             self._logger.debug("[FALLBACK] Нет game_state, возвращаем 0")
             return 0

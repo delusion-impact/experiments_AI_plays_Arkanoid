@@ -445,6 +445,10 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Если таймер безопасности сработал - ДЕЙСТВУЕМ!
         if self._check_no_brick_hit_timeout():
+            # ✅ СБРАСЫВАЕМ ТАЙМЕР СРАЗУ - ОДИН РАЗ НА КАЖДЫЙ ТАЙМАУТ
+            # Это самая важная правка - предотвращает повторное срабатывание каждый кадр
+            self.loop_prevention_system["last_brick_hit_time"] = time.time()
+            
             # Принудительный выход из цикла - УСТАНАВЛИВАЕМ СПЕЦИАЛЬНЫЙ ФЛАГ
             self.loop_prevention_system["emergency_loop_exit"] = True
 
@@ -468,9 +472,13 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                     emergency_target = 80  # Близко к левому краю
 
             if emergency_target is not None:
+                # ✅ ВАЛИДАЦИЯ ДИАПАЗОНА - позиция всегда в разрешенных пределах
+                emergency_target = max(0, min(emergency_target, screen_width - self.paddle_width))
+                
                 # Устанавливаем экстренную целевую позицию вместо смещения
                 self.loop_prevention_system["emergency_target_position"] = emergency_target
-                self.loop_prevention_system["loop_exit_cooldown"] = 40  # Увеличиваем кулдаун для большего времени
+                self.loop_prevention_system["loop_exit_cooldown"] = 120  # Увеличиваем кулдаун ДО 2 СЕКУНД
+                self.loop_prevention_system["strategy_change_cooldown"] = 120
 
                 if hasattr(self, "_logger"):
                     self._logger.critical(
@@ -478,10 +486,14 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                         f"Принудительно перемещаем платформу в противоположный угол (x={emergency_target}) "
                         f"для выхода из бесконечного зацикливания! Мяч будет ПРОПУЩЕН!"
                     )
+                    self._logger.critical(
+                        f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНО устанавливаем цель в противоположный угол: {emergency_target}px"
+                    )
             else:
                 # Fallback на старое поведение если не можем вычислить позицию
                 self.loop_prevention_system["loop_exit_offset"] = 100
-                self.loop_prevention_system["loop_exit_cooldown"] = 20
+                self.loop_prevention_system["loop_exit_cooldown"] = 60
+                self.loop_prevention_system["strategy_change_cooldown"] = 60
 
                 if hasattr(self, "_logger"):
                     self._logger.critical(

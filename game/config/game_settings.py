@@ -418,6 +418,7 @@ class SettingsManager:
         settings_file: Optional[str] = None,
         lazy_load: bool = False,
         fs: Optional[FileSystemInterface] = None,
+        cli_args: Optional[Dict[str, Any]] = None,
     ) -> None:
         """
         Инициализация менеджера настроек.
@@ -454,6 +455,12 @@ class SettingsManager:
             # Создаем файл только если его нет
             if not self._fs.exists(self._settings_file):
                 self.save_settings()
+        # Сохраняем cli_args чтобы переопределения CLI применялись и после ленивой загрузки
+        self._cli_args = cli_args
+
+        # Применяем внешние переопределения (системные переменные / CLI)
+        # Приоритет: env vars / cli_args > settings.json > кодовые дефолты
+        self._apply_external_overrides(self._cli_args)
 
     @property
     def settings(self) -> Dict[str, Any]:
@@ -467,7 +474,65 @@ class SettingsManager:
             self.load_settings()
             self._migrate_settings()
             self._loaded = True
+            # Применяем внешние переопределения при ленивой загрузке, если были переданы
+            # Используем сохранённые cli_args (self._cli_args) чтобы CLI не терял приоритет
+            self._apply_external_overrides(getattr(self, "_cli_args", None))
         return self._settings
+
+    def _apply_external_overrides(self, cli_args: Optional[Dict[str, Any]] = None) -> None:
+        """
+        Применяет внешние переопределения настроек.
+
+        Порядок приоритета (высший → низший):
+        1) системные переменные окружения (GAME_*)
+        2) переданные CLI-аргументы (как словарь cli_args)
+        3) значения из файла `settings.json`
+
+        Примечание: эти переопределения не сохраняются в `settings.json` автоматически —
+        они применяются в рантайме. Если нужно персистентно записать переопределения,
+        вызывайте `save_settings()` вручную.
+        """
+        import os
+
+        overrides: Dict[str, Any] = {}
+
+        # Сопоставление переменных окружения → ключи настроек
+        env_map = {
+            "GAME_BALL_SPEED": "ball_speed",
+            "GAME_DELETE_AI_LOGS_ON_START": "delete_ai_logs_on_start",
+            "GAME_MUSIC_ON_START": "music_on_start",
+            "GAME_SETTINGS_VERSION": "version",
+        }
+
+        for env_name, key in env_map.items():
+            val = os.getenv(env_name)
+            if val is None:
+                continue
+            try:
+                if key == "ball_speed" or key == "version":
+                    overrides[key] = int(val)
+                elif key in ("delete_ai_logs_on_start", "music_on_start"):
+                    overrides[key] = val.lower() in ("1", "true", "yes", "on")
+                else:
+                    overrides[key] = val
+            except Exception:
+                # Невалидное значение переменной окружения — пропускаем
+                continue
+
+        # CLI аргументы (словарь), имеют приоритет над env
+        if cli_args:
+            for k, v in cli_args.items():
+                if k in ("version", "ball_speed", "delete_ai_logs_on_start", "music_on_start"):
+                    overrides[k] = v
+
+        if not overrides:
+            return
+
+        # Валидируем итоговые настройки и применяем поверх существующих
+        validated = self._validator.validate_settings({**self._settings, **overrides})
+        self._settings.update(validated)
+        # Эти изменения применяются в рантайме, помечаем как изменённые, но не сохраняем автоматически
+        self._dirty = True
 
     def load_settings(self) -> None:
         """
@@ -622,7 +687,8 @@ class SettingsManager:
         Returns:
             Скорость мяча (1-10 для ручного режима, 1-8 для авто)
         """
-        speed = self.settings.get("ball_speed", SettingsConstants.DEFAULT_BALL_SPEED)
+        # Используем внутренний словарь настроек чтобы не вызывать рекурсивно property `settings`
+        speed = self._settings.get("ball_speed", SettingsConstants.DEFAULT_BALL_SPEED)
         return self._validator.validate_ball_speed(speed)
 
     def set_ball_speed(self, speed: int) -> None:
@@ -654,8 +720,9 @@ class SettingsManager:
         Returns:
             True если логи должны удаляться при старте, False в противном случае
         """
+        # Читаем напрямую из внутреннего словаря чтобы избежать рекурсии при ленивой загрузке
         return bool(
-            self.settings.get(
+            self._settings.get(
                 "delete_ai_logs_on_start",
                 SettingsConstants.DEFAULT_DELETE_AI_LOGS_ON_START,
             )
@@ -679,8 +746,9 @@ class SettingsManager:
         Returns:
             True если музыка должна играть при старте, False в противном случае
         """
+        # Читаем напрямую из внутреннего словаря чтобы избежать рекурсии при ленивой загрузке
         return bool(
-            self.settings.get(
+            self._settings.get(
                 "music_on_start",
                 SettingsConstants.DEFAULT_MUSIC_ON_START,
             )

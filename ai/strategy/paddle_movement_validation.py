@@ -207,7 +207,8 @@ class PaddleMovementValidationMixin:
                 # Используем fallback движение
                 if self.current_game_state:
                     current_x = int(self.current_game_state.paddle_position.x)
-                    return self._fallback_movement(current_x)
+                    # В этом месте у нас нет доступа к скорости платформы, используем значение по умолчанию
+                    return self._fallback_movement(current_x, 60)
                 return 0
             # Если это не число или невалидное значение - возвращаем 0
             self._logger.error(
