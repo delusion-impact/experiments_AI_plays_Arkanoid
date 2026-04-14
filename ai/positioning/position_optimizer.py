@@ -55,12 +55,11 @@ class PositionOptimizer:
         diff = target_x - current_x
         abs_diff = abs(diff)
         
-        # ✅ ИСПРАВЛЕНИЕ ОШИБКИ ПЕРЕСТРЕЛА ЦЕЛИ
-        # Если осталось меньше или равно максимальной скорости - прыгаем точно на цель
-        if abs_diff <= paddle_speed:
-            return int(diff)
-            
-        return paddle_speed if diff > 0 else -paddle_speed
+        # ✅ ИСПРАВЛЕНИЕ: Метод ВСЕГДА возвращает только направление (-1, 0, 1)
+        # Это требование всего API движения платформы
+        if abs_diff < 2:
+            return 0
+        return 1 if diff > 0 else -1
 
     def get_target_position(self, *args, **kwargs) -> float:
         """

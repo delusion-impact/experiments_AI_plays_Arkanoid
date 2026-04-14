@@ -63,6 +63,9 @@ class PaddleMovementStrategyBase:
 
         self._last_ball_position = None
         self._last_ball_velocity = None
+        
+        # Инициализация для миксина предотвращения зацикливания
+        self.settings_manager = None
 
     def _get_adaptive_early_zone_start(
         self, ball_speed: float, separation_zone_start: int

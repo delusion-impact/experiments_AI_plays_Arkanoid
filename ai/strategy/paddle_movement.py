@@ -123,6 +123,12 @@ class PaddleMovementStrategy(
             predict_exact_landing_position_func=predict_exact_landing_position_func,
             current_game_state=current_game_state,
         )
+        
+        # Инициализируем все миксины
+        AIPlayerLoopPreventionMixin.__init__(self)
+        PaddleMovementFallbackMixin.__init__(self)
+        PaddleMovementValidationMixin.__init__(self)
+        PaddleMovementAdaptiveMixin.__init__(self)
 
     def move_paddle_towards(self, current_x: int, paddle_speed: int) -> int:
         """

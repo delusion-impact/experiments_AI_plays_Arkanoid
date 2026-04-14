@@ -57,7 +57,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
     def _get_setting(self, setting_name: str, default: bool = True) -> bool:
         """Безопасно получает значение настройки, возвращает дефолт если менеджер не установлен."""
-        if self.settings_manager is None:
+        if not hasattr(self, 'settings_manager') or self.settings_manager is None:
             return default
         return self.settings_manager.settings.get(setting_name, default)
 
