@@ -89,6 +89,19 @@ class SettingsConstants:
     # Настройки музыки
     DEFAULT_MUSIC_ON_START: bool = True  # Включать музыку при старте по умолчанию
 
+    # Настройки детекторов зацикливания
+    DEFAULT_LOOP_DETECTION_ENABLED: bool = True
+    DEFAULT_LOOP_DETECTOR_BIG_SWING: bool = True
+    DEFAULT_LOOP_DETECTOR_MOVEMENT_PATTERN: bool = True
+    DEFAULT_LOOP_DETECTOR_SMALL_OSCILLATIONS: bool = True
+    DEFAULT_LOOP_DETECTOR_CORNER_OSCILLATOR: bool = True
+    DEFAULT_LOOP_DETECTOR_VERTICAL_TRAJECTORIES: bool = True
+    DEFAULT_LOOP_DETECTOR_CEILING_BOUNCES: bool = True
+    DEFAULT_LOOP_DETECTOR_Y_POSITION_LOOP: bool = True
+    DEFAULT_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP: bool = True
+    DEFAULT_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT: bool = True
+    DEFAULT_EMERGENCY_LOOP_EXIT_ENABLED: bool = True
+
     @classmethod
     def get_max_ball_speed(cls) -> int:
         """
@@ -178,6 +191,72 @@ class SettingsValidator:
                 settings.get(
                     "music_on_start",
                     SettingsConstants.DEFAULT_MUSIC_ON_START,
+                )
+            ),
+            "loop_detection_enabled": bool(
+                settings.get(
+                    "loop_detection_enabled",
+                    SettingsConstants.DEFAULT_LOOP_DETECTION_ENABLED,
+                )
+            ),
+            "loop_detector_big_swing": bool(
+                settings.get(
+                    "loop_detector_big_swing",
+                    SettingsConstants.DEFAULT_LOOP_DETECTOR_BIG_SWING,
+                )
+            ),
+            "loop_detector_movement_pattern": bool(
+                settings.get(
+                    "loop_detector_movement_pattern",
+                    SettingsConstants.DEFAULT_LOOP_DETECTOR_MOVEMENT_PATTERN,
+                )
+            ),
+            "loop_detector_small_oscillations": bool(
+                settings.get(
+                    "loop_detector_small_oscillations",
+                    SettingsConstants.DEFAULT_LOOP_DETECTOR_SMALL_OSCILLATIONS,
+                )
+            ),
+            "loop_detector_corner_oscillator": bool(
+                settings.get(
+                    "loop_detector_corner_oscillator",
+                    SettingsConstants.DEFAULT_LOOP_DETECTOR_CORNER_OSCILLATOR,
+                )
+            ),
+            "loop_detector_vertical_trajectories": bool(
+                settings.get(
+                    "loop_detector_vertical_trajectories",
+                    SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_TRAJECTORIES,
+                )
+            ),
+            "loop_detector_ceiling_bounces": bool(
+                settings.get(
+                    "loop_detector_ceiling_bounces",
+                    SettingsConstants.DEFAULT_LOOP_DETECTOR_CEILING_BOUNCES,
+                )
+            ),
+            "loop_detector_y_position_loop": bool(
+                settings.get(
+                    "loop_detector_y_position_loop",
+                    SettingsConstants.DEFAULT_LOOP_DETECTOR_Y_POSITION_LOOP,
+                )
+            ),
+            "loop_detector_vertical_bounce_loop": bool(
+                settings.get(
+                    "loop_detector_vertical_bounce_loop",
+                    SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP,
+                )
+            ),
+            "loop_detector_no_brick_hit_timeout": bool(
+                settings.get(
+                    "loop_detector_no_brick_hit_timeout",
+                    SettingsConstants.DEFAULT_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT,
+                )
+            ),
+            "emergency_loop_exit_enabled": bool(
+                settings.get(
+                    "emergency_loop_exit_enabled",
+                    SettingsConstants.DEFAULT_EMERGENCY_LOOP_EXIT_ENABLED,
                 )
             ),
         }
@@ -441,6 +520,17 @@ class SettingsManager:
             "ball_speed": SettingsConstants.DEFAULT_BALL_SPEED,
             "delete_ai_logs_on_start": SettingsConstants.DEFAULT_DELETE_AI_LOGS_ON_START,
             "music_on_start": SettingsConstants.DEFAULT_MUSIC_ON_START,
+            "loop_detection_enabled": SettingsConstants.DEFAULT_LOOP_DETECTION_ENABLED,
+            "loop_detector_big_swing": SettingsConstants.DEFAULT_LOOP_DETECTOR_BIG_SWING,
+            "loop_detector_movement_pattern": SettingsConstants.DEFAULT_LOOP_DETECTOR_MOVEMENT_PATTERN,
+            "loop_detector_small_oscillations": SettingsConstants.DEFAULT_LOOP_DETECTOR_SMALL_OSCILLATIONS,
+            "loop_detector_corner_oscillator": SettingsConstants.DEFAULT_LOOP_DETECTOR_CORNER_OSCILLATOR,
+            "loop_detector_vertical_trajectories": SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_TRAJECTORIES,
+            "loop_detector_ceiling_bounces": SettingsConstants.DEFAULT_LOOP_DETECTOR_CEILING_BOUNCES,
+            "loop_detector_y_position_loop": SettingsConstants.DEFAULT_LOOP_DETECTOR_Y_POSITION_LOOP,
+            "loop_detector_vertical_bounce_loop": SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP,
+            "loop_detector_no_brick_hit_timeout": SettingsConstants.DEFAULT_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT,
+            "emergency_loop_exit_enabled": SettingsConstants.DEFAULT_EMERGENCY_LOOP_EXIT_ENABLED,
         }
 
         # Флаги состояния
@@ -502,6 +592,17 @@ class SettingsManager:
             "GAME_DELETE_AI_LOGS_ON_START": "delete_ai_logs_on_start",
             "GAME_MUSIC_ON_START": "music_on_start",
             "GAME_SETTINGS_VERSION": "version",
+            "GAME_LOOP_DETECTION_ENABLED": "loop_detection_enabled",
+            "GAME_LOOP_DETECTOR_BIG_SWING": "loop_detector_big_swing",
+            "GAME_LOOP_DETECTOR_MOVEMENT_PATTERN": "loop_detector_movement_pattern",
+            "GAME_LOOP_DETECTOR_SMALL_OSCILLATIONS": "loop_detector_small_oscillations",
+            "GAME_LOOP_DETECTOR_CORNER_OSCILLATOR": "loop_detector_corner_oscillator",
+            "GAME_LOOP_DETECTOR_VERTICAL_TRAJECTORIES": "loop_detector_vertical_trajectories",
+            "GAME_LOOP_DETECTOR_CEILING_BOUNCES": "loop_detector_ceiling_bounces",
+            "GAME_LOOP_DETECTOR_Y_POSITION_LOOP": "loop_detector_y_position_loop",
+            "GAME_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP": "loop_detector_vertical_bounce_loop",
+            "GAME_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT": "loop_detector_no_brick_hit_timeout",
+            "GAME_EMERGENCY_LOOP_EXIT_ENABLED": "emergency_loop_exit_enabled",
         }
 
         for env_name, key in env_map.items():
@@ -511,7 +612,15 @@ class SettingsManager:
             try:
                 if key == "ball_speed" or key == "version":
                     overrides[key] = int(val)
-                elif key in ("delete_ai_logs_on_start", "music_on_start"):
+                elif key in (
+                    "delete_ai_logs_on_start", "music_on_start",
+                    "loop_detection_enabled", "loop_detector_big_swing",
+                    "loop_detector_movement_pattern", "loop_detector_small_oscillations",
+                    "loop_detector_corner_oscillator", "loop_detector_vertical_trajectories",
+                    "loop_detector_ceiling_bounces", "loop_detector_y_position_loop",
+                    "loop_detector_vertical_bounce_loop", "loop_detector_no_brick_hit_timeout",
+                    "emergency_loop_exit_enabled"
+                ):
                     overrides[key] = val.lower() in ("1", "true", "yes", "on")
                 else:
                     overrides[key] = val
@@ -522,7 +631,15 @@ class SettingsManager:
         # CLI аргументы (словарь), имеют приоритет над env
         if cli_args:
             for k, v in cli_args.items():
-                if k in ("version", "ball_speed", "delete_ai_logs_on_start", "music_on_start"):
+                if k in (
+                    "version", "ball_speed", "delete_ai_logs_on_start", "music_on_start",
+                    "loop_detection_enabled", "loop_detector_big_swing",
+                    "loop_detector_movement_pattern", "loop_detector_small_oscillations",
+                    "loop_detector_corner_oscillator", "loop_detector_vertical_trajectories",
+                    "loop_detector_ceiling_bounces", "loop_detector_y_position_loop",
+                    "loop_detector_vertical_bounce_loop", "loop_detector_no_brick_hit_timeout",
+                    "emergency_loop_exit_enabled"
+                ):
                     overrides[k] = v
 
         if not overrides:
@@ -751,5 +868,93 @@ class SettingsManager:
             self._settings.get(
                 "music_on_start",
                 SettingsConstants.DEFAULT_MUSIC_ON_START,
+            )
+        )
+
+    def get_loop_detection_enabled(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detection_enabled",
+                SettingsConstants.DEFAULT_LOOP_DETECTION_ENABLED,
+            )
+        )
+
+    def get_loop_detector_big_swing(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detector_big_swing",
+                SettingsConstants.DEFAULT_LOOP_DETECTOR_BIG_SWING,
+            )
+        )
+
+    def get_loop_detector_movement_pattern(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detector_movement_pattern",
+                SettingsConstants.DEFAULT_LOOP_DETECTOR_MOVEMENT_PATTERN,
+            )
+        )
+
+    def get_loop_detector_small_oscillations(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detector_small_oscillations",
+                SettingsConstants.DEFAULT_LOOP_DETECTOR_SMALL_OSCILLATIONS,
+            )
+        )
+
+    def get_loop_detector_corner_oscillator(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detector_corner_oscillator",
+                SettingsConstants.DEFAULT_LOOP_DETECTOR_CORNER_OSCILLATOR,
+            )
+        )
+
+    def get_loop_detector_vertical_trajectories(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detector_vertical_trajectories",
+                SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_TRAJECTORIES,
+            )
+        )
+
+    def get_loop_detector_ceiling_bounces(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detector_ceiling_bounces",
+                SettingsConstants.DEFAULT_LOOP_DETECTOR_CEILING_BOUNCES,
+            )
+        )
+
+    def get_loop_detector_y_position_loop(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detector_y_position_loop",
+                SettingsConstants.DEFAULT_LOOP_DETECTOR_Y_POSITION_LOOP,
+            )
+        )
+
+    def get_loop_detector_vertical_bounce_loop(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detector_vertical_bounce_loop",
+                SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP,
+            )
+        )
+
+    def get_loop_detector_no_brick_hit_timeout(self) -> bool:
+        return bool(
+            self._settings.get(
+                "loop_detector_no_brick_hit_timeout",
+                SettingsConstants.DEFAULT_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT,
+            )
+        )
+
+    def get_emergency_loop_exit_enabled(self) -> bool:
+        return bool(
+            self._settings.get(
+                "emergency_loop_exit_enabled",
+                SettingsConstants.DEFAULT_EMERGENCY_LOOP_EXIT_ENABLED,
             )
         )

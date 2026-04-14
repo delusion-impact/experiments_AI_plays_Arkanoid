@@ -647,8 +647,13 @@ class PaddleMovementAdaptiveMixin:
             # ✅ КРИТИЧНОЕ ИСПРАВЛЕНИЕ: Если активен emergency_loop_exit - игнорируем ВСЕ блокировки!
             emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
             
-            # ✅ ДОБАВЛЕНИЕ: Если активен emergency_loop_exit - используем emergency_target_position!
-            if emergency_loop_exit:
+            # Проверяем включен ли emergency exit в настройках
+            emergency_enabled = True
+            if hasattr(self, '_get_setting'):
+                emergency_enabled = self._get_setting("emergency_loop_exit_enabled", True)
+            
+            # ✅ ДОБАВЛЕНИЕ: Если активен emergency_loop_exit и разрешено в настройках - используем emergency_target_position!
+            if emergency_loop_exit and emergency_enabled:
                 emergency_target = self.loop_prevention_system.get("emergency_target_position")
                 if emergency_target is not None:
                     self._logger.critical(

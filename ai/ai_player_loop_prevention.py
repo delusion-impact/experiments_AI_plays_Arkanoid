@@ -47,9 +47,29 @@ LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC: float = 15.0
 
 class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
     """Миксин для методов предотвращения зацикливания AIPlayer."""
+    
+    def __init__(self):
+        self.settings_manager = None
+        
+    def set_settings_manager(self, settings_manager) -> None:
+        """Устанавливает менеджер настроек для управления детекторами зацикливания."""
+        self.settings_manager = settings_manager
+        
+    def _get_setting(self, setting_name: str, default: bool = True) -> bool:
+        """Безопасно получает значение настройки, возвращает дефолт если менеджер не установлен."""
+        if self.settings_manager is None:
+            return default
+        return self.settings_manager.settings.get(setting_name, default)
 
     def _check_movement_loop(self) -> bool:
         """Проверяет зацикливание по истории движений платформы - только реальные циклы"""
+        # Проверяем включены ли детекторы для этого типа циклов
+        big_swing_enabled = self._get_setting("loop_detector_big_swing", True)
+        pattern_enabled = self._get_setting("loop_detector_movement_pattern", True)
+        
+        if not big_swing_enabled and not pattern_enabled:
+            return False
+            
         history = self.loop_prevention_system["movement_history"]
         threshold = self.loop_prevention_system["loop_detection_threshold"]
         position_history = self.loop_prevention_system["position_history"]
@@ -106,6 +126,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         ✅ Детектор мелких высокочастотных осцилляций
         Диапазон: 10-30 пикселей, период 10-15 кадров
         """
+        if not self._get_setting("loop_detector_small_oscillations", True):
+            return False
+            
         position_history = self.loop_prevention_system["position_history"]
         
         if len(position_history) < LOOP_SMALL_OSC_MIN_HISTORY:
@@ -150,6 +173,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         Паттерн: амплитуда 2-9 пикселей, смена направления каждый кадр, идеальная стабильность
         Период: ровно 2 кадра
         """
+        if not self._get_setting("loop_detector_corner_oscillator", True):
+            return False
+            
         position_history = self.loop_prevention_system["position_history"]
         
         if len(position_history) < LOOP_CORNER_OSC_MIN_HISTORY:
@@ -221,6 +247,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
     def _check_vertical_trajectories(self) -> bool:
         """Проверяет наличие повторяющихся вертикальных траекторий мяча"""
+        if not self._get_setting("loop_detector_vertical_trajectories", True):
+            return False
+            
         trajectory_history = self.loop_prevention_system["trajectory_history"]
 
         if (
@@ -256,6 +285,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
     def _check_ceiling_bounces(self) -> bool:
         """Проверяет счетчик отскоков от потолка"""
+        if not self._get_setting("loop_detector_ceiling_bounces", True):
+            return False
+            
         if not hasattr(self, 'empty_bounce_tracker'):
             return False
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
@@ -266,6 +298,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         Детектор вертикальных отскоков между платформой и потолком.
         Проверяет паттерн когда мяч летает только вертикально без горизонтального смещения.
         """
+        if not self._get_setting("loop_detector_vertical_bounce_loop", True):
+            return False
+            
         trajectory_history = self.loop_prevention_system["trajectory_history"]
 
         if len(trajectory_history) < 8:
@@ -301,6 +336,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         ✅ ИСПРАВЛЕНИЕ: last_brick_hit_time и last_brick_count инициализируются в __init__ один раз!
         Это устраняет критическую ошибку когда таймер сбрасывался каждый кадр.
         """
+        if not self._get_setting("loop_detector_no_brick_hit_timeout", True):
+            return False
+            
         import time
         
         current_time = time.time()
@@ -376,6 +414,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
     def _check_y_position_loop(self) -> bool:
         """Проверяет зацикливание по Y координате мяча"""
+        if not self._get_setting("loop_detector_y_position_loop", True):
+            return False
+            
         trajectory_history = self.loop_prevention_system["trajectory_history"]
 
         if (
@@ -445,7 +486,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         cooldown_active = self.loop_prevention_system["strategy_change_cooldown"] > 0
         
         # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Если таймер безопасности сработал - ДЕЙСТВУЕМ!
-        if self._check_no_brick_hit_timeout():
+        if self._check_no_brick_hit_timeout() and self._get_setting("emergency_loop_exit_enabled", True):
             import time
             # ✅ СБРАСЫВАЕМ ТАЙМЕР СРАЗУ - ОДИН РАЗ НА КАЖДЫЙ ТАЙМАУТ
             # Это самая важная правка - предотвращает повторное срабатывание каждый кадр

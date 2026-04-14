@@ -1,9 +1,64 @@
+# -*- coding: utf-8 -*-
 # Игра Арканоид
 # Версия импортируется из централизованного файла version.py
 
 
 import os
 import sys
+
+# Настройка кодировки консоли ДО любого вывода
+def _setup_console_encoding() -> None:
+    """Настройка кодировки консоли для Windows и перенаправление вывода в exe сборке"""
+    if getattr(sys, "frozen", False):
+        import io
+
+        try:
+            sys.stdout = io.StringIO()
+            sys.stderr = io.StringIO()
+        except (AttributeError, ValueError):
+            try:
+                import os
+
+                devnull = os.devnull
+                sys.stdout = open(devnull, "w")
+                sys.stderr = open(devnull, "w")
+            except:
+                pass
+    elif sys.platform == "win32":
+        try:
+            import io
+
+            # Check if stdout has buffer attribute (skip when running unbuffered)
+            if not hasattr(sys.stdout, 'buffer') or not hasattr(sys.stderr, 'buffer'):
+                # Running in unbuffered mode, cannot wrap with TextIOWrapper
+                return
+
+            sys.stdout = io.TextIOWrapper(
+                sys.stdout.buffer,
+                encoding="utf-8",
+                errors="replace",
+                line_buffering=True,
+                write_through=True,
+            )
+            sys.stderr = io.TextIOWrapper(
+                sys.stderr.buffer,
+                encoding="utf-8",
+                errors="replace",
+                line_buffering=True,
+                write_through=True,
+            )
+        except (AttributeError, ValueError):
+            try:
+                import os
+
+                os.system("chcp 65001 >nul 2>&1")
+            except:
+                pass
+
+_setup_console_encoding()
+
+# Скрыть сообщение поддержки pygame ДО импорта pygame
+os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
 # Исправление для запуска файла напрямую: добавляем корневую директорию проекта в sys.path
 # Это должно быть ПЕРЕД всеми относительными импортами
@@ -30,7 +85,8 @@ except ImportError:
 try:
     from .game_loop_initialization import (
         initialize_pygame,
-        initialize_mand_music,
+        initialize_managers,
+        load_background_music,
         initialize_game_objects,
         initialize_game_variables,
         create_ai_player_system,
@@ -100,8 +156,6 @@ except ImportError:
         initialize_ai_before_game_loop,
         process_paddle_control,
     )
-
-os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"  # Скрыть сообщение поддержки pygame
 
 import time
 import threading
@@ -179,9 +233,6 @@ class FreezeMonitor:
             }
 
 
-import threading
-from typing import Dict, Any
-
 # КРИТИЧНО: Настраиваем логирование ПЕРЕД импортом всех модулей
 # Это гарантирует, что ВСЕ модули используют централизованную конфигурацию
 try:
@@ -209,7 +260,7 @@ except (ImportError, ModuleNotFoundError):
 
     logging.basicConfig(
         level=logging.DEBUG,
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        format="%(asctime)s - %(name)s - %(level�vel)s - %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
     logger = logging.getLogger(__name__)
@@ -235,50 +286,6 @@ except ImportError:
 
 # Note: Rendering functions (draw_bricks, draw_hud, etc.) are not directly imported
 # as they are called through render_game_frame from game_loop_rendering
-
-
-def _setup_console_encoding() -> None:
-    """Настройка кодировки консоли для Windows и перенаправление вывода в exe сборке"""
-    if getattr(sys, "frozen", False):
-        import io
-
-        try:
-            sys.stdout = io.StringIO()
-            sys.stderr = io.StringIO()
-        except (AttributeError, ValueError):
-            try:
-                import os
-
-                devnull = os.devnull
-                sys.stdout = open(devnull, "w")
-                sys.stderr = open(devnull, "w")
-            except:
-                pass
-    elif sys.platform == "win32":
-        try:
-            import io
-
-            sys.stdout = io.TextIOWrapper(
-                sys.stdout.buffer,
-                encoding="utf-8",
-                errors="replace",
-                line_buffering=True,
-                write_through=True,
-            )
-            sys.stderr = io.TextIOWrapper(
-                sys.stderr.buffer,
-                encoding="utf-8",
-                errors="replace",
-                line_buffering=True,
-                write_through=True,
-            )
-        except (AttributeError, ValueError):
-            try:
-                import os
-
-                os.system("chcp 65001 >nul 2>&1")
-            except:
-                pass
 
 
 def _handle_level_generation(new_bricks):
@@ -346,7 +353,6 @@ def _finalize_game_exit(
 
 
 def main() -> None:
-    _setup_console_encoding()
 
     # Инициализация pygame и создание основных объектов
     screen, clock, font, big_font = initialize_pygame()
@@ -481,6 +487,8 @@ def main() -> None:
                         "[CRITICAL ERROR] ai_player is None in training mode! Recreating..."
                     )
                     ai_player = create_ai_player_system(logger)
+                # Explicit type guard for static analysis
+                assert ai_player is not None, "ai_player guaranteed non-None after checks and recreation"
                 update_ai_logic(
                     ai_player,
                     ball,
@@ -563,7 +571,7 @@ def main() -> None:
                         ai_player,
                     ) = apply_restart_result(*restart_params)
 
-                    new_training_rounds = physics_result[9]
+                    new_training_rounds = physics_result[10]
                     if new_training_rounds is not None:
                         training_rounds = new_training_rounds
                     continue
