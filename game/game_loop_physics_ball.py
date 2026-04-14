@@ -42,27 +42,72 @@ def update_ball_physics(
     ball_was_at_top = ball.rect.top <= 0 and ball.vel_y < 0
 
     # Сохраняем предыдущее положение мяча ДО обновления для диагностики туннелирования
+    prev_ball_x = ball.rect.centerx
     prev_ball_y = ball.rect.centery
     prev_ball_top = ball.rect.top
     prev_ball_bottom = ball.rect.bottom
+    ball_radius = BALL_SIZE // 2
 
-    try:
-        ball.update()
-    except Exception as e:
-        if not getattr(sys, "frozen", False):
-            print(f"[ERROR] Ошибка в ball.update(): {e}")
-            import traceback
+    # ✅ ИСПРАВЛЕНИЕ: Сначала проверяем столкновение ДО перемещения мяча
+    collision_time = 1.0
+    will_hit_paddle = False
 
-            traceback.print_exc()
-        raise
+    if ball.vel_y > 0:
+        # Рассчитываем точное время столкновения с верхней границей платформы
+        distance_to_paddle = paddle.rect.top - prev_ball_bottom
+        if 0 < distance_to_paddle <= ball.vel_y:
+            # Мяч достигнет платформы в этом кадре
+            collision_time = distance_to_paddle / ball.vel_y if ball.vel_y > 0 else 1.0
+            
+            # ✅ ОБЯЗАТЕЛЬНАЯ ПРОВЕРКА: collision_time всегда должен быть в диапазоне [0, 1]
+            collision_time = max(0.0, min(1.0, collision_time))
+            
+            # ✅ ИСПРАВЛЕНИЕ: Правильный расчет позиции нижней точки мяча в момент столкновения
+            # Ранее использовался центр мяча, что давало смещение на радиус мяча
+            predicted_ball_center_x = prev_ball_x + (ball.vel_x * collision_time)
+            
+            # Проверяем горизонтальное попадание
+            horizontally_near_paddle = (
+                paddle.rect.left - BALL_SIZE
+                <= predicted_ball_center_x
+                <= paddle.rect.right + BALL_SIZE
+            )
+            if horizontally_near_paddle:
+                will_hit_paddle = True
 
-    # КРИТИЧНО: Проверяем, не попал ли мяч обратно в платформу после ball.update()
     just_bounced = getattr(ball, "_just_bounced", False)
     bounce_frame = getattr(ball, "_bounce_frame", -1)
-    # [AB_FIX] ДИАГНОСТИКА ТУННЕЛИРОВАНИЯ (для A/B):
-    # Фиксируем только реальный переход через линию top платформы за один кадр:
-    #   prev_bottom < paddle_top <= curr_bottom
-    # плюс горизонтальная близость к платформе, чтобы убрать ложные срабатывания.
+
+    if will_hit_paddle and not (just_bounced and (bounce_frame == frame_counter or bounce_frame == frame_counter - 1)):
+        # ✅ Перемещаем мяч ТОЧНО до границы столкновения
+        ball.rect.centerx = predicted_ball_center_x
+        # ✅ Точка падения = точка отскока - мяч стоит ровно на поверхности платформы
+        ball.rect.bottom = paddle.rect.top
+        
+        # ✅ Сохраняем фактическую точку отскока для отладки
+        ball._last_bounce_x = predicted_ball_center_x
+        ball._last_bounce_y = paddle.rect.top
+        ball._predicted_collision_x = predicted_ball_center_x
+        
+        # ✅ Производим отскок ИМЕННО из этой точки
+        if ball.vel_y >= 0:
+            ball.vel_y = -ball.get_speed()
+            
+        ball._just_bounced = True
+        ball._bounce_frame = frame_counter
+    else:
+        # Столкновения нет - перемещаем мяч полностью
+        try:
+            ball.update()
+        except Exception as e:
+            if not getattr(sys, "frozen", False):
+                print(f"[ERROR] Ошибка в ball.update(): {e}")
+                import traceback
+
+                traceback.print_exc()
+            raise
+
+    # Диагностика туннелирования оставлена для логирования
     crossed_paddle_top_between_frames = (
         ball.vel_y > 0 and prev_ball_bottom < paddle.rect.top <= ball.rect.bottom
     )
@@ -72,7 +117,6 @@ def update_ball_physics(
         <= paddle.rect.right + BALL_SIZE
     )
     if crossed_paddle_top_between_frames and horizontally_near_paddle:
-        # Мяч ПРОШЕЛ через верхнюю границу платформы между кадрами.
         if ai_player is not None and hasattr(ai_player, "performance_logger"):
             ai_player.performance_logger.log_ball_paddle_positions(
                 ball.rect.centerx,
@@ -85,23 +129,6 @@ def update_ball_physics(
                 paddle.rect.height,
                 f"TUNNEL_DETECTED! PREV_BOTTOM={prev_ball_bottom} PADDLE_TOP={paddle.rect.top} CURR_TOP={ball.rect.top} DISTANCE={paddle.rect.top - prev_ball_bottom}",
             )
-
-    if (
-        ball.rect.colliderect(paddle.rect)
-        and ball.vel_y > 0
-        and not (
-            just_bounced
-            and (bounce_frame == frame_counter or bounce_frame == frame_counter - 1)
-        )
-    ):
-        ball_radius = BALL_SIZE // 2
-        min_distance = abs(ball.vel_y) + ball.get_speed() + BALL_SAFETY_DISTANCE_OFFSET
-        ball.rect.centery = paddle.rect.top - ball_radius - min_distance
-        if ball.vel_y >= 0:
-            ball.vel_y = -ball.get_speed()
-        ball._just_bounced = True
-        ball._bounce_frame = frame_counter
-
         # КРИТИЧНО: Регистрируем успешный перехват для метрик реакции
         # Это необходимо, потому что основной обработчик может не вызваться
         if (

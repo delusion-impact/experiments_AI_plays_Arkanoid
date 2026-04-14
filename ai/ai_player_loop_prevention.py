@@ -6,6 +6,7 @@
 """
 
 from typing import Any, Optional
+import time
 
 from .ai_player_protocol import AIPlayerProtocol
 
@@ -445,6 +446,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Если таймер безопасности сработал - ДЕЙСТВУЕМ!
         if self._check_no_brick_hit_timeout():
+            import time
             # ✅ СБРАСЫВАЕМ ТАЙМЕР СРАЗУ - ОДИН РАЗ НА КАЖДЫЙ ТАЙМАУТ
             # Это самая важная правка - предотвращает повторное срабатывание каждый кадр
             self.loop_prevention_system["last_brick_hit_time"] = time.time()
@@ -561,6 +563,16 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         self.loop_prevention_system["loop_exit_cooldown"] = (
             LOOP_STRATEGY_CHANGE_COOLDOWN
         )
+
+        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: При изменении траектории СБРАСЫВАЕМ ЦЕЛЕВУЮ ПОЗИЦИЮ
+        # Это заставляет платформу немедленно пересчитать цель с учетом нового смещения
+        if hasattr(self, 'target_tracker'):
+            self.target_tracker.reset_target_position()
+            if hasattr(self, "_logger"):
+                self._logger.debug(
+                    f"[LOOP PREVENTION] Целевая позиция сброшена после изменения траектории. "
+                    f"Применено смещение {offset}px, траектория будет пересчитана на следующем кадре."
+                )
 
     def _apply_alternative_strategy(self, optimal_position: int) -> int:
         """

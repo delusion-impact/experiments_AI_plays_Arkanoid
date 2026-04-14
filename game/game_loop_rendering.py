@@ -8,7 +8,7 @@ import pygame  # pyright: ignore[reportMissingImports]
 from typing import Optional, Any
 
 try:
-    from .game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
+    from .game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, BALL_SIZE
     from .game_models import Ball, Paddle
     from .game_rendering import draw_bricks, draw_hud
     from ai.ai_player import AIPlayer
@@ -80,6 +80,8 @@ def render_game_frame(
     )
     pygame.draw.rect(screen, (0, 0, 255), right_rect)  # Синий для отскока вправо
     pygame.draw.ellipse(screen, (230, 90, 90), ball.rect)
+
+
 
     # Визуализация отладочной информации AI системы
     if training_mode and ai_player is not None:

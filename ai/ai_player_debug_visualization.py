@@ -32,7 +32,7 @@ DEBUG_TEXT_OFFSET_X: int = 15
 DEBUG_TEXT_START_Y: int = 15
 
 # Константы визуализации траектории
-TRAJECTORY_MAX_POINTS: int = 50
+TRAJECTORY_MAX_POINTS: int = 500
 TRAJECTORY_STEP: int = 3
 TRAJECTORY_POINT_RADIUS: int = 2
 INTERSECTION_POINT_RADIUS: int = 5
@@ -75,14 +75,14 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 )
                 accuracy = self.performance_metrics.get("average_accuracy", 0.0)
             else:
-                self._logger.warning(
-                    f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}"
-                )
+                print(f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}")
                 game_session = 1
                 learning_progress = 0.01
                 accuracy = 0.9472
         except Exception as e:
-            self._logger.error(f"[DEBUG STATS] ERROR getting stats: {e}", exc_info=True)
+            print(f"[DEBUG STATS] ERROR getting stats: {e}")
+            import traceback
+            traceback.print_exc()
             game_session = 1
             learning_progress = 0.0
             accuracy = 0.0
@@ -200,7 +200,6 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             if (
                 self.is_active
                 and self.current_game_state
-                and self.is_ball_moving_towards_paddle()
                 and self.debug_mode
             ):
                 self._draw_predicted_trajectory(screen)
@@ -219,6 +218,7 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         """
         try:
             if not self.current_game_state:
+                self._logger.debug("[TRAJECTORY] 🚫 Отрисовка пропущена: нет текущего состояния игры")
                 return
 
             # ✅ Защита: проверяем существует ли trajectory_predictor
@@ -226,6 +226,7 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 not hasattr(self, "trajectory_predictor")
                 or self.trajectory_predictor is None
             ):
+                self._logger.debug("[TRAJECTORY] 🚫 Отрисовка пропущена: trajectory_predictor отсутствует")
                 return
 
             # Предсказываем траекторию (используем оптимизированную для визуализации)
@@ -234,18 +235,20 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             )
 
             if not trajectory:
+                self._logger.debug("[TRAJECTORY] 🚫 Отрисовка пропущена: траектория пустая")
                 return
 
+            self._logger.debug("[TRAJECTORY] 🎨 Начало отрисовки траектории, всего точек: %d, будет отрисовано: %d",
+                              len(trajectory), len(trajectory[::TRAJECTORY_STEP]))
+            
             # Рисуем точки траектории
+            drawn_points = 0
             for i, point in enumerate(
                 trajectory[::TRAJECTORY_STEP]
             ):  # Каждая N-я точка для оптимизации
                 if hasattr(point, "x") and hasattr(point, "y"):
-                    # Цвет зависит от типа точки
-                    if i < len(trajectory) // 3:
-                        color = COLOR_GREEN  # Зеленый - начало траектории
-                    else:
-                        color = COLOR_YELLOW  # Желтый - конец траектории
+                    # ТОЛЬКО ЗЕЛЕНЫЙ ЦВЕТ ДЛЯ ВСЕЙ ТРАЕКТОРИИ
+                    color = COLOR_GREEN
 
                     if pygame is not None:
                         pygame.draw.circle(
@@ -254,7 +257,10 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                             (int(point.x), int(point.y)),
                             TRAJECTORY_POINT_RADIUS,
                         )
+                        drawn_points += 1
 
+            self._logger.debug("[TRAJECTORY] ✅ Отрисовка траектории завершена, отрисовано точек: %d", drawn_points)
+            
             # Рисуем точку пересечения с платформой
             intersection = self.trajectory_predictor.predict_paddle_intersection(
                 self.current_game_state,

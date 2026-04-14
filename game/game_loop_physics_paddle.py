@@ -67,7 +67,7 @@ def check_paddle_collisions(
                 and ball.rect.bottom <= paddle.rect.top + 75
                 # ✅ Дополнительная проверка что мяч пересёк границу платформы
                 # Гарантирует что мяч не пролетит сквозь при любой скорости
-                and (ball.rect.bottom - ball.vel_y) < paddle.rect.top
+                and (ball.rect.bottom - ball.vel_y) <= paddle.rect.top
             )
 
             # ✅ Детальное логирование разницы координат
@@ -314,15 +314,10 @@ def handle_paddle_top_bounce(
     
     ball.vel_x = int(offset * ball.get_speed())
 
-    ball_radius = BALL_SIZE // 2
-    min_distance = abs(ball.vel_y) + 10
-    ball.rect.centery = paddle.rect.top - ball_radius - min_distance
-
-    if ball.rect.colliderect(paddle.rect):
-        ball.rect.centery = paddle.rect.top - ball_radius - (min_distance + 10)
-    if ball.rect.bottom >= paddle.rect.top:
-        ball.rect.centery = paddle.rect.top - ball_radius - (min_distance + 5)
-
+    # ✅ ИСПРАВЛЕНИЕ: ПРИНУДИТЕЛЬНЫЙ ОТКАТ УДАЛЁН!
+    # Мяч уже стоит ТОЧНО на верхней границе платформы в точке столкновения
+    # Нет необходимости отодвигать его назад - отскок происходит ровно из этой точки
+    
     ball._just_bounced = True
     if not hasattr(ball, "_bounce_frame"):
         ball._bounce_frame = 0
@@ -344,13 +339,6 @@ def handle_paddle_top_bounce(
 
     max_horizontal = ball.get_speed()
     ball.vel_x = max(-max_horizontal, min(max_horizontal, ball.vel_x))
-
-    max_attempts = 5
-    for attempt in range(max_attempts):
-        if ball.rect.colliderect(paddle.rect) or ball.rect.bottom >= paddle.rect.top:
-            ball.rect.centery = paddle.rect.top - ball_radius - (25 + attempt * 5)
-        else:
-            break
 
     if ball.vel_y == 0:
         ball.vel_y = -ball.get_speed()

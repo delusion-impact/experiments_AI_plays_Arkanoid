@@ -25,12 +25,12 @@ class TrajectorySimulator:
         self.ball_radius = BALL_RADIUS
 
     def simulate_trajectory(
-        self, game_state: GameState, max_points: int = 120
+        self, game_state: GameState, max_points: int = 500
     ) -> list[Point]:
         """Симулирует траекторию мяча"""
         return simulate_trajectory(
             game_state=game_state,
-            max_points=max_points,
+            max_points=500,
             screen_width=self.screen_width,
             screen_height=self.screen_height,
         )
@@ -38,15 +38,14 @@ class TrajectorySimulator:
     def simulate_intersection(
         self, game_state: GameState, paddle_y: float
     ) -> Optional[Point]:
-        """Симулирует движение до платформы"""
-        return simulate_intersection(
-            game_state=game_state, paddle_y=paddle_y, screen_width=self.screen_width
-        )
+        """Симулирует движение до платформы - ТОЛЬКО ПОЛНАЯ СИМУЛЯЦИЯ"""
+        trajectory = self.simulate_trajectory(game_state, max_points=500)
+        if not trajectory:
+            return None
+        return trajectory[-1]
 
     def simulate_full_trajectory(
         self, game_state: GameState, paddle_y: float
     ) -> Optional[Point]:
         """Полная симуляция с учетом блоков и стен"""
-        # Метод оставлен для обратной совместимости
-        # Рекомендуется использовать simulate_intersection для большинства случаев
         return self.simulate_intersection(game_state, paddle_y)

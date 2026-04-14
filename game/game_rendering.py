@@ -15,6 +15,7 @@ try:
         BRICK_BORDER_COLOR,
         SCREEN_WIDTH,
         SCREEN_HEIGHT,
+        BALL_SIZE,
     )
     from .game_models import Ball
     from ai.ai_player import AIPlayer
@@ -25,6 +26,7 @@ except ImportError:
         BRICK_BORDER_COLOR,
         SCREEN_WIDTH,
         SCREEN_HEIGHT,
+        BALL_SIZE,
     )
     from game.game_models import Ball
     from ai.ai_player import AIPlayer
@@ -240,3 +242,6 @@ def draw_start_hint(screen: pygame.Surface, font: pygame.font.Font) -> None:
     surf = font.render(text, True, (255, 255, 255))
     rect = surf.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2))
     screen.blit(surf, rect)
+
+
+
