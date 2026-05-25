@@ -51,22 +51,13 @@ def check_paddle_collisions(
             and prev_ball_bottom <= paddle.rect.top <= ball.rect.bottom
         )
         
-        # ✅ Динамический допуск столкновения с учётом границ экрана
-        distance = ball.rect.bottom - paddle.rect.top
-        
-        # Вычисляем динамический допуск для каждой стороны
-        left_tolerance = 75
-        right_tolerance = 75
-        
-        # Если платформа у левого края экрана - принимаем ВСЕ мячи до самого края экрана
-        if paddle.rect.left <= 15:
-            left_tolerance = 200
-        # Если платформа у правого края экрана - принимаем ВСЕ мячи до самого края экрана
-        if paddle.rect.right >= SCREEN_WIDTH - 15:
-            right_tolerance = 200
-        
-        # ✅ ИСПРАВЛЕНИЕ: Точная зона детекта столкновения
-        # Зона = ровно скорость мяча за 1 кадр (abs(vel_y) пикселей), не 75px!
+        # ✅ ИСПРАВЛЕНИЕ БАГА: tolerance убран из детекции столкновения!
+        # Мяч может отскочить ТОЛЬКО находясь непосредственно над платформой
+        # (ball.rect.centerx в пределах [paddle.rect.left, paddle.rect.right]).
+        # Ранее tolerance=75px позволял мячу отскакивать от "воздуха" за краем
+        # платформы — это было некорректно (магические значения 68, 81, 79, 77).
+        # У краёв экрана даём запас в половину радиуса мяча (BALL_SIZE // 2 = 8px),
+        # чтобы мяч, частично свисающий за край платформы, всё же отскакивал.
         ball_near_paddle_vertically = (
             ball.rect.bottom >= paddle.rect.top - abs(ball.vel_y)
             and (
@@ -75,9 +66,15 @@ def check_paddle_collisions(
             )
         )
         
+        # Коррекция для краёв экрана — половина радиуса мяча
+        edge_tolerance = BALL_SIZE // 2  # =8px
+        
         ball_hits_paddle_top = (
             ball.vel_y > 0
-            and paddle.rect.left - left_tolerance <= ball.rect.centerx <= paddle.rect.right + right_tolerance
+            and (
+                paddle.rect.left - edge_tolerance <= ball.rect.centerx
+                <= paddle.rect.right + edge_tolerance
+            )
             and ball_near_paddle_vertically
             and prev_ball_bottom <= paddle.rect.top
         )
@@ -244,28 +241,23 @@ def handle_paddle_top_bounce(
     
     abs_offset_px = abs(offset_px)
     
-    # ✅ ДИАГНОСТИКА: Математическое подтверждение магического значения 68
-    calculated_max_offset = paddle.rect.width // 2 - 7
+    # ✅ ДИАГНОСТИКА: Проверка, что offset не превышает границ платформы
+    # (после исправления бага с tolerance магические значения 68, 81, 79, 77 недостижимы)
     ball_speed = ball.get_speed()
     ball_distance_per_frame = abs(ball.vel_y)
     
-    if abs_offset_px in (68, 81, 79, 77, 0, 2, 13, 26):
+    if abs_offset_px > paddle.rect.width // 2:
         magic_logger.critical(
-            f"🔴 МАГИЧЕСКОЕ ЗНАЧЕНИЕ ОБНАРУЖЕНО! original_offset_px={ball_center - paddle_center:.1f}px | "
-            f"corrected_offset_px={offset_px:.1f}px | "
-            f"ball_x={ball_center:.1f} paddle_x={paddle_center:.1f} | "
-            f"ball_vel_x={ball.vel_x} ball_vel_y={ball.vel_y} | "
-            f"paddle_width={paddle.rect.width} | "
-            f"calculated_max_offset={calculated_max_offset}px | "
-            f"ball_speed={ball_speed}px | "
-            f"ball_distance_per_frame={ball_distance_per_frame}px | "
-            f"frame={frame_counter}"
+            f"🔴 НЕКОРРЕКТНЫЙ OFFSET! offset_px={offset_px:.1f}px > "
+            f"max_allowed={paddle.rect.width // 2}px "
+            f"(ball_center={ball_center:.1f}, paddle_center={paddle_center:.1f})"
         )
     
-    # ✅ Логируем критический случай когда скорость мяча больше максимального offset
-    if ball_distance_per_frame >= calculated_max_offset:
+    # ✅ Логируем критический случай когда скорость мяча больше половины ширины платформы
+    if ball_distance_per_frame >= paddle.rect.width // 2:
         magic_logger.critical(
-            f"⚠️ КРИТИЧЕСКАЯ СИТУАЦИЯ! Скорость мяча ({ball_distance_per_frame}px) РАВНА ИЛИ БОЛЬШЕ максимального offset ({calculated_max_offset}px)! "
+            f"⚠️ КРИТИЧЕСКАЯ СИТУАЦИЯ! Скорость мяча ({ball_distance_per_frame}px) "
+            f"РАВНА ИЛИ БОЛЬШЕ половины ширины платформы ({paddle.rect.width // 2}px)! "
             f"Мяч пролетает всю зону детекта за ОДИН КАДР! Это гарантированная потеря мяча!"
         )
 
