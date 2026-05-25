@@ -650,7 +650,7 @@ class PaddleMovementAdaptiveMixin:
             # Проверяем включен ли emergency exit в настройках
             emergency_enabled = True
             if hasattr(self, '_get_setting'):
-                emergency_enabled = self._get_setting("emergency_loop_exit_enabled", True)
+                emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
             
             # ✅ ДОБАВЛЕНИЕ: Если активен emergency_loop_exit и разрешено в настройках - используем emergency_target_position!
             if emergency_loop_exit and emergency_enabled:

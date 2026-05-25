@@ -215,12 +215,14 @@ def setup_ai_player_for_training(
     if ai_player is None:
         raise RuntimeError("ai_player должен быть создан в режиме обучения")
 
-    # Активируем AI систему для режима обучения
-    ai_player.activate()  # ВАЖНО: активируем AI систему
-    
-    # Передаем менеджер настроек в систему предотвращения зацикливания
+    # КРИТИЧНО: Сначала передаём settings_manager, ПОТОМ активируем!
+    # PaddleMovementStrategy создаётся в activate() и наследует AIPlayerLoopPreventionMixin.
+    # Если передать settings_manager после activate(), стратегия не получит его.
     if hasattr(ai_player, 'set_settings_manager'):
         ai_player.set_settings_manager(settings_manager)
+
+    # Активируем AI систему для режима обучения
+    ai_player.activate()  # ВАЖНО: активируем AI систему
 
     # ✅ ИСПРАВЛЕНО: Никогда не перезаписываем скорость мяча установленную пользователем
     # Используем скорость из настроек игры ВСЕГДА, даже в режиме обучения

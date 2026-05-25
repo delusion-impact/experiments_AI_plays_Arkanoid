@@ -356,9 +356,7 @@ def handle_paddle_top_bounce(
             "ball_speed": ball.get_speed(),
             "remaining_bricks": len(bricks),
         }
-        print(
-            f"[PHYSICS DEBUG] Calling learn_from_result and _reevaluate_after_bounce, training_mode={training_mode}, ai_player is not None={ai_player is not None}"
-        )
+
         ai_player.learn_from_result(ai_result)
         ai_player._reevaluate_after_bounce()
     else:

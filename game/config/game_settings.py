@@ -89,18 +89,9 @@ class SettingsConstants:
     # Настройки музыки
     DEFAULT_MUSIC_ON_START: bool = True  # Включать музыку при старте по умолчанию
 
-    # Настройки детекторов зацикливания
-    DEFAULT_LOOP_DETECTION_ENABLED: bool = True
-    DEFAULT_LOOP_DETECTOR_BIG_SWING: bool = True
-    DEFAULT_LOOP_DETECTOR_MOVEMENT_PATTERN: bool = True
-    DEFAULT_LOOP_DETECTOR_SMALL_OSCILLATIONS: bool = True
-    DEFAULT_LOOP_DETECTOR_CORNER_OSCILLATOR: bool = True
-    DEFAULT_LOOP_DETECTOR_VERTICAL_TRAJECTORIES: bool = True
-    DEFAULT_LOOP_DETECTOR_CEILING_BOUNCES: bool = True
-    DEFAULT_LOOP_DETECTOR_Y_POSITION_LOOP: bool = True
-    DEFAULT_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP: bool = True
-    DEFAULT_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT: bool = True
-    DEFAULT_EMERGENCY_LOOP_EXIT_ENABLED: bool = True
+    # Настройки детекторов зацикливания — defaults НЕ ИСПОЛЬЗУЮТСЯ
+    # Все значения ДОЛЖНЫ быть указаны в settings.json
+    # Если файла нет или ключ отсутствует — программа аварийно завершается
 
     @classmethod
     def get_max_ball_speed(cls) -> int:
@@ -169,97 +160,47 @@ class SettingsValidator:
     def validate_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
         """
         Валидирует все настройки.
+        ВСЕ ключи ОБЯЗАТЕЛЬНЫ — отсутствие любого ключа вызывает ValueError.
+        Никаких хардкодных значений по умолчанию.
 
         Args:
-            settings: Словарь с настройками
+            settings: Словарь с настройками из файла
 
         Returns:
             Валидированный словарь настроек
+
+        Raises:
+            ValueError: Если отсутствует обязательный ключ
         """
+        LOOP_REQUIRED_KEYS = [
+            "loop_detection_enabled",
+            "loop_detector_big_swing",
+            "loop_detector_movement_pattern",
+            "loop_detector_small_oscillations",
+            "loop_detector_corner_oscillator",
+            "loop_detector_vertical_trajectories",
+            "loop_detector_ceiling_bounces",
+            "loop_detector_y_position_loop",
+            "loop_detector_vertical_bounce_loop",
+            "loop_detector_no_brick_hit_timeout",
+            "emergency_loop_exit_enabled",
+        ]
+        missing = [k for k in LOOP_REQUIRED_KEYS if k not in settings]
+        if missing:
+            raise ValueError(
+                f"В файле настроек отсутствуют обязательные ключи: {missing}. "
+                f"Все loop-детекторы должны быть явно указаны в settings.json."
+            )
+
         validated: Dict[str, Any] = {
-            "version": int(settings.get("version", SettingsConstants.SETTINGS_VERSION)),
-            "ball_speed": SettingsValidator.validate_ball_speed(
-                settings.get("ball_speed", SettingsConstants.DEFAULT_BALL_SPEED)
-            ),
-            "delete_ai_logs_on_start": bool(
-                settings.get(
-                    "delete_ai_logs_on_start",
-                    SettingsConstants.DEFAULT_DELETE_AI_LOGS_ON_START,
-                )
-            ),
-            "music_on_start": bool(
-                settings.get(
-                    "music_on_start",
-                    SettingsConstants.DEFAULT_MUSIC_ON_START,
-                )
-            ),
-            "loop_detection_enabled": bool(
-                settings.get(
-                    "loop_detection_enabled",
-                    SettingsConstants.DEFAULT_LOOP_DETECTION_ENABLED,
-                )
-            ),
-            "loop_detector_big_swing": bool(
-                settings.get(
-                    "loop_detector_big_swing",
-                    SettingsConstants.DEFAULT_LOOP_DETECTOR_BIG_SWING,
-                )
-            ),
-            "loop_detector_movement_pattern": bool(
-                settings.get(
-                    "loop_detector_movement_pattern",
-                    SettingsConstants.DEFAULT_LOOP_DETECTOR_MOVEMENT_PATTERN,
-                )
-            ),
-            "loop_detector_small_oscillations": bool(
-                settings.get(
-                    "loop_detector_small_oscillations",
-                    SettingsConstants.DEFAULT_LOOP_DETECTOR_SMALL_OSCILLATIONS,
-                )
-            ),
-            "loop_detector_corner_oscillator": bool(
-                settings.get(
-                    "loop_detector_corner_oscillator",
-                    SettingsConstants.DEFAULT_LOOP_DETECTOR_CORNER_OSCILLATOR,
-                )
-            ),
-            "loop_detector_vertical_trajectories": bool(
-                settings.get(
-                    "loop_detector_vertical_trajectories",
-                    SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_TRAJECTORIES,
-                )
-            ),
-            "loop_detector_ceiling_bounces": bool(
-                settings.get(
-                    "loop_detector_ceiling_bounces",
-                    SettingsConstants.DEFAULT_LOOP_DETECTOR_CEILING_BOUNCES,
-                )
-            ),
-            "loop_detector_y_position_loop": bool(
-                settings.get(
-                    "loop_detector_y_position_loop",
-                    SettingsConstants.DEFAULT_LOOP_DETECTOR_Y_POSITION_LOOP,
-                )
-            ),
-            "loop_detector_vertical_bounce_loop": bool(
-                settings.get(
-                    "loop_detector_vertical_bounce_loop",
-                    SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP,
-                )
-            ),
-            "loop_detector_no_brick_hit_timeout": bool(
-                settings.get(
-                    "loop_detector_no_brick_hit_timeout",
-                    SettingsConstants.DEFAULT_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT,
-                )
-            ),
-            "emergency_loop_exit_enabled": bool(
-                settings.get(
-                    "emergency_loop_exit_enabled",
-                    SettingsConstants.DEFAULT_EMERGENCY_LOOP_EXIT_ENABLED,
-                )
-            ),
+            "version": int(settings["version"]),
+            "ball_speed": SettingsValidator.validate_ball_speed(settings["ball_speed"]),
+            "delete_ai_logs_on_start": bool(settings["delete_ai_logs_on_start"]),
+            "music_on_start": bool(settings["music_on_start"]),
         }
+        # Добавляем loop-детекторы строго из файла, без умолчаний
+        for key in LOOP_REQUIRED_KEYS:
+            validated[key] = bool(settings[key])
 
         return validated
 
@@ -514,23 +455,13 @@ class SettingsManager:
         self._validator = SettingsValidator()
         self._fs = fs if fs is not None else RealFileSystem()
 
-        # Настройки по умолчанию
+        # Настройки по умолчанию — ТОЛЬКО базовые runtime-ключи
+        # Loop-детекторы НЕ сюда — они строго из файла, иначе программа упадёт
         self._settings: Dict[str, Any] = {
             "version": SettingsConstants.SETTINGS_VERSION,
             "ball_speed": SettingsConstants.DEFAULT_BALL_SPEED,
             "delete_ai_logs_on_start": SettingsConstants.DEFAULT_DELETE_AI_LOGS_ON_START,
             "music_on_start": SettingsConstants.DEFAULT_MUSIC_ON_START,
-            "loop_detection_enabled": SettingsConstants.DEFAULT_LOOP_DETECTION_ENABLED,
-            "loop_detector_big_swing": SettingsConstants.DEFAULT_LOOP_DETECTOR_BIG_SWING,
-            "loop_detector_movement_pattern": SettingsConstants.DEFAULT_LOOP_DETECTOR_MOVEMENT_PATTERN,
-            "loop_detector_small_oscillations": SettingsConstants.DEFAULT_LOOP_DETECTOR_SMALL_OSCILLATIONS,
-            "loop_detector_corner_oscillator": SettingsConstants.DEFAULT_LOOP_DETECTOR_CORNER_OSCILLATOR,
-            "loop_detector_vertical_trajectories": SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_TRAJECTORIES,
-            "loop_detector_ceiling_bounces": SettingsConstants.DEFAULT_LOOP_DETECTOR_CEILING_BOUNCES,
-            "loop_detector_y_position_loop": SettingsConstants.DEFAULT_LOOP_DETECTOR_Y_POSITION_LOOP,
-            "loop_detector_vertical_bounce_loop": SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP,
-            "loop_detector_no_brick_hit_timeout": SettingsConstants.DEFAULT_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT,
-            "emergency_loop_exit_enabled": SettingsConstants.DEFAULT_EMERGENCY_LOOP_EXIT_ENABLED,
         }
 
         # Флаги состояния
@@ -540,17 +471,9 @@ class SettingsManager:
         # Загружаем настройки если не ленивая загрузка
         if not lazy_load:
             self.load_settings()
-            # Мигрируем настройки если нужно
             self._migrate_settings()
-            # Создаем файл только если его нет
-            if not self._fs.exists(self._settings_file):
-                self.save_settings()
-        # Сохраняем cli_args чтобы переопределения CLI применялись и после ленивой загрузки
+        # Сохраняем cli_args для ленивой загрузки
         self._cli_args = cli_args
-
-        # Применяем внешние переопределения (системные переменные / CLI)
-        # Приоритет: env vars / cli_args > settings.json > кодовые дефолты
-        self._apply_external_overrides(self._cli_args)
 
     @property
     def settings(self) -> Dict[str, Any]:
@@ -572,37 +495,18 @@ class SettingsManager:
     def _apply_external_overrides(self, cli_args: Optional[Dict[str, Any]] = None) -> None:
         """
         Применяет внешние переопределения настроек.
-
-        Порядок приоритета (высший → низший):
-        1) системные переменные окружения (GAME_*)
-        2) переданные CLI-аргументы (как словарь cli_args)
-        3) значения из файла `settings.json`
-
-        Примечание: эти переопределения не сохраняются в `settings.json` автоматически —
-        они применяются в рантайме. Если нужно персистентно записать переопределения,
-        вызывайте `save_settings()` вручную.
+        Loop-детекторы НИКОГДА не переопределяются из env/CLI — только из settings.json.
         """
         import os
 
         overrides: Dict[str, Any] = {}
 
-        # Сопоставление переменных окружения → ключи настроек
+        # Только runtime-настройки можно переопределить из env
         env_map = {
             "GAME_BALL_SPEED": "ball_speed",
             "GAME_DELETE_AI_LOGS_ON_START": "delete_ai_logs_on_start",
             "GAME_MUSIC_ON_START": "music_on_start",
             "GAME_SETTINGS_VERSION": "version",
-            "GAME_LOOP_DETECTION_ENABLED": "loop_detection_enabled",
-            "GAME_LOOP_DETECTOR_BIG_SWING": "loop_detector_big_swing",
-            "GAME_LOOP_DETECTOR_MOVEMENT_PATTERN": "loop_detector_movement_pattern",
-            "GAME_LOOP_DETECTOR_SMALL_OSCILLATIONS": "loop_detector_small_oscillations",
-            "GAME_LOOP_DETECTOR_CORNER_OSCILLATOR": "loop_detector_corner_oscillator",
-            "GAME_LOOP_DETECTOR_VERTICAL_TRAJECTORIES": "loop_detector_vertical_trajectories",
-            "GAME_LOOP_DETECTOR_CEILING_BOUNCES": "loop_detector_ceiling_bounces",
-            "GAME_LOOP_DETECTOR_Y_POSITION_LOOP": "loop_detector_y_position_loop",
-            "GAME_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP": "loop_detector_vertical_bounce_loop",
-            "GAME_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT": "loop_detector_no_brick_hit_timeout",
-            "GAME_EMERGENCY_LOOP_EXIT_ENABLED": "emergency_loop_exit_enabled",
         }
 
         for env_name, key in env_map.items():
@@ -612,63 +516,39 @@ class SettingsManager:
             try:
                 if key == "ball_speed" or key == "version":
                     overrides[key] = int(val)
-                elif key in (
-                    "delete_ai_logs_on_start", "music_on_start",
-                    "loop_detection_enabled", "loop_detector_big_swing",
-                    "loop_detector_movement_pattern", "loop_detector_small_oscillations",
-                    "loop_detector_corner_oscillator", "loop_detector_vertical_trajectories",
-                    "loop_detector_ceiling_bounces", "loop_detector_y_position_loop",
-                    "loop_detector_vertical_bounce_loop", "loop_detector_no_brick_hit_timeout",
-                    "emergency_loop_exit_enabled"
-                ):
-                    overrides[key] = val.lower() in ("1", "true", "yes", "on")
                 else:
-                    overrides[key] = val
+                    overrides[key] = val.lower() in ("1", "true", "yes", "on")
             except Exception:
-                # Невалидное значение переменной окружения — пропускаем
                 continue
 
-        # CLI аргументы (словарь), имеют приоритет над env
         if cli_args:
             for k, v in cli_args.items():
-                if k in (
-                    "version", "ball_speed", "delete_ai_logs_on_start", "music_on_start",
-                    "loop_detection_enabled", "loop_detector_big_swing",
-                    "loop_detector_movement_pattern", "loop_detector_small_oscillations",
-                    "loop_detector_corner_oscillator", "loop_detector_vertical_trajectories",
-                    "loop_detector_ceiling_bounces", "loop_detector_y_position_loop",
-                    "loop_detector_vertical_bounce_loop", "loop_detector_no_brick_hit_timeout",
-                    "emergency_loop_exit_enabled"
-                ):
+                if k in ("version", "ball_speed", "delete_ai_logs_on_start", "music_on_start"):
                     overrides[k] = v
 
         if not overrides:
             return
 
-        # Валидируем итоговые настройки и применяем поверх существующих
-        validated = self._validator.validate_settings({**self._settings, **overrides})
-        self._settings.update(validated)
-        # Эти изменения применяются в рантайме, помечаем как изменённые, но не сохраняем автоматически
+        self._settings.update(overrides)
         self._dirty = True
 
     def load_settings(self) -> None:
         """
         Загружает настройки из файла с валидацией.
-
-        При ошибках использует настройки по умолчанию.
+        Если файла нет — программа аварийно завершается.
         """
         if not self._fs.exists(self._settings_file):
-            logger.debug(f"Файл настроек не существует: {self._settings_file}")
-            return
+            error_msg = (
+                f"ФАЙЛ НАСТРОЕК НЕ НАЙДЕН: {self._settings_file}\n"
+                f"Создайте файл настроек или скопируйте game/settings.json в указанную директорию."
+            )
+            logger.critical(error_msg)
+            raise FileNotFoundError(error_msg)
 
         try:
             # Проверка размера файла (защита от больших файлов)
             file_size = self._fs.get_size(self._settings_file)
             if file_size > SettingsConstants.MAX_SETTINGS_FILE_SIZE:
-                logger.error(
-                    f"Файл настроек слишком большой: {file_size} байт "
-                    f"(максимум: {SettingsConstants.MAX_SETTINGS_FILE_SIZE} байт)"
-                )
                 raise ValueError(
                     f"Файл настроек превышает максимальный размер "
                     f"({SettingsConstants.MAX_SETTINGS_FILE_SIZE} байт)"
@@ -684,30 +564,14 @@ class SettingsManager:
 
             logger.debug(f"Настройки загружены из {self._settings_file}")
 
-            # Логирование статуса музыки
-            music_status = self.get_music_on_start()
-            if music_status:
-                logger.info("[MUSIC] Музыка при старте ВКЛЮЧЕНО в настройках")
-            else:
-                logger.info("[MUSIC] Музыка при старте ОТКЛЮЧЕНО в настройках")
-
-        except json.JSONDecodeError as e:
-            logger.warning(
-                f"Ошибка парсинга JSON в файле настроек {self._settings_file}: {e}. "
-                f"Используются настройки по умолчанию"
+        except (json.JSONDecodeError, OSError, ValueError, KeyError) as e:
+            error_msg = (
+                f"КРИТИЧЕСКАЯ ОШИБКА ЗАГРУЗКИ НАСТРОЕК: {e}\n"
+                f"Файл: {self._settings_file}\n"
+                f"Программа не может продолжить работу без корректного файла настроек."
             )
-            # Используем значения по умолчанию
-        except OSError as e:
-            logger.error(
-                f"Ошибка доступа к файлу настроек {self._settings_file}: {e}. "
-                f"Используются настройки по умолчанию"
-            )
-            # Не пробрасываем, используем значения по умолчанию
-        except ValueError as e:
-            logger.error(
-                f"Ошибка валидации настроек: {e}. Используются настройки по умолчанию"
-            )
-            # Используем значения по умолчанию
+            logger.critical(error_msg)
+            raise
 
     def save_settings(self, force: bool = False) -> None:
         """
@@ -872,89 +736,35 @@ class SettingsManager:
         )
 
     def get_loop_detection_enabled(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detection_enabled",
-                SettingsConstants.DEFAULT_LOOP_DETECTION_ENABLED,
-            )
-        )
+        """Чтение строго из settings.json — KeyError если ключ отсутствует."""
+        return bool(self._settings["loop_detection_enabled"])
 
     def get_loop_detector_big_swing(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detector_big_swing",
-                SettingsConstants.DEFAULT_LOOP_DETECTOR_BIG_SWING,
-            )
-        )
+        return bool(self._settings["loop_detector_big_swing"])
 
     def get_loop_detector_movement_pattern(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detector_movement_pattern",
-                SettingsConstants.DEFAULT_LOOP_DETECTOR_MOVEMENT_PATTERN,
-            )
-        )
+        return bool(self._settings["loop_detector_movement_pattern"])
 
     def get_loop_detector_small_oscillations(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detector_small_oscillations",
-                SettingsConstants.DEFAULT_LOOP_DETECTOR_SMALL_OSCILLATIONS,
-            )
-        )
+        return bool(self._settings["loop_detector_small_oscillations"])
 
     def get_loop_detector_corner_oscillator(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detector_corner_oscillator",
-                SettingsConstants.DEFAULT_LOOP_DETECTOR_CORNER_OSCILLATOR,
-            )
-        )
+        return bool(self._settings["loop_detector_corner_oscillator"])
 
     def get_loop_detector_vertical_trajectories(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detector_vertical_trajectories",
-                SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_TRAJECTORIES,
-            )
-        )
+        return bool(self._settings["loop_detector_vertical_trajectories"])
 
     def get_loop_detector_ceiling_bounces(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detector_ceiling_bounces",
-                SettingsConstants.DEFAULT_LOOP_DETECTOR_CEILING_BOUNCES,
-            )
-        )
+        return bool(self._settings["loop_detector_ceiling_bounces"])
 
     def get_loop_detector_y_position_loop(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detector_y_position_loop",
-                SettingsConstants.DEFAULT_LOOP_DETECTOR_Y_POSITION_LOOP,
-            )
-        )
+        return bool(self._settings["loop_detector_y_position_loop"])
 
     def get_loop_detector_vertical_bounce_loop(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detector_vertical_bounce_loop",
-                SettingsConstants.DEFAULT_LOOP_DETECTOR_VERTICAL_BOUNCE_LOOP,
-            )
-        )
+        return bool(self._settings["loop_detector_vertical_bounce_loop"])
 
     def get_loop_detector_no_brick_hit_timeout(self) -> bool:
-        return bool(
-            self._settings.get(
-                "loop_detector_no_brick_hit_timeout",
-                SettingsConstants.DEFAULT_LOOP_DETECTOR_NO_BRICK_HIT_TIMEOUT,
-            )
-        )
+        return bool(self._settings["loop_detector_no_brick_hit_timeout"])
 
     def get_emergency_loop_exit_enabled(self) -> bool:
-        return bool(
-            self._settings.get(
-                "emergency_loop_exit_enabled",
-                SettingsConstants.DEFAULT_EMERGENCY_LOOP_EXIT_ENABLED,
-            )
-        )
+        return bool(self._settings["emergency_loop_exit_enabled"])

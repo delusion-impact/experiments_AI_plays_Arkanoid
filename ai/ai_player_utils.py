@@ -37,10 +37,16 @@ class AIPlayerUtilsMixin(AIPlayerProtocol):
                 logger=self._logger,
                 log_paddle_movement_func=self._log_paddle_movement,
                 should_log_debug_func=self._should_log_debug,
-                trajectory_predictor=self.trajectory_predictor,  # ✅ ДОБАВЛЕНО: Передаем trajectory_predictor
-                predict_exact_landing_position_func=self._predict_exact_landing_position,  # ✅ ДОБАВЛЕНО: Передаем функцию предсказания
+                trajectory_predictor=self.trajectory_predictor,
+                predict_exact_landing_position_func=self._predict_exact_landing_position,
                 current_game_state=self.current_game_state,
             )
+
+        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Копируем settings_manager из AIPlayer в PaddleMovementStrategy
+        # PaddleMovementStrategy наследует AIPlayerLoopPreventionMixin, но является отдельным объектом.
+        # Без этой копии _get_setting() будет падать с RuntimeError ("settings_manager не передан").
+        if hasattr(self, 'settings_manager'):
+            self.paddle_movement_strategy.settings_manager = self.settings_manager
 
         self._logger.info("AIPlayer активирован. Начинаем управление игрой...")
 
