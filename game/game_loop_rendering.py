@@ -81,8 +81,6 @@ def render_game_frame(
     pygame.draw.rect(screen, (0, 0, 255), right_rect)  # Синий для отскока вправо
     pygame.draw.ellipse(screen, (230, 90, 90), ball.rect)
 
-
-
     # Визуализация отладочной информации AI системы
     if training_mode and ai_player is not None:
         ai_player.visualize_debug_info(screen)

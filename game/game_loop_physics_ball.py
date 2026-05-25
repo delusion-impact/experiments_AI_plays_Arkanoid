@@ -48,64 +48,24 @@ def update_ball_physics(
     prev_ball_bottom = ball.rect.bottom
     ball_radius = BALL_SIZE // 2
 
-    # ✅ ИСПРАВЛЕНИЕ: Сначала проверяем столкновение ДО перемещения мяча
-    collision_time = 1.0
-    will_hit_paddle = False
-
-    if ball.vel_y > 0:
-        # Рассчитываем точное время столкновения с верхней границей платформы
-        distance_to_paddle = paddle.rect.top - prev_ball_bottom
-        if 0 < distance_to_paddle <= ball.vel_y:
-            # Мяч достигнет платформы в этом кадре
-            collision_time = distance_to_paddle / ball.vel_y if ball.vel_y > 0 else 1.0
-            
-            # ✅ ОБЯЗАТЕЛЬНАЯ ПРОВЕРКА: collision_time всегда должен быть в диапазоне [0, 1]
-            collision_time = max(0.0, min(1.0, collision_time))
-            
-            # ✅ ИСПРАВЛЕНИЕ: Правильный расчет позиции нижней точки мяча в момент столкновения
-            # Ранее использовался центр мяча, что давало смещение на радиус мяча
-            predicted_ball_center_x = prev_ball_x + (ball.vel_x * collision_time)
-            
-            # Проверяем горизонтальное попадание
-            horizontally_near_paddle = (
-                paddle.rect.left - BALL_SIZE
-                <= predicted_ball_center_x
-                <= paddle.rect.right + BALL_SIZE
-            )
-            if horizontally_near_paddle:
-                will_hit_paddle = True
-
+    # ✅ ИСПРАВЛЕНИЕ 2026-05-25: Удалён pre-bounce механизм
+    # Pre-bounce телепортировал мяч на платформу за кадр до столкновения,
+    # что вызывало визуальное исчезновение мяча.
+    # Теперь мяч движется плавно через ball.update(), а столкновение
+    # обрабатывается в check_paddle_collisions + handle_paddle_top_bounce.
     just_bounced = getattr(ball, "_just_bounced", False)
     bounce_frame = getattr(ball, "_bounce_frame", -1)
 
-    if will_hit_paddle and not (just_bounced and (bounce_frame == frame_counter or bounce_frame == frame_counter - 1)):
-        # ✅ Перемещаем мяч ТОЧНО до границы столкновения
-        ball.rect.centerx = predicted_ball_center_x
-        # ✅ Точка падения = точка отскока - мяч стоит ровно на поверхности платформы
-        ball.rect.bottom = paddle.rect.top
-        
-        # ✅ Сохраняем фактическую точку отскока для отладки
-        ball._last_bounce_x = predicted_ball_center_x
-        ball._last_bounce_y = paddle.rect.top
-        ball._predicted_collision_x = predicted_ball_center_x
-        
-        # ✅ Производим отскок ИМЕННО из этой точки
-        if ball.vel_y >= 0:
-            ball.vel_y = -ball.get_speed()
-            
-        ball._just_bounced = True
-        ball._bounce_frame = frame_counter
-    else:
-        # Столкновения нет - перемещаем мяч полностью
-        try:
-            ball.update()
-        except Exception as e:
-            if not getattr(sys, "frozen", False):
-                print(f"[ERROR] Ошибка в ball.update(): {e}")
-                import traceback
+    # Просто перемещаем мяч - никакой телепортации! [FIX2026: unique marker c7f3a9]
+    try:
+        ball.update()
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[ERROR] Ошибка в ball.update(): {e}")
+            import traceback
 
-                traceback.print_exc()
-            raise
+            traceback.print_exc()
+        raise
 
     # Диагностика туннелирования оставлена для логирования
     crossed_paddle_top_between_frames = (

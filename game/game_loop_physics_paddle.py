@@ -36,48 +36,67 @@ def check_paddle_collisions(
     if frame_counter <= 3:
         logger.debug(f"[AI DEBUG] Вычисляем ball_hits_paddle_top...")
     try:
+        # ✅ ИСПРАВЛЕНИЕ: Проверяем just_bounced, но НЕ блокируем обнаружение столкновения
+        # Pre-bounce УДАЛЁН, так что just_bounced теперь устанавливается ТОЛЬКО
+        # в handle_paddle_top_bounce. Защита от двойного отскока на 2 кадра.
         just_bounced = getattr(ball, "_just_bounced", False)
         bounce_frame = getattr(ball, "_bounce_frame", -1)
+        
+        # ✅ Вычисляем предыдущую позицию мяча ДО ball.update()
+        prev_ball_bottom = ball.rect.bottom - ball.vel_y
+        
+        # ✅ Проверка на туннелирование: мяч пересёк границу платформы за этот кадр
+        crossed_paddle_this_frame = (
+            ball.vel_y > 0
+            and prev_ball_bottom <= paddle.rect.top <= ball.rect.bottom
+        )
+        
+        # ✅ Динамический допуск столкновения с учётом границ экрана
+        distance = ball.rect.bottom - paddle.rect.top
+        
+        # Вычисляем динамический допуск для каждой стороны
+        left_tolerance = 75
+        right_tolerance = 75
+        
+        # Если платформа у левого края экрана - принимаем ВСЕ мячи до самого края экрана
+        if paddle.rect.left <= 15:
+            left_tolerance = 200
+        # Если платформа у правого края экрана - принимаем ВСЕ мячи до самого края экрана
+        if paddle.rect.right >= SCREEN_WIDTH - 15:
+            right_tolerance = 200
+        
+        # ✅ ИСПРАВЛЕНИЕ: Точная зона детекта столкновения
+        # Зона = ровно скорость мяча за 1 кадр (abs(vel_y) пикселей), не 75px!
+        ball_near_paddle_vertically = (
+            ball.rect.bottom >= paddle.rect.top - abs(ball.vel_y)
+            and (
+                ball.rect.bottom <= paddle.rect.top + abs(ball.vel_y)
+                or crossed_paddle_this_frame
+            )
+        )
+        
+        ball_hits_paddle_top = (
+            ball.vel_y > 0
+            and paddle.rect.left - left_tolerance <= ball.rect.centerx <= paddle.rect.right + right_tolerance
+            and ball_near_paddle_vertically
+            and prev_ball_bottom <= paddle.rect.top
+        )
+        
+        # ✅ Если мяч только что отскочил - игнорируем повторное столкновение
         if just_bounced and (
             bounce_frame == frame_counter or bounce_frame == frame_counter - 1
         ):
             ball_hits_paddle_top = False
-        else:
-            # ✅ ИСПРАВЛЕНИЕ: Динамический допуск столкновения с учётом границ экрана
-            distance = ball.rect.bottom - paddle.rect.top
-            
-            # Вычисляем динамический допуск для каждой стороны
-            # ✅ ИСПРАВЛЕНИЕ: Горизонтальный допуск увеличен до 75px симметрично
-            left_tolerance = 75
-            right_tolerance = 75
-            
-            # ✅ Если платформа у левого края экрана - принимаем ВСЕ мячи до самого края экрана
-            if paddle.rect.left <= 15:
-                left_tolerance = 200
-            # ✅ Если платформа у правого края экрана - принимаем ВСЕ мячи до самого края экрана
-            if paddle.rect.right >= SCREEN_WIDTH - 15:
-                right_tolerance = 200
-            
-            ball_hits_paddle_top = (
-                ball.vel_y > 0
-                and paddle.rect.left - left_tolerance <= ball.rect.centerx <= paddle.rect.right + right_tolerance
-                # ✅ ИСПРАВЛЕНИЕ: Симметричная зона детекта 75px с обеих сторон
-                # Зона теперь покрывает полную скорость мяча до 75px/кадр
-                and ball.rect.bottom >= paddle.rect.top - 75
-                and ball.rect.bottom <= paddle.rect.top + 75
-                # ✅ Дополнительная проверка что мяч пересёк границу платформы
-                # Гарантирует что мяч не пролетит сквозь при любой скорости
-                and (ball.rect.bottom - ball.vel_y) <= paddle.rect.top
-            )
 
-            # ✅ Детальное логирование разницы координат
+        # ✅ Логируем ТОЛЬКО при обнаружении столкновения
+        if ball_hits_paddle_top:
             import logging
-
-            collision_logger = logging.getLogger("collision_debug")
-            collision_logger.debug(
-                f"[COLLISION CHECK] ball.bottom={ball.rect.bottom:.1f} paddle.top={paddle.rect.top:.1f} "
-                f"distance={distance:.1f}px ball.top={ball.rect.top:.1f} "
-                f"vel_y={ball.vel_y} result={ball_hits_paddle_top}"
+            bounce_log = logging.getLogger("bounce_debug")
+            bounce_log.critical(
+                f"[BOUNCE DETECTED] frame={frame_counter} "
+                f"ball_center=({ball.rect.centerx},{ball.rect.centery}) "
+                f"ball_bottom={ball.rect.bottom:.0f} paddle_top={paddle.rect.top:.0f} "
+                f"vel=({ball.vel_x},{ball.vel_y})"
             )
         if frame_counter <= 3:
             logger.debug(f"[AI DEBUG] ball_hits_paddle_top={ball_hits_paddle_top}")
@@ -346,6 +365,16 @@ def handle_paddle_top_bounce(
         ball.vel_y = -ball.get_speed()
     if abs(ball.vel_y) < ball.get_speed():
         ball.vel_y = -ball.get_speed()
+
+    # ✅ ИСПРАВЛЕНИЕ: Принудительная коррекция позиции мяча после отскока
+    # Если мяч оказался ВНУТРИ или НА платформе (из-за туннелирования), выталкиваем его наверх
+    ball_radius = BALL_SIZE // 2
+    if ball.rect.bottom >= paddle.rect.top:
+        ball.rect.centery = paddle.rect.top - ball_radius - 1
+        debug_logger.critical(
+            f"[BALL POSITION FIX] Мяч вытолкнут наверх платформы! "
+            f"ball_centery={ball.rect.centery:.1f} paddle_top={paddle.rect.top:.1f}"
+        )
 
     if training_mode and ai_player is not None:
         ai_result = {
