@@ -1,0 +1,198 @@
+.coverage  # 69615 chars
+.gitignore  # 5688 chars
+analysis_output.txt  # 3786 chars
+install_dependencies.bat  # 3486 chars
+pyproject.toml  # 2374 chars
+README.md  # 20268 chars
+.docs/
+.kilo/
+.resources/
+ai/
+ai/__init__.py  # 677 chars
+ai/ai_player_cache.py  # 945 chars
+ai/ai_player_debug_visualization.py  # 12095 chars
+ai/ai_player_fallback.py  # 1289 chars
+ai/ai_player_init.py  # 13413 chars
+ai/ai_player_loop_prevention.py  # 31511 chars
+ai/ai_player_models.py  # 3272 chars
+ai/ai_player_movement_helpers.py  # 2932 chars
+ai/ai_player_movement.py  # 10833 chars
+ai/ai_player_protocol.py  # 1824 chars
+ai/ai_player_reset.py  # 13954 chars
+ai/ai_player_state.py  # 11095 chars
+ai/ai_player_target_calculation.py  # 583 chars
+ai/ai_player_utils.py  # 3253 chars
+ai/ai_player.py  # 29592 chars
+ai/analyze_ball_loss.py  # 15625 chars
+ai/async_logging_handler.py  # 928 chars
+ai/async_trajectory_example.py  # 3113 chars
+ai/async_trajectory_predictor.py  # 12005 chars
+ai/buffered_logger.py  # 452 chars
+ai/config.py  # 4085 chars
+ai/debug_logger.py  # 2823 chars
+ai/exceptions.py  # 502 chars
+ai/game_state.py  # 6930 chars
+ai/logging_config.py  # 5529 chars
+ai/performance_logger.py  # 494 chars
+ai/performance_monitor.py  # 10354 chars
+ai/platform_utils.py  # 2340 chars
+ai/reaction_time_metrics.py  # 8833 chars
+ai/rotating_file_handler.py  # 3300 chars
+ai/trajectory_predictor.py  # 242 chars
+ai/ai/
+ai/ai/analysis/
+ai/ai/models/
+ai/ai/models/ai_model.json  # 231542 chars
+ai/analysis/
+ai/analysis/analyze_ball_loss.py  # 9149 chars
+ai/analysis/analyze_performance_degradation.py  # 18823 chars
+ai/analysis/analyze_winrate_degradation.py  # 12145 chars
+ai/analysis/compare_ball_lost_metric_ab.py  # 9543 chars
+ai/analysis/performance_analysis_report.txt  # 366 chars
+ai/metrics/
+ai/metrics/__init__.py  # 1290 chars
+ai/metrics/metric_b.py  # 4554 chars
+ai/metrics/performance_metrics.py  # 7093 chars
+ai/metrics/reaction_metrics.py  # 21041 chars
+ai/models/
+ai/models/ai_model.json  # 269043 chars
+ai/performance/
+ai/performance/__init__.py  # 654 chars
+ai/performance/logging_analytics.py  # 15158 chars
+ai/performance/logging_core.py  # 19220 chars
+ai/positioning/
+ai/positioning/__init__.py  # 328 chars
+ai/positioning/ceiling_bounce_handler.py  # 1988 chars
+ai/positioning/few_bricks_optimizer.py  # 6179 chars
+ai/positioning/position_calculations.py  # 4733 chars
+ai/positioning/position_optimizer.py  # 3255 chars
+ai/positioning/positioning_main.py  # 3784 chars
+ai/positioning/positioning_optimization.py  # 8362 chars
+ai/strategy/
+ai/strategy/__init__.py  # 1049 chars
+ai/strategy/ai_player_movement_core_part1.py  # 4413 chars
+ai/strategy/paddle_fixed.py  # 10723 chars
+ai/strategy/paddle_movement_adaptive.py  # 47590 chars
+ai/strategy/paddle_movement_core.py  # 5516 chars
+ai/strategy/paddle_movement_fallback.py  # 4826 chars
+ai/strategy/paddle_movement_validation.py  # 12186 chars
+ai/strategy/paddle_movement.py  # 17897 chars
+ai/strategy/paddle_target.py  # 9910 chars
+ai/strategy/strategies.py  # 4067 chars
+ai/strategy/target_tracker.py  # 10766 chars
+ai/strategy/zone_handler.py  # 9540 chars
+ai/targeting/
+ai/targeting/__init__.py  # 914 chars
+ai/targeting/few_bricks_calculator.py  # 9242 chars
+ai/targeting/offset_calculations.py  # 7377 chars
+ai/targeting/position_calculator.py  # 9432 chars
+ai/targeting/safety_helpers.py  # 3321 chars
+ai/targeting/target_calculation.py  # 25990 chars
+ai/targeting/target_fallback.py  # 5626 chars
+ai/targeting/target_selector.py  # 18436 chars
+ai/targeting/targeting_calculation.py  # 16089 chars
+ai/targeting/targeting_main.py  # 13222 chars
+ai/trajectory/
+ai/trajectory/__init__.py  # 931 chars
+ai/trajectory/ball_simulation.py  # 7917 chars
+ai/trajectory/trajectory_bounce.py  # 5298 chars
+ai/trajectory/trajectory_cache.py  # 6212 chars
+ai/trajectory/trajectory_evaluation.py  # 5096 chars
+ai/trajectory/trajectory_prediction.py  # 8575 chars
+ai/trajectory/trajectory_predictor.py  # 6356 chars
+ai/trajectory/trajectory_simulation_functions.py  # 13493 chars
+ai/trajectory/trajectory_simulation.py  # 1697 chars
+ai/utils/
+ai/utils/__init__.py  # 290 chars
+ai/utils/loggers.py  # 20734 chars
+game/
+game/__init__.py  # 130 chars
+game/game_config.py  # 3068 chars
+game/game_loop_ai.py  # 14323 chars
+game/game_loop_events.py  # 1519 chars
+game/game_loop_initialization.py  # 13985 chars
+game/game_loop_physics_ball.py  # 7593 chars
+game/game_loop_physics_bricks.py  # 3028 chars
+game/game_loop_physics_loss.py  # 8368 chars
+game/game_loop_physics_paddle.py  # 16121 chars
+game/game_loop_physics_restart.py  # 27035 chars
+game/game_loop_physics.py  # 11060 chars
+game/game_loop_rendering.py  # 3411 chars
+game/game_models.py  # 7736 chars
+game/game_rendering.py  # 7663 chars
+game/game_state_container.py  # 5135 chars
+game/game_utils.py  # 4460 chars
+game/level_generator.py  # 11742 chars
+game/PyGameBall.py  # 20822 chars
+game/settings.py  # 1231 chars
+game/config/
+game/config/__init__.py  # 73 chars
+game/config/game_settings.py  # 37035 chars
+game/config/level_settings.py  # 15022 chars
+game/physics/
+game/physics/__init__.py  # 1829 chars
+game/physics/ball_physics.py  # 365 chars
+game/physics/brick_collisions.py  # 4233 chars
+game/physics/game_state_collision.py  # 161 chars
+game/physics/game_state_loss.py  # 16313 chars
+game/physics/game_state_restart_helpers.py  # 4418 chars
+game/physics/game_state_restart_training.py  # 3383 chars
+game/physics/game_state_restart.py  # 3834 chars
+game/physics/main_physics.py  # 159 chars
+logs/
+logs/analysis_output.txt  # 3786 chars
+logs/temp_analysis.py  # 4541 chars
+tests/
+tests/__init__.py  # 51 chars
+tests/.coveragerc  # 1033 chars
+tests/conftest.py  # 2251 chars
+tests/pytest.ini  # 1153 chars
+tests/README.md  # 6147 chars
+tests/ai/
+tests/ai/__init__.py  # 33 chars
+tests/ai/test_ai_player_cache.py  # 1889 chars
+tests/ai/test_ai_player_init.py  # 2428 chars
+tests/ai/test_ai_player_loop_prevention.py  # 12004 chars
+tests/ai/test_ai_player_models.py  # 5320 chars
+tests/ai/test_ai_player_movement.py  # 20057 chars
+tests/ai/test_ai_player_positioning.py  # 6796 chars
+tests/ai/test_ai_player_target_calculation.py  # 10602 chars
+tests/ai/test_ai_player_targeting.py  # 7115 chars
+tests/ai/test_ai_player_utils.py  # 4674 chars
+tests/ai/test_async_trajectory_predictor.py  # 3840 chars
+tests/ai/test_config.py  # 3442 chars
+tests/ai/test_game_state.py  # 6006 chars
+tests/ai/test_performance_logger.py  # 5237 chars
+tests/ai/test_performance_monitor.py  # 4715 chars
+tests/ai/test_platform_utils.py  # 3592 chars
+tests/ai/test_rotating_file_handler.py  # 3213 chars
+tests/ai/test_trajectory_predictor.py  # 5783 chars
+tests/ai/strategy/
+tests/ai/strategy/test_paddle_movement_adaptive.py  # 11031 chars
+tests/ai/strategy/test_zone_handler.py  # 8634 chars
+tests/ai/targeting/
+tests/ai/targeting/test_position_calculator.py  # 8505 chars
+tests/ai/targeting/test_target_selector.py  # 8044 chars
+tests/game/
+tests/game/__init__.py  # 35 chars
+tests/game/test_game_config.py  # 3264 chars
+tests/game/test_game_models_extended.py  # 7141 chars
+tests/game/test_game_models.py  # 4913 chars
+tests/game/test_game_settings_overrides.py  # 1369 chars
+tests/game/test_game_utils.py  # 4580 chars
+tests/game/test_settings.py  # 3442 chars
+tests/utils/
+tests/utils/__init__.py  # 36 chars
+utils/
+utils/__init__.py  # 2437 chars
+utils/BUILD_EXE_INSTRUCTIONS.md  # 2882 chars
+utils/build_exe.bat  # 2121 chars
+utils/count_loc.py  # 3231 chars
+utils/create_release.ps1  # 5135 chars
+utils/create_release.sh  # 3849 chars
+utils/dupa.py  # 22721 chars
+utils/loc_stats.txt  # 527 chars
+utils/logging.py  # 20620 chars
+utils/reset_learning.py  # 6030 chars
+utils/run_with_multithreading.bat  # 563 chars
+utils/run_with_multithreading.sh  # 374 chars

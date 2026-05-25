@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="753b4a65-128b-4ea0-a8c1-974d9354b9d3" name="Changes" comment="fix(ai): resolve loop prevention and paddle movement bugs&#10;&#10;- Add existence check before accessing settings manager&#10;- Initialize all strategy mixins correctly on construction&#10;- Fix position optimizer to return standard direction values&#10;- Add base settings manager reference in core strategy">
+      <change beforePath="$PROJECT_DIR$/.coverage" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/AI_ARCHITECTURE.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/AI_ARCHITECTURE_DIAGRAM.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/ASYNC_LOGGING_IMPLEMENTATION.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/MULTITHREADING_GUIDE.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/PROJECT_STRUCTURE.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/QUICK_START_MULTITHREADING.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/RESET_LEARNING_GUIDE.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/docs/ai_training_data_usage.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/AI_MODEL_VS_GAME_RESULTS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/ANALYSIS_SUMMARY_V3.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/ANALYSIS_SUMMARY_V4.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_LOSS_ANALYSIS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_LOSS_ANALYSIS_V2.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_LOSS_ANALYSIS_V3.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_LOSS_ANALYSIS_V4.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_LOSS_FIXES_LOG.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_LOSS_FIXES_V2_COMPLETED.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_LOSS_FIXES_V3_COMPLETED.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_LOSS_FIXES_V4_COMPLETED.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_SPEED_ANALYSIS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/BALL_SPEED_LIMIT_15.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/CODE_ANALYSIS_REPORT.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/COMPLETE_CODEBASE_AUDIT_2026-04-04.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/CRITICAL_ISSUES_ANALYSIS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/CRITICAL_ZERO_WINRATE_ROOT_CAUSE_ANALYSIS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/DELETION_PROGRESS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/FULL_CODEBASE_AUDIT_REPORT.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/GRADUAL_REFACTORING_PLAN.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/IMPROVEMENTS_SUMMARY.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/LOGGING_FREEZE_ANALYSIS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/LOG_ANALYSIS_REPORT_2026-03-18.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/OPTIMIZATION_PLAN.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/PROJECT_IMPROVEMENT_PLAN.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/REFACTORING_LOG.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/REFACTORING_LOG_PART2.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/REFACTORING_LOG_PART3_PYGAMEBALL.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/REFACTORING_PLAN.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/REMAINING_TASKS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/SPEED_30_ANALYSIS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/SPEED_30_MULTITHREADING_ANALYSIS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/SPEED_OPTIMIZATIONS_IMPACT_ANALYSIS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/STATISTICS_REPORT.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/TEST_COVERAGE_IMPROVEMENT_PLAN.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/WINRATE_ANALYSIS_REPORT.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old/WINRATE_FIX_PLAN_100.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/BALL_LOSS_AB_FIX_2026_04_07.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/FINAL_CRITICAL_FIX_REPORT.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/FINAL_FIX_REPORT.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/FIX_SUMMARY_loop_prevention_system.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/FULL_CODEBASE_AUDIT_REPORT_2026-04-05.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/LOOP_PREVENTION_CRITICAL_ANALYSIS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/defect_analysis_report.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/detailed_changes_report.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/final_fix_plan.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/final_fix_summary.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/fix_changes_diff.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/global_variables_inventory.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/loop_failure_analysis_report.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/loop_prevention_fix_detailed.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/metric_b_formula_specification.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.docs/reports/old2/test_update_coverage_report.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/arkanoid-game.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/arkanoid-game.iml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/inspectionProfiles/Project_Default.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/modules.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/pyProjectModel.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.resources/5.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.resources/5000.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.resources/FVCK_AI.mp3" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.resources/blockcloud.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.resources/no_error.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/ai_player_loop_prevention.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/ai_player_loop_prevention.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/ai_player_utils.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/ai_player_utils.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/analysis/analyze_ball_loss.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/analysis/analyze_performance_degradation.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/analysis/analyze_winrate_degradation.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/analysis/compare_ball_lost_metric_ab.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/analysis/performance_analysis_report.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/strategy/paddle_movement_adaptive.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/strategy/paddle_movement_adaptive.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/analysis_output.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/game/config/game_settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/game/config/game_settings.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/game/game_loop_initialization.py" beforeDir="false" afterPath="$PROJECT_DIR$/game/game_loop_initialization.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/game/game_loop_physics_paddle.py" beforeDir="false" afterPath="$PROJECT_DIR$/game/game_loop_physics_paddle.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/install_dependencies.bat" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/logs/analysis_output.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/logs/temp_analysis.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/pyproject.toml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/.coveragerc" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/README.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/strategy/test_paddle_movement_adaptive.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/strategy/test_zone_handler.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/targeting/test_position_calculator.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/targeting/test_target_selector.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_ai_player_cache.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_ai_player_init.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_ai_player_loop_prevention.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_ai_player_models.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_ai_player_movement.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_ai_player_positioning.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_ai_player_target_calculation.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_ai_player_targeting.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_ai_player_utils.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_async_trajectory_predictor.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_config.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_game_state.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_performance_logger.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_performance_monitor.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_platform_utils.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_rotating_file_handler.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/ai/test_trajectory_predictor.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/conftest.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game/test_game_config.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game/test_game_models.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game/test_game_models_extended.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game/test_game_settings_overrides.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game/test_game_utils.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game/test_settings.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/pytest.ini" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/utils/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/BUILD_EXE_INSTRUCTIONS.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/__init__.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/build_exe.bat" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/count_loc.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/create_release.ps1" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/create_release.sh" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/dupa.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/loc_stats.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/logging.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/reset_learning.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/run_with_multithreading.bat" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/utils/run_with_multithreading.sh" beforeDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;mxchgeCode&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;git@github.com:/mxchgeCode/AI_plays_Arkanoid.git&quot;,
+    &quot;accountId&quot;: &quot;d2d6d32e-ff1d-4383-8e96-c4b2000e1dec&quot;
+  }
+}</component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 0,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3CJsSexUrgeouLOewaY0clQVFFD" />
+  <component name="ProjectViewState">
+    <option name="autoscrollToSource" value="true" />
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Batch.install_dependencies.executor&quot;: &quot;Run&quot;,
+    &quot;Python.PyGameBall.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;develop&quot;,
+    &quot;ignore_missing_gitignore&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/adm/PycharmProjects/AI_plays_Arkanoid&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
+  }
+}</component>
+  <component name="RecentsManager">
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\adm\PycharmProjects\AI_plays_Arkanoid\.docs\reports\old2" />
+      <recent name="C:\Users\adm\PycharmProjects\AI_plays_Arkanoid\.docs\reports" />
+    </key>
+  </component>
+  <component name="RunManager" selected="Python.PyGameBall">
+    <configuration name="install_dependencies" type="BatchConfigurationType" factoryName="Batch" temporary="true">
+      <module name="arkanoid-game@1" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SCRIPT_NAME" value="install_dependencies.bat" />
+      <option name="PARAMETERS" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="PyGameBall" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="arkanoid-game@1" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/game" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/game/PyGameBall.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="PythonConfigurationType" factoryName="Python">
+      <module name="arkanoid-game@1" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="Tox" factoryName="Tox">
+      <module name="arkanoid-game@1" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="docs" factoryName="Docutils task">
+      <module name="arkanoid-game@1" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="docutils_input_file" value="" />
+      <option name="docutils_output_file" value="" />
+      <option name="docutils_params" value="" />
+      <option name="docutils_task" value="" />
+      <option name="docutils_open_in_browser" value="false" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="docs" factoryName="Sphinx task">
+      <module name="arkanoid-game@1" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="docutils_input_file" value="" />
+      <option name="docutils_output_file" value="" />
+      <option name="docutils_params" value="" />
+      <option name="docutils_task" value="" />
+      <option name="docutils_open_in_browser" value="false" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="tests" factoryName="Doctests">
+      <module name="arkanoid-game@1" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="" />
+      <option name="CLASS_NAME" value="" />
+      <option name="METHOD_NAME" value="" />
+      <option name="FOLDER_NAME" value="" />
+      <option name="TEST_TYPE" value="TEST_SCRIPT" />
+      <option name="PATTERN" value="" />
+      <option name="USE_PATTERN" value="false" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="tests" factoryName="py.test">
+      <module name="arkanoid-game@1" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="_new_keywords" value="&quot;&quot;" />
+      <option name="_new_parameters" value="&quot;&quot;" />
+      <option name="_new_additionalArguments" value="&quot;&quot;" />
+      <option name="_new_target" value="&quot;&quot;" />
+      <option name="_new_targetType" value="&quot;PATH&quot;" />
+      <method v="2" />
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Python.PyGameBall" />
+        <item itemvalue="Batch.install_dependencies" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-python-sdk-c59985aa861c-c2ffad84badb-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-261.24374.152" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="753b4a65-128b-4ea0-a8c1-974d9354b9d3" name="Changes" comment="" />
+      <created>1776115008477</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1776115008477</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="fix(ai,physics): resolve ball tunneling and trajectory simulation errors&#10;&#10;Fix critical physics and AI system issues:&#10;- Implement precise time-based ball paddle collision detection&#10;- Remove invalid forced ball position offset after bounce&#10;- Repair trajectory simulator with accurate paddle bounce logic&#10;- Disable async trajectory calculation for debug stability&#10;- Add complete debug logging for trajectory simulation&#10;- Fix loop prevention target reset on strategy change&#10;- Increase maximum trajectory points for full path rendering" />
+    <MESSAGE value="fix(ai): resolve loop prevention and paddle movement bugs&#10;&#10;- Add existence check before accessing settings manager&#10;- Initialize all strategy mixins correctly on construction&#10;- Fix position optimizer to return standard direction values&#10;- Add base settings manager reference in core strategy" />
+    <option name="LAST_COMMIT_MESSAGE" value="fix(ai): resolve loop prevention and paddle movement bugs&#10;&#10;- Add existence check before accessing settings manager&#10;- Initialize all strategy mixins correctly on construction&#10;- Fix position optimizer to return standard direction values&#10;- Add base settings manager reference in core strategy" />
+  </component>
+</project>

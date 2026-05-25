@@ -1,0 +1,89 @@
+[project]
+name = "arkanoid-game"
+version = "2.3.161"
+description = "Игра Арканоид"
+authors = ["Developer <dadbarn@gmail.com>"]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pygame-ce>=2.5.0; platform_system=='Windows'",
+    "pygame>=2.5.2; platform_system!='Windows'",
+    "numpy>=2.1.0",
+    "pillow>=10.0.0",
+    "scikit-learn>=1.7.2",
+    "pyglet>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "mypy>=1.10.0",
+    "pyright>=1.1.360",
+]
+
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ai*", "game*"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = false  # Отключено для большого проекта
+warn_unused_configs = true
+disallow_untyped_defs = false  # Отключено - много функций без типов
+disallow_incomplete_defs = false  # Отключено
+check_untyped_defs = false  # Отключено - слишком много ошибок
+disallow_untyped_decorators = false
+no_implicit_optional = true
+warn_redundant_casts = false  # Отключено для легаси
+warn_unused_ignores = false  # Отключено для легаси
+warn_no_return = false  # Отключено
+strict_equality = false  # Отключено
+show_error_codes = true
+ignore_missing_imports = true
+warn_unreachable = false  # Отключено - много unreachable statements
+# Исключаем анализ тестов и скриптов
+exclude = [
+    "scripts/",
+    "docs/",
+    "tests/",
+    "utils/",
+    "ai/analysis/",
+    ".*\\.pyc$",
+    "__pycache__",
+]
+
+[tool.pyright]
+include = ["ai/", "game/"]
+exclude = [
+    "**/src",
+    "**/scripts",
+    "**/resources",
+    "**/docs",
+    "**/__pycache__",
+    "**/.*",
+    "**/tests",
+    "**/utils",
+]
+reportMissingImports = true
+reportMissingTypeStubs = false
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+# Отключаем строгие проверки для легаси проекта
+reportUnusedVariable = "none"
+reportUnusedImport = "none"
+reportUnusedClass = "none"
+reportUnusedFunction = "none"
+reportDuplicateImport = "none"
+reportOptionalSubscript = "none"
+reportOptionalMemberAccess = "none"
+reportOptionalCall = "none"
+reportOptionalIterable = "none"
+reportOptionalContextManager = "none"
+reportOptionalOperand = "none"
+reportGeneralTypeIssues = "none"
+reportAttributeAccessIssue = "none"
+reportUnknownMemberType = "none"
