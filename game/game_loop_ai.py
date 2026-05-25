@@ -102,34 +102,27 @@ def update_ai_logic(
         lives_lost = MAX_LIVES - lives_left
         ai_player.update_training_stats(total_bricks, time_elapsed, lives_lost)
 
-        # ИИ управляет скоростью мяча во время игры (проверяем каждые 60 кадров = 1 секунда)
+        # ⛔ ИСПРАВЛЕНИЕ: AI НЕ МОЖЕТ ПОНИЖАТЬ скорость мяча!
+        # Скорость задаётся ТОЛЬКО через settings.json.
+        # AI может только ПОВЫШАТЬ скорость (при победах) через performance_metrics.
+        # Файл настроек НИКОГДА не перезаписывается из кода игры.
+        # ---
+        # AI анализирует оптимальную скорость (проверяем каждые 60 кадров = 1 секунда)
         if frame_counter % FPS == 0:  # Каждую секунду (60 кадров)
             optimal_ball_speed = ai_player.get_optimal_ball_speed()
             current_ball_speed = ball.get_speed()
-            if current_ball_speed != optimal_ball_speed:
-                # ✅ ИСПОЛЬЗУЕМ ЦЕНТРАЛИЗОВАННЫЕ КОНСТАНТЫ
-                # Устанавливаем оптимальную скорость (обходя ограничение для режима обучения)
-                if (
-                    optimal_ball_speed > BALL_SPEED_MAX // 3
-                ):  # Если больше трети максимума
-                    # Ограничиваем максимальной скоростью из констант
-                    clamped_speed = min(optimal_ball_speed, BALL_SPEED_MAX)
-                    ball.current_speed = clamped_speed
-                    # Обновляем скорости движения с сохранением направления
-                    if ball.vel_x != 0:
-                        ball.vel_x = int(
-                            ball.vel_x * optimal_ball_speed / max(current_ball_speed, 1)
-                        )
-                    if ball.vel_y != 0:
-                        ball.vel_y = int(
-                            abs(ball.vel_y)
-                            * optimal_ball_speed
-                            / max(current_ball_speed, 1)
-                        ) * (1 if ball.vel_y > 0 else -1)
-                else:
-                    ball.set_speed(
-                        optimal_ball_speed,
-                        settings_manager,
+
+            # Нижняя граница — скорость из настроек (что задал пользователь)
+            min_allowed_speed = settings_manager.get_ball_speed()
+
+            # AI может только ПОВЫШАТЬ скорость, но не понижать ниже min_allowed_speed
+            if optimal_ball_speed > current_ball_speed:
+                clamped_speed = min(optimal_ball_speed, BALL_SPEED_MAX)
+                if clamped_speed > current_ball_speed:
+                    ball.set_speed(clamped_speed)
+                    logger.info(
+                        f"[AI SPEED] AI повысил скорость мяча: "
+                        f"{current_ball_speed} -> {clamped_speed}"
                     )
 
 

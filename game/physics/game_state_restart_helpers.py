@@ -59,7 +59,7 @@ def create_new_game_objects(
     new_ball = Ball()
 
     target_speed = settings_manager.get_ball_speed()
-    new_ball.set_speed(target_speed, settings_manager)
+    new_ball.set_speed(target_speed)
 
     new_ball.reset(new_paddle.rect)
     new_ball.vel_y = 0

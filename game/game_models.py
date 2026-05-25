@@ -164,7 +164,13 @@ class Ball:
         speed: int,
         settings_manager: Optional[SettingsManager] = None,
     ) -> None:
-        """Устанавливает скорость мяча и обновляет настройки."""
+        """
+        Устанавливает скорость мяча и пересчитывает компоненты скорости.
+
+        ⛔ ВАЖНО: settings_manager НЕ используется для записи в файл настроек.
+        Файл настроек — ТОЛЬКО для чтения при старте игры.
+        Любая запись в файл настроек во время игры является критической ошибкой.
+        """
         from .game_config import BALL_SPEED_MAX
 
         max_speed: int = BALL_SPEED_MAX
@@ -178,8 +184,8 @@ class Ball:
                 int(self.vel_y * speed / old_speed) if old_speed != 0 else -speed
             )
 
-            if settings_manager:
-                settings_manager.set_ball_speed(speed)
+            # ⛔ НИКОГДА не перезаписываем файл настроек из этой функции!
+            # settings_manager.set_ball_speed(speed) — УДАЛЕНО
 
     def increase_speed(
         self, settings_manager: Optional[SettingsManager] = None

@@ -224,12 +224,10 @@ def setup_ai_player_for_training(
     # Активируем AI систему для режима обучения
     ai_player.activate()  # ВАЖНО: активируем AI систему
 
-    # ✅ ИСПРАВЛЕНО: Никогда не перезаписываем скорость мяча установленную пользователем
-    # Используем скорость из настроек игры ВСЕГДА, даже в режиме обучения
-    # Это исправляет баг игнорирования параметра ball_speed=15
-
+    # ⛔ ИСПРАВЛЕНО: Никогда не передаём settings_manager в set_speed!
+    # Файл настроек — ТОЛЬКО для чтения. Любая запись в него из кода игры — ошибка.
     ball_speed = settings_manager.get_ball_speed()
-    ball.set_speed(ball_speed, settings_manager)
+    ball.set_speed(ball_speed)
 
     if not getattr(sys, "frozen", False):
         print(
