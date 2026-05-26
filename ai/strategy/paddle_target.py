@@ -198,14 +198,19 @@ class PaddleTargetSetter:
         return separation_zone_start - 20
 
     def _should_reset_target(self, ball_y: float, ball_vel_y: float) -> bool:
-        """Определяет, нужно ли сбросить цель."""
+        """Определяет, нужно ли сбросить цель.
+        
+        Цель НЕ сбрасывается при смене вертикального направления мяча (отскок от платформы
+        или потолка) — это нормальная часть игрового цикла. Сброс цели на каждом изменении
+        направления приводит к тому, что при 1-2 оставшихся блоках система не успевает
+        рассчитать точный угол удара и падает в дефолт (центр под мячом), создавая
+        бесконечный цикл платформа→потолок→платформа.
+        
+        Цель сбрасывается только когда:
+        1. Мяч изменил траекторию после удара о блок (brick bounce)
+        2. Состояние игры недоступно
+        """
         if not self.current_game_state:
-            return True
-
-        last_vel_y = self.separation_zone_tracker.last_ball_vel_y
-        if last_vel_y is not None and last_vel_y <= 0 and ball_vel_y > 0:
-            return True
-        if last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
             return True
 
         if self._detect_brick_bounce():
@@ -214,7 +219,12 @@ class PaddleTargetSetter:
         return False
 
     def _should_update_trajectory(self) -> bool:
-        """Определяет, нужно ли обновить траекторию."""
+        """Определяет, нужно ли обновить траекторию.
+        
+        Траектория обновляется если:
+        1. Горизонтальная скорость (vel_x) изменилась — отскок от стены или блока
+        2. Вертикальная скорость сменила знак — отскок от потолка (мяч изменил направление)
+        """
         if not self.current_game_state:
             return False
 
@@ -225,6 +235,15 @@ class PaddleTargetSetter:
         )
         saved_vel_x = self.target_tracker.get_saved_velocity()
         if saved_vel_x is not None and abs(current_vel_x - saved_vel_x) > 0.5:
+            return True
+
+        current_vel_y = (
+            self.current_game_state.ball_velocity.y
+            if hasattr(self.current_game_state, "ball_velocity")
+            else 0
+        )
+        last_vel_y = self.separation_zone_tracker.last_ball_vel_y
+        if last_vel_y is not None and current_vel_y * last_vel_y < 0:
             return True
 
         return False

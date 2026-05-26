@@ -550,9 +550,10 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             # Принудительный выход из цикла - УСТАНАВЛИВАЕМ СПЕЦИАЛЬНЫЙ ФЛАГ
             self.loop_prevention_system["emergency_loop_exit"] = True
 
-            # Принудительный выход из цикла
-            if hasattr(self, 'target_tracker') and hasattr(self.target_tracker, 'reset_target_position'):
-                self.target_tracker.reset_target_position()
+            # НЕ сбрасываем target_position_set — сброс приведёт к тому, что
+            # _handle_fixed_target() выйдет по return None (is_target_set = False)
+            # ДО того как сможет обработать emergency_loop_exit.
+            # Emergency exit сам установит новую цель через _process_emergency_exit.
 
             # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: ПРИНУДИТЕЛЬНО ПЕРЕМЕЩАЕМ ПЛАТФОРМУ В ПРОТИВОПОЛОЖНЫЙ УГОЛ
             # Это ПОСЛЕДНЯЯ ОПЦИЯ ЗАЩИТЫ - специально пропускаем мяч чтобы выйти из зацикливания

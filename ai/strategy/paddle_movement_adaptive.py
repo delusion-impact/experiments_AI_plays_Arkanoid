@@ -394,6 +394,15 @@ class PaddleMovementAdaptiveMixin:
         if ball_lost:
             return None
 
+        # Emergency loop exit — проверяется ПЕРВЫМ, до любых сбросов и ресетов
+        # Иначе все ранние return None ниже предотвращают достижение аварийного кода
+        emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
+        emergency_enabled = True
+        if hasattr(self, '_get_setting'):
+            emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
+        if emergency_loop_exit and emergency_enabled:
+            return self._process_emergency_exit(current_x)
+
         separation_zone_start = zones["separation_zone_start"]
         paddle_zone_start = zones["paddle_zone_start"]
         in_separation_zone = (
@@ -668,47 +677,6 @@ class PaddleMovementAdaptiveMixin:
             else:
                 predicted_landing_x = intersection_point.x
 
-            # ✅ Emergency loop exit — ПОСЛЕДНЯЯ ЛИНИЯ ОБОРОНЫ.
-            # Срабатывает только когда no_brick_hit_timeout (>3с без сбития блоков).
-            # Принудительно уводит платформу в противоположный угол (intentional miss),
-            # что приводит к потере жизни и сбросу мяча на платформу.
-            # Это единственный гарантированный способ разорвать мёртвый цикл.
-            # Благодаря live-трекингу (final_zone_live_recalc на каждом кадре)
-            # этот exit срабатывает ГОРАЗДО реже, но когда срабатывает — работает.
-            emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
-            
-            emergency_enabled = True
-            if hasattr(self, '_get_setting'):
-                emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
-            
-            if emergency_loop_exit and emergency_enabled:
-                emergency_target = self.loop_prevention_system.get("emergency_target_position")
-                if emergency_target is not None:
-                    # ⚠️ Кулдаун логирования — пишем только один раз при активации,
-                    # не на каждом кадре (иначе 60+ строк/сек в консоль)
-                    if not self.loop_prevention_system.get("_emergency_exit_logged", False):
-                        self._logger.critical(
-                            f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: {emergency_target}px"
-                        )
-                        self.loop_prevention_system["_emergency_exit_logged"] = True
-                    corrected_target = self._clamp_paddle_position(int(emergency_target))
-                    self.target_tracker.set_target_position(
-                        corrected_target, "emergency_loop_exit", self._logger, current_x
-                    )
-                    current_target = corrected_target
-                    target_pos = int(current_target)
-                    movement = (
-                        1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
-                    )
-                    if movement != 0:
-                        self._update_loop_tracking(movement, int(current_x), int(target_pos))
-                        self._update_smoothness_tracking(movement, current_x)
-                        return movement
-                    else:
-                        self.loop_prevention_system["emergency_loop_exit"] = False
-                        self.loop_prevention_system["_emergency_exit_logged"] = False
-                        return 0
-            
             if current_source == "final_zone_live_recalc":
                 # ✅ Полностью отключаем ВСЕ проверки, фильтры, корректировки и перезаписи
                 # Цель была вычислена как самая последняя актуальная позиция - не трогаем её
@@ -991,3 +959,33 @@ class PaddleMovementAdaptiveMixin:
             return _finalize_and_return(0)
 
         return None
+
+    def _process_emergency_exit(self, current_x: int) -> int:
+        """Обрабатывает аварийный выход из цикла (emergency loop exit).
+        
+        Уводит платформу в противоположный угол от мяча, чтобы принудительно
+        пропустить мяч и выйти из мёртвого цикла платформа-потолок.
+        """
+        emergency_target = self.loop_prevention_system.get("emergency_target_position")
+        if emergency_target is not None:
+            if not self.loop_prevention_system.get("_emergency_exit_logged", False):
+                self._logger.critical(
+                    f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: {emergency_target}px"
+                )
+                self.loop_prevention_system["_emergency_exit_logged"] = True
+            corrected_target = self._clamp_paddle_position(int(emergency_target))
+            self.target_tracker.set_target_position(
+                corrected_target, "emergency_loop_exit", self._logger, current_x
+            )
+            target_pos = int(corrected_target)
+            movement = (
+                1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+            )
+            if movement != 0:
+                self._update_loop_tracking(movement, int(current_x), int(target_pos))
+                self._update_smoothness_tracking(movement, current_x)
+                return movement
+
+        self.loop_prevention_system["emergency_loop_exit"] = False
+        self.loop_prevention_system["_emergency_exit_logged"] = False
+        return 0
