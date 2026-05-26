@@ -120,7 +120,7 @@ class FreezeMonitor:
         self.logger = logger
         self.freeze_threshold_ms = freeze_threshold_ms  # Порог предупреждения (ms)
         self.critical_threshold_ms = critical_threshold_ms  # Критический порог (ms)
-        self._last_frame_time = time.perf_counter()
+        self._last_frame_time: Optional[float] = None  # Инициализируем None - первый кадр не проверяем
         self._frame_times: list = []
         self._max_frame_times = 60  # Храним последние 60 замеров
         self._freeze_count = 0
@@ -130,6 +130,13 @@ class FreezeMonitor:
     def check_frame_time(self, frame_num: int) -> Dict[str, Any]:
         """Проверяет время кадра и возвращает статус"""
         current_time = time.perf_counter()
+        
+        # ✅ ИСПРАВЛЕНИЕ: Пропускаем первый кадр — время включает всю инициализацию
+        # (pygame, AI, логи), что гарантированно превышает порог, создавая ложный freeze
+        if self._last_frame_time is None:
+            self._last_frame_time = current_time
+            return {"elapsed_ms": 0.0, "is_freeze": False, "is_critical": False}
+        
         elapsed_ms = (current_time - self._last_frame_time) * 1000.0
 
         result = {"elapsed_ms": elapsed_ms, "is_freeze": False, "is_critical": False}

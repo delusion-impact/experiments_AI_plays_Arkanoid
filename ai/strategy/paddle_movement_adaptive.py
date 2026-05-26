@@ -138,15 +138,31 @@ class PaddleMovementAdaptiveMixin:
             else:
                 if in_separation_zone:
                     if in_final_intercept_zone:
-                        # [AB_FIX] В финальной зоне не держим "старую" цель.
-                        # Даже небольшое изменение траектории у стен/кирпичей
-                        # здесь приводит к заметному промаху.
-                        self._logger.debug(
-                            f"[AB_FIX][FINAL ZONE][NEW TARGET] "
-                            f"ball_y={ball_y:.1f}, dist_to_paddle={distance_to_paddle_y:.1f}px -> "
-                            f"принудительный reset target и live-пересчет"
-                        )
-                        self.target_tracker.reset_target_position()
+                        # ✅ ИСПРАВЛЕНИЕ ОСЦИЛЛЯЦИИ: НЕ делаем reset на каждом кадре
+                        # в финальной зоне. Живой пересчёт уже есть в _handle_fixed_target
+                        # с порогом стабильности 8px. Принудительный reset здесь приводит к
+                        # пересчёту цели каждый кадр через _handle_fixed_target, а малейшие
+                        # изменения float precision дают +-1-3px джиттер.
+                        # Сбрасываем ТОЛЬКО если реально изменилась траектория мяча.
+                        if self.current_game_state and hasattr(self.current_game_state, 'ball_velocity'):
+                            current_vel_x = self.current_game_state.ball_velocity.x
+                            saved_vel_x = self.target_tracker.get_saved_velocity()
+                            if saved_vel_x is not None and abs(current_vel_x - saved_vel_x) > 1.0:
+                                self._logger.debug(
+                                    f"[OSCILLATION FIX][FINAL ZONE] vel_x изменилась "
+                                    f"({saved_vel_x:.1f} -> {current_vel_x:.1f}), "
+                                    f"сбрасываем цель"
+                                )
+                                self.target_tracker.reset_target_position()
+                            else:
+                                self._logger.debug(
+                                    f"[OSCILLATION FIX][FINAL ZONE] vel_x стабильна "
+                                    f"({saved_vel_x:.1f} -> {current_vel_x:.1f}), "
+                                    f"НЕ сбрасываем цель — _handle_fixed_target "
+                                    f"обновит её при изменении > 8px"
+                                )
+                        else:
+                            self.target_tracker.reset_target_position()
                     elif self.current_game_state:
                         current_vel_x = (
                             self.current_game_state.ball_velocity.x
@@ -613,129 +629,25 @@ class PaddleMovementAdaptiveMixin:
         )
 
         if current_target is None:
-            # Если цель не установлена — возвращаем None, чтобы paddle_movement.py
-            # перешёл к _set_new_target или _handle_normal_movement.
-            # Исключение: мяч уже в финальной зоне перехвата — там нужен live target.
-            if not in_final_intercept_zone or ball_vel_y <= 0:
-                self._logger.debug(
-                    "[FIXED TARGET] Цель не установлена — возвращаем None для _set_new_target"
-                )
-                return None
             self._logger.debug(
-                "[FIXED TARGET] Цель не установлена, но мяч в финальной зоне — вычисляем live target"
+                "[FIXED TARGET] Цель не установлена — возвращаем None для _set_new_target"
             )
+            return None
 
-        # [AB_FIX] Финальная зона перехвата:
-        # обновляем target каждый кадр по "живому" предсказанию.
-        # Это ключевая правка для кейсов:
-        #   - [BALL LOST] offset=68px, distance_to_optimal=0px
-        #   - [BALL LOST] offset=83px, distance_to_optimal=2px
-        # где платформа успевала к старой цели, но не к реальной точке падения.
-        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
-        in_final_intercept_zone = (
-            ball_vel_y > 0 and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
-        )
-
-        self._logger.debug(
-            f"[DEBUG FINAL ZONE] ball_y={ball_y:.1f}, dist_to_paddle={distance_to_paddle_y:.1f}, in_final_zone={in_final_intercept_zone}"
-        )
-
-        # ✅ ИСПРАВЛЕНИЕ: Live-обновление цели только в двух случаях:
-        # 1. Мяч в финальной зоне перехвата (< 140px от платформы) — последний момент
-        # 2. Изменение траектории > 15px — значительное изменение (стена/кирпич)
-        # НЕ обновляем цель на каждом кадре для всех расстояний: это приводит к
-        # осцилляции платформы, так как симуляция полёта мяча даёт разные результаты
-        # каждый кадр из-за float precision и разного time_to_paddle.
-        if self.current_game_state:
-            ball_y = self.current_game_state.ball_position.y
-            paddle_y = self.current_game_state.paddle_position.y
-            ball_vel_y = self.current_game_state.ball_velocity.y
-
-            if ball_vel_y > 0:
-                ball_x = self.current_game_state.ball_position.x
-                ball_vel_x = self.current_game_state.ball_velocity.x
-                ball_radius = 8
-
-                time_to_paddle = (paddle_y - ball_y) / ball_vel_y
-                min_x = ball_radius
-                max_x = self.screen_width - ball_radius
-                sim_x = ball_x
-                sim_vx = ball_vel_x
-                remaining = time_to_paddle
-
-                while remaining > 0.01 and abs(sim_vx) > 0.001:
-                    new_x = sim_x + sim_vx * remaining
-                    if new_x < min_x:
-                        t_wall = (sim_x - min_x) / abs(sim_vx) if sim_vx < 0 else 0
-                        if 0 < t_wall < remaining:
-                            sim_x = min_x
-                            remaining -= t_wall
-                            sim_vx = -sim_vx
-                        else:
-                            sim_x = new_x
-                            break
-                    elif new_x > max_x:
-                        t_wall = (max_x - sim_x) / sim_vx if sim_vx > 0 else 0
-                        if 0 < t_wall < remaining:
-                            sim_x = max_x
-                            remaining -= t_wall
-                            sim_vx = -sim_vx
-                        else:
-                            sim_x = new_x
-                            break
-                    else:
-                        sim_x = new_x
-                        break
-
-                live_target = int(sim_x)
-
-                try:
-                    brick_aiming_pos = self.get_optimal_paddle_position()
-                    if brick_aiming_pos is not None:
-                        brick_offset = int(brick_aiming_pos) - live_target
-                        brick_offset = max(-60, min(60, brick_offset))
-                        if abs(brick_offset) > 5:
-                            live_target += brick_offset
-                except Exception:
-                    pass
-
-                corrected_target = self._clamp_paddle_position(int(live_target))
-                target_change = abs(corrected_target - current_target) if current_target is not None else 999
-
-                if in_final_intercept_zone:
-                    # [OSCILLATION FIX] Не обновляем цель при микро-изменениях (< 8px)
-                    # Каждый кадр симуляция даёт slightly разные результаты из-за
-                    # float precision и меняющейся позиции мяча. Обновление на
-                    # 1-3px каждый кадр вызывает осцилляцию платформы.
-                    if target_change >= 8:
-                        self.target_tracker.set_target_position(
-                            corrected_target,
-                            "final_zone_live_recalc",
-                            self._logger,
-                            current_x,
-                        )
-                        current_target = corrected_target
-                        self._logger.debug(
-                            f"[FINAL FIX][LIVE TARGET UPDATE] "
-                            f"time_to_meeting={(paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 0:.1f} кадров, "
-                            f"in_final_zone=True, change={target_change:.0f}px, "
-                            f"цель={current_target:.1f}px"
-                        )
-                    else:
-                        self._logger.debug(
-                            f"[FINAL FIX][LIVE TARGET SKIP] "
-                            f"in_final_zone=True, change={target_change:.0f}px < 8px, "
-                            f"сохраняем цель={current_target:.1f}px"
-                        )
-                else:
-                    self._logger.debug(
-                        f"[FINAL FIX][LIVE TARGET SKIP] "
-                        f"in_final_zone=False, change={target_change:.0f}px, "
-                        f"сохраняем цель={current_target:.1f}px"
-                    )
-
-                if current_target is None:
-                    current_target = corrected_target
+        # ЛОГИРОВАНИЕ ПОЛОЖЕНИЯ ПЛАТФОРМЫ ПРИ ДВИЖЕНИИ МЯЧА В ЗОНЕ РАЗДЕЛЕНИЯ
+        if (in_separation_zone or in_final_intercept_zone):
+            import time as _t
+            _now = _t.time()
+            _last_log = getattr(self, '_paddle_diag_last_log', 0.0)
+            if _now - _last_log >= 0.2:
+                self._paddle_diag_last_log = _now
+                _ball_vx = current_vel_x if self.current_game_state else 0
+                self._logger.info(
+                    f"[PADDLE DIAG] ball_y={ball_y:.0f} ball_vx={_ball_vx:.1f} "
+                    f"paddle_x={current_x} target={current_target} "
+                    f"dist={abs(current_target - current_x)} "
+                    f"dir={'L' if current_target < current_x else 'R' if current_target > current_x else '='}"
+                )
 
         if self.current_game_state:
             current_source = (
@@ -764,32 +676,6 @@ class PaddleMovementAdaptiveMixin:
             else float("inf")
         )
 
-        if (
-            time_to_paddle != float("inf")
-            and time_to_paddle > 0
-            and distance_to_paddle_y < 15
-            and self.current_game_state
-        ):
-            new_optimal_x = self.get_optimal_paddle_position()
-            if new_optimal_x is not None:
-                new_target_pos = int(new_optimal_x)
-                new_target_pos = self._clamp_paddle_position(new_target_pos)
-                distance_to_old_target = abs(current_x - target_pos)
-                distance_to_new_target = abs(current_x - new_target_pos)
-
-                if (
-                    abs(new_target_pos - target_pos) > 10
-                    or distance_to_new_target < distance_to_old_target - 5
-                ):
-                    self._logger.debug(
-                        f"[FIXED TARGET] Динамическая корректировка: мяч близко (distance_to_paddle={distance_to_paddle_y:.1f}px), "
-                        f"старая цель={target_pos:.1f}px, новая цель={new_target_pos:.1f}px"
-                    )
-                    target_pos = new_target_pos
-                    self.target_tracker.set_target_position(
-                        target_pos, "dynamic_correction", self._logger, current_x
-                    )
-
         target_pos = self._clamp_paddle_position(target_pos)
 
         distance_to_target = abs(current_x - target_pos)
@@ -806,19 +692,9 @@ class PaddleMovementAdaptiveMixin:
             or target_pos > self.screen_width - 100
         )
 
-        # ✅ [FINAL FIX] Для источника final_zone_live_recalc полностью отключаем все ограничения
-        current_source = (
-            self.target_tracker.get_target_source()
-            if hasattr(self.target_tracker, "get_target_source")
-            else None
+        tolerance = self._get_adaptive_tolerance(
+            ball_vel_y, distance_to_target, paddle_speed, is_critical
         )
-
-        if current_source == "final_zone_live_recalc":
-            tolerance = 0
-        else:
-            tolerance = self._get_adaptive_tolerance(
-                ball_vel_y, distance_to_target, paddle_speed, is_critical
-            )
 
         ball_y = (
             self.current_game_state.ball_position.y if self.current_game_state else 0
@@ -860,18 +736,10 @@ class PaddleMovementAdaptiveMixin:
                 self._logger.debug("[FIXED TARGET] Мяч достиг платформы, возвращаем 0")
                 return _finalize_and_return(0)
 
-            if time_to_paddle < 3 and time_to_paddle > 0:
-                movement = (
-                    1
-                    if target_pos > current_x
-                    else (-1 if target_pos < current_x else 0)
-                )
-                if movement != 0:
-                    self._logger.debug(
-                        f"[FIXED TARGET] Мяч близко (time={time_to_paddle:.1f}), продолжаем движение: {movement}"
-                    )
-                    return _finalize_and_return(movement)
-
+            # Платформа достигла цели — НЕ ДВИГАЕМСЯ.
+            # Удалён блок time_to_paddle < 3 — он заставлял платформу двигаться
+            # даже при distance=0, вызывая overshoot → осцилляцию вокруг цели.
+            # При прямолинейной траектории цель не меняется — paddle должен стоять.
             self._logger.debug("[FIXED TARGET] Платформа близко к цели, возвращаем 0")
             return _finalize_and_return(0)
 
@@ -903,6 +771,12 @@ class PaddleMovementAdaptiveMixin:
         120 кадров (2 секунды), чтобы мяч гарантированно пролетел мимо.
         Раньше emergency очищался сразу по достижении цели — paddle возвращался
         к мячу и emergency не успевал сработать (ball never dropped).
+        
+        ✅ ИСПРАВЛЕНИЕ: Эскалация времени удержания — каждый последующий
+        emergency exit держит платформу дольше (120, 180, 240, 300 кадров),
+        чтобы разорвать устойчивый цикл осцилляции даже после рестарта игры.
+        emergency_exit_count сохраняется между жизнями (сбрасывается только при
+        сбитии блока или полной победе).
         """
         emergency_target = self.loop_prevention_system.get("emergency_target_position")
         
@@ -911,9 +785,10 @@ class PaddleMovementAdaptiveMixin:
             hold_frames = self.loop_prevention_system.get(hold_key, 120)
             
             if not getattr(self, '_emergency_log_guard', False):
+                exit_count = self.loop_prevention_system.get("emergency_exit_count", 0)
                 self._logger.critical(
-                    f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: {emergency_target}px, "
-                    f"hold={hold_frames} frames"
+                    f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ #{exit_count}: "
+                    f"{emergency_target}px, hold={hold_frames} frames"
                 )
                 self._emergency_log_guard = True
             
@@ -947,10 +822,17 @@ class PaddleMovementAdaptiveMixin:
                 self.loop_prevention_system["emergency_target_position"] = None
                 self._emergency_log_guard = False
                 self.loop_prevention_system.pop(hold_key, None)
+                # Эскалируем счётчик и время удержания для следующего emergency
+                exit_count = self.loop_prevention_system.get("emergency_exit_count", 0) + 1
+                self.loop_prevention_system["emergency_exit_count"] = exit_count
+                # Увеличиваем hold на 60 кадров за каждое срабатывание (макс 300 = 5 сек)
+                next_hold = min(120 + exit_count * 60, 300)
+                self.loop_prevention_system[hold_key] = next_hold
                 if hasattr(self, "_logger"):
                     self._logger.critical(
-                        f"[EMERGENCY LOOP EXIT] Завершён. "
-                        f"{'Мяч пролетел мимо' if ball_passed else 'Таймаут hold_frames'}"
+                        f"[EMERGENCY LOOP EXIT] Завершён #{exit_count}. "
+                        f"{'Мяч пролетел мимо' if ball_passed else 'Таймаут hold_frames'}. "
+                        f"Следующий hold={next_hold} frames"
                     )
             
             return 0

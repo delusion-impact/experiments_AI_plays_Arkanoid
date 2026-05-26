@@ -118,6 +118,15 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
         self.loop_prevention_system["movement_history"] = []
         self.loop_prevention_system["position_history"] = []
         self.loop_prevention_system["strategy_change_cooldown"] = 0
+        self.loop_prevention_system["loop_exit_cooldown"] = 0
+        self.loop_prevention_system["loop_exit_offset"] = 0
+        self.loop_prevention_system["emergency_loop_exit"] = False
+        self.loop_prevention_system["emergency_target_position"] = None
+        self.loop_prevention_system["emergency_hold_frames"] = 120
+        self.loop_prevention_system["_no_brick_timeout_detected"] = False
+        for key in list(self.loop_prevention_system.keys()):
+            if key.endswith("_detected"):
+                self.loop_prevention_system[key] = False
 
         self.smoothness_system["recent_movements"] = []
         self.smoothness_system["movement_changes"] = []

@@ -3,9 +3,11 @@
 Содержит класс LearningSystem с методами обучения, предсказания и адаптации.
 """
 
+import copy
 import json
 import os
 import sys
+import threading
 from typing import Dict, List, Any, Optional
 import math
 import numpy as np
@@ -743,17 +745,28 @@ class LearningSystem:
         if len(factors["speed_multipliers"]) > 50:
             factors["speed_multipliers"] = factors["speed_multipliers"][-25:]
 
-    def save_model(self) -> None:
-        """Сохраняет модель в файл"""
-        try:
-            save_data = self.learning_data.copy()
-            save_data["success_prediction_model"] = None
+    _model_lock: threading.RLock = threading.RLock()
+    _last_save_time: float = 0.0
+    SAVE_INTERVAL: float = 3.0  # Не чаще раза в 3 секунды
 
-            with open(self.model_path, "w", encoding="utf-8") as f:
-                json.dump(save_data, f, ensure_ascii=False, indent=2)
-            self.logger.debug("Модель сохранена успешно")
-        except Exception as e:
-            self.logger.error(f"Ошибка при сохранении модели: {e}")
+    def save_model(self) -> None:
+        """Сохраняет модель в файл (не чаще SAVE_INTERVAL секунд)."""
+        import time as _time
+        now = _time.time()
+        if now - self._last_save_time < self.SAVE_INTERVAL:
+            return  # Троттлинг — не сохраняем слишком часто
+        self._last_save_time = now
+        
+        with self._model_lock:
+            try:
+                save_data = copy.deepcopy(self.learning_data)
+                save_data["success_prediction_model"] = None
+
+                with open(self.model_path, "w", encoding="utf-8") as f:
+                    json.dump(save_data, f, ensure_ascii=False, indent=2)
+                self.logger.debug("Модель сохранена успешно")
+            except Exception as e:
+                self.logger.error(f"Ошибка при сохранении модели: {e}")
 
     def load_model(self) -> None:
         """Загружает модель из файла"""

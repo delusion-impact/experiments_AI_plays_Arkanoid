@@ -263,8 +263,11 @@ class AIPlayerInitMixin:
             logger.addHandler(file_handler)
             logger.addHandler(console_handler)
 
-            # ✅ ВАЖНО: НЕ устанавливаем propagate = False
-            # Оставляем propagate = True чтобы сообщения доходили до root logger
+            # ✅ ИСПРАВЛЕНИЕ: Устанавливаем propagate = False
+            # Это предотвращает дублирование сообщений: instance logger имеет свой console_handler,
+            # а root logger тоже имеет console_handler. При propagate=True каждое ERROR-сообщение
+            # выводится дважды. Root logger продолжает получать сообщения от других логгеров.
+            logger.propagate = False
 
         # Устанавливаем уровень логирования для этого экземпляра и handler
         # Используем централизованную конфигурацию из logging_config.py

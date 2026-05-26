@@ -628,6 +628,8 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 # ✅ Очищаем emergency exit — новый brick значит цикл прерван
                 self.loop_prevention_system["emergency_loop_exit"] = False
                 self.loop_prevention_system["emergency_target_position"] = None
+                self.loop_prevention_system["emergency_exit_count"] = 0
+                self.loop_prevention_system["emergency_hold_frames"] = 120
 
                 if hasattr(self, "_logger"):
                     self._logger.debug(
@@ -646,6 +648,13 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 self.loop_prevention_system["movement_history"].clear()
                 self.loop_prevention_system["position_history"].clear()
                 self.loop_prevention_system["trajectory_history"].clear()
+                self.loop_prevention_system["emergency_loop_exit"] = False
+                self.loop_prevention_system["emergency_target_position"] = None
+                self.loop_prevention_system["emergency_exit_count"] = 0
+                self.loop_prevention_system["emergency_hold_frames"] = 120
+                for key in list(self.loop_prevention_system.keys()):
+                    if key.endswith("_detected"):
+                        self.loop_prevention_system[key] = False
 
                 if hasattr(self, "_logger"):
                     self._logger.info(
@@ -830,9 +839,12 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             screen_center = getattr(self, 'screen_width', 800) // 2
             self.loop_prevention_system["emergency_loop_exit"] = True
             self.loop_prevention_system["emergency_target_position"] = screen_center
-            self.loop_prevention_system["emergency_hold_frames"] = 60
-            self.loop_prevention_system["loop_exit_cooldown"] = 60
-            self.loop_prevention_system["strategy_change_cooldown"] = 60
+            # ✅ ИСПРАВЛЕНИЕ: Увеличено с 60 до 180 кадров (3 сек)
+            # 60 кадров (1 сек) недостаточно — после возврата к нормальной игре
+            # осцилляция возобновляется, что ведёт к повторному emergency exit
+            self.loop_prevention_system["emergency_hold_frames"] = 180
+            self.loop_prevention_system["loop_exit_cooldown"] = 180
+            self.loop_prevention_system["strategy_change_cooldown"] = 180
             if hasattr(self, "_logger"):
                 self._logger.warning(
                     f"[LOOP PREVENTION] ОСЦИЛЛЯЦИЯ/АЛЬТЕРНАЦИЯ ПЛАТФОРМЫ: принудительно ставим цель в центр ({screen_center}px)"

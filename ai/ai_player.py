@@ -218,6 +218,7 @@ class AIPlayer(
             "loop_exit_offset": 0,  # ✅ ИСПРАВЛЕНИЕ: Добавляем инициализацию loop_exit_offset
             "emergency_loop_exit": False,  # ✅ ДОБАВЛЕНИЕ: Флаг принудительного выхода из цикла
             "emergency_target_position": None,  # ✅ ДОБАВЛЕНИЕ: Целевая позиция для принудительного выхода
+            "emergency_hold_frames": 120,
             "alternative_strategies": [
                 "center_focus",
                 "edge_focus",
@@ -226,6 +227,7 @@ class AIPlayer(
             "current_strategy_index": 0,
             "last_brick_hit_time": time.time(),  # ✅ ИСПРАВЛЕНИЕ: Инициализируем один раз при создании
             "last_brick_count": 0,  # ✅ ИСПРАВЛЕНИЕ: Счетчик блоков инициализируется один раз
+            "emergency_exit_count": 0,  # ✅ НОВОЕ: Счётчик emergency exit для эскалации времени удержания
         }
 
         # Система отслеживания плавности движения
@@ -570,6 +572,21 @@ class AIPlayer(
         self.loop_prevention_system["emergency_target_position"] = None
         self.loop_prevention_system["_emergency_exit_logged"] = False
         self._emergency_log_guard = False
+
+        # ✅ ИСПРАВЛЕНИЕ ОСЦИЛЛЯЦИИ: Если emergency exit привёл к потере мяча,
+        # переключаем стратегию на следующую, чтобы на новой жизни использовать
+        # другой паттерн движения и избежать повторной осцилляции.
+        exit_count = self.loop_prevention_system.get("emergency_exit_count", 0)
+        if exit_count > 0:
+            strategy_idx = self.loop_prevention_system.get("current_strategy_index", 0)
+            strategies = self.loop_prevention_system.get("alternative_strategies", [])
+            if strategies:
+                new_idx = (strategy_idx + 1) % len(strategies)
+                self.loop_prevention_system["current_strategy_index"] = new_idx
+                self._logger.info(
+                    f"[OSCILLATION FIX] Emergency exit #{exit_count}: переключаем стратегию "
+                    f"с {strategy_idx} на {new_idx} ({strategies[new_idx]}) для следующей жизни"
+                )
 
         # Регистрируем потерю мяча в трекере времени реакции
         if (
