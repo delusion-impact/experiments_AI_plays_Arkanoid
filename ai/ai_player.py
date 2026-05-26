@@ -45,6 +45,23 @@ from .targeting.targeting_main import AIPlayerTargetingMixin
 from .trajectory.trajectory_prediction import TrajectoryPredictor
 
 
+class _NullLearningSystem:
+    """Заглушка для отключённой системы обучения.
+
+    Все методы возвращают значения по умолчанию, позволяя
+    вызывающему коду работать без проверок `is not None`.
+    Система обучения отключена (self.learning_system = None заменён).
+    """
+    def apply_user_prompt_rules(self, current_situation: dict) -> dict:
+        return {}
+    def get_strategy_recommendation(self, current_situation: dict) -> dict:
+        return {}
+    def predict_success_probability(self, action_plan: dict) -> float:
+        return 1.0
+    def get_optimal_position_preference(self, position: int) -> float:
+        return 0.5
+
+
 class AIPlayer(
     AIPlayerInitMixin,
     AIPlayerUtilsMixin,
@@ -83,7 +100,7 @@ class AIPlayer(
         # Опциональные зависимости для инъекции (используются в тестах)
         trajectory_predictor: Optional[TrajectoryPredictor] = None,
         position_optimizer: Optional[PositionOptimizer] = None,
-        learning_system: Optional[Any] = None,
+        learning_system: Any = None,
         performance_logger: Optional[PerformanceLogger] = None,
         use_async_trajectory: bool = False,  # ✅ ОТКЛЮЧЕНО: Только синхронная симуляция траектории
         async_max_workers: int = 2,
@@ -145,8 +162,10 @@ class AIPlayer(
             screen_width, screen_height
         )
 
-        # Система обучения отключена, больше не используется
-        self.learning_system = None
+        # Система обучения отключена — используется заглушка,
+        # возвращающая значения по умолчанию. Все `if ... is not None` теперь
+        # работают без dead code (заглушка всегда not None).
+        self.learning_system: _NullLearningSystem = _NullLearningSystem()
 
         # Мониторинг производительности
         if enable_performance_monitoring:

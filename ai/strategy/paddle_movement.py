@@ -416,7 +416,6 @@ class PaddleMovementStrategy(
             # Адаптивная скорость
             adjusted_paddle_speed = paddle_speed
             if self.current_game_state:
-                self.current_game_state.ball_speed
                 base_speed_multiplier = (
                     15.0
                     if distance_to_optimal > 150

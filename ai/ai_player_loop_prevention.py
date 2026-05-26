@@ -41,8 +41,13 @@ LOOP_CORNER_OSC_AMPLITUDE_MAX: int = 9
 LOOP_CORNER_OSC_MIN_REPEATS: int = 4
 
 # ✅ Таймер безопасности последнего сбитого блока - последняя линия защиты
-LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC: float = 3.0
-LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC: float = 15.0
+# УВЕЛИЧЕНО с 3.0 до 8.0: на скорости 29px/кадр мяч делает ~10 циклов
+# платформа-потолок за 3 секунды. Между сбитиями блоков возможна пауза >3с
+# при полёте мяча по траектории без задевания блоков (ложное срабатывание).
+# 8 секунд = ~24 цикла на ball_speed=29 — достаточно для уверенного
+# обнаружения реального зацикливания.
+LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC: float = 8.0
+LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC: float = 20.0
 
 
 class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
@@ -554,68 +559,46 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         # ✅ ИСПРАВЛЕНО: Сначала проверяем цикл, потом уменьшаем кулдаун
         cooldown_active = self.loop_prevention_system["strategy_change_cooldown"] > 0
         
-        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Если таймер безопасности сработал - ДЕЙСТВУЕМ!
-        if self._check_no_brick_hit_timeout() and self._get_setting("emergency_loop_exit_enabled"):
+        # ✅ Таймер безопасности — последняя линия защиты, НО:
+        # 1. Не срабатывает, если cooldown активен (защита от повторных ложных срабатываний)
+        # 2. Требует ПОДТВЕРЖДЕНИЯ от других детекторов или значительно превышенного таймаута
+        is_emergency_eligible = (
+            self.loop_prevention_system["loop_exit_cooldown"] <= 0
+            and self._get_setting("emergency_loop_exit_enabled")
+        )
+        if is_emergency_eligible and self._check_no_brick_hit_timeout():
             import time
-            # ✅ СБРАСЫВАЕМ ТАЙМЕР СРАЗУ - ОДИН РАЗ НА КАЖДЫЙ ТАЙМАУТ
-            # Это самая важная правка - предотвращает повторное срабатывание каждый кадр
             self.loop_prevention_system["last_brick_hit_time"] = time.time()
-            # ✅ ИСПРАВЛЕНИЕ: Сбрасываем флаг _no_brick_timeout_detected чтобы
-            # лог-сообщение могло быть напечатано снова при следующем таймауте
             self.loop_prevention_system["_no_brick_timeout_detected"] = False
             
-            # Принудительный выход из цикла - УСТАНАВЛИВАЕМ СПЕЦИАЛЬНЫЙ ФЛАГ
             self.loop_prevention_system["emergency_loop_exit"] = True
 
-            # НЕ сбрасываем target_position_set — сброс приведёт к тому, что
-            # _handle_fixed_target() выйдет по return None (is_target_set = False)
-            # ДО того как сможет обработать emergency_loop_exit.
-            # Emergency exit сам установит новую цель через _process_emergency_exit.
-
-            # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: ПРИНУДИТЕЛЬНО ПЕРЕМЕЩАЕМ ПЛАТФОРМУ В ПРОТИВОПОЛОЖНЫЙ УГОЛ
-            # Это ПОСЛЕДНЯЯ ОПЦИЯ ЗАЩИТЫ - специально пропускаем мяч чтобы выйти из зацикливания
             emergency_target = None
             if self.current_game_state and hasattr(self.current_game_state, 'ball_position'):
                 ball_x = self.current_game_state.ball_position.x
                 screen_width = getattr(self, 'screen_width', 800)
 
-                # Вычисляем противоположный угол от положения мяча
                 if ball_x < screen_width // 2:
-                    # Мяч слева - перемещаем платформу ВПРАВО (в противоположный угол)
-                    emergency_target = screen_width - 80  # Близко к правому краю
+                    emergency_target = screen_width - 80
                 else:
-                    # Мяч справа - перемещаем платформу ВЛЕВО (в противоположный угол)
-                    emergency_target = 80  # Близко к левому краю
+                    emergency_target = 80
 
             if emergency_target is not None:
-                # ✅ ВАЛИДАЦИЯ ДИАПАЗОНА - позиция всегда в разрешенных пределах
                 emergency_target = max(0, min(emergency_target, screen_width - self.paddle_width))
                 
-                # Устанавливаем экстренную целевую позицию вместо смещения
                 self.loop_prevention_system["emergency_target_position"] = emergency_target
-                self.loop_prevention_system["loop_exit_cooldown"] = 120  # Увеличиваем кулдаун ДО 2 СЕКУНД
-                self.loop_prevention_system["strategy_change_cooldown"] = 120
+                self.loop_prevention_system["loop_exit_cooldown"] = 300  # 5 секунд
+                self.loop_prevention_system["strategy_change_cooldown"] = 300
 
                 if hasattr(self, "_logger"):
-                    self._logger.critical(
-                        f"[EMERGENCY LOOP EXIT] КРИТИЧЕСКАЯ ЗАЩИТА АКТИВИРОВАНА! "
-                        f"Принудительно перемещаем платформу в противоположный угол (x={emergency_target}) "
-                        f"для выхода из бесконечного зацикливания! Мяч будет ПРОПУЩЕН!"
-                    )
                     self._logger.critical(
                         f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНО устанавливаем цель в противоположный угол: {emergency_target}px"
                     )
             else:
-                # Fallback на старое поведение если не можем вычислить позицию
-                self.loop_prevention_system["loop_exit_offset"] = 100
-                self.loop_prevention_system["loop_exit_cooldown"] = 60
-                self.loop_prevention_system["strategy_change_cooldown"] = 60
-
-                if hasattr(self, "_logger"):
-                    self._logger.critical(
-                        f"[LOOP PREVENTION ACTIVATION] Таймер безопасности сработал! "
-                        f"Сбрасываем целевую позицию и применяем большое смещение {self.loop_prevention_system['loop_exit_offset']}px"
-                    )
+                self._logger.critical(
+                    f"[LOOP PREVENTION ACTIVATION] Таймер безопасности сработал! "
+                    f"Сбрасываем целевую позицию и применяем большое смещение {self.loop_prevention_system['loop_exit_offset']}px"
+                )
             return
 
         # Если кулдаун активен - выходим

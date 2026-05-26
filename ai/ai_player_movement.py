@@ -4,7 +4,6 @@
 """
 
 import random
-import time
 
 from .ai_player_protocol import AIPlayerProtocol
 
@@ -220,31 +219,4 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         self.separation_zone_tracker.paddle_reached_target = False
         self.separation_zone_tracker.last_movement_frame = 0
 
-    def _update_loop_tracking(
-        self, movement: int, current_x: int, optimal_x: int
-    ) -> None:
-        """Обновляет данные отслеживания зацикливания."""
-        self.loop_prevention_system["movement_history"].append(movement)
-        if len(self.loop_prevention_system["movement_history"]) > 20:
-            self.loop_prevention_system["movement_history"] = (
-                self.loop_prevention_system["movement_history"][-20:]
-            )
 
-        self.loop_prevention_system["position_history"].append(current_x)
-        if len(self.loop_prevention_system["position_history"]) > 30:
-            self.loop_prevention_system["position_history"] = (
-                self.loop_prevention_system["position_history"][-30:]
-            )
-
-        if self.current_game_state:
-            trajectory_info = {
-                "ball_x": self.current_game_state.ball_position.x,
-                "ball_y": self.current_game_state.ball_position.y,
-                "optimal_x": optimal_x,
-                "timestamp": time.time(),
-            }
-            self.loop_prevention_system["trajectory_history"].append(trajectory_info)
-            if len(self.loop_prevention_system["trajectory_history"]) > 10:
-                self.loop_prevention_system["trajectory_history"] = (
-                    self.loop_prevention_system["trajectory_history"][-5:]
-                )
