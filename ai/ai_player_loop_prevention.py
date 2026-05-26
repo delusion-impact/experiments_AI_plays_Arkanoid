@@ -873,10 +873,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 self.loop_prevention_system["loop_exit_cooldown"] = 300
                 self.loop_prevention_system["strategy_change_cooldown"] = 300
 
-                if hasattr(self, "_logger"):
-                    self._logger.critical(
-                        f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНО устанавливаем цель в противоположный угол: {emergency_target}px"
-                    )
+                # Логирование перенесено в _process_emergency_exit (с guard _emergency_exit_logged)
             else:
                 self._logger.critical(
                     f"[LOOP PREVENTION ACTIVATION] Таймер безопасности сработал! "

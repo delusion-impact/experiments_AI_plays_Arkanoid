@@ -10,8 +10,9 @@ from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
 from .ai_player_fallback import AIPlayerFallbackMixin
 from .ai_player_init import AIPlayerInitMixin
 
-# AIPlayerLearningMixin удалён - система обучения отключена
+from .ai_player_learning import AIPlayerLearningMixin
 from .ai_player_loop_prevention import AIPlayerLoopPreventionMixin
+from .ai_player_metrics import AIPlayerMetricsMixin
 from .ai_player_models import SeparationZoneTracker, TargetingSystem
 from .ai_player_movement import AIPlayerMovementMixin
 from .ai_player_movement_helpers import AIPlayerMovementHelpersMixin
@@ -24,8 +25,7 @@ from .config import AIConfig
 from .debug_logger import DebugLogger
 from .exceptions import InvalidStateError, PredictionError
 from .game_state import GameState, Point
-
-# Старые импорты системы обучения удалены
+from .lazy_learning_system import LazyLearningSystem
 from .performance_logger import PerformanceLogger
 from .performance_monitor import get_performance_monitor
 from .positioning.position_optimizer import PositionOptimizer
@@ -45,24 +45,9 @@ from .targeting.targeting_main import AIPlayerTargetingMixin
 from .trajectory.trajectory_prediction import TrajectoryPredictor
 
 
-class _NullLearningSystem:
-    """Заглушка для отключённой системы обучения.
-
-    Все методы возвращают значения по умолчанию, позволяя
-    вызывающему коду работать без проверок `is not None`.
-    Система обучения отключена (self.learning_system = None заменён).
-    """
-    def apply_user_prompt_rules(self, current_situation: dict) -> dict:
-        return {}
-    def get_strategy_recommendation(self, current_situation: dict) -> dict:
-        return {}
-    def predict_success_probability(self, action_plan: dict) -> float:
-        return 1.0
-    def get_optimal_position_preference(self, position: int) -> float:
-        return 0.5
-
-
 class AIPlayer(
+    AIPlayerLearningMixin,
+    AIPlayerMetricsMixin,
     AIPlayerInitMixin,
     AIPlayerUtilsMixin,
     AIPlayerCacheMixin,
@@ -78,7 +63,6 @@ class AIPlayer(
     PositioningOptimizationMixin,
     AIPlayerMovementMixin,
     AIPlayerMovementCorePart1Mixin,
-    # AIPlayerLearningMixin удалён - система обучения отключена
     AIPlayerDebugVisualizationMixin,
     AIPlayerResetMixin,
 ):
@@ -162,10 +146,9 @@ class AIPlayer(
             screen_width, screen_height
         )
 
-        # Система обучения отключена — используется заглушка,
-        # возвращающая значения по умолчанию. Все `if ... is not None` теперь
-        # работают без dead code (заглушка всегда not None).
-        self.learning_system: _NullLearningSystem = _NullLearningSystem()
+        # Система обучения с ленивой загрузкой.
+        # LearningSystem загружается только при первом обращении к методам.
+        self.learning_system: LazyLearningSystem = LazyLearningSystem()
 
         # Мониторинг производительности
         if enable_performance_monitoring:
@@ -198,6 +181,7 @@ class AIPlayer(
         # Общие метрики
         self.performance_metrics: Dict[str, Any] = {
             "game_session_counter": 1,
+            "games_played": 0,
             "games_won": 0,
             "total_score": 0,
             "average_accuracy": 0.0,
@@ -561,16 +545,13 @@ class AIPlayer(
     # Методы _fallback_movement, _is_time_pressure, _calculate_decision_confidence
     # теперь в ai_player_fallback.py
 
-    # Методы learn_from_result, _update_performance_metrics теперь в ai_player_learning_core_part1.py
-    # Методы on_game_end, _reset_game_state_trackers, _reset_current_game_stats теперь в ai_player_learning_core_part2.py
-    # Методы _print_ml_system_metrics, _save_session_metrics, _print_learning_progress_comparison теперь в ai_player_metrics.py
-
-    # Методы reset_learning, reset_for_testing, save_learning_data, load_learning_data
-    # теперь в ai_player_reset.py
-    # Методы visualize_debug_info, _draw_predicted_trajectory теперь в ai_player_debug_visualization.py
-    # Методы _process_training_match, _learn_from_match_results, _get_average_efficiency,
-    # get_optimal_ball_speed, get_optimal_paddle_speed_multiplier, get_adjusted_paddle_speed,
-    # update_training_stats, _print_training_parameters, _print_console_summary теперь в ai_player_match_processing.py
+    # Методы обучения унаследованы от AIPlayerLearningMixin:
+    #   learn_from_result, _update_performance_metrics — ai_player_learning_core_part1.py
+    #   on_game_end, _reset_game_state_trackers, _reset_current_game_stats — ai_player_learning_core_part2.py
+    #   get_optimal_ball_speed, get_optimal_paddle_speed_multiplier, update_training_stats — ai_player_match_processing.py
+    #   _print_ml_system_metrics, _save_session_metrics, _print_learning_progress_comparison — ai_player_metrics.py
+    #   reset_learning, reset_for_testing, save_learning_data, load_learning_data — ai_player_reset.py
+    #   _process_training_match, _learn_from_match_results, _get_average_efficiency — ai_player_match_processing.py
 
     def on_ball_lost(self) -> None:
         """
@@ -649,41 +630,11 @@ class AIPlayer(
         # того, что AI не использовал прицеливание и блоки оставались несбитыми.
         return self._calculate_target_position(landing_x, ball_y, zones)
 
-    def get_optimal_ball_speed(self) -> int:
-        """Временная стабильная реализация"""
-        return self.training_parameters.get("ball_speed", 30)
-
-    def update_training_stats(
-        self, total_bricks: int, time_elapsed: float, lives_lost: int
-    ) -> None:
-        """Временная стабильная реализация"""
-        self.training_parameters["total_bricks_destroyed"] = total_bricks
-        self.training_parameters["total_time"] = time_elapsed
-        self.training_parameters["lives_lost"] = lives_lost
-
-    def get_optimal_paddle_speed_multiplier(self) -> float:
-        """Временная стабильная реализация"""
-        return self.training_parameters.get("paddle_speed_multiplier", 2.0)
-
-    def learn_from_result(self, result: dict) -> None:
-        """
-        Обучает ИИ на основе результата действия.
-        Система обучения отключена, метод оставлен для обратной совместимости.
-        """
-        pass
-
     def get_adjusted_paddle_speed(self, base_speed: int) -> int:
         """Стабильная реализация расчета скорости платформы"""
         multiplier = self.get_optimal_paddle_speed_multiplier()
         return int(max(1, base_speed * multiplier))
 
-    def _reset_game_state_trackers(self) -> None:
-        """Стабильная реализация сброса трекеров состояния игры"""
-        self.last_paddle_position = None
-        self._last_calculation_time = 0.0
-        self._calculation_skip_counter = 0
-        self._trajectory_stability_counter = 0
-        self._last_ball_position = None
-        self._last_ball_velocity = None
-        self._last_target_ball_x = None
-        self._brick_map_cache = None
+    # _reset_game_state_trackers, learn_from_result, get_optimal_ball_speed,
+    # update_training_stats, get_optimal_paddle_speed_multiplier — унаследованы
+    # от AIPlayerLearningMixin (ai_player_learning.py)

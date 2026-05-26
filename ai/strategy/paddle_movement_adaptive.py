@@ -164,20 +164,21 @@ class PaddleMovementAdaptiveMixin:
                             )
                             self.target_tracker.reset_target_position()
                         else:
-                            # ✅ v6.0: Пустые отбития — принудительный пересчёт цели даже без смены траектории
-                            if (hasattr(self, 'empty_bounce_tracker') and
-                                self.empty_bounce_tracker.get("consecutive_empty_bounces", 0) >=
-                                self.empty_bounce_tracker.get("max_empty_bounces", 3)):
-                                empty_count = self.empty_bounce_tracker["consecutive_empty_bounces"]
-                                max_eb = self.empty_bounce_tracker.get("max_empty_bounces", 3)
-                                if empty_count % max_eb == 0:
-                                    self._logger.debug(
-                                        f"[NEW TARGET] Пустые отбития ({empty_count}) — "
-                                        f"принудительно пересчитываем цель"
-                                    )
-                                    self.target_tracker.reset_target_position()
-                                else:
-                                    return None
+                            # ✅ v6.0: При малом количестве блоков пересчитываем цель КАЖДЫЙ ЦИКЛ
+                            # Старая логика (v5.5): проверяла смену траектории через vel_x.
+                            # Проблема: при одинаковой vel_x и 1-2 блоках цель не пересчитывалась,
+                            # платформа стояла на месте и мяч бил мимо блоков одни и те же углы.
+                            # Новая логика: при ≤10 блоках всегда делаем reset и fresh recalc.
+                            # Это гарантирует, что для каждого цикла траектории вычисляется
+                            # оптимальная позиция под текущее положение мяча и блоков.
+                            bricks_remaining = len(self.current_game_state.remaining_bricks) if self.current_game_state else 999
+                            precision_threshold = getattr(self.config, 'precision_priority_threshold', 10)
+                            if bricks_remaining <= precision_threshold:
+                                self._logger.debug(
+                                    f"[NEW TARGET] Мало блоков ({bricks_remaining}) — "
+                                    f"принудительно пересчитываем цель на каждом цикле"
+                                )
+                                self.target_tracker.reset_target_position()
                             else:
                                 return None
                 else:
