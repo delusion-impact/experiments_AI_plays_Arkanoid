@@ -25,6 +25,10 @@ def simulate_ball_trajectory(
     sim_vel = Point(game_state.ball_velocity.x, game_state.ball_velocity.y)
     sim_bricks = _prepare_bricks_simulation(game_state)
 
+    paddle_x = game_state.paddle_position.x
+    paddle_y = game_state.paddle_position.y
+    paddle_width = game_state.paddle_width
+
     for _ in range(max_points):
         trajectory.append(Point(sim_ball.x, sim_ball.y))
 
@@ -33,6 +37,10 @@ def simulate_ball_trajectory(
 
         next_x, sim_vel.x = _handle_wall_bounce_x(next_x, sim_vel.x, screen_width)
         next_y, sim_vel.y = _handle_wall_bounce_y(next_y, sim_vel.y)
+
+        hit, next_x, next_y, sim_vel = _handle_paddle_collision(
+            next_x, next_y, sim_vel, paddle_x, paddle_y, paddle_width, screen_width
+        )
 
         sim_bricks, sim_vel.y = _handle_brick_collisions(
             next_x, next_y, sim_bricks, sim_vel.y
@@ -237,3 +245,40 @@ def _handle_brick_collisions(
                 break
 
     return sim_bricks, vel_y
+
+
+def _handle_paddle_collision(
+    next_x: float, next_y: float, sim_vel: Point,
+    paddle_x: float, paddle_y: float, paddle_width: int, screen_width: int
+) -> Tuple[bool, float, float, Point]:
+    """Обработать столкновение мяча с платформой в симуляции траектории.
+    Returns: (hit, next_x, next_y, sim_vel)
+    """
+    if sim_vel.y <= 0:
+        return False, next_x, next_y, sim_vel
+
+    ball_bottom = next_y + BALL_RADIUS
+    paddle_top = paddle_y
+    paddle_bottom = paddle_y + 15
+
+    if ball_bottom < paddle_top or next_y > paddle_bottom:
+        return False, next_x, next_y, sim_vel
+
+    paddle_left = paddle_x
+    paddle_right = paddle_x + paddle_width
+    edge_tolerance = 8
+
+    if paddle_left - edge_tolerance <= next_x <= paddle_right + edge_tolerance:
+        paddle_center = paddle_x + paddle_width / 2
+        relative_offset = (next_x - paddle_center) / (paddle_width / 2)
+        relative_offset = max(-0.88, min(0.88, relative_offset))
+
+        max_horizontal_speed = math.hypot(sim_vel.x, sim_vel.y)
+        sim_vel.x = relative_offset * max_horizontal_speed
+        sim_vel.y = -abs(sim_vel.y)
+
+        next_y = paddle_top - BALL_RADIUS
+
+        return True, next_x, next_y, sim_vel
+
+    return False, next_x, next_y, sim_vel

@@ -38,20 +38,33 @@ class PaddleMovementValidationMixin:
 
         threshold = self.smoothness_system["jitter_threshold"]
         if direction_changes >= threshold:
+            self._logger.warning(
+                f"[OSCILLATION DETECTED] {direction_changes} direction changes "
+                f"in last {len(movements)} movements, threshold={threshold}"
+            )
             return True
 
         movement_changes = self.smoothness_system["movement_changes"]
         if len(movement_changes) >= threshold:
+            self._logger.warning(
+                f"[OSCILLATION DETECTED] {len(movement_changes)} movement changes "
+                f"in 1s window, threshold={threshold}"
+            )
             return True
 
         positions = self.smoothness_system["recent_positions"]
         if len(positions) >= 5:
             recent_positions = positions[-5:]
             position_variance = max(recent_positions) - min(recent_positions)
+            active_moves = len([m for m in movements[-5:] if m != 0])
             if (
                 position_variance < 10
-                and len([m for m in movements[-5:] if m != 0]) >= 3
+                and active_moves >= 3
             ):
+                self._logger.warning(
+                    f"[OSCILLATION DETECTED] position variance={position_variance:.1f}px "
+                    f"with {active_moves} active moves in 5 frames"
+                )
                 return True
 
         return False

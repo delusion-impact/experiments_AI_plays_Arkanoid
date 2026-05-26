@@ -123,19 +123,19 @@ class TestAIPlayerLoopPreventionMixin:
     def test_detect_loop_pattern_repeating_movements(self):
         """Тест обнаружения повторяющихся движений."""
         player = self._create_mock_player()
-        # 8 из 10 одинаковых движений
-        player.loop_prevention_system["movement_history"] = [1] * 8 + [-1, 1]
+        # 14 alternating movements — достаточно для threshold*2 проверки
+        player.loop_prevention_system["movement_history"] = [1, -1] * 7
 
         result = player._detect_loop_pattern()
 
         assert result is True
 
-    def test_detect_loop_pattern_position_stagnation(self):
-        """Тест обнаружения позиционной стагнации."""
+    def test_detect_loop_pattern_position_oscillation(self):
+        """Тест обнаружения позиционной осцилляции платформы."""
         player = self._create_mock_player()
-        # Нужно достаточно данных в movement_history для прохождения первой проверки
-        player.loop_prevention_system["movement_history"] = [1] * 10
-        player.loop_prevention_system["position_history"] = [400] * 10
+        # A↔B осцилляция с амплитудой >10px на 3+ циклах
+        player.loop_prevention_system["movement_history"] = [1, -1] * 7
+        player.loop_prevention_system["position_history"] = [162, 220] * 7
 
         result = player._detect_loop_pattern()
 

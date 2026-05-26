@@ -187,6 +187,8 @@ class AIPlayer(
             "average_accuracy": 0.0,
             "learning_progress": 0.0,
             "best_time_50_bricks": None,  # Лучшее время для матча с 50 блоками (в секундах)
+            "best_efficiency": 0.0,  # Лучшая метрика эффективности MetricB (0-100)
+            "current_efficiency": 0.0,  # Текущая метрика эффективности (0-100)
         }
 
         # Статистика текущей игры

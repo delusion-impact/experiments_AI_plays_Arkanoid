@@ -62,6 +62,7 @@ class TestSettingsValidator:
             "loop_detector_y_position_loop": True,
             "loop_detector_vertical_bounce_loop": True,
             "loop_detector_no_brick_hit_timeout": True,
+            "loop_detector_paddle_oscillation": True,
             "emergency_loop_exit_enabled": True,
         }
         validated = SettingsValidator.validate_settings(settings)

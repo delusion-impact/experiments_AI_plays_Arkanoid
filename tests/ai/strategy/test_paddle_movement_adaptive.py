@@ -40,6 +40,7 @@ class TestablePaddleMovementAdaptive(PaddleMovementAdaptiveMixin):
         self._last_ball_velocity: Optional[MockPosition] = None
         self.screen_width = 800
         self.screen_height = 600
+        self.loop_prevention_system = {"emergency_loop_exit": False}
 
     def get_optimal_paddle_position(self) -> Optional[int]:
         return 400

@@ -48,8 +48,9 @@ class TestAIPlayerPositioningMixin:
         player = TestPlayer()
         position = player._predict_exact_landing_position()
 
-        # Когда мяч поднимается, возвращается текущая X координата
-        assert position == 400.0
+        # Мяч поднимается — симуляция просчитывает отскок от потолка и возвращает
+        # точку приземления: ceiling_x=592 → wall_bounce → landing_x≈465.5
+        assert position == 465.5
 
     def test_predict_exact_landing_position_ball_falling(self):
         """Тест предсказания когда мяч падает."""

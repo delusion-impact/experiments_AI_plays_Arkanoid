@@ -703,19 +703,30 @@ class PaddleMovementAdaptiveMixin:
                 target_change = abs(corrected_target - current_target) if current_target is not None else 999
 
                 if in_final_intercept_zone:
-                    self.target_tracker.set_target_position(
-                        corrected_target,
-                        "final_zone_live_recalc",
-                        self._logger,
-                        current_x,
-                    )
-                    current_target = corrected_target
-                    self._logger.debug(
-                        f"[FINAL FIX][LIVE TARGET UPDATE] "
-                        f"time_to_meeting={(paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 0:.1f} кадров, "
-                        f"in_final_zone=True, change={target_change:.0f}px, "
-                        f"цель={current_target:.1f}px"
-                    )
+                    # [OSCILLATION FIX] Не обновляем цель при микро-изменениях (< 8px)
+                    # Каждый кадр симуляция даёт slightly разные результаты из-за
+                    # float precision и меняющейся позиции мяча. Обновление на
+                    # 1-3px каждый кадр вызывает осцилляцию платформы.
+                    if target_change >= 8:
+                        self.target_tracker.set_target_position(
+                            corrected_target,
+                            "final_zone_live_recalc",
+                            self._logger,
+                            current_x,
+                        )
+                        current_target = corrected_target
+                        self._logger.debug(
+                            f"[FINAL FIX][LIVE TARGET UPDATE] "
+                            f"time_to_meeting={(paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 0:.1f} кадров, "
+                            f"in_final_zone=True, change={target_change:.0f}px, "
+                            f"цель={current_target:.1f}px"
+                        )
+                    else:
+                        self._logger.debug(
+                            f"[FINAL FIX][LIVE TARGET SKIP] "
+                            f"in_final_zone=True, change={target_change:.0f}px < 8px, "
+                            f"сохраняем цель={current_target:.1f}px"
+                        )
                 else:
                     self._logger.debug(
                         f"[FINAL FIX][LIVE TARGET SKIP] "

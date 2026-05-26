@@ -8,6 +8,12 @@ import time
 import logging
 
 from .ai_player_protocol import AIPlayerProtocol
+from .metrics.metric_b import MetricBCalculator, GameStats, LevelSettings
+
+try:
+    from game.game_config import BALL_SPEED_MAX
+except ImportError:
+    BALL_SPEED_MAX = 30
 
 
 class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
@@ -49,6 +55,30 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             current_best = self.performance_metrics.get("best_time_50_bricks")
             if current_best is None or time_taken < current_best:
                 self.performance_metrics["best_time_50_bricks"] = time_taken
+
+        # ✅ Расчёт комплексной метрики эффективности MetricB (0-100)
+        try:
+            total_bricks = 50
+            avg_speed = self.training_parameters.get("ball_speed", 5)
+            game_stats = GameStats(
+                destroyed_bricks=bricks_destroyed,
+                total_bricks=total_bricks,
+                avg_ball_speed=float(avg_speed),
+                total_time_sec=max(time_taken, 0.1),
+                lost_balls_count=lives_lost,
+            )
+            level_settings = LevelSettings(
+                min_possible_time=5.0,
+                max_ball_speed=float(BALL_SPEED_MAX),
+                complexity=0.5,
+            )
+            efficiency = MetricBCalculator.calculate(game_stats, level_settings)
+            self.performance_metrics["current_efficiency"] = efficiency
+            current_best_eff = self.performance_metrics.get("best_efficiency", 0.0)
+            if efficiency > current_best_eff:
+                self.performance_metrics["best_efficiency"] = efficiency
+        except Exception:
+            pass
 
         current_ball_speed = self.training_parameters["ball_speed"]
         current_paddle_mult = self.training_parameters["paddle_speed_multiplier"]

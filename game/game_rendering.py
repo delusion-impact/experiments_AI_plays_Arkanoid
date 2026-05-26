@@ -68,9 +68,7 @@ def draw_hud(
         ai_player: Опциональный объект AI игрока
     """
     # ✅ ГАРАНТИРОВАННЫЙ ВЫВОД ВСЕХ МЕТРИК
-    learning_value = 0.0
     game_value = 0
-    best_value = 0.0
 
     import time
 
@@ -79,19 +77,21 @@ def draw_hud(
     current_time = time.time()
 
     if ai_player is not None:
-        # ✅ LEARNING метрика
-        try:
-            # ✅ Сначала используем актуальный прогресс из performance_metrics который обновляется после каждого раунда
-            if hasattr(ai_player, "performance_metrics") and isinstance(
-                ai_player.performance_metrics, dict
-            ):
-                learning_value = ai_player.performance_metrics.get(
-                    "learning_progress", 0.0
-                )
-            else:
-                learning_value = 0.0
-        except Exception:
-            learning_value = 0.0
+        # learning убран по запросу пользователя — learning_progress не даёт
+        # полезной информации о реальном качестве игры. Исторические данные
+        # обучения сохраняются в sklearn-модели независимо от этого счетчика.
+        # learning_value = 0.0
+        # try:
+        #     if hasattr(ai_player, "performance_metrics") and isinstance(
+        #         ai_player.performance_metrics, dict
+        #     ):
+        #         learning_value = ai_player.performance_metrics.get(
+        #             "learning_progress", 0.0
+        #         )
+        #     else:
+        #         learning_value = 0.0
+        # except Exception:
+        #     learning_value = 0.0
 
         # ✅ GAME метрика
         try:
@@ -123,18 +123,6 @@ def draw_hud(
             draw_hud._last_log_time = current_time
             draw_hud._last_logged_game = game_value
 
-        # ✅ BEST метрика
-        try:
-            if hasattr(ai_player, "performance_metrics") and isinstance(
-                ai_player.performance_metrics, dict
-            ):
-                best_raw = ai_player.performance_metrics.get("best_time_50_bricks")
-                best_value = (
-                    best_raw if (best_raw is not None and best_raw > 0) else 0.0
-                )
-        except Exception:
-            pass
-
     # ✅ ЕДИНАЯ СТРОКА HUD
     speed_display = ball.get_speed()
 
@@ -163,12 +151,21 @@ def draw_hud(
         except Exception:
             intercept_value = 0.0
 
+        # BEST: метрика эффективности MetricB (0-100), отображается как current/100
+        current_eff = 0.0
+        try:
+            if hasattr(ai_player, "performance_metrics") and isinstance(ai_player.performance_metrics, dict):
+                current_eff = ai_player.performance_metrics.get("current_efficiency", 0.0)
+        except Exception:
+            pass
+        best_display = f"{current_eff:.0f}/100"
+
         hud_parts.extend(
             [
                 f"games: {game_value}",
-                f"best: {best_value:.0f}",
+                f"best: {best_display}",
                 f"intercept: {intercept_value:.0%}",
-                f"learning: {learning_value:.0%}",
+                # learning убран по запросу пользователя — польза от этого счетчика неочевидна
             ]
         )
 

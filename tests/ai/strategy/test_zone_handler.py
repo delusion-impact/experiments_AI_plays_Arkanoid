@@ -154,7 +154,8 @@ class TestZoneHandler:
         result = zone_handler.handle_separation_zone(300.0, -5.0, zones, game_state)
 
         assert result == 0  # Не двигаемся
-        assert zone_handler.separation_zone_tracker.target_position_set is False  # Сброс
+        # Мяч движется вверх — цель НЕ сбрасывается, она сохраняется для следующего цикла
+        assert zone_handler.separation_zone_tracker.target_position_set is True  # Сохраняется
 
     def test_handle_separation_zone_ball_moving_up_with_cooldown(self, zone_handler):
         """Тест зоны разделения: мяч движется вверх, с активным cooldown."""

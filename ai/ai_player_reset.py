@@ -26,6 +26,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             "average_accuracy": 0.0,
             "learning_progress": 0.0,
             "best_time_50_bricks": None,
+            "best_efficiency": 0.0,
+            "current_efficiency": 0.0,
             "current_ball_speed": 5,  # Начальная скорость (будет перезаписана из settings.json)
         }
 
