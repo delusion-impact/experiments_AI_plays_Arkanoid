@@ -3,6 +3,7 @@
 """
 
 import sys
+import threading
 from typing import Tuple, Optional, Any
 
 import pygame
@@ -15,6 +16,16 @@ except ImportError:
     from game.game_config import BALL_SIZE, SEPARATION_ZONE_TOP
     from game.game_models import Ball
     from ai.ai_player import AIPlayer
+
+
+def _run_learn_from_result(ai_player: AIPlayer, ai_result: dict) -> None:
+    try:
+        ai_player.learn_from_result(ai_result)
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[ERROR] Ошибка при обучении AI: {e}")
+            import traceback
+            traceback.print_exc()
 
 
 def check_brick_collisions(
@@ -77,24 +88,21 @@ def check_brick_collisions(
             ai_player.empty_bounce_tracker["ceiling_bounces"] = 0
 
         if training_mode and ai_player is not None:
-            try:
-                ai_result = {
-                    "action_type": "brick_hit",
-                    "success": True,
-                    "confidence": 1.0,
-                    "bricks_destroyed": [
-                        {"x": destroyed_brick.x, "y": destroyed_brick.y}
-                    ],
-                    "remaining_bricks": len(bricks),
-                    "ball_speed": ball.get_speed(),
-                }
-                ai_player.learn_from_result(ai_result)
-            except Exception as e:
-                if not getattr(sys, "frozen", False):
-                    print(f"[ERROR] Ошибка при обучении AI: {e}")
-                    import traceback
-
-                    traceback.print_exc()
+            ai_result = {
+                "action_type": "brick_hit",
+                "success": True,
+                "confidence": 1.0,
+                "bricks_destroyed": [
+                    {"x": destroyed_brick.x, "y": destroyed_brick.y}
+                ],
+                "remaining_bricks": len(bricks),
+                "ball_speed": ball.get_speed(),
+            }
+            threading.Thread(
+                target=_run_learn_from_result,
+                args=(ai_player, ai_result),
+                daemon=True,
+            ).start()
 
         return 1, destroyed_brick
 

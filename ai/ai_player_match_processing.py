@@ -241,7 +241,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
         self._logger.info(
             f"\nСредние значения за последние {len(self.training_parameters['match_history'])} матчей:"
         )
-        self._logger.info(f"   Скорость мяча: {avg_ball_speed:.1f}")
+        self._logger.info(f"   Скорость мяча: {min(avg_ball_speed, 30):.1f}")
         self._logger.info(f"   Множитель скорости платформы: {avg_paddle_mult:.2f}")
         self._logger.info(f"   Кубиков за матч: {int(round(avg_bricks))}")
         self._logger.info(f"   Время матча: {avg_time:.1f} сек")

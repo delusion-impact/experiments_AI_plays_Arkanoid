@@ -3,6 +3,7 @@ Module: game_state_loss
 """
 
 import sys
+import threading
 import time
 from typing import Tuple, Optional, Any
 
@@ -336,6 +337,24 @@ def handle_ball_loss(
     return False, False  # Мяч не потерян
 
 
+def _run_loss_ai_processing(ai_player: Any, ai_result: dict, score: int, game_time_seconds: int, training_mode: bool) -> None:
+    try:
+        ai_player.learn_from_result(ai_result)
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
+            import traceback
+            traceback.print_exc()
+    try:
+        if hasattr(ai_player, "on_game_end"):
+            ai_player.on_game_end(False, score, game_time_seconds, training_mode=training_mode)
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
+            import traceback
+            traceback.print_exc()
+
+
 def handle_all_lives_lost_after_ball_loss(
     ball: Ball,
     paddle: Paddle,
@@ -520,37 +539,11 @@ def handle_all_lives_lost_after_ball_loss(
             "lives_lost": MAX_LIVES,  # Все жизни потрачены
         }
 
-        try:
-
-            ai_player.learn_from_result(ai_result)
-
-        except Exception as e:
-
-            if not getattr(sys, "frozen", False):
-
-                print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
-
-                import traceback
-
-                traceback.print_exc()
-
-        try:
-
-            if hasattr(ai_player, "on_game_end"):
-
-                ai_player.on_game_end(
-                    False, score, game_time_seconds, training_mode=training_mode
-                )
-
-        except Exception as e:
-
-            if not getattr(sys, "frozen", False):
-
-                print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
-
-                import traceback
-
-                traceback.print_exc()
+        threading.Thread(
+            target=_run_loss_ai_processing,
+            args=(ai_player, ai_result, score, game_time_seconds, training_mode),
+            daemon=True,
+        ).start()
 
     # В режиме обучения не показываем экран результатов, сразу перезапускаем
 

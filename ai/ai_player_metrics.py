@@ -255,7 +255,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                         f"   Успешность адаптаций: {learning_progress.get('success_rate', 0.0):.2%}"
                     )
                     self._logger.info(
-                        f"   Комплексная оценка системы: {system_score:.1f}/100"
+                        f"   Комплексная оценка системы: {system_score:.0f}/100"
                     )
 
                     if system_score >= 80:

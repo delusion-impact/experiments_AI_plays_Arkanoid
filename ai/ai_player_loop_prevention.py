@@ -628,8 +628,6 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 # ✅ Очищаем emergency exit — новый brick значит цикл прерван
                 self.loop_prevention_system["emergency_loop_exit"] = False
                 self.loop_prevention_system["emergency_target_position"] = None
-                self.loop_prevention_system["_emergency_exit_logged"] = False
-                self._emergency_log_guard = False
 
                 if hasattr(self, "_logger"):
                     self._logger.debug(

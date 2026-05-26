@@ -6,6 +6,7 @@
 import math
 import random
 import sys
+import threading
 import time
 from typing import Tuple, Optional, Any
 
@@ -24,6 +25,33 @@ from .game_models import Ball, Paddle
 from .game_utils import build_bricks
 from ai.ai_player import AIPlayer
 from . import game_state
+
+
+def _run_restart_ai_processing(
+    ai_player: Any,
+    ai_result: dict,
+    is_victory: bool,
+    score: int,
+    game_time_seconds: int,
+    training_mode: bool,
+) -> None:
+    try:
+        ai_player.learn_from_result(ai_result)
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
+            import traceback
+            traceback.print_exc()
+    try:
+        if hasattr(ai_player, "on_game_end"):
+            ai_player.on_game_end(
+                is_victory, score, game_time_seconds, training_mode=training_mode
+            )
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
+            import traceback
+            traceback.print_exc()
 
 
 def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
@@ -160,26 +188,11 @@ def handle_game_restart_training(
         "lives_lost": MAX_LIVES if not is_victory else lives_lost,
     }
 
-    try:
-        ai_player.learn_from_result(ai_result)
-    except Exception as e:
-        if not getattr(sys, "frozen", False):
-            print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
-            import traceback
-
-            traceback.print_exc()
-
-    try:
-        if hasattr(ai_player, "on_game_end"):
-            ai_player.on_game_end(
-                is_victory, score, game_time_seconds, training_mode=training_mode
-            )
-    except Exception as e:
-        if not getattr(sys, "frozen", False):
-            print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
-            import traceback
-
-            traceback.print_exc()
+    threading.Thread(
+        target=_run_restart_ai_processing,
+        args=(ai_player, ai_result, is_victory, score, game_time_seconds, training_mode),
+        daemon=True,
+    ).start()
 
     # КРИТИЧНО: Сбрасываем все трекеры состояния AI перед новой игрой
     ai_player._reset_game_state_trackers()

@@ -4,6 +4,7 @@ Module: game_state_restart_training
 """
 
 import sys
+import threading
 import time
 from typing import Any, Optional
 
@@ -13,6 +14,20 @@ try:
 except ImportError:
     from game.game_config import MAX_LIVES, BRICK_ROWS, BRICK_COLS
     from game.game_models import Ball, Paddle
+
+
+def _run_training_result_ai(ai_player: Any, ai_result: dict, is_victory: bool, score: int, game_time_seconds: int, training_mode: bool) -> None:
+    try:
+        ai_player.learn_from_result(ai_result)
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[GAME RESTART ERROR] learn_from_result: {e}")
+    try:
+        if hasattr(ai_player, "on_game_end"):
+            ai_player.on_game_end(is_victory, score, game_time_seconds, training_mode=training_mode)
+    except Exception as e:
+        if not getattr(sys, "frozen", False):
+            print(f"[GAME RESTART ERROR] on_game_end: {e}")
 
 
 def update_perfect_win_counter(
@@ -69,18 +84,11 @@ def process_ai_training_result(
         "lives_lost": MAX_LIVES if not is_victory else lives_lost,
     }
 
-    try:
-        ai_player.learn_from_result(ai_result)
-    except Exception as e:
-        if not getattr(sys, "frozen", False):
-            print(f"[GAME RESTART ERROR] learn_from_result: {e}")
-
-    try:
-        if hasattr(ai_player, "on_game_end"):
-            ai_player.on_game_end(is_victory, score, game_time_seconds, training_mode=training_mode)
-    except Exception as e:
-        if not getattr(sys, "frozen", False):
-            print(f"[GAME RESTART ERROR] on_game_end: {e}")
+    threading.Thread(
+        target=_run_training_result_ai,
+        args=(ai_player, ai_result, is_victory, score, game_time_seconds, training_mode),
+        daemon=True,
+    ).start()
 
 
 def handle_training_result(

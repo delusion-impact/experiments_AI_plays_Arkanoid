@@ -89,7 +89,6 @@ def integrate_with_game_state(
             )
 
         # Check if paddle is already moving or target is set - record this as immediate reaction
-        current_time = time.time()
         if target_position_set and hasattr(paddle, "target_x"):
             tracker.on_target_position_set(
                 target_x=paddle.target_x,
@@ -103,15 +102,6 @@ def integrate_with_game_state(
                 ball_speed=ball_speed,
                 current_frame=frame_number,
             )
-            # Also update the event time immediately since movement already started
-            if (
-                tracker._current_event
-                and tracker._current_event.paddle_movement_start_time == 0
-            ):
-                tracker._current_event.paddle_movement_start_time = current_time
-                tracker._current_event.reaction_time_ms = (
-                    current_time - tracker._current_event.ball_entered_zone_time
-                ) * 1000
 
     # Если мяч ВЫХОДИТ из зоны разделения (движется к платформе)
     elif not in_separation_zone and integrate_with_game_state._last_in_zone:

@@ -381,8 +381,8 @@ class ReactionTimeTracker:
             self._metrics.max_reaction_time_ms = 0.0
             self._metrics.std_reaction_time_ms = 0.0
 
-        # Средняя скорость мяча
-        ball_speeds = [e.ball_speed for e in events]
+        # Средняя скорость мяча (с защитой от значений > 30)
+        ball_speeds = [min(e.ball_speed, 30) for e in events]
         if ball_speeds:
             self._metrics.avg_ball_speed = statistics.mean(ball_speeds)
 
@@ -567,7 +567,7 @@ class ReactionTimeTracker:
         print(f"  Сравнение:               {comparison}")
 
         print(f"\n  [ИТОГОВАЯ ОЦЕНКА]")
-        print(f"  Комплексная оценка:      {self._metrics.reaction_score:.1f}/100")
+        print(f"  Комплексная оценка:      {self._metrics.reaction_score:.0f}/100")
         print(f"  Оценка:                  {self._metrics.performance_grade}")
 
         print("\n" + "=" * 60 + "\n")
