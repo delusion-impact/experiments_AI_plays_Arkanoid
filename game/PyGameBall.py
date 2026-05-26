@@ -75,91 +75,33 @@ if __name__ == "__main__":
     if project_root not in sys.path:
         sys.path.insert(0, project_root)
 
-# Импортируем утилиты из модуля (с поддержкой как относительных, так и абсолютных импортов)
-try:
-    from .game_utils import suppress_pkg_resources_warnings
-except ImportError:
-    from game.game_utils import suppress_pkg_resources_warnings
-
-
-# Примечание: функции из game_main_helpers больше не используются,
-# так как они заменены на модули game_loop_*
-
-# Импортируем функции инициализации игры
-try:
-    from .game_loop_initialization import (
-        initialize_pygame,
-        initialize_managers,
-        load_background_music,
-        initialize_game_objects,
-        initialize_game_variables,
-        create_ai_player_system,
-        start_background_music,
-        save_training_data_on_exit,
-        finalize_game_setup,
-    )
-except ImportError:
-    from game.game_loop_initialization import (
-        initialize_pygame,
-        initialize_managers,
-        load_background_music,
-        initialize_game_objects,
-        initialize_game_variables,
-        create_ai_player_system,
-        start_background_music,
-        save_training_data_on_exit,
-        finalize_game_setup,
-    )
-
-# Импортируем функции обработки событий
-try:
-    from .game_loop_events import process_keyboard_events
-except ImportError:
-    from game.game_loop_events import process_keyboard_events
-
-# Импортируем функции физики и столкновений
-try:
-    from .game_loop_physics import (
-        position_ball_on_paddle,
-        process_ball_physics_and_collisions,
-        apply_restart_result,
-    )
-except ImportError:
-    from game.game_loop_physics import (
-        position_ball_on_paddle,
-        process_ball_physics_and_collisions,
-        apply_restart_result,
-    )
-
-# Импортируем генератор уровней
-try:
-    from .level_generator import generate_new_level
-except ImportError:
-    from game.level_generator import generate_new_level
-
-# Импортируем функции отрисовки
-try:
-    from .game_loop_rendering import (
-        render_game_frame,
-    )
-except ImportError:
-    from game.game_loop_rendering import (
-        render_game_frame,
-    )
-
-# Импортируем функции логики AI
-try:
-    from .game_loop_ai import (
-        update_ai_logic,
-        initialize_ai_before_game_loop,
-        process_paddle_control,
-    )
-except ImportError:
-    from game.game_loop_ai import (
-        update_ai_logic,
-        initialize_ai_before_game_loop,
-        process_paddle_control,
-    )
+from game.game_utils import suppress_pkg_resources_warnings
+from game.game_loop_initialization import (
+    initialize_pygame,
+    initialize_managers,
+    load_background_music,
+    initialize_game_objects,
+    initialize_game_variables,
+    create_ai_player_system,
+    start_background_music,
+    save_training_data_on_exit,
+    finalize_game_setup,
+)
+from game.game_loop_events import process_keyboard_events
+from game.game_loop_physics import (
+    position_ball_on_paddle,
+    process_ball_physics_and_collisions,
+    apply_restart_result,
+)
+from game.level_generator import generate_new_level
+from game.game_loop_rendering import (
+    render_game_frame,
+)
+from game.game_loop_ai import (
+    update_ai_logic,
+    initialize_ai_before_game_loop,
+    process_paddle_control,
+)
 
 import time
 import threading
@@ -277,15 +219,7 @@ with suppress_pkg_resources_warnings():
 # as they are created by factory functions (initialize_managers, initialize_game_objects, etc.)
 
 
-# Импортируем конфигурацию из централизованного файла
-try:
-    from .game_config import (
-        MAX_LIVES,
-    )
-except ImportError:
-    from game.game_config import (
-        MAX_LIVES,  # pyright: ignore[reportUnusedImport]
-    )
+from game.game_config import MAX_LIVES
 
 
 # Note: Rendering functions (draw_bricks, draw_hud, etc.) are not directly imported
@@ -481,42 +415,6 @@ def main() -> None:
                     f"[AI DEBUG] В блоке if not game_over, обновляем состояние игры"
                 )
 
-            # Обновляем логику AI используя модуль game_loop_ai
-            if training_mode:
-                assert (
-                    ai_player is not None
-                ), "ai_player должен быть создан в режиме обучения"
-                if ai_player is None:
-                    logger.error(
-                        "[CRITICAL ERROR] ai_player is None in training mode! Recreating..."
-                    )
-                    ai_player = create_ai_player_system(logger)
-                # Explicit type guard for static analysis
-                assert ai_player is not None, "ai_player guaranteed non-None after checks and recreation"
-                update_ai_logic(
-                    ai_player,
-                    ball,
-                    paddle,
-                    bricks,
-                    score,
-                    lives_left,
-                    game_start_time,
-                    frame_counter,
-                    training_mode,
-                    settings_manager,
-                    logger,
-                )
-
-            # Обрабатываем управление платформой используя модуль game_loop_ai
-            process_paddle_control(
-                paddle,
-                training_mode,
-                ai_player,
-                ball,
-                frame_counter,
-                logger,
-            )
-
             # Обрабатываем физику мяча и столкновения используя модуль game_loop_physics
             if game_started:
                 # DEBUG: Логируем training_rounds перед вызовом process_ball_physics_and_collisions
@@ -580,6 +478,27 @@ def main() -> None:
                         training_rounds = new_training_rounds
                     continue
 
+                # Обновляем логику AI ПОСЛЕ физики (исправление T-1 задержки)
+                if training_mode:
+                    assert ai_player is not None, "ai_player должен быть создан в режиме обучения"
+                    if ai_player is None:
+                        logger.error("[CRITICAL ERROR] ai_player is None in training mode! Recreating...")
+                        ai_player = create_ai_player_system(logger)
+                    assert ai_player is not None, "ai_player guaranteed non-None after checks and recreation"
+                    update_ai_logic(
+                        ai_player,
+                        ball,
+                        paddle,
+                        bricks,
+                        score,
+                        lives_left,
+                        game_start_time,
+                        frame_counter,
+                        training_mode,
+                        settings_manager,
+                        logger,
+                    )
+
                 # Обновляем отдельные переменные состояния
                 score = physics_result[4] if physics_result[4] is not None else score
                 lives_left = (
@@ -591,6 +510,16 @@ def main() -> None:
                 game_started = (
                     physics_result[7] if physics_result[7] is not None else game_started
                 )
+
+            # Обрабатываем управление платформой (всегда, независимо от game_started)
+            process_paddle_control(
+                paddle,
+                training_mode,
+                ai_player,
+                ball,
+                frame_counter,
+                logger,
+            )
 
         # Отрисовка игры используя модуль game_loop_rendering
         render_game_frame(

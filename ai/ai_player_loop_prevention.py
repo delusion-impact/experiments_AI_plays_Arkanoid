@@ -317,6 +317,73 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         return detected
 
+    def _check_position_alternation(self) -> bool:
+        """
+        Детектор ЛЮБОЙ двухпозиционной альтернации (position echo).
+        Отлавливает паттерн когда платформа АЛЬТЕРНИРУЕТ между двумя доминантными
+        позициями, даже если есть шумовые промежуточные значения.
+        Пример: 724↔704↔724↔704 (осцилляция у стены через wall check).
+        """
+        if not self._get_setting("loop_detector_paddle_oscillation"):
+            return False
+
+        position_history = self.loop_prevention_system["position_history"]
+        if len(position_history) < 14:
+            return False
+
+        recent = position_history[-14:]
+
+        unique = sorted(set(recent))
+        if len(unique) < 2:
+            return False
+
+        top2 = sorted(unique, key=lambda p: recent.count(p), reverse=True)[:2]
+        a, b = top2[0], top2[1]
+        a_count = recent.count(a)
+        b_count = recent.count(b)
+
+        if a_count + b_count < len(recent) * 0.7:
+            return False
+
+        amplitude = abs(b - a)
+        if amplitude < 5 or amplitude > 300:
+            return False
+
+        screen_width = getattr(self, 'screen_width', 800)
+        edge_margin = 100
+        both_near_edge = (
+            (a < edge_margin or a > screen_width - edge_margin) and
+            (b < edge_margin or b > screen_width - edge_margin)
+        )
+        if both_near_edge:
+            return False
+
+        direction_changes = 0
+        prev_dir = None
+        for i in range(1, len(recent)):
+            delta = recent[i] - recent[i-1]
+            if delta == 0:
+                continue
+            current_dir = 1 if delta > 0 else -1
+            if prev_dir is not None and current_dir != prev_dir:
+                direction_changes += 1
+            prev_dir = current_dir
+
+        cycles = direction_changes // 2
+        detected = cycles >= 3
+
+        if detected:
+            was_detected = self.loop_prevention_system.get("_position_alternation_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] АЛЬТЕРНАЦИЯ ПОЗИЦИЙ! "
+                    f"Позиции: {a:.0f}↔{b:.0f} ({a_count}+{b_count}/{len(recent)}), "
+                    f"амплитуда={amplitude:.0f}px, циклов={cycles}"
+                )
+            self.loop_prevention_system["_position_alternation_detected"] = True
+
+        return detected
+
     def _check_vertical_trajectories(self) -> bool:
         """Проверяет наличие повторяющихся вертикальных траекторий мяча"""
         if not self._get_setting("loop_detector_vertical_trajectories"):
@@ -585,6 +652,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if self._check_paddle_oscillation():
             return True
 
+        if self._check_position_alternation():
+            return True
+
         if self._check_movement_loop():
             return True
 
@@ -614,6 +684,14 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         pattern_detected = self._detect_loop_pattern()
         timeout_fired = self._check_no_brick_hit_timeout()
 
+        # Инкрементируем счётчик обнаружения зацикливания
+        if pattern_detected:
+            try:
+                from game.game_state_container import game_state
+                game_state.physics.loop_detection_counter += 1
+            except ImportError:
+                pass
+
         # ✅ ИСПРАВЛЕНИЕ v5.3: Таймер безопасности НЕ срабатывает без подтверждения
         # от паттерн-детекторов. Если таймер сработал, но ни один паттерн не обнаружен —
         # это ложное срабатывание (блоки сбиваются нормально).
@@ -635,10 +713,12 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         # ✅ Детектор осцилляции платформы — если сработал, сбрасываем
         # target и принудительно ставим платформу в центр экрана.
         # Это разрывает цикл A↔B (162↔220, 377↔394).
-        if self.loop_prevention_system.get("_paddle_oscillation_detected", False):
+        if self.loop_prevention_system.get("_paddle_oscillation_detected", False) or \
+           self.loop_prevention_system.get("_position_alternation_detected", False):
             import time
             self.loop_prevention_system["last_brick_hit_time"] = time.time()
             self.loop_prevention_system["_paddle_oscillation_detected"] = False
+            self.loop_prevention_system["_position_alternation_detected"] = False
             self.loop_prevention_system["position_history"].clear()
             self.loop_prevention_system["movement_history"].clear()
             if hasattr(self, 'target_tracker'):
@@ -650,7 +730,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             self.loop_prevention_system["strategy_change_cooldown"] = 60
             if hasattr(self, "_logger"):
                 self._logger.warning(
-                    f"[LOOP PREVENTION] ОСЦИЛЛЯЦИЯ ПЛАТФОРМЫ: принудительно ставим цель в центр ({screen_center}px)"
+                    f"[LOOP PREVENTION] ОСЦИЛЛЯЦИЯ/АЛЬТЕРНАЦИЯ ПЛАТФОРМЫ: принудительно ставим цель в центр ({screen_center}px)"
                 )
             return
         

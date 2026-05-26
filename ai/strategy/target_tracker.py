@@ -4,6 +4,7 @@
 Содержит класс TargetTracker для управления состоянием целевой позиции.
 """
 
+import logging
 from typing import TYPE_CHECKING, Any, Optional
 
 from ..config import AIConfig
@@ -29,8 +30,8 @@ class TargetTracker:
         """
         self.config = config
         self.separation_zone_tracker = separation_zone_tracker
-        # ✅ ДОБАВЛЕНО: Отслеживание источника целевой позиции
         self._target_source: Optional[str] = None
+        self._logger = logging.getLogger(__name__)
 
     def set_target_position(
         self,
@@ -166,13 +167,14 @@ class TargetTracker:
         except:
             pass
 
-        # Если сброс был недавно (менее MIN_RESET_INTERVAL мс назад) - игнорируем
         if hasattr(self.separation_zone_tracker, "target_reset_frame"):
             ms_since_last_reset = (
                 current_frame - self.separation_zone_tracker.target_reset_frame
             )
-            if ms_since_last_reset < self.separation_zone_tracker.MIN_RESET_INTERVAL:
-                # Слишком частый сброс - игнорируем
+            if ms_since_last_reset < 50:
+                self._logger.debug(
+                    f"[TARGET RESET IGNORED] Сброс отклонён: прошло {ms_since_last_reset}ms < 50ms"
+                )
                 return
 
         self._target_source = None
@@ -180,8 +182,8 @@ class TargetTracker:
         self.separation_zone_tracker.target_position = None
         self.separation_zone_tracker.paddle_moved_after_set = False
         self.separation_zone_tracker.paddle_reached_target = False
-        # ✅ ДОБАВЛЕНО: Также сбрасываем сохраненную скорость для переобнаружения отскоков
         self.separation_zone_tracker.saved_ball_vel_x = None
+        self.separation_zone_tracker.last_reset_reason = None
 
         # ✅ НОВОЕ: Обновляем счётчик и время сброса
         if hasattr(self.separation_zone_tracker, "target_reset_count"):

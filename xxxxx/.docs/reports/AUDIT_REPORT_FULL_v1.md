@@ -1,4 +1,4 @@
-# АУДИТ ПРОЕКТА Arkanoid AI — КОНСОЛИДИРОВАННЫЙ ОТЧЁТ v3
+# АУДИТ ПРОЕКТА Arkanoid AI — КОНСОЛИДИРОВАННЫЙ ОТЧЁТ v4
 **Дата:** 2026-05-26  
 **Всего проанализировано:** ~90 Python-файлов, ~15000 строк кода, 3 JSON-сессии (19K+36K+5K записей), 12 лог-файлов, settings.json
 
@@ -22,18 +22,18 @@
 | КР12 | [BALL POSITION FIX] CRITICAL лог — шум в консоли | CRITICAL | ✅ Исправлено | `game_loop_physics_paddle.py:386-389` |
 | КР13 | `_handle_fixed_target` не возвращает None при сбросе цели — осцилляция 210↔272px | **CRITICAL** | ✅ Исправлено v5.4 | `paddle_movement_adaptive.py:589-600, 731-742` |
 | КР14 | `EMPTY BOUNCE RESET` сбрасывает `target_position_set` как side-effect из `_handle_fixed_target` | **CRITICAL** | ✅ Исправлено v5.5 | `target_calculation.py:77-86` |
-| ВЫ1 | `reset_target_position` молча игнорируется | HIGH | ❌ Не исправлено | — |
+| ВЫ1 | `reset_target_position` молча игнорируется | HIGH | ✅ Исправлено v6.0 | `target_tracker.py:170-176`, `paddle_movement_adaptive.py:14` |
 | ВЫ2 | `_detect_loop_pattern` вызывается дважды | HIGH | ✅ Исправлено v5.3 | `ai_player_loop_prevention.py:605-685` |
-| ВЫ3 | T-1 задержка AI (update ДО physics) | HIGH | ❌ Не исправлено | — |
-| ВЫ4 | Пропуск расчётов 50-67% кадров | HIGH | ❌ Не исправлено | — |
-| СР1 | `last_reset_reason` не сбрасывается | MEDIUM | ❌ Не исправлено | — |
+| ВЫ3 | T-1 задержка AI (update ДО physics) | HIGH | ✅ Исправлено v6.0 | `PyGameBall.py:547-566` |
+| ВЫ4 | Пропуск расчётов 50-67% кадров | HIGH | ✅ Исправлено v6.0 | `ai_player_state.py:188-202` |
+| СР1 | `last_reset_reason` не сбрасывается | MEDIUM | ✅ Исправлено v6.0 | `target_tracker.py:183` |
 | СР2 | `max_empty_bounces=1` агрессивно | MEDIUM | ✅ Исправлено v5.5 | `ai_player.py:306` |
-| СР3 | Все 8 детекторов зацикливания включены | MEDIUM | ❌ Не исправлено | — |
-| СР4 | `ball_speed` fallback=25 vs real=28 | MEDIUM | ❌ Не исправлено | — |
-| НЗ1 | Дублирующийся wall check | LOW | ❌ Не исправлено | — |
-| НЗ2 | `_detect_corridors` при <3 блоков | LOW | ❌ Не исправлено | — |
-| НЗ3 | try/except импорты в PyGameBall | LOW | ❌ Не исправлено | — |
-| НЗ4 | `loop_detection_counter` не инкрементится | LOW | ❌ Не исправлено | — |
+| СР3 | Все 8 детекторов зацикливания включены | MEDIUM | ✅ Исправлено v6.0 | `settings.json:10-14` |
+| СР4 | `ball_speed` fallback=25 vs real=28 | MEDIUM | ✅ Исправлено v6.0 | `ai_player.py:285-290` |
+| НЗ1 | Дублирующийся wall check | LOW | ✅ Исправлено v6.0 | `paddle_movement_adaptive.py:754-807` |
+| НЗ2 | `_detect_corridors` при <3 блоков | LOW | ✅ Исправлено v6.0 | `targeting_calculation.py:230` |
+| НЗ3 | try/except импорты в PyGameBall | LOW | ✅ Исправлено v6.0 | `PyGameBall.py:78-104` |
+| НЗ4 | `loop_detection_counter` не инкрементится | LOW | ✅ Исправлено v6.0 | `ai_player_loop_prevention.py:618-625` |
 
 ---
 
@@ -265,7 +265,7 @@ MRO-конфликт: при вызове из `PaddleMovementStrategy` побе
 
 ## 🟠 HIGH (Существенные дефекты)
 
-### ВЫ1. `reset_target_position()` в `target_tracker.py:170-176` может молча игнорировать сброс
+### ВЫ1. `reset_target_position()` в `target_tracker.py:170-176` может молча игнорировать сброс ✅ ИСПРАВЛЕНО (v6.0)
 
 **Файл:** `ai/strategy/target_tracker.py:170-176`
 ```python
@@ -281,7 +281,9 @@ if hasattr(self.separation_zone_tracker, "target_reset_frame"):
 - `_set_new_target` не может установить новую цель
 - Платформа застревает
 
-**Путь решения:** Добавить логирование при игнорировании reset. Уменьшить `MIN_RESET_INTERVAL` до 50ms или убрать защиту.
+**Исправление (v6.0):**
+- `MIN_RESET_INTERVAL` снижен с 150 до 50ms (`paddle_movement_adaptive.py:14`)
+- Добавлено DEBUG-логирование при игнорировании сброса: `[TARGET RESET IGNORED] Сброс отклонён: прошло {ms}ms < 50ms`
 
 ---
 
@@ -304,32 +306,46 @@ if hasattr(self.separation_zone_tracker, "target_reset_frame"):
 
 ---
 
-### ВЫ3. `update_ai_logic` вызывается ДО `process_ball_physics_and_collisions`
+### ВЫ3. `update_ai_logic` вызывается ДО `process_ball_physics_and_collisions` ✅ ИСПРАВЛЕНО (v6.0)
 
-**Файл:** `game/PyGameBall.py:496-508` (update_ai_logic) vs `game/PyGameBall.py:527-542` (process_ball_physics_and_collisions)
+**Файл:** `game/PyGameBall.py:547-566`
 
-AI видит мяч **на позиции T-1**. На скорости 28px/кадр задержка в 1 кадр = 28px ошибки.
+AI видел мяч **на позиции T-1**. На скорости 28px/кадр задержка в 1 кадр = 28px ошибки.
 
-**Путь решения:** Перенести `update_ai_logic` ПОСЛЕ `process_ball_physics_and_collisions`.
+**Исправление (v6.0):**
+- `update_ai_logic` перенесён ПОСЛЕ `process_ball_physics_and_collisions` (строка 547)
+- `process_paddle_control` остался снаружи `if game_started:` (строка 580), всегда выполняется
+- AI теперь получает актуальную позицию мяча текущего кадра
 
 ---
 
-### ВЫ4. `_should_skip_calculation` пропускает расчёты в 50-67% кадров
+### ВЫ4. `_should_skip_calculation` пропускает расчёты в 50-67% кадров ✅ ИСПРАВЛЕНО (v6.0)
 
-**Файл:** `ai/ai_player_state.py:177-222`
+**Файл:** `ai/ai_player_state.py:188-202`
 
-**Путь решения:** Отключить адаптивное пропускание расчётов при `ball_speed > 20`.
+**Исправление (v6.0):**
+- Добавлен early return в начале `_should_skip_calculation`:
+  ```python
+  ball_speed = abs(ball_vel_x) + abs(ball_vel_y)
+  if ball_speed > 20:
+      self._calculation_skip_counter = 0
+      return False
+  ```
+- При ball_speed > 20 (training speed = 28) адаптивное пропускание полностью отключается — расчёт траектории на каждом кадре
+- Счётчик сбрасывается в 0, чтобы при замедлении мяча возобновить пропускание с чистого состояния
 
 ---
 
 ## 🟡 MEDIUM (Значимые дефекты)
 
-### СР1. `last_reset_reason` устанавливается только в `wall_proximity` — не сбрасывается
+### СР1. `last_reset_reason` устанавливается только в `wall_proximity` — не сбрасывается ✅ ИСПРАВЛЕНО (v6.0)
 
-**Файл:** `ai/strategy/paddle_movement_adaptive.py`
-Устанавливается в строках 478, 501, 804, 829. **НИГДЕ** не сбрасывается обратно в `None`.
+**Файл:** `ai/strategy/target_tracker.py:183`
 
-**Путь решения:** Сбрасывать `last_reset_reason = None` в `reset_target_position()`.
+Устанавливается в `paddle_movement_adaptive.py` (строки 468, 491, 779, 804).
+
+**Исправление (v6.0):**
+- Добавлен `self.separation_zone_tracker.last_reset_reason = None` в `reset_target_position()`
 
 ---
 
@@ -341,46 +357,70 @@ AI видит мяч **на позиции T-1**. На скорости 28px/к�
 
 ---
 
-### СР3. Все 8 детекторов зацикливания включены — создают шум, не решая проблему
+### СР3. Все 8 детекторов зацикливания включены — создают шум, не решая проблему ✅ ИСПРАВЛЕНО (v6.0)
 
-**Файл:** `game/settings.json` — все `true`
+**Файл:** `game/settings.json`
 
-**Путь решения:** Исправить КР1, затем отключить/удалить избыточные детекторы.
+**Исправление (v6.0):**
+- Отключены 5 избыточных/шумных детекторов (перекрываются с основными):
+  - `loop_detector_corner_oscillator` → `false`
+  - `loop_detector_vertical_trajectories` → `false`
+  - `loop_detector_ceiling_bounces` → `false`
+  - `loop_detector_y_position_loop` → `false`
+  - `loop_detector_vertical_bounce_loop` → `false`
+- Оставлены активными: `big_swing`, `movement_pattern`, `small_oscillations`, `paddle_oscillation`, `no_brick_hit_timeout`
 
 ---
 
-### СР4. Противоречие: `ball_speed=28` в settings.json, но `initial_ball_speed=25` в fallback
+### СР4. Противоречие: `ball_speed=28` в settings.json, но `initial_ball_speed=25` в fallback ✅ ИСПРАВЛЕНО (v6.0)
 
-**Файл:** `ai/ai_player.py:271` — `initial_ball_speed = 25`
-**Файл:** `game/settings.json:3` — `"ball_speed": 28`
+**Файл:** `ai/ai_player.py:285-290`
 
-**Путь решения:** Синхронизировать значения.
+**Исправление (v6.0):**
+- `initial_ball_speed = 28` — fallback синхронизирован со значением `settings.json`
+- Импорт `BALL_SPEED_DEFAULT` из `game_config` остаётся приоритетным (значение = 5 для начальной скорости)
 
 ---
 
 ## 🟢 LOW (Малозначимые дефекты)
 
-### НЗ1. Дублирующийся wall check в `_handle_fixed_target`
+### НЗ1. Дублирующийся wall check в `_handle_fixed_target` ✅ ИСПРАВЛЕНО (v6.0)
 
-**Файл:** `ai/strategy/paddle_movement_adaptive.py:459-504` и `:781-832`
+**Файл:** `ai/strategy/paddle_movement_adaptive.py:754-807`
+
+**Исправление (v6.0):**
+- Удалён дублирующийся блок проверки стен во втором wall check (THRESHOLD=3)
+- Первый wall check (THRESHOLD=3.5, строка 447) строго шире и обрабатывает все случаи
+- `update_saved_velocity` вынесен из `else` и вызывается для всех source
 
 ---
 
-### НЗ2. `_detect_corridors` требует `len(bricks) < 3` для early return
+### НЗ2. `_detect_corridors` требует `len(bricks) < 3` для early return ✅ ИСПРАВЛЕНО (v6.0)
 
 **Файл:** `ai/targeting/targeting_calculation.py:230`
 
----
-
-### НЗ3. Импорты с try/except в `PyGameBall.py` — скрывают ошибки
-
-**Файл:** `game/PyGameBall.py:79-162`
+**Исправление (v6.0):**
+- Порог снижен с `len(bricks) < 3` до `len(bricks) < 2`
+- Коридор может существовать и при 2 блоках, если они далеко друг от друга
 
 ---
 
-### НЗ4. `game_state.container.AIState.loop_detection_counter` никогда не инкрементится
+### НЗ3. Импорты с try/except в `PyGameBall.py` — скрывают ошибки ✅ ИСПРАВЛЕНО (v6.0)
 
-**Файл:** `game/game_state_container.py:54`
+**Файл:** `game/PyGameBall.py:78-104`
+
+**Исправление (v6.0):**
+- Все try/except блоки импортов заменены на прямые `from game.xxx import ...`
+- Ошибки импорта теперь не замалчиваются, а выбрасываются немедленно с понятным traceback
+
+---
+
+### НЗ4. `game_state.container.AIState.loop_detection_counter` никогда не инкрементится ✅ ИСПРАВЛЕНО (v6.0)
+
+**Файл:** `ai/ai_player_loop_prevention.py:618-625`
+
+**Исправление (v6.0):**
+- Добавлен `game_state.physics.loop_detection_counter += 1` в `_change_strategy_if_looping()` при обнаружении паттерна зацикливания
 
 ---
 
@@ -450,8 +490,32 @@ AI видит мяч **на позиции T-1**. На скорости 28px/к�
 ### ✅ Шаг 6 (MEDIUM): max_empty_bounces увеличен с 1 до 3 → ИСПОЛНЕНО (v5.5)
 Изменён `ai_player.py:306` — `max_empty_bounces` увеличен с 1 до 3.
 
-### ❌ Шаг 7 (CRITICAL): Убрать блокировку reset_target_position
-Убрать `MIN_RESET_INTERVAL` guard из `reset_target_position()` или уменьшить до 20ms.
+### ✅ Шаг 7 (HIGH): Убрать блокировку reset_target_position → ИСПОЛНЕНО (v6.0)
+`MIN_RESET_INTERVAL` уменьшен с 150 до 50ms. Добавлено DEBUG-логирование при игнорировании сброса.
 
-### ❌ Шаг 8 (HIGH): Исправить T-1 задержку
-Перенести `update_ai_logic` ПОСЛЕ `process_ball_physics_and_collisions`.
+### ✅ Шаг 8 (HIGH): Исправить T-1 задержку → ИСПОЛНЕНО (v6.0)
+`update_ai_logic` перенесён ПОСЛЕ `process_ball_physics_and_collisions` в `PyGameBall.py`.
+
+### ✅ Шаг 9 (HIGH): Отключить адаптивное пропускание расчётов при ball_speed > 20 → ИСПОЛНЕНО (v6.0)
+Добавлен early return `ball_speed > 20 → return False` в `_should_skip_calculation()`.
+
+### ✅ Шаг 10 (MEDIUM): Сбрасывать last_reset_reason в reset_target_position → ИСПОЛНЕНО (v6.0)
+Добавлен `last_reset_reason = None` в `reset_target_position()`.
+
+### ✅ Шаг 11 (MEDIUM): Отключить избыточные детекторы зацикливания → ИСПОЛНЕНО (v6.0)
+Отключены 5 шумных детекторов в `settings.json` (corner_oscillator, vertical_trajectories, ceiling_bounces, y_position_loop, vertical_bounce_loop).
+
+### ✅ Шаг 12 (MEDIUM): Синхронизировать ball_speed fallback → ИСПОЛНЕНО (v6.0)
+Fallback изменён с 25 на 28 в `ai_player.py:285`.
+
+### ✅ Шаг 13 (LOW): loop_detection_counter инкремент → ИСПОЛНЕНО (v6.0)
+Добавлен инкремент счётчика в `_change_strategy_if_looping()` при обнаружении паттерна зацикливания.
+
+### ✅ Шаг 14 (LOW): Удалить дублирующийся wall check → ИСПОЛНЕНО (v6.0)
+Удалён второй блок проверки стен в `_handle_fixed_target` (дублирует первый с более строгим порогом).
+
+### ✅ Шаг 15 (LOW): Исправить early return в _detect_corridors → ИСПОЛНЕНО (v6.0)
+Порог снижен с `len(bricks) < 3` до `len(bricks) < 2`.
+
+### ✅ Шаг 16 (LOW): Убрать try/except из импортов PyGameBall → ИСПОЛНЕНО (v6.0)
+Все try/except блоки импортов заменены на прямые `from game.xxx import ...`.

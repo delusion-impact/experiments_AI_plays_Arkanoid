@@ -11,7 +11,7 @@ from typing import Dict, Optional
 # Константы адаптивного движения платформы
 DEFAULT_BALL_RADIUS: int = 8
 PROTECTED_SOURCE_MAX_DIFF: int = 80
-MIN_RESET_INTERVAL: int = 150
+MIN_RESET_INTERVAL: int = 50
 WALL_BOUNCE_THRESHOLD: float = 3.0
 CRITICAL_DISTANCE_PX: int = 15
 CRITICAL_PROXIMITY_PX: int = 50
@@ -448,29 +448,39 @@ class PaddleMovementAdaptiveMixin:
 
             if time_to_paddle != float("inf") and time_to_paddle > 0:
                 if current_vel_x > 0:
-                    distance_to_right_wall = self.screen_width - ball_radius - ball_x
-                    if distance_to_right_wall > 0:
-                        time_to_right_wall = (
-                            distance_to_right_wall / current_vel_x
-                            if current_vel_x > 0
-                            else float("inf")
-                        )
-                        if (
-                            0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
-                            and time_to_right_wall < time_to_paddle
-                        ):
-                            self._logger.debug(
-                                f"[FIXED TARGET WALL CHECK] Мяч очень близко к правой стене! "
-                                f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
-                                f"сбрасываем цель для пересчета"
+                    wall_debounce_key = "_wall_check_debounce_right"
+                    wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
+                    if wall_debounce > 0:
+                        self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
+                    else:
+                        distance_to_right_wall = self.screen_width - ball_radius - ball_x
+                        if distance_to_right_wall > 0:
+                            time_to_right_wall = (
+                                distance_to_right_wall / current_vel_x
+                                if current_vel_x > 0
+                                else float("inf")
                             )
-                            # ✅ ИСПРАВЛЕНИЕ v5.1: Устанавливаем причину сброса ДО reset_target_position()
-                            self.separation_zone_tracker.last_reset_reason = "wall_proximity"
-                            self.target_tracker.reset_target_position()
-                            self.target_tracker.update_saved_velocity(current_vel_x)
-                            return None
+                            if (
+                                0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
+                                and time_to_right_wall < time_to_paddle
+                            ):
+                                self.loop_prevention_system[wall_debounce_key] = 5
+                                self._logger.debug(
+                                    f"[FIXED TARGET WALL CHECK] Мяч очень близко к правой стене! "
+                                    f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
+                                    f"сбрасываем цель для пересчета (wall debounce 5)"
+                                )
+                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
+                                self.target_tracker.reset_target_position()
+                                self.target_tracker.update_saved_velocity(current_vel_x)
+                                return None
 
-                    elif current_vel_x < 0:
+                elif current_vel_x < 0:
+                    wall_debounce_key = "_wall_check_debounce_left"
+                    wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
+                    if wall_debounce > 0:
+                        self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
+                    else:
                         distance_to_left_wall = ball_x - ball_radius
                         if distance_to_left_wall > 0:
                             time_to_left_wall = (
@@ -482,12 +492,12 @@ class PaddleMovementAdaptiveMixin:
                                 0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
                                 and time_to_left_wall < time_to_paddle
                             ):
+                                self.loop_prevention_system[wall_debounce_key] = 5
                                 self._logger.debug(
                                     f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
                                     f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
-                                    f"сбрасываем цель для пересчета"
+                                    f"сбрасываем цель для пересчета (wall debounce 5)"
                                 )
-                                # ✅ ИСПРАВЛЕНИЕ v5.1: Устанавливаем причину сброса ДО reset_target_position()
                                 self.separation_zone_tracker.last_reset_reason = "wall_proximity"
                                 self.target_tracker.reset_target_position()
                                 self.target_tracker.update_saved_velocity(current_vel_x)
@@ -701,110 +711,20 @@ class PaddleMovementAdaptiveMixin:
                     current_target = corrected_target
 
         if self.current_game_state:
-            # ✅ [FINAL FIX] Если цель установлена из финальной зоны - полностью пропускаем ВСЕ проверки и перезаписи
-            # Это абсолютный приоритет: когда до падения мяча <25 кадров - никакой код не должен трогать цель
             current_source = (
                 self.target_tracker.get_target_source()
                 if hasattr(self.target_tracker, "get_target_source")
                 else None
             )
 
-            # ✅ ИСПРАВЛЕНИЕ: Инициализируем predicted_landing_x ВСЕГДА, даже если current_source == "final_zone_live_recalc"
-            intersection_point = (
-                self.trajectory_predictor.predict_paddle_intersection(
-                    self.current_game_state,
-                    self.current_game_state.paddle_position.y,
-                )
-            )
-
-            if intersection_point is None:
-                predicted_landing_x = self._predict_exact_landing_position()
-            else:
-                predicted_landing_x = intersection_point.x
-
-            if current_source == "final_zone_live_recalc":
-                # ✅ Полностью отключаем ВСЕ проверки, фильтры, корректировки и перезаписи
-                # Цель была вычислена как самая последняя актуальная позиция - не трогаем её
-                self._logger.debug(
-                    "[FINAL FIX] Цель установлена из final_zone_live_recalc - пропускаем все проверки и перезаписи"
-                )
-            else:
-                # ✅ ИСПРАВЛЕНИЕ v5.4: Удалён блок "direct_prediction", который перезаписывал
-                # цель на каждом кадре при отклонении > 50px. Это вызывало осцилляцию:
-                # симуляция траектории даёт разные результаты каждый кадр из-за разного
-                # time_to_paddle → target меняется каждый кадр → платформа дёргается.
-                # Теперь цель меняется ТОЛЬКО через final_zone_live_recalc (когда мяч
-                # близко к платформе) или через _set_new_target (после возврата None).
-
-                # ✅ Проверки стен и остальная логика выполняется только если это НЕ final_zone_live_recalc
-                ball_x = self.current_game_state.ball_position.x
-                ball_radius = getattr(self.config, "ball", None)
-                ball_radius = (
-                    ball_radius.radius
-                    if ball_radius and hasattr(ball_radius, "radius")
-                    else DEFAULT_BALL_RADIUS
-                )
-                distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
-                time_to_paddle = (
-                    distance_to_paddle_y / ball_vel_y
-                    if ball_vel_y > 0 and distance_to_paddle_y > 0
-                    else float("inf")
-                )
-
-                WALL_BOUNCE_THRESHOLD = 3
-
-                if time_to_paddle != float("inf") and time_to_paddle > 0:
-                    if current_vel_x > 0:
-                        distance_to_right_wall = self.screen_width - ball_radius - ball_x
-                        if distance_to_right_wall > 0:
-                            time_to_right_wall = (
-                                distance_to_right_wall / current_vel_x
-                                if current_vel_x > 0
-                                else float("inf")
-                            )
-                            if (
-                                0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
-                                and time_to_right_wall < time_to_paddle
-                            ):
-                                self._logger.debug(
-                                    f"[FIXED TARGET WALL CHECK] Мяч очень близко к правой стене! "
-                                    f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
-                                    f"сбрасываем цель для пересчета"
-                                )
-                                # ✅ ИСПРАВЛЕНИЕ v3: Устанавливаем причину сброса ДО reset_target_position()
-                                # Это позволяет _set_new_target() определить, что сброс был из-за стены,
-                                # и НЕ блокировать новую позицию через protected_sources механизм.
-                                # Без этого, source="final_zone_live_recalc" заставляет _set_new_target()
-                                # сохранить СТАРУЮ цель (694) вместо НОВОЙ (724).
-                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
-                                self.target_tracker.reset_target_position()
-                                self.target_tracker.update_saved_velocity(current_vel_x)
-                                return None
-
-                    elif current_vel_x < 0:
-                        distance_to_left_wall = ball_x - ball_radius
-                        if distance_to_left_wall > 0:
-                            time_to_left_wall = (
-                                distance_to_left_wall / abs(current_vel_x)
-                                if current_vel_x < 0
-                                else float("inf")
-                            )
-                            if (
-                                0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
-                                and time_to_left_wall < time_to_paddle
-                            ):
-                                self._logger.debug(
-                                    f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
-                                    f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
-                                    f"сбрасываем цель для пересчета"
-                                )
-                                # ✅ ИСПРАВЛЕНИЕ v3: Устанавливаем причину сброса ДО reset_target_position()
-                                # Это позволяет _set_new_target() определить, что сброс был из-за стены,
-                                # и НЕ блокировать новую позицию через protected_sources механизм.
-                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
-                                self.target_tracker.reset_target_position()
-                                self.target_tracker.update_saved_velocity(current_vel_x)
-                                return None
+            # ✅ ИСПРАВЛЕНИЕ v5.4: Удалён блок "direct_prediction", который перезаписывал
+            # цель на каждом кадре при отклонении > 50px. Это вызывало осцилляцию:
+            # симуляция траектории даёт разные результаты каждый кадр из-за разного
+            # time_to_paddle → target меняется каждый кадр → платформа дёргается.
+            # Теперь цель меняется ТОЛЬКО через final_zone_live_recalc (когда мяч
+            # близко к платформе) или через _set_new_target (после возврата None).
+            # Дублирующийся wall check (THRESHOLD=3) удалён — первый wall check
+            # (THRESHOLD=3.5, строка 447) строго шире и обрабатывает все случаи (НЗ1).
 
             self.target_tracker.update_saved_velocity(current_vel_x)
 

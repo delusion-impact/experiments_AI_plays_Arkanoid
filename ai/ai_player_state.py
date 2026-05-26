@@ -185,13 +185,24 @@ class AIPlayerStateMixin(AIPlayerProtocol):
         if not self.current_game_state:
             return False
 
-        ball_y = self.current_game_state.ball_position.y
-        paddle_y = self.current_game_state.paddle_position.y
+        # Отключаем адаптивное пропускание при высокой скорости мяча
+        ball_vel_x = (
+            self.current_game_state.ball_velocity.x
+            if hasattr(self.current_game_state, "ball_velocity")
+            else 0
+        )
         ball_vel_y = (
             self.current_game_state.ball_velocity.y
             if hasattr(self.current_game_state, "ball_velocity")
             else 0
         )
+        ball_speed = abs(ball_vel_x) + abs(ball_vel_y)
+        if ball_speed > 20:
+            self._calculation_skip_counter = 0
+            return False
+
+        ball_y = self.current_game_state.ball_position.y
+        paddle_y = self.current_game_state.paddle_position.y
 
         # Всегда выполняем расчеты если мяч движется к платформе и близко
         if ball_vel_y > 0:  # Мяч движется вниз

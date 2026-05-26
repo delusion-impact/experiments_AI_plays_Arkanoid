@@ -227,7 +227,7 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
             return None
 
         bricks = self.current_game_state.remaining_bricks
-        if len(bricks) < 3:
+        if len(bricks) < 2:
             return None
 
         # Определяем ширину колонки (все блоки примерно одинаковой ширины)
