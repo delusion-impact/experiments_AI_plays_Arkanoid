@@ -534,6 +534,13 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
     def _change_strategy_if_looping(self) -> None:
         """Обрабатывает обнаружение зацикливания - только логирование и интеллектуальное смещение"""
+        # ✅ ИСПРАВЛЕНИЕ: Декрементим кулдауны КАЖДЫЙ КАДР, независимо от детекции цикла
+        # Это гарантирует, что кулдауны не зависнут навсегда, если платформа стоит на месте
+        # и oscillation-детекторы не срабатывают (cooldown никогда не уменьшался раньше)
+        if self.loop_prevention_system["strategy_change_cooldown"] > 0:
+            self.loop_prevention_system["strategy_change_cooldown"] -= 1
+        if self.loop_prevention_system["loop_exit_cooldown"] > 0:
+            self.loop_prevention_system["loop_exit_cooldown"] -= 1
         if not self._detect_loop_pattern():
             return
 
@@ -546,6 +553,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             # ✅ СБРАСЫВАЕМ ТАЙМЕР СРАЗУ - ОДИН РАЗ НА КАЖДЫЙ ТАЙМАУТ
             # Это самая важная правка - предотвращает повторное срабатывание каждый кадр
             self.loop_prevention_system["last_brick_hit_time"] = time.time()
+            # ✅ ИСПРАВЛЕНИЕ: Сбрасываем флаг _no_brick_timeout_detected чтобы
+            # лог-сообщение могло быть напечатано снова при следующем таймауте
+            self.loop_prevention_system["_no_brick_timeout_detected"] = False
             
             # Принудительный выход из цикла - УСТАНАВЛИВАЕМ СПЕЦИАЛЬНЫЙ ФЛАГ
             self.loop_prevention_system["emergency_loop_exit"] = True
@@ -601,10 +611,6 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                     )
             return
 
-        # Уменьшаем кулдаун в любом случае
-        if self.loop_prevention_system["strategy_change_cooldown"] > 0:
-            self.loop_prevention_system["strategy_change_cooldown"] -= 1
-            
         # Если кулдаун активен - выходим
         if cooldown_active:
             return
@@ -682,7 +688,16 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                         )
                 else:
                     import random
-                    offset = random.randint(-LOOP_OFFSET_MAGNITUDE // 2, LOOP_OFFSET_MAGNITUDE // 2)
+                    # ✅ ИСПРАВЛЕНИЕ: Если таймер таймаута активен - используем РАДИКАЛЬНОЕ смещение
+                    # Это нужно чтобы реально сломать цикл, а не просто слегка подкорректировать позицию
+                    if self.loop_prevention_system.get("_no_brick_timeout_detected", False):
+                        offset = random.choice([-150, -100, 100, 150])
+                        if hasattr(self, "_logger"):
+                            self._logger.warning(
+                                f"[LOOP PREVENTION] ТАЙМАУТ БЕЗ БЛОКОВ! Применяю РАДИКАЛЬНОЕ смещение {offset}px"
+                            )
+                    else:
+                        offset = random.randint(-LOOP_OFFSET_MAGNITUDE // 2, LOOP_OFFSET_MAGNITUDE // 2)
             else:
                 import random
                 offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)

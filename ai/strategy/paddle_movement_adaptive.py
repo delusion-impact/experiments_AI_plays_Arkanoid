@@ -965,8 +965,15 @@ class PaddleMovementAdaptiveMixin:
         
         Уводит платформу в противоположный угол от мяча, чтобы принудительно
         пропустить мяч и выйти из мёртвого цикла платформа-потолок.
+        
+        ✅ ИСПРАВЛЕНИЕ:
+        - Флаг emergency_loop_exit НЕ очищается после 1 кадра
+        - Очистка происходит когда loop_exit_cooldown истекает
+        - loop_exit_cooldown декрементится в _change_strategy_if_looping() каждый кадр
+        - _emergency_exit_logged не сбрасывается пока cooldown активен (чтобы избежать спама)
         """
         emergency_target = self.loop_prevention_system.get("emergency_target_position")
+        
         if emergency_target is not None:
             if not self.loop_prevention_system.get("_emergency_exit_logged", False):
                 self._logger.critical(
@@ -984,10 +991,21 @@ class PaddleMovementAdaptiveMixin:
             if movement != 0:
                 self._update_loop_tracking(movement, int(current_x), int(target_pos))
                 self._update_smoothness_tracking(movement, current_x)
-                self.loop_prevention_system["emergency_loop_exit"] = False
-                self.loop_prevention_system["_emergency_exit_logged"] = False
+                # ✅ Флаг НЕ очищается здесь! Очистка произойдет:
+                # 1) Когда loop_exit_cooldown истечет
+                # 2) Когда будет сбит блок (reset в _check_no_brick_hit_timeout)
+                # 3) Когда загрузится новый уровень
                 return movement
-
+            
+            # Цель достигнута - ждем истечения кулдауна
+            if self.loop_prevention_system.get("loop_exit_cooldown", 0) <= 0:
+                self.loop_prevention_system["emergency_loop_exit"] = False
+                self.loop_prevention_system["emergency_target_position"] = None
+                self.loop_prevention_system["_emergency_exit_logged"] = False
+            return 0
+        
+        # Если emergency_target не задан - выходим из emergency режима
         self.loop_prevention_system["emergency_loop_exit"] = False
+        self.loop_prevention_system["emergency_target_position"] = None
         self.loop_prevention_system["_emergency_exit_logged"] = False
         return 0
