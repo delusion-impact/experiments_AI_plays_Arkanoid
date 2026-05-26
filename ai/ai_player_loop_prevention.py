@@ -103,43 +103,50 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if len(history) < threshold * 2:
             return False
 
-        # ✅ Детектор большого раскачивания платформы между двумя крайними точками
-        # Самая опасная ошибка когда мяч отбивается идеально ровно
-        if len(position_history) >= 8:
-            # Берем последние 8 позиций
-            recent = position_history[-8:]
-            min_pos = min(recent)
-            max_pos = max(recent)
-            travel_distance = max_pos - min_pos
+        # ✅ Детектор большого раскачивания платформы между двумя доминантными позициями
+        # Использует top-2 по частоте вместо min/max: это ловит паттерны когда
+        # платформа ходит 700↔150↔700↔150 (каждую позицию много раз, но min/max
+        # посещаются редко из-за шумовых позиций между ними).
+        if len(position_history) >= 14:
+            recent = position_history[-14:]
+            unique = sorted(set(recent))
+            if len(unique) >= 2:
+                top2 = sorted(unique, key=lambda p: recent.count(p), reverse=True)[:2]
+                a, b = top2[0], top2[1]
+                travel_distance = abs(b - a)
 
-            # Если платформа преодолевает больше 30 пикселей и при этом возвращается ровно назад
-            if travel_distance > 30:
-                # Проверяем что есть как минимум три полных прохода туда и обратно
-                left_extremes = sum(1 for p in recent if abs(p - min_pos) < 30)
-                right_extremes = sum(1 for p in recent if abs(p - max_pos) < 30)
-                
-                # Если мы посещали обе крайние точки минимум по 3 раза - это большой цикл
-                if left_extremes >= 3 and right_extremes >= 3:
-                    was_detected = self.loop_prevention_system.get("_big_swing_detected", False)
-                    if not was_detected and hasattr(self, "_logger"):
-                        self._logger.warning(
-                            f"[LOOP DETECTOR] ОБНАРУЖЕН БОЛЬШОЙ ЦИКЛ РАСКАЧИВАНИЯ! "
-                            f"Диапазон {min_pos} ↔ {max_pos}, дистанция={travel_distance}px"
-                        )
-                    self.loop_prevention_system["_big_swing_detected"] = True
-                    return True
+                if travel_distance > 50:
+                    proximity = max(15, int(travel_distance * 0.15))
+                    a_visits = sum(1 for p in recent if abs(p - a) < proximity)
+                    b_visits = sum(1 for p in recent if abs(p - b) < proximity)
+
+                    if a_visits >= 3 and b_visits >= 3:
+                        was_detected = self.loop_prevention_system.get("_big_swing_detected", False)
+                        if not was_detected and hasattr(self, "_logger"):
+                            self._logger.warning(
+                                f"[LOOP DETECTOR] ОБНАРУЖЕН БОЛЬШОЙ ЦИКЛ РАСКАЧИВАНИЯ! "
+                                f"Позиции: {a:.0f}↔{b:.0f} ({a_visits}+{b_visits}/{len(recent)}), "
+                                f"дистанция={travel_distance:.0f}px"
+                            )
+                        self.loop_prevention_system["_big_swing_detected"] = True
+                        return True
 
         # Ищем паттерн A <-> B циклического движения между двумя позициями
         # Только тогда когда платформа действительно двигается туда-сюда
+        # ⚠️ SKIP ZERO: movement=0 (стоим на месте) не учитывается как смена направления.
+        # Раньше zeros ломали подсчёт: -1→0 считалось как change, 0→1 как ещё один.
+        # Это давало 2 ложных change на каждый реальный, завышая счётчик быстрее
+        # порога, но одновременно позволяя пропускать настоящие циклы.
         changes = 0
-        last_movement = None
+        last_nonzero_movement = None
 
         for movement in history:
-            if last_movement is not None and movement != last_movement:
+            if movement == 0:
+                continue
+            if last_nonzero_movement is not None and movement != last_nonzero_movement:
                 changes += 1
-            last_movement = movement
+            last_nonzero_movement = movement
 
-        # Если больше 4 раз поменяли направление без прогресса - это цикл
         detected = changes >= threshold * 2
 
         if detected:
@@ -384,6 +391,88 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         return detected
 
+    def _check_cluster_oscillation(self) -> bool:
+        """
+        Детектор осцилляции между ДВУМЯ КЛАСТЕРАМИ позиций.
+        Ловит паттерн когда платформа alternates между кластером A и кластером B,
+        где каждый кластер имеет разброс X±15px, а между кластерами gap >20px.
+
+        Это ловит осцилляции в GAP между small_oscillations (max 35px)
+        и big_swing (min 100px): например 67px амплитуда 222↔290.
+        """
+        if not self._get_setting("loop_detector_paddle_oscillation"):
+            return False
+
+        position_history = self.loop_prevention_system["position_history"]
+        if len(position_history) < 20:
+            return False
+
+        recent = position_history[-20:]
+        sorted_uniq = sorted(set(recent))
+        if len(sorted_uniq) < 3:
+            return False
+
+        CLUSTER_GAP = 30
+        clusters = []
+        current_cluster = [sorted_uniq[0]]
+        for val in sorted_uniq[1:]:
+            if val - current_cluster[-1] <= CLUSTER_GAP:
+                current_cluster.append(val)
+            else:
+                clusters.append(current_cluster)
+                current_cluster = [val]
+        clusters.append(current_cluster)
+
+        if len(clusters) != 2:
+            return False
+
+        cluster_a_vals = clusters[0]
+        cluster_b_vals = clusters[1]
+        cluster_a_center = (cluster_a_vals[0] + cluster_a_vals[-1]) // 2
+        cluster_b_center = (cluster_b_vals[0] + cluster_b_vals[-1]) // 2
+        amplitude = abs(cluster_b_center - cluster_a_center)
+
+        if amplitude < 30 or amplitude > 200:
+            return False
+
+        a_set = set(cluster_a_vals)
+        b_set = set(cluster_b_vals)
+
+        in_cluster_a = sum(1 for p in recent if p in a_set)
+        in_cluster_b = sum(1 for p in recent if p in b_set)
+
+        if in_cluster_a < 3 or in_cluster_b < 3:
+            return False
+
+        if in_cluster_a + in_cluster_b < len(recent) * 0.6:
+            return False
+
+        prev_in_b = None
+        alternations = 0
+        for p in recent:
+            in_b = p in b_set
+            if prev_in_b is not None and in_b != prev_in_b:
+                alternations += 1
+            if p in a_set or p in b_set:
+                prev_in_b = in_b
+
+        cycles = alternations // 2
+        detected = cycles >= 2
+
+        if detected:
+            was_detected = self.loop_prevention_system.get("_cluster_oscillation_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] КЛАСТЕРНАЯ ОСЦИЛЛЯЦИЯ! "
+                    f"Кластеры: [{cluster_a_vals[0]}..{cluster_a_vals[-1]}]"
+                    f"↔[{cluster_b_vals[0]}..{cluster_b_vals[-1]}], "
+                    f"амплитуда={amplitude}px, циклов={cycles}, "
+                    f"покрытие={in_cluster_a}+{in_cluster_b}/{len(recent)}"
+                )
+            self.loop_prevention_system["_cluster_oscillation_detected"] = True
+
+        return detected
+
     def _check_vertical_trajectories(self) -> bool:
         """Проверяет наличие повторяющихся вертикальных траекторий мяча"""
         if not self._get_setting("loop_detector_vertical_trajectories"):
@@ -530,9 +619,13 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 self.loop_prevention_system["loop_exit_cooldown"] = 0
                 self.loop_prevention_system["loop_exit_offset"] = 0
                 self.loop_prevention_system["movement_history"].clear()
-                self.loop_prevention_system["position_history"].clear()
                 self.loop_prevention_system["trajectory_history"].clear()
-                # ✅ ИСПРАВЛЕНИЕ v5.2: При сбитии блока очищаем emergency exit
+                # ✅ При сбитии блока НЕ очищаем position_history — иначе детекторы
+                # (big_swing, cluster, paddle_oscillation) никогда не накопят
+                # 14-20 позиций для обнаружения осцилляции. Brick hit происходит
+                # каждые ~200 фреймов, а детекторам нужно ~0.3 сек (14 позиций).
+                # Раньше position_history очищался → detector data = 0 → no detection.
+                # ✅ Очищаем emergency exit — новый brick значит цикл прерван
                 self.loop_prevention_system["emergency_loop_exit"] = False
                 self.loop_prevention_system["emergency_target_position"] = None
                 self.loop_prevention_system["_emergency_exit_logged"] = False
@@ -655,6 +748,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if self._check_position_alternation():
             return True
 
+        if self._check_cluster_oscillation():
+            return True
+
         if self._check_movement_loop():
             return True
 
@@ -692,21 +788,24 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             except ImportError:
                 pass
 
-        # ✅ ИСПРАВЛЕНИЕ v5.3: Таймер безопасности НЕ срабатывает без подтверждения
-        # от паттерн-детекторов. Если таймер сработал, но ни один паттерн не обнаружен —
-        # это ложное срабатывание (блоки сбиваются нормально).
-        # Логируем WARNING и сбрасываем таймер, чтобы не спамить лог.
+        # ✅ ИСПРАВЛЕНИЕ v6.0: Таймер безопасности без паттерн-детектора — НЕ ложное срабатывание.
+        # Старая логика (v5.3): считала что timeout без паттерна = ложное срабатывание.
+        # Проблема: когда платформа уже стоит на цели (distance=0, осцилляции нет),
+        # паттерн-детекторы возвращают False, но мяч циклически отскакивает мимо последних блоков.
+        # Это "стабильный дедлок", а не ложное срабатывание.
+        # Новая логика: если timeout_fired — всегда пропускаем к emergency exit.
         if not pattern_detected:
             if timeout_fired:
                 import time
-                self.loop_prevention_system["last_brick_hit_time"] = time.time()
-                self.loop_prevention_system["_no_brick_timeout_detected"] = False
                 if hasattr(self, "_logger"):
                     self._logger.warning(
                         f"[LOOP DETECTOR] Таймер безопасности сработал без паттерн-детектора. "
-                        f"Ложное срабатывание — таймер сброшен."
+                        f"Стабильный дедлок — применяем emergency exit."
                     )
-            return
+                # Не сбрасываем таймер — emergency exit обработает его
+                # Не делаем return — пропускаем к блоку emergency exit ниже
+            else:
+                return
 
         cooldown_active = self.loop_prevention_system["strategy_change_cooldown"] > 0
 
@@ -714,11 +813,17 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         # target и принудительно ставим платформу в центр экрана.
         # Это разрывает цикл A↔B (162↔220, 377↔394).
         if self.loop_prevention_system.get("_paddle_oscillation_detected", False) or \
-           self.loop_prevention_system.get("_position_alternation_detected", False):
+           self.loop_prevention_system.get("_position_alternation_detected", False) or \
+           self.loop_prevention_system.get("_cluster_oscillation_detected", False) or \
+           self.loop_prevention_system.get("_big_swing_detected", False) or \
+           self.loop_prevention_system.get("_movement_pattern_detected", False):
             import time
             self.loop_prevention_system["last_brick_hit_time"] = time.time()
             self.loop_prevention_system["_paddle_oscillation_detected"] = False
             self.loop_prevention_system["_position_alternation_detected"] = False
+            self.loop_prevention_system["_cluster_oscillation_detected"] = False
+            self.loop_prevention_system["_big_swing_detected"] = False
+            self.loop_prevention_system["_movement_pattern_detected"] = False
             self.loop_prevention_system["position_history"].clear()
             self.loop_prevention_system["movement_history"].clear()
             if hasattr(self, 'target_tracker'):
@@ -726,6 +831,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             screen_center = getattr(self, 'screen_width', 800) // 2
             self.loop_prevention_system["emergency_loop_exit"] = True
             self.loop_prevention_system["emergency_target_position"] = screen_center
+            self.loop_prevention_system["emergency_hold_frames"] = 60
             self.loop_prevention_system["loop_exit_cooldown"] = 60
             self.loop_prevention_system["strategy_change_cooldown"] = 60
             if hasattr(self, "_logger"):
@@ -735,9 +841,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             return
         
         # ✅ Таймер безопасности — последняя линия защиты.
-        # Срабатывает ТОЛЬКО если паттерн-детектор уже подтвердил зацикливание.
-        # Это устраняет ложные срабатывания, когда блоки сбиваются нормально,
-        # но таймер по какой-то причине не был сброшен.
+        # Срабатывает при timeout_fired (с паттерном или без).
+        # При отсутствии паттерна — обрабатывает "стабильный дедлок"
+        # (платформа стоит на цели, мяч циклически отскакивает мимо блоков).
         is_emergency_eligible = (
             self.loop_prevention_system["loop_exit_cooldown"] <= 0
             and self._get_setting("emergency_loop_exit_enabled")
@@ -748,6 +854,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             self.loop_prevention_system["_no_brick_timeout_detected"] = False
             
             self.loop_prevention_system["emergency_loop_exit"] = True
+            self.loop_prevention_system["emergency_hold_frames"] = 120
 
             emergency_target = None
             if self.current_game_state and hasattr(self.current_game_state, 'ball_position'):

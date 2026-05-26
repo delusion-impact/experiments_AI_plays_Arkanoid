@@ -164,7 +164,22 @@ class PaddleMovementAdaptiveMixin:
                             )
                             self.target_tracker.reset_target_position()
                         else:
-                            return None
+                            # ✅ v6.0: Пустые отбития — принудительный пересчёт цели даже без смены траектории
+                            if (hasattr(self, 'empty_bounce_tracker') and
+                                self.empty_bounce_tracker.get("consecutive_empty_bounces", 0) >=
+                                self.empty_bounce_tracker.get("max_empty_bounces", 3)):
+                                empty_count = self.empty_bounce_tracker["consecutive_empty_bounces"]
+                                max_eb = self.empty_bounce_tracker.get("max_empty_bounces", 3)
+                                if empty_count % max_eb == 0:
+                                    self._logger.debug(
+                                        f"[NEW TARGET] Пустые отбития ({empty_count}) — "
+                                        f"принудительно пересчитываем цель"
+                                    )
+                                    self.target_tracker.reset_target_position()
+                                else:
+                                    return None
+                            else:
+                                return None
                 else:
                     return None
 
@@ -872,19 +887,24 @@ class PaddleMovementAdaptiveMixin:
         Уводит платформу в противоположный угол от мяча, чтобы принудительно
         пропустить мяч и выйти из мёртвого цикла платформа-потолок.
         
-        ✅ ИСПРАВЛЕНИЕ v5.2: Флаг очищается КАК ТОЛЬКО платформа достигает цели
-        (movement==0), а не после истечения cooldown. Иначе платформа застревает
-        в углу на 120 кадров (2 секунды), теряет все жизни и игра перезапускается.
-        Cooldown защищает только от ПОВТОРНОГО срабатывания в _change_strategy_if_looping.
+        ✅ ИСПРАВЛЕНИЕ v5.5: Платформа ОСТАЁТСЯ в emergency-позиции минимум
+        120 кадров (2 секунды), чтобы мяч гарантированно пролетел мимо.
+        Раньше emergency очищался сразу по достижении цели — paddle возвращался
+        к мячу и emergency не успевал сработать (ball never dropped).
         """
         emergency_target = self.loop_prevention_system.get("emergency_target_position")
         
         if emergency_target is not None:
+            hold_key = "emergency_hold_frames"
+            hold_frames = self.loop_prevention_system.get(hold_key, 120)
+            
             if not self.loop_prevention_system.get("_emergency_exit_logged", False):
                 self._logger.critical(
-                    f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: {emergency_target}px"
+                    f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: {emergency_target}px, "
+                    f"hold={hold_frames} frames"
                 )
                 self.loop_prevention_system["_emergency_exit_logged"] = True
+            
             corrected_target = self._clamp_paddle_position(int(emergency_target))
             self.target_tracker.set_target_position(
                 corrected_target, "emergency_loop_exit", self._logger, current_x
@@ -898,11 +918,29 @@ class PaddleMovementAdaptiveMixin:
                 self._update_smoothness_tracking(movement, current_x)
                 return movement
             
-            # ✅ Цель достигнута — ОЧИЩАЕМ emergency exit НЕМЕДЛЕННО
-            # Не ждем cooldown, чтобы платформа не застряла в углу на 2 секунды
-            self.loop_prevention_system["emergency_loop_exit"] = False
-            self.loop_prevention_system["emergency_target_position"] = None
-            self.loop_prevention_system["_emergency_exit_logged"] = False
+            # ✅ Цель достигнута — ДЕРЖИМ позицию пока hold_frames не истечёт
+            # ИЛИ мяч не пролетит мимо платформы.
+            # Это гарантирует, что emergency exit реально пропустит мяч.
+            hold_frames -= 1
+            self.loop_prevention_system[hold_key] = hold_frames
+            
+            ball_passed = False
+            if self.current_game_state:
+                ball_y = self.current_game_state.ball_position.y
+                paddle_y = self.current_game_state.paddle_position.y
+                ball_passed = ball_y > paddle_y
+            
+            if hold_frames <= 0 or ball_passed:
+                self.loop_prevention_system["emergency_loop_exit"] = False
+                self.loop_prevention_system["emergency_target_position"] = None
+                self.loop_prevention_system["_emergency_exit_logged"] = False
+                self.loop_prevention_system.pop(hold_key, None)
+                if hasattr(self, "_logger"):
+                    self._logger.critical(
+                        f"[EMERGENCY LOOP EXIT] Завершён. "
+                        f"{'Мяч пролетел мимо' if ball_passed else 'Таймаут hold_frames'}"
+                    )
+            
             return 0
         
         # Если emergency_target не задан - выходим из emergency режима
