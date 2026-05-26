@@ -46,12 +46,14 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         }
 
         # Применяем пользовательские правила из промпта "разрушение и контроль"
-        user_rules = self.learning_system.apply_user_prompt_rules(current_situation)
-
-        # Получаем рекомендации по стратегии (для будущего использования)
-        _strategy_weights = self.learning_system.get_strategy_recommendation(
-            current_situation
-        )
+        if self.learning_system is not None:
+            user_rules = self.learning_system.apply_user_prompt_rules(current_situation)
+            _strategy_weights = self.learning_system.get_strategy_recommendation(
+                current_situation
+            )
+        else:
+            user_rules = {}
+            _strategy_weights = {}
 
         # КРИТИЧНО: Для малого количества блоков (<=10) ВСЕГДА используем точное прицеливание
         # КРИТИЧНО: Для последнего кирпича (<=1) ПРИНУДИТЕЛЬНО используем максимально точное прицеливание
@@ -131,14 +133,15 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     f"для {bricks_count} кирпичей! Используем fallback с прицеливанием."
                 )
 
-            # ✅ ИСПРАВЛЕНО: Удален бесконечный рекурсивный вызов
-            # Возвращаем результат расчета вместо рекурсии
-            if optimal_position is None:
-                optimal_position = self._calculate_fallback_position(
-                    landing_x, ball_y, zones, bricks_count
-                )
+            # Если точное прицеливание сработало — возвращаем результат
+            if optimal_position is not None:
+                return int(optimal_position)
 
-            return int(optimal_position)
+            # ⚠️ ИСПРАВЛЕНИЕ: Если precision_priority=True, но bricks > 10,
+            # calculate_precise_position_for_few_bricks вернул None.
+            # Вместо fallback на landing_x (центр) — продолжаем к другим стратегиям:
+            # calculate_position_for_max_destruction (≤15 блоков) или
+            # target_selector + calculate_position_with_target_brick (все блоки).
 
         # На поздних этапах используем стратегию максимизации разрушений
         if bricks_count <= 15:
@@ -159,9 +162,11 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     ),
                     "confidence": self.config.confidence_default,
                 }
-                success_prob = self.learning_system.predict_success_probability(
-                    action_plan
-                )
+                success_prob = 1.0
+                if self.learning_system is not None:
+                    success_prob = self.learning_system.predict_success_probability(
+                        action_plan
+                    )
                 if success_prob > self.config.success_probability_threshold:
                     if self.separation_zone_tracker.target_position_set:
                         target_pos = self.separation_zone_tracker.target_position
@@ -361,7 +366,9 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 ),
                 "confidence": 0.8,
             }
-            success_prob = self.learning_system.predict_success_probability(action_plan)
+            success_prob = 1.0
+            if self.learning_system is not None:
+                success_prob = self.learning_system.predict_success_probability(action_plan)
             if (
                 success_prob > self.config.low_success_probability_threshold
                 or bricks_count <= self.config.precision_priority_threshold
@@ -464,23 +471,24 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 optimal_position = self.screen_width - safe_margin - paddle_half_width
 
             # Учитываем предпочтения позиций
-            position_preference = self.learning_system.get_optimal_position_preference(
-                int(optimal_position)
-            )
-            if position_preference < 0.4:
-                if not self.separation_zone_tracker.target_position_set:
-                    for offset in range(
-                        self.config.paddle_zone_offset_range[0],
-                        self.config.paddle_zone_offset_range[1],
-                        self.config.paddle_zone_offset_step,
-                    ):
-                        test_x = int(optimal_position) + offset
-                        if min_position <= test_x <= max_position:
-                            pref = self.learning_system.get_optimal_position_preference(
-                                test_x
-                            )
-                            if pref > 0.6:
-                                return test_x
+            if self.learning_system is not None:
+                position_preference = self.learning_system.get_optimal_position_preference(
+                    int(optimal_position)
+                )
+                if position_preference < 0.4:
+                    if not self.separation_zone_tracker.target_position_set:
+                        for offset in range(
+                            self.config.paddle_zone_offset_range[0],
+                            self.config.paddle_zone_offset_range[1],
+                            self.config.paddle_zone_offset_step,
+                        ):
+                            test_x = int(optimal_position) + offset
+                            if min_position <= test_x <= max_position:
+                                pref = self.learning_system.get_optimal_position_preference(
+                                    test_x
+                                )
+                                if pref > 0.6:
+                                    return test_x
 
             in_separation_zone = (
                 zones["separation_zone_start"] <= ball_y < zones["paddle_zone_start"]

@@ -577,50 +577,74 @@ class PaddleMovementAdaptiveMixin:
             f"[DEBUG FINAL ZONE] ball_y={ball_y:.1f}, dist_to_paddle={distance_to_paddle_y:.1f}, in_final_zone={in_final_intercept_zone}"
         )
 
-        # ✅ ФИНАЛЬНОЕ ИСПРАВЛЕНИЕ:
-        # ✅ КОГДА МЯЧ БЛИЗКО - ОБНОВЛЯЕМ ЦЕЛЬ НА КАЖДОМ КАДРЕ!
-        # ✅ Никогда больше не используем старую цель. Всегда актуальное предсказание.
+        # ✅ ИСПРАВЛЕНИЕ: Обновляем цель на КАЖДОМ КАДРЕ для всех расстояний.
+        # Раньше live-обновление работало только при time_to_meeting < 25 кадров,
+        # что приводило к залипанию платформы на старой цели при изменении траектории мяча.
+        # Теперь: при каждом вхождении в _handle_fixed_target пересчитываем актуальную точку
+        # пересечения и обновляем цель. Это гарантирует, что платформа ВСЕГДА следует за мячом.
         if self.current_game_state:
             ball_y = self.current_game_state.ball_position.y
             paddle_y = self.current_game_state.paddle_position.y
             ball_vel_y = self.current_game_state.ball_velocity.y
 
             if ball_vel_y > 0:
-                time_to_meeting = (paddle_y - ball_y) / ball_vel_y
-                # ✅ Если осталось меньше 25 кадров до падения мяча:
-                if time_to_meeting < 25:
-                    live_target = None
-                    try:
-                        if getattr(self, "trajectory_predictor", None) is not None:
-                            intersection_point = (
-                                self.trajectory_predictor.predict_paddle_intersection(
-                                    self.current_game_state,
-                                    self.current_game_state.paddle_position.y,
-                                )
-                            )
-                            if intersection_point is not None:
-                                live_target = intersection_point.x
-                    except Exception:
-                        live_target = None
+                # ⚠️ ИСПРАВЛЕНИЕ: Прямой расчёт точки пересечения с учётом отскоков от стен.
+                # НЕ используем trajectory_predictor.predict_paddle_intersection() — у него
+                # кэш с квантованием 5px, который возвращает устаревшие результаты.
+                # Вместо этого вычисляем landing_x напрямую: симулируем полёт мяча с учётом
+                # отскоков от стен. Это гарантирует 100% актуальные данные на каждом кадре.
+                ball_x = self.current_game_state.ball_position.x
+                ball_vel_x = self.current_game_state.ball_velocity.x
+                ball_radius = 8  # DEFAULT_BALL_RADIUS
 
-                    if live_target is None:
-                        # ✅ Фоллбэк: если предсказание недоступно, едем ПРЯМО ПОД МЯЧ
-                        live_target = self.current_game_state.ball_position.x
+                time_to_paddle = (paddle_y - ball_y) / ball_vel_y
+                min_x = ball_radius
+                max_x = self.screen_width - ball_radius
+                sim_x = ball_x
+                sim_vx = ball_vel_x
+                remaining = time_to_paddle
 
-                    corrected_target = self._clamp_paddle_position(int(live_target))
-                    self.target_tracker.set_target_position(
-                        corrected_target,
-                        "final_zone_live_recalc",
-                        self._logger,
-                        current_x,
-                    )
-                    current_target = corrected_target
-                    self._logger.debug(
-                        f"[FINAL FIX][LIVE TARGET UPDATE] "
-                        f"time_to_meeting={time_to_meeting:.1f} кадров, "
-                        f"актуальная позиция мяча={self.current_game_state.ball_position.x:.1f}px, "
-                        f"актуальная цель={current_target:.1f}px"
-                    )
+                while remaining > 0.01 and abs(sim_vx) > 0.001:
+                    new_x = sim_x + sim_vx * remaining
+                    if new_x < min_x:
+                        t_wall = (sim_x - min_x) / abs(sim_vx) if sim_vx < 0 else 0
+                        if 0 < t_wall < remaining:
+                            sim_x = min_x
+                            remaining -= t_wall
+                            sim_vx = -sim_vx
+                        else:
+                            sim_x = new_x
+                            break
+                    elif new_x > max_x:
+                        t_wall = (max_x - sim_x) / sim_vx if sim_vx > 0 else 0
+                        if 0 < t_wall < remaining:
+                            sim_x = max_x
+                            remaining -= t_wall
+                            sim_vx = -sim_vx
+                        else:
+                            sim_x = new_x
+                            break
+                    else:
+                        sim_x = new_x
+                        break
+
+                live_target = int(sim_x)
+
+                corrected_target = self._clamp_paddle_position(int(live_target))
+                self.target_tracker.set_target_position(
+                    corrected_target,
+                    "final_zone_live_recalc",
+                    self._logger,
+                    current_x,
+                )
+                current_target = corrected_target
+                time_to_meeting = (paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 0
+                self._logger.debug(
+                    f"[FINAL FIX][LIVE TARGET UPDATE] "
+                    f"time_to_meeting={time_to_meeting:.1f} кадров, "
+                    f"актуальная позиция мяча={self.current_game_state.ball_position.x:.1f}px, "
+                    f"актуальная цель={current_target:.1f}px"
+                )
 
         if self.current_game_state:
             # ✅ [FINAL FIX] Если цель установлена из финальной зоны - полностью пропускаем ВСЕ проверки и перезаписи
@@ -644,101 +668,66 @@ class PaddleMovementAdaptiveMixin:
             else:
                 predicted_landing_x = intersection_point.x
 
-            # ✅ КРИТИЧНОЕ ИСПРАВЛЕНИЕ: Если активен emergency_loop_exit - игнорируем ВСЕ блокировки!
+            # ✅ Emergency loop exit — ПОСЛЕДНЯЯ ЛИНИЯ ОБОРОНЫ.
+            # Срабатывает только когда no_brick_hit_timeout (>3с без сбития блоков).
+            # Принудительно уводит платформу в противоположный угол (intentional miss),
+            # что приводит к потере жизни и сбросу мяча на платформу.
+            # Это единственный гарантированный способ разорвать мёртвый цикл.
+            # Благодаря live-трекингу (final_zone_live_recalc на каждом кадре)
+            # этот exit срабатывает ГОРАЗДО реже, но когда срабатывает — работает.
             emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
             
-            # Проверяем включен ли emergency exit в настройках
             emergency_enabled = True
             if hasattr(self, '_get_setting'):
                 emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
             
-            # ✅ ДОБАВЛЕНИЕ: Если активен emergency_loop_exit и разрешено в настройках - используем emergency_target_position!
             if emergency_loop_exit and emergency_enabled:
                 emergency_target = self.loop_prevention_system.get("emergency_target_position")
                 if emergency_target is not None:
                     self._logger.critical(
-                        f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНО устанавливаем цель в противоположный угол: {emergency_target}px"
+                        f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: {emergency_target}px"
                     )
                     corrected_target = self._clamp_paddle_position(int(emergency_target))
                     self.target_tracker.set_target_position(
                         corrected_target, "emergency_loop_exit", self._logger, current_x
                     )
                     current_target = corrected_target
-                    # Пропускаем всю остальную логику - едем прямо в emergency_target
                     target_pos = int(current_target)
-                    distance_to_target = abs(current_x - target_pos)
                     movement = (
                         1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
                     )
                     if movement != 0:
-                        self._logger.critical(
-                            f"[EMERGENCY LOOP EXIT] Принудительное движение: {movement}, distance={distance_to_target:.1f}px"
-                        )
                         self._update_loop_tracking(movement, int(current_x), int(target_pos))
                         self._update_smoothness_tracking(movement, current_x)
                         return movement
                     else:
-                        # Уже на месте - сбрасываем флаг
                         self.loop_prevention_system["emergency_loop_exit"] = False
-                        self._logger.critical(
-                            "[EMERGENCY LOOP EXIT] Достигли emergency_target - сбрасываем флаг"
-                        )
                         return 0
             
-            if current_source == "final_zone_live_recalc" and not emergency_loop_exit:
+            if current_source == "final_zone_live_recalc":
                 # ✅ Полностью отключаем ВСЕ проверки, фильтры, корректировки и перезаписи
                 # Цель была вычислена как самая последняя актуальная позиция - не трогаем её
                 self._logger.debug(
                     "[FINAL FIX] Цель установлена из final_zone_live_recalc - пропускаем все проверки и перезаписи"
                 )
             else:
-                # ✅ Если emergency_loop_exit активен - игнорируем все блокировки и применяем смещение
-                if emergency_loop_exit:
-                    self._logger.critical(
-                        "[EMERGENCY LOOP EXIT] Игнорируем блокировки final_zone_live_recalc! "
-                        f"Применяем принудительное смещение для выхода из цикла"
-                    )
-                
-                # КРИТИЧНО: Не перезаписываем позицию для последнего кирпича (last_brick_precision)
-                # Это предотвращает зацикливание между direct_prediction и last_brick_precision
-                current_source_check = (
-                    self.target_tracker.get_target_source()
-                    if hasattr(self.target_tracker, "get_target_source")
-                    else None
-                )
-                is_last_brick_target = current_source_check == "last_brick_precision"
-
-                # Также защищаем позиции few_bricks и precision от перезаписи
-                # ✅ [FINAL FIX] Добавлен final_zone_live_recalc как высший приоритет защищённого источника
-                # Этот источник устанавливается когда до падения мяча меньше 25 кадров
-                # Никогда не перезаписываем его - это последняя актуальная точка перехвата
-                is_precision_target = current_source_check in (
-                    "last_brick_precision",
-                    "few_bricks",
-                    "precision",
-                    "final_zone_live_recalc",
-                )
+                # ⚠️ Защита источников цели удалена — live-обновление траектории
+                # теперь работает на каждом кадре для всех расстояний, и защита
+                # старой цели приводила к залипанию платформы на неактуальной позиции.
 
                 if abs(current_target - predicted_landing_x) > 50:
-                    if is_last_brick_target or is_precision_target:
-                        self._logger.debug(
-                            f"[FIXED TARGET] Защита от зацикливания: не перезаписываем {current_source_check} "
-                            f"(разница {abs(current_target - predicted_landing_x):.1f}px)"
-                        )
-                        # Не перезаписываем - сохраняем текущую цель для последнего кирпича
-                    else:
-                        self._logger.debug(
-                            f"[FIXED TARGET] Целевая позиция ({current_target:.1f}px) не соответствует "
-                            f"предсказанной позиции приземления ({predicted_landing_x:.1f}px, разница: {abs(current_target - predicted_landing_x):.1f}px), "
-                            f"используем предсказанную позицию напрямую"
-                        )
-                        corrected_target = self._clamp_paddle_position(
-                            int(predicted_landing_x)
-                        )
-                        self.target_tracker.set_target_position(
-                            corrected_target, "direct_prediction", self._logger, current_x
-                        )
-                        current_target = corrected_target
+                    self._logger.debug(
+                        f"[FIXED TARGET] Целевая позиция ({current_target:.1f}px) не соответствует "
+                        f"предсказанной позиции приземления ({predicted_landing_x:.1f}px, разница: {abs(current_target - predicted_landing_x):.1f}px), "
+                        f"используем предсказанную позицию напрямую"
+                    )
+                    corrected_target = self._clamp_paddle_position(
+                        int(predicted_landing_x)
+                    )
+                    self.target_tracker.set_target_position(
+                        corrected_target, "direct_prediction", self._logger, current_x
+                    )
+                    current_target = corrected_target
 
                 # ✅ Проверки стен и остальная логика выполняется только если это НЕ final_zone_live_recalc
                 ball_x = self.current_game_state.ball_position.x

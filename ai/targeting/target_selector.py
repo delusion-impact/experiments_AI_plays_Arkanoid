@@ -286,7 +286,6 @@ class TargetSelector:
             game_state, paddle_y
         )
         landing_x = intersection_point.x if intersection_point is not None else game_state.paddle_position.x
-        paddle_center = game_state.paddle_position.x
         paddle_half_width = self.config.paddle.width / 2
 
         # Тестируем различные углы удара (смещения на платформе)
@@ -298,16 +297,11 @@ class TargetSelector:
             # Вычисляем позицию отскока на платформе
             bounce_x = landing_x - (offset * paddle_half_width)
 
-            # Ограничиваем границами платформы
-            min_bounce_x = paddle_center - paddle_half_width
-            from ai.config import PaddleConfig
-
-            boundary_offset = (
-                self.config.paddle.boundary_offset
-                if hasattr(self, "config")
-                else PaddleConfig.boundary_offset
-            )
-            max_bounce_x = paddle_center + paddle_half_width - boundary_offset
+            # ⚠️ ИСПРАВЛЕНИЕ: Раньше клиппинг был к ТЕКУЩЕЙ позиции платформы (paddle_center).
+            # Теперь клиппинг к ГРАНИЦАМ ЭКРАНА, что позволяет тестировать
+            # любые достижимые позиции платформы для создания нужного угла отскока.
+            min_bounce_x = paddle_half_width
+            max_bounce_x = self.screen_width - paddle_half_width
             bounce_x = max(min_bounce_x, min(max_bounce_x, bounce_x))
 
             # Получаем точку пересечения с платформой

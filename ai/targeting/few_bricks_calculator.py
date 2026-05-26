@@ -68,7 +68,7 @@ def calculate_precise_position_for_few_bricks(
 
     if intersection_point is None:
         return _calculate_fallback_position(
-            landing_x, bricks, is_critical, paddle_half_width, screen_width, config
+            landing_x, bricks, is_critical, paddle_half_width, screen_width, config, game_state
         )
 
     best_position = _find_best_position_by_simulation(
@@ -84,7 +84,7 @@ def calculate_precise_position_for_few_bricks(
 
     if best_position is None:
         best_position = _calculate_fallback_position(
-            landing_x, bricks, is_critical, paddle_half_width, screen_width, config
+            landing_x, bricks, is_critical, paddle_half_width, screen_width, config, game_state
         )
 
     if best_position is not None:
@@ -106,6 +106,7 @@ def _calculate_fallback_position(
     paddle_half_width: float,
     screen_width: int,
     config: Any,
+    game_state: Optional[GameState] = None,
 ) -> float:
     """Рассчитывает упрощённую позицию когда предсказание траектории не доступно."""
     if is_critical:

@@ -580,53 +580,84 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             LOOP_STRATEGY_CHANGE_COOLDOWN
         )
 
-
-
-        # ✅ Интеллектуальный выход из зацикливания: добавляем смещение в точку отбития для изменения траектории мяча
-        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0 if hasattr(self, 'empty_bounce_tracker') else 0
+        # ✅ ИСПРАВЛЕНИЕ: При обнаружении цикла ПЫТАЕМСЯ ПРИЦЕЛИТЬСЯ В БЛОКИ
+        # Вместо случайного смещения (которое часто не помогает, особенно при 1-5 блоках),
+        # сначала пытаемся использовать систему прицеливания для попадания в оставшиеся блоки.
+        # Это решает проблему "тотального зацикливания" когда блоки есть, но AI их не видит.
+        bricks_remaining = 0
+        if (hasattr(self, 'current_game_state') and self.current_game_state
+                and hasattr(self.current_game_state, 'remaining_bricks')
+                and self.current_game_state.remaining_bricks):
+            bricks_remaining = len(self.current_game_state.remaining_bricks)
         
-        # Для большого раскачивания используем фиксированное сильное смещение а не случайное
-        if len(self.loop_prevention_system["position_history"]) >= 8:
-            recent = self.loop_prevention_system["position_history"][-8:]
-            travel_distance = max(recent) - min(recent)
-            if travel_distance > 400:
-                # Это большой цикл - используем гарантированный сильный сдвиг в одну сторону
-                # Смещаем точку отбития на 60 пикселей от центра платформы
-                offset = LOOP_OFFSET_MAGNITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGNITUDE
-                if hasattr(self, "_logger"):
-                    self._logger.warning(
-                        f"[LOOP PREVENTION] БОЛЬШОЙ ЦИКЛ! Применяю принудительное смещение {offset}px"
-                    )
-            elif travel_distance <= 9:
-                # ✅ Угловой осциллятор - используем фиксированное смещение а не случайное
-                # Случайные смещения до 25px не выводят из этого паттерна
-                offset = LOOP_OFFSET_MAGNITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGNITUDE
-                if hasattr(self, "_logger"):
-                    self._logger.warning(
-                        f"[LOOP PREVENTION] УГЛОВОЙ ОСЦИЛЛЯТОР! Применяю ПОЛНОЕ смещение {offset}px"
-                    )
+        targeting_applied = False
+        if bricks_remaining > 0:
+            try:
+                landing_x = self._predict_exact_landing_position()
+                ball_y = self.current_game_state.ball_position.y
+                zones = {
+                    "separation_zone_start": self.separation_zone_tracker.separation_zone_start,
+                    "paddle_zone_start": self.separation_zone_tracker.paddle_zone_start,
+                }
+                target_position = self._calculate_target_position(landing_x, ball_y, zones)
+                
+                if target_position is not None:
+                    self.loop_prevention_system["loop_exit_offset"] = 0
+                    self.loop_prevention_system["emergency_target_position"] = int(target_position)
+                    self.loop_prevention_system["loop_exit_cooldown"] = LOOP_STRATEGY_CHANGE_COOLDOWN
+                    
+                    targeting_applied = True
+                    
+                    if hasattr(self, 'target_tracker'):
+                        self.target_tracker.reset_target_position()
+                        if hasattr(self, "_logger"):
+                            self._logger.info(
+                                f"[LOOP PREVENTION] Принудительное прицеливание в блоки после обнаружения цикла. "
+                                f"Цель: {target_position:.0f}px, блоков осталось: {bricks_remaining}"
+                            )
+            except Exception:
+                # Если прицеливание не удалось — fallback на случайные смещения
+                pass
+        
+        if not targeting_applied:
+            # ✅ Fallback: случайные смещения если блоков нет или прицеливание не удалось
+            ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0 if hasattr(self, 'empty_bounce_tracker') else 0
+            
+            # Для большого раскачивания используем фиксированное сильное смещение
+            if len(self.loop_prevention_system["position_history"]) >= 8:
+                recent = self.loop_prevention_system["position_history"][-8:]
+                travel_distance = max(recent) - min(recent)
+                if travel_distance > 400:
+                    offset = LOOP_OFFSET_MAGNITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGNITUDE
+                    if hasattr(self, "_logger"):
+                        self._logger.warning(
+                            f"[LOOP PREVENTION] БОЛЬШОЙ ЦИКЛ! Применяю принудительное смещение {offset}px"
+                        )
+                elif travel_distance <= 9:
+                    offset = LOOP_OFFSET_MAGNITUDE if ceiling_bounces % 2 == 0 else -LOOP_OFFSET_MAGNITUDE
+                    if hasattr(self, "_logger"):
+                        self._logger.warning(
+                            f"[LOOP PREVENTION] УГЛОВОЙ ОСЦИЛЛЯТОР! Применяю ПОЛНОЕ смещение {offset}px"
+                        )
+                else:
+                    import random
+                    offset = random.randint(-LOOP_OFFSET_MAGNITUDE // 2, LOOP_OFFSET_MAGNITUDE // 2)
             else:
-                # Обычный маленький цикл - небольшое случайное смещение
                 import random
-                offset = random.randint(-LOOP_OFFSET_MAGNITUDE // 2, LOOP_OFFSET_MAGNITUDE // 2)
-        else:
-            import random
-            offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)
+                offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)
 
-        # Сохраняем смещение которое будет применено к целевой позиции
-        self.loop_prevention_system["loop_exit_offset"] = offset
-        self.loop_prevention_system["loop_exit_cooldown"] = (
-            LOOP_STRATEGY_CHANGE_COOLDOWN
-        )
+            # Сохраняем смещение
+            self.loop_prevention_system["loop_exit_offset"] = offset
+            self.loop_prevention_system["loop_exit_cooldown"] = LOOP_STRATEGY_CHANGE_COOLDOWN
 
-        # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: При изменении траектории СБРАСЫВАЕМ ЦЕЛЕВУЮ ПОЗИЦИЮ
-        # Это заставляет платформу немедленно пересчитать цель с учетом нового смещения
+        # ✅ При изменении траектории СБРАСЫВАЕМ ЦЕЛЕВУЮ ПОЗИЦИЮ
         if hasattr(self, 'target_tracker'):
             self.target_tracker.reset_target_position()
             if hasattr(self, "_logger"):
                 self._logger.debug(
                     f"[LOOP PREVENTION] Целевая позиция сброшена после изменения траектории. "
-                    f"Применено смещение {offset}px, траектория будет пересчитана на следующем кадре."
+                    f"{'Применено прицеливание в блоки' if targeting_applied else f'Применено смещение {offset}px'}, "
+                    f"траектория будет пересчитана на следующем кадре."
                 )
 
     def _apply_alternative_strategy(self, optimal_position: int) -> int:

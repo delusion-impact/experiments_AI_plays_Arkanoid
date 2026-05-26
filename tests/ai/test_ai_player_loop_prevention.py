@@ -44,6 +44,21 @@ class TestAIPlayerLoopPreventionMixin:
             "last_brick_hit_time": 0,  # Добавлено
         }
 
+        # Settings manager with all required detector keys
+        player.settings_manager = Mock()
+        player.settings_manager.settings = {
+            "loop_detection_enabled": True,
+            "loop_detector_big_swing": True,
+            "loop_detector_movement_pattern": True,
+            "loop_detector_small_oscillations": True,
+            "loop_detector_corner_oscillator": True,
+            "loop_detector_vertical_trajectories": True,
+            "loop_detector_ceiling_bounces": True,
+            "loop_detector_y_position_loop": True,
+            "loop_detector_vertical_bounce_loop": True,
+            "loop_detector_no_brick_hit_timeout": True,
+        }
+
         # Smoothness system
         player.smoothness_system = {
             "recent_movements": [],

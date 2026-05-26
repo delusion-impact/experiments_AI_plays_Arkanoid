@@ -198,8 +198,8 @@ class PositionCalculator:
         for offset in test_offsets:
             bounce_x = landing_x - (offset * paddle_half_width)
 
-            min_bounce_x = paddle_center - paddle_half_width
-            max_bounce_x = paddle_center + paddle_half_width
+            min_bounce_x = paddle_half_width + self.config.paddle.boundary_offset
+            max_bounce_x = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
             bounce_x = max(min_bounce_x, min(max_bounce_x, bounce_x))
 
             after_bounce_trajectory = (

@@ -682,12 +682,18 @@ class SettingsManager:
         Raises:
             ValueError: Если скорость вне допустимого диапазона
         """
+        # ⚠️ ВАЖНО: Если настройки не загружены (lazy_load=True) — загружаем их
+        # перед записью, иначе save_settings() перезапишет файл только дефолтными
+        # ключами (без loop-детекторов)
+        if not self._loaded:
+            self.load_settings()
+
         # Используем метод из констант для проверки
         if not SettingsConstants.validate_ball_speed_range(speed):
             max_speed = SettingsConstants.get_max_ball_speed()
+
             raise ValueError(
-                f"Скорость мяча должна быть в диапазоне от "
-                f"{SettingsConstants.MIN_BALL_SPEED} до {max_speed}"
+                f"Скорость мяча должна быть от 1 до {max_speed}, получено {speed}"
             )
 
         self._settings["ball_speed"] = speed
@@ -716,6 +722,8 @@ class SettingsManager:
         Args:
             value: True для удаления логов при старте, False для сохранения
         """
+        if not self._loaded:
+            self.load_settings()
         self._settings["delete_ai_logs_on_start"] = bool(value)
         self._dirty = True  # Отмечаем как измененные
         self.save_settings()

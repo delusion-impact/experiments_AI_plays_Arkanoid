@@ -4,22 +4,14 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="753b4a65-128b-4ea0-a8c1-974d9354b9d3" name="Changes" comment="">
+    <list default="true" id="753b4a65-128b-4ea0-a8c1-974d9354b9d3" name="Changes" comment="ф">
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/ai/session_20260525_203611_571.json" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/ai/session_20260525_224804_484.json" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/error_log.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_20-10-27/ai_player_1.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_20-19-42/ai_player_1.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_20-19-42/ai_player_2.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_20-35-41/ai_player_1.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_20-35-41/ai_player_2.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_20-36-11/ai_player_1.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_20-36-11/ai_player_2.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_22-34-33/ai_player_1.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_22-48-04/ai_player_1.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_22-48-04/ai_player_2.log" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/logs/game/2026-05-25_22-48-04/ai_player_3.log" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/ai_player.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/ai_player.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/ai_player_loop_prevention.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/ai_player_loop_prevention.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/positioning/positioning_optimization.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/positioning/positioning_optimization.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/targeting/position_calculator.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/targeting/position_calculator.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/targeting/target_selector.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/targeting/target_selector.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -70,6 +62,7 @@
       <recent name="C:\Users\adm\PycharmProjects\AI_plays_Arkanoid\logs" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\adm\PycharmProjects\AI_plays_Arkanoid" />
       <recent name="C:\Users\adm\PycharmProjects\AI_plays_Arkanoid\.kilo" />
       <recent name="C:\Users\adm\PycharmProjects\AI_plays_Arkanoid\.docs\reports\old2" />
       <recent name="C:\Users\adm\PycharmProjects\AI_plays_Arkanoid\.docs\reports" />
@@ -151,6 +144,7 @@
     <MESSAGE value="Корень проблемы (было ДВЕ причины):&#10;Pre-bounce телепортация в game_loop_physics_ball.py — перемещала мяч на платформу за кадр до столкновения&#10;Зона детекта 75px в check_paddle_collisions — мяч детектировался как &quot;попавший в платформу&quot; когда был ещё на 75px выше неё, что вызывало &quot;виртуальный отскок&quot; посередине экрана (именно это и было основной причиной исчезновения)&#10;Что изменено:" />
     <MESSAGE value="ИСПРАВЛЕНИЕ МАГИЧЕСКИХ ЗНАЧЕНИЙ" />
     <MESSAGE value="ИСПРАВЛЕНИЕ сброса скорости мяча и перезаписи файла настроек" />
-    <option name="LAST_COMMIT_MESSAGE" value="ИСПРАВЛЕНИЕ сброса скорости мяча и перезаписи файла настроек" />
+    <MESSAGE value="ф" />
+    <option name="LAST_COMMIT_MESSAGE" value="ф" />
   </component>
 </project>

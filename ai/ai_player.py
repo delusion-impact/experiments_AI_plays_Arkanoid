@@ -585,9 +585,13 @@ class AIPlayer(
     def get_optimal_paddle_position(self) -> float:
         """
         Рассчитывает оптимальную позицию платформы для отбивания мяча.
-        Использует многоуровневую систему принятия решений с приоритетами.
+        Использует многоуровневую систему принятия решений с приоритетами:
+        - Прицеливание в конкретные блоки через TargetSelector + PositionCalculator
+        - Максимизация разрушений через тест 9 углов отскока
+        - Точное прицеливание для малого количества блоков (1-10)
 
-        ✅ Полная реализация, восстановлена из модуля позиционирования
+        ⚠️ ВАЖНО: Метод делегирует всю логику в _calculate_target_position(),
+        который объединяет все стратегии прицеливания.
         """
         if not self.current_game_state:
             return self.screen_width / 2.0
@@ -595,26 +599,29 @@ class AIPlayer(
         game_state = self.current_game_state
         ball_y = game_state.ball_position.y
         vel_y = game_state.ball_velocity.y
-        game_state.paddle_position.y
 
-        # ✅ Специальная логика для отскоков от потолка
+        # Специальная логика для отскоков от потолка
         if ball_y < 30 and vel_y > 0:
             return self._handle_ceiling_bounce_positioning()
 
-        # ✅ Стандартное предсказание точки приземления мяча
+        # Стандартное предсказание точки приземления мяча
         landing_x = self._predict_exact_landing_position()
 
-        # ✅ Специальная логика точного прицеливания при малом количестве кирпичей
-        precise_position = self._calculate_precise_position_for_few_bricks(landing_x)
-        if precise_position is not None:
-            return precise_position
+        # Формируем словарь зон для системы прицеливания
+        zones = {
+            "separation_zone_start": self.separation_zone_tracker.separation_zone_start,
+            "paddle_zone_start": self.separation_zone_tracker.paddle_zone_start,
+        }
 
-        # ✅ Стандартный расчет оптимальной позиции с коррекцией
-        optimized_position = self.position_optimizer.optimize_position(
-            landing_x, ball_y, vel_y, self.separation_zone_tracker
-        )
-
-        return optimized_position
+        # Используем ПОЛНУЮ систему прицеливания через _calculate_target_position(),
+        # который объединяет:
+        # - Для ≤10 блоков: точное прицеливание по углу (few_bricks_optimizer)
+        # - Для ≤15 блоков: calculate_position_for_max_destruction (тест 9 углов)
+        # - Для всех блоков: target_selector → calculate_position_with_target_brick
+        # Ранее метод вызывал position_optimizer.optimize_position() который был passthrough
+        # и всегда возвращал landing_x без каких-либо смещений — это и было корневой причиной
+        # того, что AI не использовал прицеливание и блоки оставались несбитыми.
+        return self._calculate_target_position(landing_x, ball_y, zones)
 
     def get_optimal_ball_speed(self) -> int:
         """Временная стабильная реализация"""

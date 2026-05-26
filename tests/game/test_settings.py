@@ -10,7 +10,7 @@ class TestSettingsConstants:
 
     def test_default_ball_speed(self):
         """Тест скорости мяча по умолчанию."""
-        assert SettingsConstants.DEFAULT_BALL_SPEED == 25
+        assert SettingsConstants.DEFAULT_BALL_SPEED == 5
         assert SettingsConstants.MIN_BALL_SPEED == 1
         assert SettingsConstants.MAX_BALL_SPEED == 30
 
@@ -47,11 +47,31 @@ class TestSettingsValidator:
 
     def test_validate_settings(self):
         """Тест валидации настроек."""
-        settings = {"ball_speed": 6, "delete_ai_logs_on_start": True}
+        settings = {
+            "ball_speed": 6,
+            "delete_ai_logs_on_start": True,
+            "music_on_start": False,
+            "version": 1,
+            "loop_detection_enabled": True,
+            "loop_detector_big_swing": True,
+            "loop_detector_movement_pattern": True,
+            "loop_detector_small_oscillations": True,
+            "loop_detector_corner_oscillator": True,
+            "loop_detector_vertical_trajectories": True,
+            "loop_detector_ceiling_bounces": True,
+            "loop_detector_y_position_loop": True,
+            "loop_detector_vertical_bounce_loop": True,
+            "loop_detector_no_brick_hit_timeout": True,
+            "emergency_loop_exit_enabled": True,
+        }
         validated = SettingsValidator.validate_settings(settings)
 
         assert validated["ball_speed"] == 6
         assert validated["delete_ai_logs_on_start"] is True
+        assert validated["music_on_start"] is False
+        assert validated["version"] == 1
+        assert validated["loop_detection_enabled"] is True
+        assert validated["emergency_loop_exit_enabled"] is True
 
 
 class TestSettingsManager:

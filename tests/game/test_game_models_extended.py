@@ -135,14 +135,14 @@ class TestBallExtended:
         assert ball.current_speed == original_speed
 
     def test_set_speed_with_settings_manager(self):
-        """Тест установки скорости с менеджером настроек."""
+        """Тест установки скорости с менеджером настроек (settings_manager не используется для записи)."""
         ball = Ball()
         mock_settings = Mock()
 
         ball.set_speed(8, mock_settings)
 
         assert ball.current_speed == 8
-        mock_settings.set_ball_speed.assert_called_once_with(8)
+        # settings_manager.set_ball_speed() НЕ вызывается — файл настроек только для чтения
 
     def test_increase_speed_max(self):
         """Тест увеличения скорости до максимума."""

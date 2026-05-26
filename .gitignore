@@ -2,6 +2,7 @@
 __pycache__/
 *.py[codz]
 *$py.class
+*.pyc
 
 # C extensions
 *.so
@@ -252,3 +253,6 @@ node_modules/
 /ai/ai/logs/
 /logs/ai/
 /logs/game/
+# All __pycache__ directories (any depth) and their contents
+**/__pycache__/
+.idea/workspace.xml

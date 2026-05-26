@@ -503,6 +503,10 @@ def handle_all_lives_lost_after_ball_loss(
     # Рассчитываем время игры и сохраняем результат
     game_time_seconds = int(time.time() - game_start_time)
 
+    # ⚠️ ИСПРАВЛЕНИЕ: Удалён вызов on_game_end() здесь, так как этот вызов
+    # дублируется в handle_game_restart_training(), которая вызывается ниже на стр. 551.
+    # Это приводило к двойному инкременту game_session_counter (+2 вместо +1).
+    
     # Обучаем AI на результате игры (проигрыш)
     if training_mode and ai_player is not None:
         # В режиме обучения считаем кубики за весь матч (пока не потратятся все жизни)
@@ -529,18 +533,6 @@ def handle_all_lives_lost_after_ball_loss(
         except Exception as e:
             if not getattr(sys, "frozen", False):
                 print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
-                import traceback
-
-                traceback.print_exc()
-
-        try:
-            if hasattr(ai_player, "on_game_end"):
-                ai_player.on_game_end(
-                    False, score, game_time_seconds, training_mode=training_mode
-                )
-        except Exception as e:
-            if not getattr(sys, "frozen", False):
-                print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
                 import traceback
 
                 traceback.print_exc()
