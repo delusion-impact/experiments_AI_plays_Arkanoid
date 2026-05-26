@@ -102,28 +102,14 @@ def update_ai_logic(
         lives_lost = MAX_LIVES - lives_left
         ai_player.update_training_stats(total_bricks, time_elapsed, lives_lost)
 
-        # ⛔ ИСПРАВЛЕНИЕ: AI НЕ МОЖЕТ ПОНИЖАТЬ скорость мяча!
+        # ⛔ ИСПРАВЛЕНИЕ: AI НЕ ИЗМЕНЯЕТ скорость мяча!
         # Скорость задаётся ТОЛЬКО через settings.json.
-        # AI может только ПОВЫШАТЬ скорость (при победах) через performance_metrics.
-        # Файл настроек НИКОГДА не перезаписывается из кода игры.
-        # ---
-        # AI анализирует оптимальную скорость (проверяем каждые 60 кадров = 1 секунда)
-        if frame_counter % FPS == 0:  # Каждую секунду (60 кадров)
-            optimal_ball_speed = ai_player.get_optimal_ball_speed()
-            current_ball_speed = ball.get_speed()
-
-            # Нижняя граница — скорость из настроек (что задал пользователь)
-            min_allowed_speed = settings_manager.get_ball_speed()
-
-            # AI может только ПОВЫШАТЬ скорость, но не понижать ниже min_allowed_speed
-            if optimal_ball_speed > current_ball_speed:
-                clamped_speed = min(optimal_ball_speed, BALL_SPEED_MAX)
-                if clamped_speed > current_ball_speed:
-                    ball.set_speed(clamped_speed)
-                    logger.info(
-                        f"[AI SPEED] AI повысил скорость мяча: "
-                        f"{current_ball_speed} -> {clamped_speed}"
-                    )
+        # AI может только ПОНИЖАТЬ скорость при потере мяча (в game_loop_physics.py).
+        # AI НЕ МОЖЕТ ПОВЫШАТЬ скорость — это вызывает:
+        #   - превышение максимальной скорости из настроек
+        #   - некорректную скорость в конце игры (7-3=4, а не 3)
+        #   - фризы при частых повышениях/понижениях
+        # Полностью удалено: every-60-frame speed increase block.
 
 
 def update_ai_paddle_movement(
@@ -239,9 +225,17 @@ def update_ai_paddle_movement(
         )
         if target_pos is not None:
             distance_to_target = abs(paddle.rect.centerx - target_pos)
-            # Если платформа близко к цели (distance < speed), уменьшаем скорость
-            # Это предотвращает перескакивание через цель и дергание
-            if distance_to_target < adjusted_speed:
+            # ✅ ИСПРАВЛЕНИЕ ОСЦИЛЛЯЦИИ: deadband 2px только когда мяч уже близко к платформе
+            # (time_to_paddle < 3 кадров). Если мяч далеко — платформа должна продолжать
+            # движение к цели, иначе при изменении траектории мяча она проигнорирует мяч.
+            ball_y = ball.rect.centery
+            paddle_top = paddle.rect.top
+            dist_y = paddle_top - ball_y if ball_y < paddle_top else 0
+            time_to_paddle = dist_y / ball.vel_y if ball.vel_y > 0 and dist_y > 0 else 999
+            if distance_to_target <= 2 and time_to_paddle < 3:
+                movement = 0
+                adjusted_speed = 0
+            elif distance_to_target < adjusted_speed:
                 # Двигаемся только на расстояние до цели, не больше
                 adjusted_speed = max(1, int(distance_to_target))
 

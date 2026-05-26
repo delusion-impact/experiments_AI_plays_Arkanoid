@@ -22,6 +22,7 @@ from ai.trajectory.ball_simulation import (
     calculate_ultra_fast_intersection,
     BALL_RADIUS,
 )
+from game.game_config import PADDLE_HEIGHT
 from ai.config import PaddleConfig
 
 # Константы предсказания траектории
@@ -85,7 +86,22 @@ class TrajectoryPredictor:
     def predict_paddle_intersection(
         self, game_state: GameState, paddle_y: float
     ) -> Optional[Point]:
-        """Предсказывает точку пересечения мяча с платформой"""
+        """
+        Предсказывает точку пересечения мяча с платформой.
+        
+        paddle_y — paddle.rect.centery (центр платформы по Y).
+        Фактическое столкновение: ball.rect.bottom >= paddle.rect.top.
+        В этот момент ball.rect.centery = paddle.rect.top - BALL_RADIUS
+            = paddle_y - PADDLE_HEIGHT//2 - BALL_RADIUS.
+        Корректируем paddle_y вниз на BALL_RADIUS, чтобы симуляция считала
+        пересечение на уровне центра мяча в момент касания платформы,
+        а не на уровне центра платформы (15px ниже реального столкновения).
+        """
+        # ✅ ИСПРАВЛЕНИЕ ТОЧКИ ПАДЕНИЯ: смещаем Y на BALL_RADIUS (8px),
+        # т.к. коллизия происходит по ball.rect.bottom, а ball_position.y — центр мяча.
+        # Без этой корректировки точка падения рисуется на 15px ниже реальной коллизии.
+        paddle_y = paddle_y - BALL_RADIUS
+
         ball_speed = abs(game_state.ball_velocity.y)
         bricks_count = (
             len(game_state.remaining_bricks)
@@ -121,7 +137,11 @@ class TrajectoryPredictor:
     def predict_after_bounce_trajectory(
         self, game_state: GameState, bounce_point: Point, bounce_x: float
     ) -> List[Point]:
-        """Предсказывает траекторию мяча после отскока от платформы"""
+        """
+        Предсказывает траекторию мяча после отскока от платформы.
+        ✅ ДОЛЖНО СОВПАДАТЬ С game_loop_physics_paddle.py handle_paddle_top_bounce:
+           ball.vel_y = -ball.get_speed()  (всегда полная скорость вверх, НЕ -abs(vel_y))
+        """
         cache_key = TrajectoryCache.create_after_bounce_key(
             game_state, bounce_point, bounce_x
         )
@@ -130,7 +150,7 @@ class TrajectoryPredictor:
             return cached
 
         new_vel_x = self._calculate_bounce_velocity_x(game_state, bounce_x)
-        new_vel_y = -abs(game_state.ball_velocity.y)
+        new_vel_y = -game_state.ball_speed
 
         after_bounce_state = GameState(
             ball_position=bounce_point,
@@ -205,29 +225,68 @@ class TrajectoryPredictor:
     def _full_trajectory_simulation(
         self, game_state: GameState, paddle_y: float
     ) -> Optional[Point]:
-        """Полная симуляция с учётом всех отскоков от блоков и стен"""
+        """
+        Полная симуляция с учётом всех отскоков от блоков и стен.
+        
+        ✅ ИСПРАВЛЕНИЕ: теперь реально симулирует кирпичи через simulate_ball_trajectory.
+        Раньше вызывал calculate_simple_intersection — линейную проекцию,
+        которая ИГНОРИРУЕТ кирпичи. Ошибка: при отскоке от кирпича предсказанная
+        точка падения отличалась от реальной на 85+px → платформа ехала в wrong target.
+        """
+        from .ball_simulation import simulate_ball_trajectory
+
         cache_key = TrajectoryCache.create_intersection_key(game_state, paddle_y)
         cached = self._cache.get_intersection(cache_key)
         if cached is not None:
             return cached
 
-        # TODO: Вынести в отдельный модуль ball_intersection.py
-        # Временная имплементация для совместимости
-        result = calculate_simple_intersection(game_state, paddle_y, self.screen_width)
+        # Симулируем полную траекторию с кирпичами и стенами
+        trajectory = simulate_ball_trajectory(
+            game_state, max_points=500,
+            screen_width=self.screen_width,
+            screen_height=self.screen_height,
+        )
+        if not trajectory:
+            result = None
+        else:
+            # Находим точку пересечения с платформой.
+            # paddle_y уже скорректирован на BALL_RADIUS (в predict_paddle_intersection).
+            # Траектория содержит точку отскока (y = paddle_top - BALL_RADIUS ≈ paddle_y).
+            # Ищем ближайшую по y точку — она и есть точка пересечения.
+            best_point = None
+            best_dist = float("inf")
+            for pt in trajectory:
+                dist = abs(pt.y - paddle_y)
+                if dist < best_dist:
+                    best_dist = dist
+                    best_point = pt
+            result = best_point
 
         self._cache.store_intersection(cache_key, result)
         return result
 
-    @staticmethod
-    def _calculate_bounce_velocity_x(game_state: GameState, bounce_x: float) -> float:
-        """Рассчитывает горизонтальную скорость после отскока от платформы"""
+    def _calculate_bounce_velocity_x(self, game_state: GameState, bounce_x: float) -> float:
+        """
+        Рассчитывает горизонтальную скорость после отскока от платформы.
+        ✅ ПОЛНОСТЬЮ СОВПАДАЕТ С game_loop_physics_paddle.py handle_paddle_top_bounce.
+        """
         paddle_center = game_state.paddle_position.x
         relative_offset = (bounce_x - paddle_center) / (game_state.paddle_width / 2)
-        relative_offset = max(-1.0, min(1.0, relative_offset))
+        relative_offset = max(-0.88, min(0.88, relative_offset))
 
-        max_horizontal_speed = game_state.ball_speed - BOUNCE_VELOCITY_REDUCTION
-        new_vel_x = int(relative_offset * max_horizontal_speed)
+        new_vel_x = int(relative_offset * game_state.ball_speed)
 
-        # Ограничиваем скорость
-        new_vel_x = max(-max_horizontal_speed, min(max_horizontal_speed, new_vel_x))
+        # min_horizontal_speed — идентично game: min_horizontal_speed = max(2, speed//2)
+        ball_speed = game_state.ball_speed
+        min_horizontal_speed = max(2, ball_speed // 2)
+        if abs(new_vel_x) < min_horizontal_speed:
+            # Идентично game: ball.rect.centerx < SCREEN_WIDTH // 2
+            if bounce_x < self.screen_width // 2:
+                new_vel_x = min_horizontal_speed
+            else:
+                new_vel_x = -min_horizontal_speed
+
+        # clamp: max(-ball_speed, min(ball_speed, vel_x)) — идентично game
+        new_vel_x = max(-ball_speed, min(ball_speed, new_vel_x))
+
         return new_vel_x

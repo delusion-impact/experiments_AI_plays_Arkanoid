@@ -41,11 +41,17 @@ class TrajectoryPredictor:
         self, game_state: GameState, paddle_y: float
     ) -> Optional[Point]:
         """
-        Предсказывает точку пересечения траектории мяча с уровнем платформы
+        Предсказывает точку пересечения траектории мяча с уровнем платформы.
+        
+        paddle_y — paddle.rect.centery (центр платформы по Y).
+        Корректируем на BALL_RADIUS, чтобы точка падения соответствовала
+        моменту коллизии ball.rect.bottom >= paddle.rect.top.
+        
         :param game_state: Текущее состояние игры
-        :param paddle_y: Y координата платформы
+        :param paddle_y: Y координата платформы (paddle.rect.centery)
         :return: Точка пересечения или None если предсказание невозможно
         """
+        paddle_y = paddle_y - self.ball_radius
         if not game_state or not game_state.ball_velocity:
             return None
 

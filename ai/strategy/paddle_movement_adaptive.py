@@ -17,6 +17,15 @@ CRITICAL_DISTANCE_PX: int = 15
 CRITICAL_PROXIMITY_PX: int = 50
 EDGE_THRESHOLD_PX: int = 100
 TIME_CRITICAL_STOP: float = 3.0
+
+# Гистерезис: после остановки платформа не двигается, пока отклонение не превысит HYSTERESIS_MULT × tolerance
+HYSTERESIS_MULT: float = 2.0
+
+# Квантование цели: шаг сетки для подавления субпиксельного джиттера (0 = выключено)
+TARGET_QUANTUM: int = 4
+
+# Стабилизация target: не менять цель, если отклонение < STABILITY_THRESHOLD px
+TARGET_STABILITY_THRESHOLD: int = 5
 # [AB_FIX] Порог "финальной зоны перехвата":
 # когда мяч уже очень близко к платформе, фиксированную цель нужно
 # пересчитывать на КАЖДОМ кадре, иначе возможна ошибка "до цели 0px, но offset большой".
@@ -300,6 +309,43 @@ class PaddleMovementAdaptiveMixin:
 
         optimal_x = self._clamp_paddle_position(int(optimal_x))
 
+        # ✅ КВАНТОВАНИЕ ЦЕЛИ: округляем до ближайшего TARGET_QUANTUM для подавления
+        # субпиксельного джиттера (флуктуации ±1-3px из-за float precision).
+        if TARGET_QUANTUM > 0:
+            optimal_x = round(optimal_x / TARGET_QUANTUM) * TARGET_QUANTUM
+
+        # ✅ ЗАЩИТА ЦЕЛИ ОТ МАЛЫХ ИЗМЕНЕНИЙ: если текущая цель уже установлена и новый optimal_x
+        # отличается менее чем на 30px — сохраняем старую цель. Предотвращает осцилляцию
+        # 488↔508 каждый раз когда мяч отскакивает от кирпича и trajectory predictor
+        # даёт slightly разные результаты из-за float precision.
+        if self.target_tracker.is_target_set():
+            current_target = self.target_tracker.get_target_position()
+            if current_target is not None and abs(current_target - optimal_x) < 30:
+                self._logger.debug(
+                    f"[NEW TARGET] Траектория изменилась незначительно: "
+                    f"текущая цель={current_target}, новая={optimal_x} (разница={abs(current_target - optimal_x)}px). "
+                    f"Сохраняем текущую цель для стабильности."
+                )
+                optimal_x = current_target
+
+        # ✅ ЗАЩИТА ОТ ПЕРЕСТРЕЛА: если мяч уже очень близко к платформе (< 12 кадров),
+        # НЕ меняем цель, даже если траектория изменилась. Платформа физически не успеет
+        # переместиться на новую позицию до прилёта мяча.
+        if distance_to_paddle_y > 0 and ball_vel_y > 0 and self.target_tracker.is_target_set():
+            current_target = self.target_tracker.get_target_position()
+            if current_target is not None:
+                current_paddle_speed = getattr(self.config.paddle, 'speed', 60)
+                time_to_paddle_new = distance_to_paddle_y / ball_vel_y
+                distance_to_new_target = abs(optimal_x - current_x)
+                frames_needed = distance_to_new_target / current_paddle_speed if current_paddle_speed > 0 else 999
+                if time_to_paddle_new > 0 and frames_needed > time_to_paddle_new * 1.5:
+                    self._logger.debug(
+                        f"[NEW TARGET] Мяч слишком близко (time_to_paddle={time_to_paddle_new:.1f}), "
+                        f"НОВЫЙ target={optimal_x} НЕ ДОСТИЖИМ (нужно {frames_needed:.1f} кадров). "
+                        f"Сохраняем текущую цель={current_target}."
+                    )
+                    optimal_x = current_target
+
         # КРИТИЧНО: Защита от зацикливания - если защищённый source, не перезаписываем его
         # Проверяем текущий источник позиции
         current_source = None
@@ -389,9 +435,11 @@ class PaddleMovementAdaptiveMixin:
         # 1. distance < tolerance И
         # 2. time_to_paddle < 2 (мяч практически у платформы)
 
-        # ✅ ✅ ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Платформа НИКОГДА не останавливается пока мяч не достиг её!
-        # Убрано условие остановки по tolerance. Платформа двигается к цели до самого последнего момента.
-        # Это полностью устраняет зацикливание движения из стороны в сторону!
+        # ✅ ДВИЖЕНИЕ С ДЕДБЭНДОМ: не двигаться на 1-2px чтобы избежать осцилляции
+        deadband = 2
+        if abs(distance) <= deadband:
+            return 0
+
         movement = 1 if distance > 0 else (-1 if distance < 0 else 0)
 
         # Останавливаемся ТОЛЬКО если мяч уже коснулся платформы
@@ -535,6 +583,24 @@ class PaddleMovementAdaptiveMixin:
                                 self.target_tracker.update_saved_velocity(current_vel_x)
                                 return None
 
+            # ✅ ОТСЛЕЖИВАНИЕ ТРАЕКТОРИИ: проверяем изменение vel_x ОТНОСИТЕЛЬНО предыдущего кадра.
+            # Когда мяч отскакивает от кирпича, vel_x может измениться на 1-3px/кадр.
+            # Без этой проверки платформа остаётся на старой цели и мяч пролетает мимо.
+            # ⚠ Должно быть ДО update_saved_velocity, иначе сравниваем с самим собой.
+            prev_saved_vel_x = self.target_tracker.get_saved_velocity()
+            vel_x_changed = (
+                prev_saved_vel_x is not None
+                and isinstance(prev_saved_vel_x, (int, float))
+                and abs(current_vel_x - prev_saved_vel_x) > 1.0
+            )
+            if vel_x_changed:
+                self._logger.debug(
+                    f"[FIXED TARGET] Траектория изменилась: vel_x {prev_saved_vel_x:.1f} -> {current_vel_x:.1f}, "
+                    f"сбрасываем цель для пересчета"
+                )
+                self.target_tracker.update_saved_velocity(current_vel_x)
+                return None
+
             self.target_tracker.update_saved_velocity(current_vel_x)
 
             brick_bounce_detected_here = False
@@ -562,15 +628,9 @@ class PaddleMovementAdaptiveMixin:
                             )
 
             if self.target_tracker.check_wall_bounce(current_vel_x):
-                # ✅ ИСПРАВЛЕНИЕ: НЕ вызываем reset_target_position(), так как он блокирует
-                # последующую установку цели через target_reset_frame (RULE VIOLATION BLOCKED).
-                # Вместо этого сразу возвращаем None, чтобы _set_new_target установил новую цель.
                 self.target_tracker.update_saved_velocity(current_vel_x)
                 return None
             elif brick_bounce_detected_here:
-                # ✅ ИСПРАВЛЕНИЕ: НЕ вызываем reset_target_position(), так как он блокирует
-                # последующую установку цели через target_reset_frame (RULE VIOLATION BLOCKED).
-                # Вместо этого сразу возвращаем None, чтобы _set_new_target установил новую цель.
                 self.target_tracker.update_saved_velocity(current_vel_x)
                 return None
 
@@ -634,8 +694,14 @@ class PaddleMovementAdaptiveMixin:
             )
             return None
 
+        # Определяем in_final_intercept_zone (используется для диагностики)
+        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
+        in_final_intercept_zone = (
+            ball_vel_y > 0 and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
+        )
+
         # ЛОГИРОВАНИЕ ПОЛОЖЕНИЯ ПЛАТФОРМЫ ПРИ ДВИЖЕНИИ МЯЧА В ЗОНЕ РАЗДЕЛЕНИЯ
-        if (in_separation_zone or in_final_intercept_zone):
+        if in_separation_zone or in_final_intercept_zone:
             import time as _t
             _now = _t.time()
             _last_log = getattr(self, '_paddle_diag_last_log', 0.0)
@@ -669,6 +735,14 @@ class PaddleMovementAdaptiveMixin:
 
         target_pos = int(current_target)
 
+        # Стабилизация target: если новое значение отличается от предыдущего < STABILITY_THRESHOLD,
+        # сохраняем старый target. Это подавляет джиттер из-за флуктуаций trajectory predictor.
+        if hasattr(self, '_prev_fixed_target'):
+            prev = self._prev_fixed_target
+            if abs(target_pos - prev) < TARGET_STABILITY_THRESHOLD and abs(current_x - prev) < TARGET_STABILITY_THRESHOLD * 3:
+                target_pos = prev
+        self._prev_fixed_target = target_pos
+
         distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
         time_to_paddle = (
             distance_to_paddle_y / ball_vel_y
@@ -679,15 +753,10 @@ class PaddleMovementAdaptiveMixin:
         target_pos = self._clamp_paddle_position(target_pos)
 
         distance_to_target = abs(current_x - target_pos)
-        ball_y = (
-            self.current_game_state.ball_position.y if self.current_game_state else 0
-        )
-        paddle_y = (
-            self.current_game_state.paddle_position.y if self.current_game_state else 0
-        )
-        distance_to_paddle = paddle_y - ball_y if ball_y < paddle_y else 0
+
+        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
         is_critical = (
-            distance_to_paddle < 50
+            distance_to_paddle_y < 50
             or target_pos < 100
             or target_pos > self.screen_width - 100
         )
@@ -696,34 +765,15 @@ class PaddleMovementAdaptiveMixin:
             ball_vel_y, distance_to_target, paddle_speed, is_critical
         )
 
-        ball_y = (
-            self.current_game_state.ball_position.y if self.current_game_state else 0
-        )
-        paddle_y = (
-            self.current_game_state.paddle_position.y if self.current_game_state else 0
-        )
-        distance_to_paddle = paddle_y - ball_y if ball_y < paddle_y else 0
-
-        is_critical = (
-            distance_to_paddle < 50
-            or target_pos < 100
-            or target_pos > self.screen_width - 100
-        )
-
         self._logger.debug(
             f"[FIXED TARGET] current_x={current_x:.1f}, target_pos={target_pos:.1f}, "
             f"distance={distance_to_target:.1f}px, tolerance={tolerance}"
         )
 
-        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
         time_to_paddle = (
             distance_to_paddle_y / ball_vel_y
             if ball_vel_y > 0 and distance_to_paddle_y > 0
             else float("inf")
-        )
-
-        frames_available = (
-            max(1, int(time_to_paddle)) if time_to_paddle != float("inf") else 999
         )
 
         def _finalize_and_return(movement_value: int) -> int:
@@ -731,19 +781,23 @@ class PaddleMovementAdaptiveMixin:
             self._update_smoothness_tracking(movement_value, current_x)
             return movement_value
 
-        if distance_to_target <= tolerance:
+        # ✅ ГИСТЕРЕЗИС: после того как платформа достигла tolerance-зоны,
+        # она НЕ двигается обратно, пока отклонение не превысит HYSTERESIS_MULT × tolerance.
+        # Это подавляет высокочастотные осцилляции 1-3px вокруг цели.
+        hysteresis_threshold = tolerance * (HYSTERESIS_MULT if getattr(self, '_fixed_target_was_settled', False) else 1)
+
+        if distance_to_target <= hysteresis_threshold:
+            self._fixed_target_was_settled = True
             if ball_y >= paddle_y:
                 self._logger.debug("[FIXED TARGET] Мяч достиг платформы, возвращаем 0")
                 return _finalize_and_return(0)
 
-            # Платформа достигла цели — НЕ ДВИГАЕМСЯ.
-            # Удалён блок time_to_paddle < 3 — он заставлял платформу двигаться
-            # даже при distance=0, вызывая overshoot → осцилляцию вокруг цели.
-            # При прямолинейной траектории цель не меняется — paddle должен стоять.
             self._logger.debug("[FIXED TARGET] Платформа близко к цели, возвращаем 0")
             return _finalize_and_return(0)
 
-        # distance_to_target > tolerance — ВСЕГДА двигаемся к цели
+        self._fixed_target_was_settled = False
+
+        # distance_to_target > hysteresis_threshold — двигаемся к цели
         movement = (
             1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
         )

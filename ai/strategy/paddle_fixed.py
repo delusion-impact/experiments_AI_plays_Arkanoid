@@ -188,8 +188,6 @@ class PaddleFixedTargetHandler:
 
     def _check_brick_bounce_immediate_and_reset(self, ball_y: float) -> bool:
         """Немедленная проверка отскока от блока."""
-        if ball_y < 30:
-            return False
         return False
 
     def _calculate_movement_to_target(

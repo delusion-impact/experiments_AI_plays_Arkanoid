@@ -223,19 +223,19 @@ def process_ball_physics_and_collisions(
         lives_left -= 1
         if ai_player is not None:
             ai_player.on_ball_lost()
-        # ✅ ИСПРАВЛЕНО: Оставлен ЕДИНСТВЕННЫЙ вызов decrease_speed() при потере мяча
-        # Все остальные вызовы в других файлах удалены
         if ball.current_speed > BALL_SPEED_MIN:
+            speed_before = ball.current_speed
             ball.decrease_speed()
             if ai_player is not None:
                 if hasattr(ai_player, "training_parameters"):
                     ai_player.training_parameters["ball_speed"] = ball.current_speed
                 if hasattr(ai_player, "performance_metrics"):
                     ai_player.performance_metrics["current_ball_speed"] = ball.current_speed
-            if training_mode:
-                logger.info(
-                    f"[SPEED REDUCTION] Скорость мяча уменьшена до {ball.get_speed()} при потере жизни"
-                )
+            logger.info(
+                f"[SPEED TRACK] Потеря мяча #{4 - lives_left}! "
+                f"Скорость: {speed_before} -> {ball.current_speed} "
+                f"(lives_left={lives_left})"
+            )
         if training_mode:
             logger.info(
                 f"[LIFE LOSS] Жизни уменьшены! lives_left={lives_left}, game_over={game_over}"

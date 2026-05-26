@@ -27,6 +27,16 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
         self.performance_metrics["games_played"] += 1
         if success:
             self.performance_metrics["games_won"] += 1
+            # ✅ Увеличиваем скорость мяча на +1 после победы
+            current_ball_speed = self.performance_metrics.get("current_ball_speed", 5)
+            from game.game_config import BALL_SPEED_MAX
+            new_speed = min(current_ball_speed + 1, BALL_SPEED_MAX)
+            self.performance_metrics["current_ball_speed"] = new_speed
+            self.training_parameters["ball_speed"] = new_speed
+            if hasattr(self, "_logger"):
+                self._logger.info(
+                    f"[VICTORY SPEED] Скорость мяча увеличена: {current_ball_speed} -> {new_speed} (победа #{self.performance_metrics['games_won']})"
+                )
 
         if self.current_game_stats["total_predictions"] > 0:
             accuracy = (
