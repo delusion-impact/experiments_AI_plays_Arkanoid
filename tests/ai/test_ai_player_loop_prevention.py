@@ -40,8 +40,14 @@ class TestAIPlayerLoopPreventionMixin:
                 "predictive_targeting",
             ],
             "current_strategy_index": 0,
-            "last_brick_count": 0,  # Добавлено
-            "last_brick_hit_time": 0,  # Добавлено
+            "last_brick_count": 0,
+            "last_brick_hit_time": 0,
+            "loop_exit_cooldown": 0,
+            "loop_exit_offset": 0,
+            "emergency_loop_exit": False,
+            "emergency_target_position": None,
+            "_emergency_exit_logged": False,
+            "_paddle_oscillation_detected": False,
         }
 
         # Settings manager with all required detector keys
@@ -57,6 +63,8 @@ class TestAIPlayerLoopPreventionMixin:
             "loop_detector_y_position_loop": True,
             "loop_detector_vertical_bounce_loop": True,
             "loop_detector_no_brick_hit_timeout": True,
+            "loop_detector_paddle_oscillation": True,
+            "emergency_loop_exit_enabled": True,
         }
 
         # Smoothness system

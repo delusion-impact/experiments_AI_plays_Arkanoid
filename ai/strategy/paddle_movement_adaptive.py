@@ -670,13 +670,7 @@ class PaddleMovementAdaptiveMixin:
                 corrected_target = self._clamp_paddle_position(int(live_target))
                 target_change = abs(corrected_target - current_target) if current_target is not None else 999
 
-                do_update = False
                 if in_final_intercept_zone:
-                    do_update = True
-                elif target_change > 15:
-                    do_update = True
-
-                if do_update:
                     self.target_tracker.set_target_position(
                         corrected_target,
                         "final_zone_live_recalc",
@@ -687,13 +681,13 @@ class PaddleMovementAdaptiveMixin:
                     self._logger.debug(
                         f"[FINAL FIX][LIVE TARGET UPDATE] "
                         f"time_to_meeting={(paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 0:.1f} кадров, "
-                        f"in_final_zone={in_final_intercept_zone}, change={target_change:.0f}px, "
+                        f"in_final_zone=True, change={target_change:.0f}px, "
                         f"цель={current_target:.1f}px"
                     )
                 else:
                     self._logger.debug(
                         f"[FINAL FIX][LIVE TARGET SKIP] "
-                        f"in_final_zone={in_final_intercept_zone}, change={target_change:.0f}px, "
+                        f"in_final_zone=False, change={target_change:.0f}px, "
                         f"сохраняем цель={current_target:.1f}px"
                     )
 

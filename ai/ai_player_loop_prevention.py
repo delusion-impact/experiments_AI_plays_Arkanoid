@@ -40,6 +40,13 @@ LOOP_CORNER_OSC_AMPLITUDE_MIN: int = 2
 LOOP_CORNER_OSC_AMPLITUDE_MAX: int = 9
 LOOP_CORNER_OSC_MIN_REPEATS: int = 4
 
+# ✅ Детектор "Осцилляция платформы" — A↔B с амплитудой >10px на 3+ циклах
+# Лог-паттерн: 162↔220 (amp=58px) и 377↔394 (amp=17px)
+LOOP_PADDLE_OSC_MIN_HISTORY: int = 10
+LOOP_PADDLE_OSC_AMPLITUDE_MIN: int = 10
+LOOP_PADDLE_OSC_AMPLITUDE_MAX: int = 200
+LOOP_PADDLE_OSC_MIN_CYCLES: int = 3
+
 # ✅ Таймер безопасности последнего сбитого блока - последняя линия защиты
 # УВЕЛИЧЕНО с 3.0 до 8.0: на скорости 29px/кадр мяч делает ~10 циклов
 # платформа-потолок за 3 секунды. Между сбитиями блоков возможна пауза >3с
@@ -261,6 +268,53 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 )
             self.loop_prevention_system["_corner_osc_detected"] = True
         
+        return detected
+
+    def _check_paddle_oscillation(self) -> bool:
+        """
+        Детектор осцилляции платформы A↔B с амплитудой >10px на 3+ циклах.
+        Отлавливает паттерны: 162↔220 (amp=58px), 377↔394 (amp=17px).
+        """
+        if not self._get_setting("loop_detector_paddle_oscillation"):
+            return False
+
+        position_history = self.loop_prevention_system["position_history"]
+        if len(position_history) < LOOP_PADDLE_OSC_MIN_HISTORY:
+            return False
+
+        recent = position_history[-LOOP_PADDLE_OSC_MIN_HISTORY:]
+        unique = sorted(set(recent))
+        if len(unique) != 2:
+            return False
+
+        a, b = unique[0], unique[1]
+        amplitude = abs(b - a)
+        if not (LOOP_PADDLE_OSC_AMPLITUDE_MIN <= amplitude <= LOOP_PADDLE_OSC_AMPLITUDE_MAX):
+            return False
+
+        direction_changes = 0
+        prev_dir = None
+        for i in range(1, len(recent)):
+            delta = recent[i] - recent[i-1]
+            if delta == 0:
+                continue
+            current_dir = 1 if delta > 0 else -1
+            if prev_dir is not None and current_dir != prev_dir:
+                direction_changes += 1
+            prev_dir = current_dir
+
+        cycles = direction_changes // 2
+        detected = cycles >= LOOP_PADDLE_OSC_MIN_CYCLES
+
+        if detected:
+            was_detected = self.loop_prevention_system.get("_paddle_oscillation_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] ОСЦИЛЛЯЦИЯ ПЛАТФОРМЫ! "
+                    f"Позиции: {a:.0f}↔{b:.0f}, амплитуда={amplitude:.0f}px, циклов={cycles}"
+                )
+            self.loop_prevention_system["_paddle_oscillation_detected"] = True
+
         return detected
 
     def _check_vertical_trajectories(self) -> bool:
@@ -527,6 +581,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if self._check_small_oscillations():
             return True
 
+        if self._check_paddle_oscillation():
+            return True
+
         if self._check_movement_loop():
             return True
 
@@ -556,8 +613,29 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if not self._detect_loop_pattern():
             return
 
-        # ✅ ИСПРАВЛЕНО: Сначала проверяем цикл, потом уменьшаем кулдаун
         cooldown_active = self.loop_prevention_system["strategy_change_cooldown"] > 0
+
+        # ✅ Детектор осцилляции платформы — если сработал, сбрасываем
+        # target и принудительно ставим платформу в центр экрана.
+        # Это разрывает цикл A↔B (162↔220, 377↔394).
+        if self.loop_prevention_system.get("_paddle_oscillation_detected", False):
+            import time
+            self.loop_prevention_system["last_brick_hit_time"] = time.time()
+            self.loop_prevention_system["_paddle_oscillation_detected"] = False
+            self.loop_prevention_system["position_history"].clear()
+            self.loop_prevention_system["movement_history"].clear()
+            if hasattr(self, 'target_tracker'):
+                self.target_tracker.reset_target_position()
+            screen_center = getattr(self, 'screen_width', 800) // 2
+            self.loop_prevention_system["emergency_loop_exit"] = True
+            self.loop_prevention_system["emergency_target_position"] = screen_center
+            self.loop_prevention_system["loop_exit_cooldown"] = 60
+            self.loop_prevention_system["strategy_change_cooldown"] = 60
+            if hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP PREVENTION] ОСЦИЛЛЯЦИЯ ПЛАТФОРМЫ: принудительно ставим цель в центр ({screen_center}px)"
+                )
+            return
         
         # ✅ Таймер безопасности — последняя линия защиты, НО:
         # 1. Не срабатывает, если cooldown активен (защита от повторных ложных срабатываний)
