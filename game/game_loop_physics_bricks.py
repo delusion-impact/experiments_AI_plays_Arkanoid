@@ -5,12 +5,14 @@
 import sys
 from typing import Tuple, Optional, Any
 
+import pygame
+
 try:
-    from .game_config import SEPARATION_ZONE_TOP
+    from .game_config import BALL_SIZE, SEPARATION_ZONE_TOP
     from .game_models import Ball
     from ai.ai_player import AIPlayer
 except ImportError:
-    from game.game_config import SEPARATION_ZONE_TOP
+    from game.game_config import BALL_SIZE, SEPARATION_ZONE_TOP
     from game.game_models import Ball
     from ai.ai_player import AIPlayer
 
@@ -28,18 +30,39 @@ def check_brick_collisions(
         Tuple: (score_increase, destroyed_brick)
     """
     hit_index = -1
-    if bricks and ball.rect.bottom <= SEPARATION_ZONE_TOP + 50:
+    # ✅ ИСПРАВЛЕНИЕ: Sub-stepping collision detection
+    # Проблема: на скорости 29px/frame мяч перемещается за кадр дальше, чем высота кирпича (20px).
+    # ball.rect.collidelist(bricks) проверяет ТОЛЬКО финальную позицию, пропуская кирпичи
+    # на промежуточных позициях (т.н. tunneling).
+    # Решение: делим траекторию на шаги по 8px (радиус мяча) и проверяем каждый шаг.
+    # Это гарантирует обнаружение любого пересечения с кирпичом независимо от скорости.
+    prev_bottom = ball.rect.bottom - ball.vel_y
+    if bricks and (prev_bottom <= SEPARATION_ZONE_TOP + 50 or ball.rect.bottom <= SEPARATION_ZONE_TOP + 50):
         if frame_counter <= 3:
             logger.debug(f"[AI DEBUG] Проверяем столкновения с кубиками...")
         try:
-            hit_index = ball.rect.collidelist(bricks)
+            ball_radius = BALL_SIZE // 2
+            step_px = max(1, ball_radius)
+            total_dx = ball.vel_x
+            total_dy = ball.vel_y
+            max_step = max(abs(total_dx), abs(total_dy))
+            steps = max(1, (max_step + step_px - 1) // step_px)
+
+            for i in range(steps):
+                t = (i + 1) / steps
+                cx = ball.rect.centerx - total_dx + int(total_dx * t)
+                cy = ball.rect.centery - total_dy + int(total_dy * t)
+                test_rect = pygame.Rect(cx - ball_radius, cy - ball_radius, BALL_SIZE, BALL_SIZE)
+                hit_index = test_rect.collidelist(bricks)
+                if hit_index != -1:
+                    break
+
             if frame_counter <= 3:
                 logger.debug(f"[AI DEBUG] hit_index={hit_index}")
         except Exception as e:
             if not getattr(sys, "frozen", False):
-                print(f"[ERROR] Ошибка в collidelist: {e}")
+                print(f"[ERROR] Ошибка в sub-step collidelist: {e}")
                 import traceback
-
                 traceback.print_exc()
             hit_index = -1
 

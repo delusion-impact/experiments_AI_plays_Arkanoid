@@ -178,6 +178,15 @@ class PaddleMovementAdaptiveMixin:
         if not self.current_game_state:
             return None
 
+        # ✅ Emergency loop exit в _set_new_target — если emergency активен, используем
+        # emergency_target_position вместо вычисления новой позиции через get_optimal_paddle_position
+        emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
+        emergency_enabled = True
+        if hasattr(self, '_get_setting'):
+            emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
+        if emergency_loop_exit and emergency_enabled:
+            return self._process_emergency_exit(current_x)
+
         paddle_y = self.current_game_state.paddle_position.y
         ball_lost = ball_y > paddle_y
 
@@ -205,6 +214,20 @@ class PaddleMovementAdaptiveMixin:
                     landing_x = intersection_point.x
 
                 optimal_x = int(landing_x)
+                # ✅ ИСПРАВЛЕНИЕ v5.2: Если после пересчёта target всё ещё равен current_x,
+                # но мяч находится далеко от платформы — используем ball_x напрямую.
+                # Это предотвращает BALL LOST с distance_to_optimal=0 (платформа стоит,
+                # так как думает что уже на месте, а мяч в 69px от неё).
+                if abs(optimal_x - current_x) < 2:
+                    ball_x = self.current_game_state.ball_position.x
+                    half_paddle = self.paddle_width // 4
+                    if abs(optimal_x - ball_x) > half_paddle:
+                        optimal_x = int(ball_x)
+                        self._logger.debug(
+                            f"[NEW TARGET] FORCE: ball_x={ball_x:.0f} далеко от current_x={current_x}, "
+                            f"используем ball_x как цель вместо {optimal_x}"
+                        )
+
                 self._logger.debug(
                     f"[NEW TARGET] get_optimal_paddle_position вернул текущую позицию ({current_x}), "
                     f"вычисляем предсказанную позицию приземления: {optimal_x}"
@@ -264,7 +287,6 @@ class PaddleMovementAdaptiveMixin:
             "few_bricks",
             "precision",
             "final_brick",
-            "final_zone_live_recalc",
         )
         is_protected = current_source in protected_sources
 
@@ -382,6 +404,17 @@ class PaddleMovementAdaptiveMixin:
         Returns:
             Смещение платформы или None, если позиция не зафиксирована
         """
+        # ✅ Emergency loop exit — проверяется ПЕРВЫМ, ДО is_target_set()!
+        # Раньше emergency exit проверялся ПОСЛЕ is_target_set(), из-за чего после
+        # reset_target_position() (вызванного wall check) is_target_set() возвращал False,
+        # и emergency exit был мёртвым кодом (никогда не достижим).
+        emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
+        emergency_enabled = True
+        if hasattr(self, '_get_setting'):
+            emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
+        if emergency_loop_exit and emergency_enabled:
+            return self._process_emergency_exit(current_x)
+
         if not self.target_tracker.is_target_set():
             return None
 
@@ -393,15 +426,6 @@ class PaddleMovementAdaptiveMixin:
 
         if ball_lost:
             return None
-
-        # Emergency loop exit — проверяется ПЕРВЫМ, до любых сбросов и ресетов
-        # Иначе все ранние return None ниже предотвращают достижение аварийного кода
-        emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
-        emergency_enabled = True
-        if hasattr(self, '_get_setting'):
-            emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
-        if emergency_loop_exit and emergency_enabled:
-            return self._process_emergency_exit(current_x)
 
         separation_zone_start = zones["separation_zone_start"]
         paddle_zone_start = zones["paddle_zone_start"]
@@ -450,30 +474,34 @@ class PaddleMovementAdaptiveMixin:
                                 f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
                                 f"сбрасываем цель для пересчета"
                             )
+                            # ✅ ИСПРАВЛЕНИЕ v5.1: Устанавливаем причину сброса ДО reset_target_position()
+                            self.separation_zone_tracker.last_reset_reason = "wall_proximity"
                             self.target_tracker.reset_target_position()
                             self.target_tracker.update_saved_velocity(current_vel_x)
                             return None
 
-                elif current_vel_x < 0:
-                    distance_to_left_wall = ball_x - ball_radius
-                    if distance_to_left_wall > 0:
-                        time_to_left_wall = (
-                            distance_to_left_wall / abs(current_vel_x)
-                            if current_vel_x < 0
-                            else float("inf")
-                        )
-                        if (
-                            0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
-                            and time_to_left_wall < time_to_paddle
-                        ):
-                            self._logger.debug(
-                                f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
-                                f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
-                                f"сбрасываем цель для пересчета"
+                    elif current_vel_x < 0:
+                        distance_to_left_wall = ball_x - ball_radius
+                        if distance_to_left_wall > 0:
+                            time_to_left_wall = (
+                                distance_to_left_wall / abs(current_vel_x)
+                                if current_vel_x < 0
+                                else float("inf")
                             )
-                            self.target_tracker.reset_target_position()
-                            self.target_tracker.update_saved_velocity(current_vel_x)
-                            return None
+                            if (
+                                0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
+                                and time_to_left_wall < time_to_paddle
+                            ):
+                                self._logger.debug(
+                                    f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
+                                    f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
+                                    f"сбрасываем цель для пересчета"
+                                )
+                                # ✅ ИСПРАВЛЕНИЕ v5.1: Устанавливаем причину сброса ДО reset_target_position()
+                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
+                                self.target_tracker.reset_target_position()
+                                self.target_tracker.update_saved_velocity(current_vel_x)
+                                return None
 
             self.target_tracker.update_saved_velocity(current_vel_x)
 
@@ -502,11 +530,15 @@ class PaddleMovementAdaptiveMixin:
                             )
 
             if self.target_tracker.check_wall_bounce(current_vel_x):
-                self.target_tracker.reset_target_position()
+                # ✅ ИСПРАВЛЕНИЕ: НЕ вызываем reset_target_position(), так как он блокирует
+                # последующую установку цели через target_reset_frame (RULE VIOLATION BLOCKED).
+                # Вместо этого сразу возвращаем None, чтобы _set_new_target установил новую цель.
                 self.target_tracker.update_saved_velocity(current_vel_x)
                 return None
             elif brick_bounce_detected_here:
-                self.target_tracker.reset_target_position()
+                # ✅ ИСПРАВЛЕНИЕ: НЕ вызываем reset_target_position(), так как он блокирует
+                # последующую установку цели через target_reset_frame (RULE VIOLATION BLOCKED).
+                # Вместо этого сразу возвращаем None, чтобы _set_new_target установил новую цель.
                 self.target_tracker.update_saved_velocity(current_vel_x)
                 return None
 
@@ -639,14 +671,41 @@ class PaddleMovementAdaptiveMixin:
 
                 live_target = int(sim_x)
 
+                # ✅ ИСПРАВЛЕНИЕ v4: Добавляем brick-aiming offset к live target
+                # Раньше _handle_fixed_target устанавливал цель ТОЛЬКО в точку приземления мяча,
+                # что заставляло платформу просто ловить мяч без прицеливания в блоки.
+                # Теперь вычисляем brick-aiming позицию через get_optimal_paddle_position()
+                # и применяем offset к live_target.
+                try:
+                    brick_aiming_pos = self.get_optimal_paddle_position()
+                    if brick_aiming_pos is not None:
+                        brick_offset = int(brick_aiming_pos) - live_target
+                        # Ограничиваем offset чтобы избежать резких движений
+                        brick_offset = max(-60, min(60, brick_offset))
+                        if abs(brick_offset) > 5:
+                            live_target += brick_offset
+                except Exception:
+                    pass
+
                 corrected_target = self._clamp_paddle_position(int(live_target))
-                self.target_tracker.set_target_position(
-                    corrected_target,
-                    "final_zone_live_recalc",
-                    self._logger,
-                    current_x,
-                )
-                current_target = corrected_target
+
+                # ✅ ИСПРАВЛЕНИЕ v5.1: Не обновляем цель при микро-изменениях (< 3px)
+                # Уменьшено с 15px до 3px, так как brick-aiming offset 5-14px
+                # отбрасывался старым порогом, делая прицеливание неэффективным.
+                # Root Cause #4 в ROOT_CAUSE_ANALYSIS_v5.md
+                if current_target is not None and abs(corrected_target - current_target) < 3:
+                    pass
+                else:
+                    self.target_tracker.set_target_position(
+                        corrected_target,
+                        "final_zone_live_recalc",
+                        self._logger,
+                        current_x,
+                    )
+                    current_target = corrected_target
+
+                if current_target is None:
+                    current_target = corrected_target
                 time_to_meeting = (paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 0
                 self._logger.debug(
                     f"[FINAL FIX][LIVE TARGET UPDATE] "
@@ -737,6 +796,12 @@ class PaddleMovementAdaptiveMixin:
                                     f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
                                     f"сбрасываем цель для пересчета"
                                 )
+                                # ✅ ИСПРАВЛЕНИЕ v3: Устанавливаем причину сброса ДО reset_target_position()
+                                # Это позволяет _set_new_target() определить, что сброс был из-за стены,
+                                # и НЕ блокировать новую позицию через protected_sources механизм.
+                                # Без этого, source="final_zone_live_recalc" заставляет _set_new_target()
+                                # сохранить СТАРУЮ цель (694) вместо НОВОЙ (724).
+                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
                                 self.target_tracker.reset_target_position()
                                 self.target_tracker.update_saved_velocity(current_vel_x)
                                 return None
@@ -758,6 +823,10 @@ class PaddleMovementAdaptiveMixin:
                                     f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
                                     f"сбрасываем цель для пересчета"
                                 )
+                                # ✅ ИСПРАВЛЕНИЕ v3: Устанавливаем причину сброса ДО reset_target_position()
+                                # Это позволяет _set_new_target() определить, что сброс был из-за стены,
+                                # и НЕ блокировать новую позицию через protected_sources механизм.
+                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
                                 self.target_tracker.reset_target_position()
                                 self.target_tracker.update_saved_velocity(current_vel_x)
                                 return None
@@ -966,11 +1035,10 @@ class PaddleMovementAdaptiveMixin:
         Уводит платформу в противоположный угол от мяча, чтобы принудительно
         пропустить мяч и выйти из мёртвого цикла платформа-потолок.
         
-        ✅ ИСПРАВЛЕНИЕ:
-        - Флаг emergency_loop_exit НЕ очищается после 1 кадра
-        - Очистка происходит когда loop_exit_cooldown истекает
-        - loop_exit_cooldown декрементится в _change_strategy_if_looping() каждый кадр
-        - _emergency_exit_logged не сбрасывается пока cooldown активен (чтобы избежать спама)
+        ✅ ИСПРАВЛЕНИЕ v5.2: Флаг очищается КАК ТОЛЬКО платформа достигает цели
+        (movement==0), а не после истечения cooldown. Иначе платформа застревает
+        в углу на 120 кадров (2 секунды), теряет все жизни и игра перезапускается.
+        Cooldown защищает только от ПОВТОРНОГО срабатывания в _change_strategy_if_looping.
         """
         emergency_target = self.loop_prevention_system.get("emergency_target_position")
         
@@ -991,17 +1059,13 @@ class PaddleMovementAdaptiveMixin:
             if movement != 0:
                 self._update_loop_tracking(movement, int(current_x), int(target_pos))
                 self._update_smoothness_tracking(movement, current_x)
-                # ✅ Флаг НЕ очищается здесь! Очистка произойдет:
-                # 1) Когда loop_exit_cooldown истечет
-                # 2) Когда будет сбит блок (reset в _check_no_brick_hit_timeout)
-                # 3) Когда загрузится новый уровень
                 return movement
             
-            # Цель достигнута - ждем истечения кулдауна
-            if self.loop_prevention_system.get("loop_exit_cooldown", 0) <= 0:
-                self.loop_prevention_system["emergency_loop_exit"] = False
-                self.loop_prevention_system["emergency_target_position"] = None
-                self.loop_prevention_system["_emergency_exit_logged"] = False
+            # ✅ Цель достигнута — ОЧИЩАЕМ emergency exit НЕМЕДЛЕННО
+            # Не ждем cooldown, чтобы платформа не застряла в углу на 2 секунды
+            self.loop_prevention_system["emergency_loop_exit"] = False
+            self.loop_prevention_system["emergency_target_position"] = None
+            self.loop_prevention_system["_emergency_exit_logged"] = False
             return 0
         
         # Если emergency_target не задан - выходим из emergency режима

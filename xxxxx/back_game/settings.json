@@ -13,5 +13,5 @@
   "loop_detector_y_position_loop": false,
   "loop_detector_vertical_bounce_loop": false,
   "loop_detector_no_brick_hit_timeout": false,
-  "emergency_loop_exit_enabled": false
+  "emergency_loop_exit_enabled": true
 }

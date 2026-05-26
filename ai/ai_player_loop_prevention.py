@@ -403,6 +403,13 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 self.loop_prevention_system["strategy_change_cooldown"] = 0
                 self.loop_prevention_system["loop_exit_cooldown"] = 0
                 self.loop_prevention_system["loop_exit_offset"] = 0
+                self.loop_prevention_system["movement_history"].clear()
+                self.loop_prevention_system["position_history"].clear()
+                self.loop_prevention_system["trajectory_history"].clear()
+                # ✅ ИСПРАВЛЕНИЕ v5.2: При сбитии блока очищаем emergency exit
+                self.loop_prevention_system["emergency_loop_exit"] = False
+                self.loop_prevention_system["emergency_target_position"] = None
+                self.loop_prevention_system["_emergency_exit_logged"] = False
 
                 if hasattr(self, "_logger"):
                     self._logger.debug(
@@ -620,6 +627,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         for key in list(self.loop_prevention_system.keys()):
             if key.endswith("_detected"):
                 self.loop_prevention_system[key] = False
+
+        # ✅ ИСПРАВЛЕНИЕ: Сбрасываем таймер при любом изменении стратегии
+        # Это не дает таймеру бесконечно расти, когда emergency exit отключен.
+        # Таймер сбрасывается при каждом срабатывании loop detector,
+        # чтобы дать платформе время на новую траекторию.
+        import time
+        self.loop_prevention_system["last_brick_hit_time"] = time.time()
+        self.loop_prevention_system["_no_brick_timeout_detected"] = False
+
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0 if hasattr(self, 'empty_bounce_tracker') else 0
 
         # Кулдаун
@@ -688,19 +704,40 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                         )
                 else:
                     import random
-                    # ✅ ИСПРАВЛЕНИЕ: Если таймер таймаута активен - используем РАДИКАЛЬНОЕ смещение
-                    # Это нужно чтобы реально сломать цикл, а не просто слегка подкорректировать позицию
-                    if self.loop_prevention_system.get("_no_brick_timeout_detected", False):
-                        offset = random.choice([-150, -100, 100, 150])
+                    # ✅ ИСПРАВЛЕНИЕ v3: Смещение на основе разницы ball_x - paddle_x
+                    # Вместо случайного offset, вычисляем куда реально нужно сместиться
+                    # чтобы платформа встала в точку приземления мяча.
+                    # Это решает проблему когда платформа стоит в 694 а мяч летит в 792.
+                    if self.current_game_state and hasattr(self.current_game_state, 'ball_position'):
+                        ball_x = self.current_game_state.ball_position.x
+                        paddle_x = self._get_paddle_center() if hasattr(self, '_get_paddle_center') else None
+                        if paddle_x is not None:
+                            # Смещение = ball_x - paddle_x (со знаком, направление к мячу)
+                            direction = 1 if ball_x > paddle_x else -1
+                            # Минимум 60px чтобы гарантированно сломать цикл
+                            offset = direction * max(60, abs(int(ball_x - paddle_x)))
+                            offset = max(-200, min(200, offset))  # Ограничиваем
+                            if hasattr(self, "_logger"):
+                                self._logger.warning(
+                                    f"[LOOP PREVENTION] Смещение к мячу: ball_x={ball_x:.0f}, "
+                                    f"paddle_x={paddle_x:.0f}, offset={offset}px"
+                                )
+                        else:
+                            offset = random.choice([-100, 100])
+                            if hasattr(self, "_logger"):
+                                self._logger.warning(
+                                    f"[LOOP PREVENTION] Нет данных paddle_x, случайное смещение {offset}px"
+                                )
+                    else:
+                        offset = random.choice([-100, 100])
                         if hasattr(self, "_logger"):
                             self._logger.warning(
-                                f"[LOOP PREVENTION] ТАЙМАУТ БЕЗ БЛОКОВ! Применяю РАДИКАЛЬНОЕ смещение {offset}px"
+                                f"[LOOP PREVENTION] Нет данных ball_x, случайное смещение {offset}px"
                             )
-                    else:
-                        offset = random.randint(-LOOP_OFFSET_MAGNITUDE // 2, LOOP_OFFSET_MAGNITUDE // 2)
             else:
                 import random
-                offset = random.randint(-LOOP_OFFSET_MAGNITUDE, LOOP_OFFSET_MAGNITUDE)
+                # ✅ ИСПРАВЛЕНИЕ v3: Увеличиваем амплитуду смещения
+                offset = random.choice([-120, -80, 80, 120])
 
             # Сохраняем смещение
             self.loop_prevention_system["loop_exit_offset"] = offset

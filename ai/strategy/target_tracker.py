@@ -59,6 +59,16 @@ class TargetTracker:
         self._target_source = reason
 
         if self.separation_zone_tracker.target_position_set:
+            # Для final_zone_live_recalc - просто обновляем позицию без проверок на violation
+            if reason == "final_zone_live_recalc":
+                self.separation_zone_tracker.target_position = position
+                if logger:
+                    logger.debug(
+                        f"[POSITION UPDATE] Позиция обновлена (final_zone_live_recalc): "
+                        f"target_position={position:.1f}"
+                    )
+                return
+
             old_pos = self.separation_zone_tracker.target_position
             if old_pos is not None:
                 # КРИТИЧНО: Если позиция та же самая (разница < 5px) - это не нарушение,
@@ -92,12 +102,24 @@ class TargetTracker:
                         ms_since_last_reset
                         < self.separation_zone_tracker.MIN_RESET_INTERVAL
                     ):
-                        should_allow_violation = False
-                        if logger:
-                            logger.debug(
-                                f"[RULE VIOLATION BLOCKED] Слишком частый сброс позиции! "
-                                f"Разница={position_diff:.1f}px, мс={ms_since_last_reset} - игнорируем"
-                            )
+                        # ✅ ИСПРАВЛЕНИЕ: Если изменение ЗНАЧИТЕЛЬНОЕ (> 20px) - НЕ блокируем
+                        # Микро-флуктуации (5-15px) от final_zone_live_recalc блокируем,
+                        # но значительные изменения (после отскока от стены) пропускаем.
+                        # Иначе платформа застревает на старой позиции и мяч пролетает мимо.
+                        if position_diff >= 20:
+                            # Значительное изменение — разрешаем, несмотря на частый сброс
+                            if logger:
+                                logger.debug(
+                                    f"[RULE VIOLATION ALLOWED] Значительное изменение позиции! "
+                                    f"Разница={position_diff:.1f}px, мс={ms_since_last_reset} - разрешаем обновление"
+                                )
+                        else:
+                            should_allow_violation = False
+                            if logger:
+                                logger.debug(
+                                    f"[RULE VIOLATION BLOCKED] Слишком частый сброс позиции! "
+                                    f"Разница={position_diff:.1f}px, мс={ms_since_last_reset} - игнорируем"
+                                )
 
                 if should_allow_violation:
                     if logger:

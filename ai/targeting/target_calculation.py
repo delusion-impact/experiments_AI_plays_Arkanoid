@@ -67,49 +67,23 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         if user_rules.get("destruction_priority", False):
             precision_priority = True  # Приоритет разрушения всех блоков
 
-        # КРИТИЧНО: Если было отбитие в пустоту, принудительно используем точное прицеливание
+        # КРИТИЧНО: Если было отбитие в пустоту, СБРАСЫВАЕМ целевую позицию и НЕ телепортируем платформу
+        # ✅ ИСПРАВЛЕНИЕ v5.1: Вместо _force_target_brick_from_coordinates (который телепортирует
+        # платформу между углами 90↔694), просто сбрасываем target_position_set.
+        # Это позволяет нормальной системе прицеливания (ниже в этом же методе) вычислить
+        # корректную позицию на основе current_game_state.
+        # Root Cause #3 в ROOT_CAUSE_ANALYSIS_v5.md
         if (
             self.empty_bounce_tracker["consecutive_empty_bounces"]
             >= self.empty_bounce_tracker["max_empty_bounces"]
         ):
             precision_priority = True
-            # Используем координаты кубиков напрямую из brick_coordinates
-            if self.targeting_system.brick_coordinates:
-                optimal_position = self._force_target_brick_from_coordinates(landing_x)
-                if optimal_position is not None:
-                    # КРИТИЧНО: Применяем защиту от попадания в углы платформы
-                    safe_margin = 30
-                    paddle_half_width = self.paddle_width / 2
-                    min_position = paddle_half_width + safe_margin
-                    max_position = self.screen_width - paddle_half_width - safe_margin
-                    optimal_position = self._ensure_safe_paddle_position(
-                        float(optimal_position), landing_x
-                    )
-                    optimal_position = max(
-                        min_position, min(max_position, int(optimal_position))
-                    )
-
-                    # Сбрасываем целевую позицию и устанавливаем новую
-                    self.separation_zone_tracker.target_position_set = False
-                    self.separation_zone_tracker.target_position = None
-                    in_separation_zone = (
-                        zones["separation_zone_start"]
-                        <= ball_y
-                        < zones["paddle_zone_start"]
-                    )
-                    if in_separation_zone:
-                        self.separation_zone_tracker.target_position = int(
-                            optimal_position
-                        )
-                        self.separation_zone_tracker.target_position_set = True
-                    if self.current_game_state:
-                        self._log_paddle_movement(
-                            self.current_game_state.paddle_position.x,
-                            int(optimal_position),
-                            f"ПРИНУДИТЕЛЬНОЕ прицеливание после {self.empty_bounce_tracker['consecutive_empty_bounces']} отбитий в пустоту. Координаты кубиков: {len(self.targeting_system.brick_coordinates)}",
-                            1.0,
-                        )
-                    return int(optimal_position)
+            self.separation_zone_tracker.target_position_set = False
+            self.separation_zone_tracker.target_position = None
+            self._logger.warning(
+                f"[EMPTY BOUNCE RESET] Сброс цели после {self.empty_bounce_tracker['consecutive_empty_bounces']} "
+                f"отбитий в пустоту. Платформа продолжит движение к нормальной цели."
+            )
 
         if precision_priority:
             if not self.current_game_state:
@@ -168,10 +142,11 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                         action_plan
                     )
                 if success_prob > self.config.success_probability_threshold:
-                    if self.separation_zone_tracker.target_position_set:
-                        target_pos = self.separation_zone_tracker.target_position
-                        if target_pos is not None:
-                            return int(target_pos)
+                    # ✅ ИСПРАВЛЕНИЕ v4: Удалена проверка target_position_set
+                    # Раньше если target уже был установлен (final_zone_live_recalc),
+                    # система возвращала СУЩЕСТВУЮЩУЮ цель (landing_x) вместо вычисления
+                    # brick-aiming позиции. Это делало всю систему прицеливания неэффективной.
+                    # Теперь ВСЕГДА вычисляем новую brick-aiming позицию.
                     # КРИТИЧНО: Применяем защиту от попадания в углы платформы
                     safe_margin = 30
                     paddle_half_width = self.paddle_width / 2
@@ -378,10 +353,8 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     <= ball_y
                     < zones["paddle_zone_start"]
                 )
-                if self.separation_zone_tracker.target_position_set:
-                    target_pos = self.separation_zone_tracker.target_position
-                    if target_pos is not None:
-                        return int(target_pos)
+                # ✅ ИСПРАВЛЕНИЕ v4: Удалена проверка target_position_set
+                # (аналогично исправлению в _calculate_target_position)
 
                 # КРИТИЧНО: Применяем защиту от попадания в углы платформы
                 safe_margin = 30

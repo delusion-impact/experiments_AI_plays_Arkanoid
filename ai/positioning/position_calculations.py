@@ -56,25 +56,76 @@ def predict_landing_position(
     vel_y = game_state.ball_velocity.y
     paddle_y = game_state.paddle_position.y
 
-    if vel_y <= 0:
-        return ball_x
-
     paddle_height = PADDLE_HEIGHT
     paddle_top = paddle_y - paddle_height / 2
-    distance_y = (paddle_top - ball_radius) - ball_y
 
-    if distance_y <= 0:
-        return ball_x
-
-    time_to_paddle = distance_y / vel_y
-    if time_to_paddle <= 0:
-        return ball_x
-
-    current_x = ball_x
-    current_vel_x = vel_x
-    remaining_time = time_to_paddle
-    min_center_x = ball_radius
-    max_center_x = screen_width - ball_radius
+    # ✅ ИСПРАВЛЕНИЕ v5.3: Полная симуляция траектории, включая отскок от потолка.
+    # Раньше при vel_y <= 0 функция возвращала ball_x (текущую позицию мяча),
+    # из-за чего платформа следовала за мячом ВВЕРХ вместо того чтобы ехать
+    # непосредственно к точке приземления. На скорости 30 это приводило к тому,
+    # что платформа уходила к левой стене (60px) вместо точки приземления (460px).
+    # Теперь симулируем: подъём до потолка → отскок → спуск до платформы.
+    if vel_y <= 0:
+        time_to_ceiling = (ball_y - ball_radius) / abs(vel_y) if ball_y > ball_radius else 0
+        ceiling_y = ball_radius
+        ceiling_x = ball_x + vel_x * time_to_ceiling
+        # Wall bounces during ascent
+        temp_x = ball_x
+        temp_vx = vel_x
+        temp_remaining = time_to_ceiling
+        while temp_remaining > 0.01 and abs(temp_vx) > VELOCITY_ZERO_THRESHOLD:
+            temp_new_x = temp_x + temp_vx * temp_remaining
+            if temp_new_x < ball_radius:
+                t_wall = (ball_radius - temp_x) / temp_vx if temp_vx < 0 else temp_remaining
+                if 0 < t_wall < temp_remaining:
+                    temp_x = ball_radius
+                    temp_remaining -= t_wall
+                    temp_vx = -temp_vx
+                else:
+                    temp_x = temp_new_x
+                    break
+            elif temp_new_x > screen_width - ball_radius:
+                t_wall = (screen_width - ball_radius - temp_x) / temp_vx if temp_vx > 0 else temp_remaining
+                if 0 < t_wall < temp_remaining:
+                    temp_x = screen_width - ball_radius
+                    temp_remaining -= t_wall
+                    temp_vx = -temp_vx
+                else:
+                    temp_x = temp_new_x
+                    break
+            else:
+                temp_x = temp_new_x
+                break
+        ceiling_x = temp_x
+        # After ceiling bounce: vel_y becomes positive
+        ball_y = ceiling_y
+        ball_x = ceiling_x
+        vel_y = abs(vel_y)
+        paddle_height = PADDLE_HEIGHT
+        paddle_top = paddle_y - paddle_height / 2
+        distance_y = (paddle_top - ball_radius) - ball_y
+        if distance_y <= 0:
+            return int(ball_x)
+        time_to_paddle = distance_y / vel_y
+        if time_to_paddle <= 0:
+            return int(ball_x)
+        current_x = ball_x
+        current_vel_x = temp_vx
+        remaining_time = time_to_paddle
+        min_center_x = ball_radius
+        max_center_x = screen_width - ball_radius
+    else:
+        distance_y = (paddle_top - ball_radius) - ball_y
+        if distance_y <= 0:
+            return ball_x
+        time_to_paddle = distance_y / vel_y
+        if time_to_paddle <= 0:
+            return ball_x
+        current_x = ball_x
+        current_vel_x = vel_x
+        remaining_time = time_to_paddle
+        min_center_x = ball_radius
+        max_center_x = screen_width - ball_radius
 
     while remaining_time > 0 and abs(current_vel_x) > VELOCITY_ZERO_THRESHOLD:
         new_x = current_x + current_vel_x * remaining_time

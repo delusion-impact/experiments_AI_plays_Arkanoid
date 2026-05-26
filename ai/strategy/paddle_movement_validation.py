@@ -130,9 +130,9 @@ class PaddleMovementValidationMixin:
             )
 
         self.loop_prevention_system["position_history"].append(current_x)
-        if len(self.loop_prevention_system["position_history"]) > 20:
+        if len(self.loop_prevention_system["position_history"]) > 30:
             self.loop_prevention_system["position_history"] = (
-                self.loop_prevention_system["position_history"][-10:]
+                self.loop_prevention_system["position_history"][-30:]
             )
 
         if self.current_game_state:

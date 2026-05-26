@@ -560,7 +560,14 @@ class AIPlayer(
         Этот метод вызывается при каждом промахе платформы:
         1. Регистрирует событие потери в reaction_time_tracker
         2. Уменьшает скорость платформы для облегчения игры
+        3. Очищает emergency exit чтобы платформа вернулась к нормальному управлению
         """
+        # ✅ ИСПРАВЛЕНИЕ v5.2: При потере мяча ОЧИЩАЕМ emergency exit
+        # Иначе платформа остаётся в углу после emergency и теряет все жизни
+        self.loop_prevention_system["emergency_loop_exit"] = False
+        self.loop_prevention_system["emergency_target_position"] = None
+        self.loop_prevention_system["_emergency_exit_logged"] = False
+
         # Регистрируем потерю мяча в трекере времени реакции
         if (
             hasattr(self, "reaction_time_tracker")

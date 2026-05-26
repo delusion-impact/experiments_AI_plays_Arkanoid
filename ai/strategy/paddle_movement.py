@@ -348,6 +348,15 @@ class PaddleMovementStrategy(
         Returns:
             Смещение платформы (-1, 0, 1)
         """
+        # ✅ Emergency loop exit в _handle_normal_movement — последняя линия защиты
+        emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
+        emergency_enabled = True
+        if hasattr(self, '_get_setting'):
+            emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
+        if emergency_loop_exit and emergency_enabled:
+            if hasattr(self, '_process_emergency_exit'):
+                return self._process_emergency_exit(current_x)
+
         optimal_x = self.get_optimal_paddle_position()
 
         if optimal_x is None:

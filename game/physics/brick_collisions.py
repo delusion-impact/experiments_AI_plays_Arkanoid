@@ -3,12 +3,13 @@ Module: brick_collisions
 Contains: check_brick_collisions
 """
 
-# Imports from original file
 import sys
 from typing import Tuple, Optional, Any
 
-from .game_config import SEPARATION_ZONE_TOP
-from .game_models import Ball
+import pygame
+
+from game.game_config import BALL_SIZE, SEPARATION_ZONE_TOP
+from game.game_models import Ball
 from ai.ai_player import AIPlayer
 
 
@@ -23,53 +24,36 @@ def check_brick_collisions(
     """
 
     Проверяет столкновения мяча с кирпичами.
-
-
-
-    Args:
-
-        ball: Объект мяча
-
-        bricks: Список кирпичей
-
-        frame_counter: Счетчик кадров
-
-        training_mode: Режим обучения
-
-        ai_player: Объект AI игрока
-
-        logger: Логгер
-
-
-
-    Returns:
-
-        Tuple: (score_increase, destroyed_brick)
-
-        score_increase: Увеличение счета (1 если кирпич уничтожен, 0 если нет)
-
-        destroyed_brick: Уничтоженный кирпич или None
+    ✅ Sub-stepping для предотвращения тоннелирования на высокой скорости.
 
     """
 
-    # Оптимизация: проверяем столкновения только если есть кирпичи
-
-    # и мяч находится в области кирпичей (выше зоны разделения)
-
     hit_index = -1
 
-    if bricks and ball.rect.bottom <= SEPARATION_ZONE_TOP + 50:
+    prev_bottom = ball.rect.bottom - ball.vel_y
+    if bricks and (prev_bottom <= SEPARATION_ZONE_TOP + 50 or ball.rect.bottom <= SEPARATION_ZONE_TOP + 50):
 
         if frame_counter <= 3:
-
             logger.debug(f"[AI DEBUG] Проверяем столкновения с кубиками...")
 
         try:
+            ball_radius = BALL_SIZE // 2
+            step_px = max(1, ball_radius)
+            total_dx = ball.vel_x
+            total_dy = ball.vel_y
+            max_step = max(abs(total_dx), abs(total_dy))
+            steps = max(1, (max_step + step_px - 1) // step_px)
 
-            hit_index = ball.rect.collidelist(bricks)
+            for i in range(steps):
+                t = (i + 1) / steps
+                cx = ball.rect.centerx - total_dx + int(total_dx * t)
+                cy = ball.rect.centery - total_dy + int(total_dy * t)
+                test_rect = pygame.Rect(cx - ball_radius, cy - ball_radius, BALL_SIZE, BALL_SIZE)
+                hit_index = test_rect.collidelist(bricks)
+                if hit_index != -1:
+                    break
 
             if frame_counter <= 3:
-
                 logger.debug(f"[AI DEBUG] hit_index={hit_index}")
 
         except Exception as e:

@@ -44,12 +44,32 @@ def check_paddle_collisions(
         
         # ✅ Вычисляем предыдущую позицию мяча ДО ball.update()
         prev_ball_bottom = ball.rect.bottom - ball.vel_y
+        prev_ball_top = ball.rect.top - ball.vel_y
         
         # ✅ Проверка на туннелирование: мяч пересёк границу платформы за этот кадр
         crossed_paddle_this_frame = (
             ball.vel_y > 0
             and prev_ball_bottom <= paddle.rect.top <= ball.rect.bottom
         )
+        
+        # ✅ Sub-stepping: при скорости > 16px/кадр делим траекторию на шаги
+        # и проверяем каждый шаг на пересечение с платформой.
+        # Это гарантирует обнаружение касания платформы на любой скорости.
+        if not crossed_paddle_this_frame and ball.vel_y > 0 and abs(ball.vel_y) > BALL_SIZE // 2:
+            step_px = BALL_SIZE // 2
+            total_dy = ball.vel_y
+            steps = max(1, (abs(total_dy) + step_px - 1) // step_px)
+            for step in range(1, steps):
+                t = step / steps
+                test_cy = ball.rect.centery - total_dy + int(total_dy * t)
+                test_top = test_cy - BALL_SIZE // 2
+                test_step_prev_bottom = test_top + BALL_SIZE
+                test_step_curr_bottom = test_top + BALL_SIZE
+                prev_step_cy = ball.rect.centery - total_dy + int(total_dy * (step - 1) / steps)
+                prev_step_bottom = prev_step_cy - BALL_SIZE // 2 + BALL_SIZE
+                if prev_step_bottom <= paddle.rect.top <= test_step_curr_bottom:
+                    crossed_paddle_this_frame = True
+                    break
         
         # ✅ ИСПРАВЛЕНИЕ БАГА: tolerance убран из детекции столкновения!
         # Мяч может отскочить ТОЛЬКО находясь непосредственно над платформой
