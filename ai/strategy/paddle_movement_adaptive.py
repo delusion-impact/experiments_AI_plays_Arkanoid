@@ -684,9 +684,13 @@ class PaddleMovementAdaptiveMixin:
             if emergency_loop_exit and emergency_enabled:
                 emergency_target = self.loop_prevention_system.get("emergency_target_position")
                 if emergency_target is not None:
-                    self._logger.critical(
-                        f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: {emergency_target}px"
-                    )
+                    # ⚠️ Кулдаун логирования — пишем только один раз при активации,
+                    # не на каждом кадре (иначе 60+ строк/сек в консоль)
+                    if not self.loop_prevention_system.get("_emergency_exit_logged", False):
+                        self._logger.critical(
+                            f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: {emergency_target}px"
+                        )
+                        self.loop_prevention_system["_emergency_exit_logged"] = True
                     corrected_target = self._clamp_paddle_position(int(emergency_target))
                     self.target_tracker.set_target_position(
                         corrected_target, "emergency_loop_exit", self._logger, current_x
@@ -702,6 +706,7 @@ class PaddleMovementAdaptiveMixin:
                         return movement
                     else:
                         self.loop_prevention_system["emergency_loop_exit"] = False
+                        self.loop_prevention_system["_emergency_exit_logged"] = False
                         return 0
             
             if current_source == "final_zone_live_recalc":

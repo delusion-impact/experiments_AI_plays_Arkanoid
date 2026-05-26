@@ -108,11 +108,13 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 
                 # Если мы посещали обе крайние точки минимум по 3 раза - это большой цикл
                 if left_extremes >= 3 and right_extremes >= 3:
-                    if hasattr(self, "_logger"):
+                    was_detected = self.loop_prevention_system.get("_big_swing_detected", False)
+                    if not was_detected and hasattr(self, "_logger"):
                         self._logger.warning(
                             f"[LOOP DETECTOR] ОБНАРУЖЕН БОЛЬШОЙ ЦИКЛ РАСКАЧИВАНИЯ! "
                             f"Диапазон {min_pos} ↔ {max_pos}, дистанция={travel_distance}px"
                         )
+                    self.loop_prevention_system["_big_swing_detected"] = True
                     return True
 
         # Ищем паттерн A <-> B циклического движения между двумя позициями
@@ -128,10 +130,14 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         # Если больше 4 раз поменяли направление без прогресса - это цикл
         detected = changes >= threshold * 2
 
-        if detected and hasattr(self, "_logger"):
-            self._logger.debug(
-                f"[LOOP DETECTOR] Обнаружен цикл движений: история={len(history)}, changes={changes}, threshold={threshold}"
-            )
+        if detected:
+            was_detected = self.loop_prevention_system.get("_movement_pattern_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] ОБНАРУЖЕН ЦИКЛ ДВИЖЕНИЙ! "
+                    f"Смен направления={changes}, threshold={threshold}"
+                )
+            self.loop_prevention_system["_movement_pattern_detected"] = True
 
         return detected
 
@@ -173,11 +179,14 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         detected = direction_changes >= LOOP_SMALL_OSC_DIRECTION_CHANGES
         
-        if detected and hasattr(self, "_logger"):
-            self._logger.warning(
-                f"[LOOP DETECTOR] МЕЛКИЕ ОСЦИЛЛЯЦИИ! "
-                f"Амплитуда={amplitude}px, смен направления={direction_changes}"
-            )
+        if detected:
+            was_detected = self.loop_prevention_system.get("_small_osc_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] МЕЛКИЕ ОСЦИЛЛЯЦИИ! "
+                    f"Амплитуда={amplitude}px, смен направления={direction_changes}"
+                )
+            self.loop_prevention_system["_small_osc_detected"] = True
         
         return detected
 
@@ -199,12 +208,6 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         min_pos = min(recent)
         max_pos = max(recent)
         amplitude = max_pos - min_pos
-        
-        # 🔍 ОТЛАДКА
-        if hasattr(self, "_logger"):
-            self._logger.debug(
-                f"[CORNER OSCILLATOR CHECK] История={recent}, амплитуда={amplitude}"
-            )
         
         # Проверка чередования направления движения
         direction_changes = 0
@@ -231,12 +234,6 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if not (LOOP_CORNER_OSC_AMPLITUDE_MIN <= amplitude <= LOOP_CORNER_OSC_AMPLITUDE_MAX):
             return False
         
-        # 🔍 ОТЛАДКА
-        if hasattr(self, "_logger"):
-            self._logger.debug(
-                f"[CORNER OSCILLATOR CHECK] Смен направления={direction_changes}, требуется={LOOP_CORNER_OSC_MIN_REPEATS}"
-            )
-        
         # ✅ Проверка что все позиции лежат в диапазоне ±3 пикселя от двух крайних точек
         # Устранена проблема с погрешностями физики когда позиции не совпадают точно
         min_pos = min(recent)
@@ -250,12 +247,14 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         detected = all_positions_in_range
         
-        # ✅ ОТЛАДКА
-        if detected and hasattr(self, "_logger"):
-            self._logger.warning(
-                f"[LOOP DETECTOR] УГЛОВОЙ ОСЦИЛЛЯТОР ОБНАРУЖЕН! "
-                f"Амплитуда={amplitude}px, смен направления={direction_changes}, история={recent}"
-            )
+        if detected:
+            was_detected = self.loop_prevention_system.get("_corner_osc_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] УГЛОВОЙ ОСЦИЛЛЯТОР! "
+                    f"Амплитуда={amplitude}px, смен направления={direction_changes}"
+                )
+            self.loop_prevention_system["_corner_osc_detected"] = True
         
         return detected
 
@@ -295,7 +294,16 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             if is_vertical:
                 vertical_count += 1
 
-        return vertical_count >= LOOP_DETECTION_MIN_HISTORY
+        detected = vertical_count >= LOOP_DETECTION_MIN_HISTORY
+        if detected:
+            was_detected = self.loop_prevention_system.get("_vertical_traj_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] ВЕРТИКАЛЬНЫЕ ТРАЕКТОРИИ! "
+                    f"Вертикальных={vertical_count}/{LOOP_DETECTION_MIN_HISTORY}"
+                )
+            self.loop_prevention_system["_vertical_traj_detected"] = True
+        return detected
 
     def _check_ceiling_bounces(self) -> bool:
         """Проверяет счетчик отскоков от потолка"""
@@ -305,7 +313,16 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if not hasattr(self, 'empty_bounce_tracker'):
             return False
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
-        return ceiling_bounces >= LOOP_MIN_CEILING_BOUNCES
+        detected = ceiling_bounces >= LOOP_MIN_CEILING_BOUNCES
+        if detected:
+            was_detected = self.loop_prevention_system.get("_ceiling_bounce_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] ОТСКОКИ ОТ ПОТОЛКА! "
+                    f"Счётчик={ceiling_bounces}, порог={LOOP_MIN_CEILING_BOUNCES}"
+                )
+            self.loop_prevention_system["_ceiling_bounce_detected"] = True
+        return detected
 
     def _check_vertical_bounce_loop(self) -> bool:
         """
@@ -329,16 +346,23 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         horizontal_deviation = max_x - min_x
 
         # Если отклонение меньше 5 пикселей - это чистый вертикальный цикл
+        detected = False
         if horizontal_deviation < 5:
-            # Проверяем что мяч действительно отскакивает между платформой и потолком
             ball_y = self.current_game_state.ball_position.y
             paddle_y = self.current_game_state.paddle_position.y
-
-            # Мяч находится в зоне между платформой и потолком
             if 50 < ball_y < paddle_y - 100:
-                return True
+                detected = True
 
-        return False
+        if detected:
+            was_detected = self.loop_prevention_system.get("_vertical_bounce_loop_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] ВЕРТИКАЛЬНЫЙ ЦИКЛ! "
+                    f"Отклонение X={horizontal_deviation:.0f}px"
+                )
+            self.loop_prevention_system["_vertical_bounce_loop_detected"] = True
+
+        return detected
 
     def _check_no_brick_hit_timeout(self) -> bool:
         """
@@ -369,24 +393,28 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             old_brick_count = self.loop_prevention_system["last_brick_count"]
 
             if current_bricks_count < old_brick_count:
-                # ✅ Уменьшение количества блоков - обычный сбой блока
-                # ВНИМАНИЕ: НЕ сбрасываем таймер! Он должен накапливаться для детектора timeout
-                # Сбрасываем только кулдауны СМЕНЫ СТРАТЕГИИ, но НЕ ОЧИЩАЕМ историю детекторов
+                # ✅ Сброс таймера при сбитии блока — это гарантирует, что детектор
+                # timeout не сработает, пока блоки реально уничтожаются.
+                # Раньше таймер НЕ сбрасывался (комментарий "для накопления"),
+                # но это приводило к ложному срабатыванию через adaptive_timeout
+                # даже при активном уничтожении блоков.
+                self.loop_prevention_system["last_brick_hit_time"] = current_time
+                self.loop_prevention_system["_no_brick_timeout_detected"] = False
                 self.loop_prevention_system["strategy_change_cooldown"] = 0
                 self.loop_prevention_system["loop_exit_cooldown"] = 0
                 self.loop_prevention_system["loop_exit_offset"] = 0
 
                 if hasattr(self, "_logger"):
                     self._logger.debug(
-                        f"[LOOP PREVENTION] Сбит блок. Кулдауны сброшены. "
-                        f"Количество блоков: {old_brick_count} → {current_bricks_count}. "
-                        f"Таймер ПРОДОЛЖАЕТ РАБОТАТЬ для детектора timeout!"
+                        f"[LOOP PREVENTION] Сбит блок. Таймер сброшен. "
+                        f"Количество блоков: {old_brick_count} → {current_bricks_count}."
                     )
 
             else:
                 # ✅ Увеличение или равенство количества блоков = РЕСТАРТ УРОВНЯ
                 # ВСЕГДА делаем ПОЛНЫЙ сброс всего состояния системы защиты включая таймер
                 self.loop_prevention_system["last_brick_hit_time"] = current_time
+                self.loop_prevention_system["_no_brick_timeout_detected"] = False
                 self.loop_prevention_system["strategy_change_cooldown"] = 0
                 self.loop_prevention_system["loop_exit_cooldown"] = 0
                 self.loop_prevention_system["loop_exit_offset"] = 0
@@ -418,11 +446,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         detected = time_since_last_hit > adaptive_timeout
         
-        if detected and hasattr(self, "_logger"):
+        # ⚠️ Кулдаун логирования — пишем только один раз при переходе в detected,
+        # не на каждом кадре (иначе 60+ строк/сек в консоль)
+        was_detected = self.loop_prevention_system.get("_no_brick_timeout_detected", False)
+        if detected and not was_detected and hasattr(self, "_logger"):
             self._logger.critical(
                 f"[LOOP DETECTOR] ✅ АКТИВИРОВАН АДАПТИВНЫЙ ТАЙМЕР БЕЗОПАСНОСТИ! "
                 f"Ни одного блока не сбито за {time_since_last_hit:.1f} секунд, ball_speed={ball_vel_y:.1f}, таймаут={adaptive_timeout:.1f}с. Принудительно выходим из цикла."
             )
+        self.loop_prevention_system["_no_brick_timeout_detected"] = detected
         
         return detected
 
@@ -451,11 +483,20 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         paddle_y = self.current_game_state.paddle_position.y
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0 if hasattr(self, 'empty_bounce_tracker') else 0
 
-        return (
+        detected = (
             y_variance < LOOP_Y_VARIANCE_THRESHOLD
             and ball_y < paddle_y - LOOP_DISTANCE_THRESHOLD
             and ceiling_bounces >= 1
         )
+        if detected:
+            was_detected = self.loop_prevention_system.get("_y_position_loop_detected", False)
+            if not was_detected and hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] Y-ПОЗИЦИЯ ЗАЦИКЛЕНА! "
+                    f"Вариация Y={y_variance:.0f}px, отскоков от потолка={ceiling_bounces}"
+                )
+            self.loop_prevention_system["_y_position_loop_detected"] = True
+        return detected
 
     def _detect_loop_pattern(self) -> bool:
         """
@@ -568,12 +609,11 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             return
 
         # ✅ ИНТЕЛЛЕКТУАЛЬНЫЙ ВЫХОД ИЗ ЗАЦИКЛИВАНИЯ
+        # Сбрасываем флаги детекторов для чистого состояния
+        for key in list(self.loop_prevention_system.keys()):
+            if key.endswith("_detected"):
+                self.loop_prevention_system[key] = False
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0 if hasattr(self, 'empty_bounce_tracker') else 0
-        if hasattr(self, "_logger"):
-            self._logger.info(
-                f"[LOOP PREVENTION] Обнаружено зацикливание! Используется интеллектуальное смещение точки отбития, "
-                f"ceiling_bounces={ceiling_bounces}"
-            )
 
         # Кулдаун
         self.loop_prevention_system["strategy_change_cooldown"] = (
