@@ -123,7 +123,7 @@ def handle_game_restart_training(
         # ✅ Теперь используем уже обновленную скорость из AI (fallback = 25)
         if ai_player and hasattr(ai_player, "performance_metrics"):
             new_speed = ai_player.performance_metrics.get(
-                "current_ball_speed", 25  # ✅ ИСПРАВЛЕНО: было BALL_SPEED_DEFAULT, теперь 25
+                "current_ball_speed", BALL_SPEED_DEFAULT
             )
             ball.set_speed(new_speed)
 
@@ -191,7 +191,7 @@ def handle_game_restart_training(
     # ✅ ТЕПЕРЬ ЗНАЧЕНИЕ ПО УМОЛЧАНИЮ = 25 (BALL_SPEED_DEFAULT)
     if ai_player and hasattr(ai_player, "performance_metrics"):
         target_speed = ai_player.performance_metrics.get(
-            "current_ball_speed", 25  # ✅ ИСПРАВЛЕНО: было BALL_SPEED_DEFAULT, теперь 25
+            "current_ball_speed", BALL_SPEED_DEFAULT
         )
     else:
         target_speed = settings_manager.get_ball_speed()

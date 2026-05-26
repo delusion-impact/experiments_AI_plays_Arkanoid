@@ -227,8 +227,11 @@ def process_ball_physics_and_collisions(
         # Все остальные вызовы в других файлах удалены
         if ball.current_speed > BALL_SPEED_MIN:
             ball.decrease_speed()
-            if ai_player is not None and hasattr(ai_player, "training_parameters"):
-                ai_player.training_parameters["ball_speed"] = ball.current_speed
+            if ai_player is not None:
+                if hasattr(ai_player, "training_parameters"):
+                    ai_player.training_parameters["ball_speed"] = ball.current_speed
+                if hasattr(ai_player, "performance_metrics"):
+                    ai_player.performance_metrics["current_ball_speed"] = ball.current_speed
             if training_mode:
                 logger.info(
                     f"[SPEED REDUCTION] Скорость мяча уменьшена до {ball.get_speed()} при потере жизни"

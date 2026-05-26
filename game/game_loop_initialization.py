@@ -229,6 +229,9 @@ def setup_ai_player_for_training(
     ball_speed = settings_manager.get_ball_speed()
     ball.set_speed(ball_speed)
 
+    if hasattr(ai_player, "performance_metrics"):
+        ai_player.performance_metrics["current_ball_speed"] = ball_speed
+
     if not getattr(sys, "frozen", False):
         print(
             f"Режим обучения: Игра запущена. AI активен: {ai_player.is_active}, "

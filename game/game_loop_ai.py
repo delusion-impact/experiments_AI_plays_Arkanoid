@@ -148,14 +148,17 @@ def update_ai_paddle_movement(
         movement: Направление движения (-1, 0, 1)
         adjusted_speed: Скорректированная скорость платформы
     """
-    # В режиме обучения используем адаптивную скорость платформы с разумными пределами
+    # Скорость платформы = скорость мяча × динамический множитель
+    # Множитель ИИ адаптируется под скорость: чем быстрее мяч, тем агрессивнее множитель
     ball_speed = ball.get_speed()
-    base_speed = max(35, min(int(ball_speed * 2.5), 60))
-    # Применяем множитель от ИИ, но ограничиваем разумными пределами
+    if ball_speed >= 25:
+        dynamic_multiplier = 15.0
+    elif ball_speed >= 15:
+        dynamic_multiplier = 10.0
+    else:
+        dynamic_multiplier = 5.0
     paddle_speed_multiplier = ai_player.get_optimal_paddle_speed_multiplier()
-    base_speed = int(base_speed * paddle_speed_multiplier)
-    # Ограничиваем финальную скорость разумными пределами
-    base_speed = max(35, min(base_speed, 60))
+    base_speed = max(35, int(ball_speed * dynamic_multiplier * paddle_speed_multiplier))
 
     # КРИТИЧНО: При малом количестве блоков увеличиваем скорость платформы
     # Но ограничиваем разумными пределами (35-60)

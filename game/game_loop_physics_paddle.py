@@ -89,7 +89,7 @@ def check_paddle_collisions(
         if ball_hits_paddle_top:
             import logging
             bounce_log = logging.getLogger("bounce_debug")
-            bounce_log.critical(
+            bounce_log.debug(
                 f"[BOUNCE DETECTED] frame={frame_counter} "
                 f"ball_center=({ball.rect.centerx},{ball.rect.centery}) "
                 f"ball_bottom={ball.rect.bottom:.0f} paddle_top={paddle.rect.top:.0f} "

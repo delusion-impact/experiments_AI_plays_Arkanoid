@@ -26,7 +26,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             "average_accuracy": 0.0,
             "learning_progress": 0.0,
             "best_time_50_bricks": None,
-            "current_ball_speed": 25,  # ✅ ИСПРАВЛЕНО: Используем BALL_SPEED_DEFAULT=25 вместо 15
+            "current_ball_speed": 5,  # Начальная скорость (будет перезаписана из settings.json)
         }
 
     def reset_learning(self) -> None:
@@ -166,7 +166,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
 
         # ✅ ИСПРАВЛЕНО: Начальная скорость мяча = 25 (из BALL_SPEED_DEFAULT)
         # При победе: +1, при проигрыше: -1, диапазон 1-30
-        initial_ball_speed = self.performance_metrics.get("current_ball_speed", 25)
+        initial_ball_speed = self.performance_metrics.get("current_ball_speed", 5)
 
         # ✅ НИКОГДА НЕ СБРАСЫВАЕМ performance_metrics
         # ✅ ПОЛНОСТЬЮ УДАЛЕНО ВСЁ ЧТО ПЕРЕЗАПИСЫВАЕТ ЭТОТ СЛОВАРЬ
@@ -269,7 +269,7 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             self.performance_metrics["game_session_counter"] += 1
 
             # ✅ ИСПРАВЛЕНО: Логика прогрессии скорости мяча (fallback = 25)
-            current_speed = self.performance_metrics.get("current_ball_speed", 25)
+            current_speed = self.performance_metrics.get("current_ball_speed", 5)
 
             if is_victory:
                 self.performance_metrics["games_won"] += 1
@@ -280,11 +280,11 @@ class AIPlayerResetMixin(AIPlayerProtocol):
                     f"[SPEED PROGRESSION] Победа! Скорость мяча увеличена: {current_speed} → {new_speed}"
                 )
             else:
-                # ✅ При поражении уменьшаем скорость на 1
-                new_speed = max(current_speed - 1, 1)
-                self.performance_metrics["current_ball_speed"] = new_speed
+                # При поражении скорость НЕ уменьшаем — она уже была уменьшена
+                # при потере каждого мяча во время игры (decrease_speed в game_loop_physics.py)
+                self.performance_metrics["current_ball_speed"] = current_speed
                 self._logger.info(
-                    f"[SPEED PROGRESSION] Поражение! Скорость мяча уменьшена: {current_speed} → {new_speed}"
+                    f"[SPEED PROGRESSION] Поражение! Скорость мяча сохранена: {current_speed}"
                 )
 
             # ✅ Обновление лучшего времени прохождения
