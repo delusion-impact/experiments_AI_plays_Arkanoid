@@ -62,8 +62,8 @@ def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
     speed = ball.get_speed()
     # Вычисляем компоненты скорости
     # vel_x = speed * sin(angle), vel_y = -speed * cos(angle) (отрицательный, т.к. мяч движется вверх)
-    vel_x = int(speed * math.sin(angle_radians))
-    vel_y = int(-speed * math.cos(angle_radians))
+    vel_x = round(speed * math.sin(angle_radians))
+    vel_y = round(-speed * math.cos(angle_radians))
 
     # Убеждаемся, что vel_y всегда отрицательный (мяч движется вверх)
     if vel_y > 0:

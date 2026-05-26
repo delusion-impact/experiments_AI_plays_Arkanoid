@@ -899,12 +899,12 @@ class PaddleMovementAdaptiveMixin:
             hold_key = "emergency_hold_frames"
             hold_frames = self.loop_prevention_system.get(hold_key, 120)
             
-            if not self.loop_prevention_system.get("_emergency_exit_logged", False):
+            if not getattr(self, '_emergency_log_guard', False):
                 self._logger.critical(
                     f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: {emergency_target}px, "
                     f"hold={hold_frames} frames"
                 )
-                self.loop_prevention_system["_emergency_exit_logged"] = True
+                self._emergency_log_guard = True
             
             corrected_target = self._clamp_paddle_position(int(emergency_target))
             self.target_tracker.set_target_position(
@@ -934,7 +934,7 @@ class PaddleMovementAdaptiveMixin:
             if hold_frames <= 0 or ball_passed:
                 self.loop_prevention_system["emergency_loop_exit"] = False
                 self.loop_prevention_system["emergency_target_position"] = None
-                self.loop_prevention_system["_emergency_exit_logged"] = False
+                self._emergency_log_guard = False
                 self.loop_prevention_system.pop(hold_key, None)
                 if hasattr(self, "_logger"):
                     self._logger.critical(
@@ -947,5 +947,5 @@ class PaddleMovementAdaptiveMixin:
         # Если emergency_target не задан - выходим из emergency режима
         self.loop_prevention_system["emergency_loop_exit"] = False
         self.loop_prevention_system["emergency_target_position"] = None
-        self.loop_prevention_system["_emergency_exit_logged"] = False
+        self._emergency_log_guard = False
         return 0

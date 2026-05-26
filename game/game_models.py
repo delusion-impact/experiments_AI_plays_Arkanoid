@@ -146,8 +146,8 @@ class Ball:
             angle_radians = math.radians(angle_degrees)
             speed = self.current_speed
             # Вычисляем компоненты скорости
-            self.vel_x = int(speed * math.sin(angle_radians))
-            self.vel_y = int(-speed * math.cos(angle_radians))
+            self.vel_x = round(speed * math.sin(angle_radians))
+            self.vel_y = round(-speed * math.cos(angle_radians))
             # Убеждаемся, что vel_y всегда отрицательный (мяч движется вверх)
             if self.vel_y > 0:
                 self.vel_y = -self.vel_y
@@ -178,10 +178,10 @@ class Ball:
             old_speed: int = self.current_speed
             self.current_speed = speed
             self.vel_x = (
-                int(self.vel_x * speed / old_speed) if old_speed != 0 else speed
+                round(self.vel_x * speed / old_speed) if old_speed != 0 else speed
             )
             self.vel_y = (
-                int(self.vel_y * speed / old_speed) if old_speed != 0 else -speed
+                round(self.vel_y * speed / old_speed) if old_speed != 0 else -speed
             )
 
             # ⛔ НИКОГДА не перезаписываем файл настроек из этой функции!

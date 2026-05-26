@@ -15,11 +15,12 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
     """
 
     def on_game_end(
-        self, success: bool, final_score: int, training_mode: bool = False
+        self,
+        success: bool,
+        final_score: int,
+        game_duration: float = 0.0,
+        training_mode: bool = False,
     ) -> None:
-        """
-        Обрабатывает окончание игры.
-        """
         if final_score < 0:
             raise ValueError("Final_score не может быть отрицательным")
 
@@ -86,6 +87,8 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
             self._print_training_parameters()
 
         self._print_console_summary(success, final_score)
+
+        super().on_game_end(success, final_score, game_duration, training_mode=training_mode)
 
         self._reset_current_game_stats()
         self._reset_game_state_trackers()
