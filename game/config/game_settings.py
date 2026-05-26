@@ -183,6 +183,7 @@ class SettingsValidator:
             "loop_detector_y_position_loop",
             "loop_detector_vertical_bounce_loop",
             "loop_detector_no_brick_hit_timeout",
+            "loop_detector_paddle_oscillation",
             "emergency_loop_exit_enabled",
         ]
         missing = [k for k in LOOP_REQUIRED_KEYS if k not in settings]
