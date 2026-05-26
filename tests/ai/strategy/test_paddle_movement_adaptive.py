@@ -283,3 +283,31 @@ class TestPaddleMovementAdaptive:
         )
 
         assert result == 0
+
+    def test_handle_fixed_target_overshoot_no_buffer_zone(self, strategy, zones):
+        """Regression test: platform MUST move toward target when distance > tolerance.
+        Old bug (КР1): paddle at 724, target 694, distance=30, tolerance=0 → stopped (buffer zone).
+        Fixed: always move when dist > tolerance regardless of buffer zone."""
+        strategy.target_tracker.is_target_set.return_value = True
+        strategy.target_tracker.get_target_position.return_value = 694
+        strategy.target_tracker.get_target_source.return_value = "final_zone_live_recalc"
+        strategy.trajectory_predictor.predict_paddle_intersection.return_value = (
+            MockPosition(694, 500)
+        )
+        strategy.current_game_state = MockGameState(
+            ball_position=MockPosition(655, 300),
+            ball_velocity=MockPosition(21, 23),
+            paddle_position=MockPosition(724, 500),
+        )
+        strategy._last_ball_position = MockPosition(630, 277)
+        strategy._last_ball_velocity = MockPosition(21, 23)
+        strategy.target_tracker.check_wall_bounce.return_value = False
+        strategy.separation_zone_tracker.last_ball_vel_y = 23.0
+        strategy.loop_prevention_system = {"emergency_loop_exit": False}
+
+        result = strategy._handle_fixed_target(
+            current_x=724, paddle_speed=6, ball_y=300.0, ball_vel_y=23.0, zones=zones
+        )
+
+        # Must move LEFT toward target 694, NOT return 0
+        assert result == -1, f"Expected -1 (move left to target), got {result}"

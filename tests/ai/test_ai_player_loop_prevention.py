@@ -318,3 +318,61 @@ class TestAIPlayerLoopPreventionMixin:
         assert len(player.loop_prevention_system["movement_history"]) > 0
         assert len(player.loop_prevention_system["position_history"]) > 0
 
+    def test_check_paddle_oscillation_detects_ab_pattern(self):
+        """Проверяет, что A↔B паттерн с амплитудой >10px обнаруживается."""
+        player = self._create_mock_player()
+        player._check_no_brick_hit_timeout = Mock(return_value=False)
+        player._check_corner_oscillator = Mock(return_value=False)
+        player._check_small_oscillations = Mock(return_value=False)
+        player._check_movement_loop = Mock(return_value=False)
+        player._check_vertical_trajectories = Mock(return_value=False)
+        player._check_ceiling_bounces = Mock(return_value=False)
+        player._check_y_position_loop = Mock(return_value=False)
+        player._check_vertical_bounce_loop = Mock(return_value=False)
+
+        # 162↔220 oscillation pattern (5 full cycles)
+        positions = [162, 220, 162, 220, 162, 220, 162, 220, 162, 220, 162, 220]
+        player.loop_prevention_system["position_history"] = positions
+
+        result = player._check_paddle_oscillation()
+        assert result is True
+        assert player.loop_prevention_system.get("_paddle_oscillation_detected") is True
+
+    def test_check_paddle_oscillation_ignores_stable(self):
+        """Проверяет, что стабильная позиция не обнаруживается как осцилляция."""
+        player = self._create_mock_player()
+        player._check_no_brick_hit_timeout = Mock(return_value=False)
+        player._check_corner_oscillator = Mock(return_value=False)
+        player._check_small_oscillations = Mock(return_value=False)
+        player._check_movement_loop = Mock(return_value=False)
+        player._check_vertical_trajectories = Mock(return_value=False)
+        player._check_ceiling_bounces = Mock(return_value=False)
+        player._check_y_position_loop = Mock(return_value=False)
+        player._check_vertical_bounce_loop = Mock(return_value=False)
+
+        # Плавное движение без осцилляции
+        positions = [400, 404, 408, 412, 416, 420, 424, 428, 432, 436, 440]
+        player.loop_prevention_system["position_history"] = positions
+
+        result = player._check_paddle_oscillation()
+        assert result is False
+
+    def test_check_paddle_oscillation_ignores_small_amplitude(self):
+        """Проверяет, что амплитуда <10px не триггерит детектор."""
+        player = self._create_mock_player()
+        player._check_no_brick_hit_timeout = Mock(return_value=False)
+        player._check_corner_oscillator = Mock(return_value=False)
+        player._check_small_oscillations = Mock(return_value=False)
+        player._check_movement_loop = Mock(return_value=False)
+        player._check_vertical_trajectories = Mock(return_value=False)
+        player._check_ceiling_bounces = Mock(return_value=False)
+        player._check_y_position_loop = Mock(return_value=False)
+        player._check_vertical_bounce_loop = Mock(return_value=False)
+
+        # Осцилляция 395↔400 (amp=5px) — ниже порога 10px
+        positions = [395, 400, 395, 400, 395, 400, 395, 400, 395, 400, 395, 400]
+        player.loop_prevention_system["position_history"] = positions
+
+        result = player._check_paddle_oscillation()
+        assert result is False
+
