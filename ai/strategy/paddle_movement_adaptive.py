@@ -984,6 +984,8 @@ class PaddleMovementAdaptiveMixin:
             if movement != 0:
                 self._update_loop_tracking(movement, int(current_x), int(target_pos))
                 self._update_smoothness_tracking(movement, current_x)
+                self.loop_prevention_system["emergency_loop_exit"] = False
+                self.loop_prevention_system["_emergency_exit_logged"] = False
                 return movement
 
         self.loop_prevention_system["emergency_loop_exit"] = False
