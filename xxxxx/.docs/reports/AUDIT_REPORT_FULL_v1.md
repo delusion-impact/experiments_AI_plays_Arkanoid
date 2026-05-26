@@ -1,4 +1,4 @@
-# АУДИТ ПРОЕКТА Arkanoid AI — КОНСОЛИДИРОВАННЫЙ ОТЧЁТ v2
+# АУДИТ ПРОЕКТА Arkanoid AI — КОНСОЛИДИРОВАННЫЙ ОТЧЁТ v3
 **Дата:** 2026-05-26  
 **Всего проанализировано:** ~90 Python-файлов, ~15000 строк кода, 3 JSON-сессии (19K+36K+5K записей), 12 лог-файлов, settings.json
 
@@ -16,14 +16,18 @@
 | КР6 | `ball_speed` без присваивания | CRITICAL | ✅ Исправлено | `paddle_movement.py:420` |
 | КР7 | `final_zone_live_recalc` на каждом кадре для всех расстояний | **CRITICAL** | ✅ Исправлено | `paddle_movement_adaptive.py:618-710` |
 | КР8 | Мёртвые константы buffer zone удалены | CRITICAL | ✅ Исправлено | `paddle_movement_adaptive.py:15-22` |
-| КР9 | Emergency exit — ложное срабатывание таймера (3с → 8с) | **CRITICAL** | ✅ Исправлено | `ai_player_loop_prevention.py:45-46` |
+| КР9 | Emergency exit — ложное срабатывание таймера (3с→8с) | **CRITICAL** | ✅ Исправлено | `ai_player_loop_prevention.py:45-46` |
 | КР10 | Emergency exit не проверяет cooldown перед срабатыванием | **CRITICAL** | ✅ Исправлено | `ai_player_loop_prevention.py:562-565` |
+| КР11 | Emergency exit — ложное срабатывание без подтверждения паттерн-детектора | **CRITICAL** | ✅ Исправлено v5.3 | `ai_player_loop_prevention.py:567-602, 605-685` |
+| КР12 | [BALL POSITION FIX] CRITICAL лог — шум в консоли | CRITICAL | ✅ Исправлено | `game_loop_physics_paddle.py:386-389` |
+| КР13 | `_handle_fixed_target` не возвращает None при сбросе цели — осцилляция 210↔272px | **CRITICAL** | ✅ Исправлено v5.4 | `paddle_movement_adaptive.py:589-600, 731-742` |
+| КР14 | `EMPTY BOUNCE RESET` сбрасывает `target_position_set` как side-effect из `_handle_fixed_target` | **CRITICAL** | ✅ Исправлено v5.5 | `target_calculation.py:77-86` |
 | ВЫ1 | `reset_target_position` молча игнорируется | HIGH | ❌ Не исправлено | — |
-| ВЫ2 | `_detect_loop_pattern` вызывается дважды | HIGH | ❌ Не исправлено | — |
+| ВЫ2 | `_detect_loop_pattern` вызывается дважды | HIGH | ✅ Исправлено v5.3 | `ai_player_loop_prevention.py:605-685` |
 | ВЫ3 | T-1 задержка AI (update ДО physics) | HIGH | ❌ Не исправлено | — |
 | ВЫ4 | Пропуск расчётов 50-67% кадров | HIGH | ❌ Не исправлено | — |
 | СР1 | `last_reset_reason` не сбрасывается | MEDIUM | ❌ Не исправлено | — |
-| СР2 | `max_empty_bounces=1` агрессивно | MEDIUM | ❌ Не исправлено | — |
+| СР2 | `max_empty_bounces=1` агрессивно | MEDIUM | ✅ Исправлено v5.5 | `ai_player.py:306` |
 | СР3 | Все 8 детекторов зацикливания включены | MEDIUM | ❌ Не исправлено | — |
 | СР4 | `ball_speed` fallback=25 vs real=28 | MEDIUM | ❌ Не исправлено | — |
 | НЗ1 | Дублирующийся wall check | LOW | ❌ Не исправлено | — |
@@ -109,21 +113,23 @@ MRO-конфликт: при вызове из `PaddleMovementStrategy` побе
 
 ---
 
-### КР9. Emergency loop exit — ложное срабатывание таймера безопасности (3с) ✅ ИСПРАВЛЕНО
+### КР9. Emergency loop exit — ложное срабатывание таймера безопасности (3с→8с) ✅ ИСПРАВЛЕНО (v5.0 + v5.3)
 **Файл:** `ai/ai_player_loop_prevention.py:451-452`  
 **Лог-доказательство:** Сессия `16:39-37`, line 4637-4640.
 
-**Механизм отказа:**
+**Механизм отказа (v5.0):**
 1. `adaptive_timeout = max(3.0, min(15.0, 60/ball_vel_y))` при `ball_vel_y=29` → 2.07 → clamped to 3.0с
 2. Таймер срабатывает через 3 секунды без сбитых блоков
 3. Однако ball_speed=29 → полёт от платформы до потолка ≈ 0.3с → 10 циклов за 3с
 4. Если за 10 циклов мяч ни разу не задел блок (например, летит по коридору) — это НЕ зацикливание, а ошибка прицеливания
 5. Emergency exit отправляет платформу в угол (x=80), хотя она уже у левого края (x=91) — движения на 11px, промаха не происходит
 
-**Исправление:**
+**Исправление (v5.0):**
 - `LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC` увеличен с **3.0 до 8.0** (≈24 цикла на ball_speed=29)
 - `LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC` увеличен с **15.0 до 20.0**
 - Emergency exit срабатывает ТОЛЬКО при `loop_exit_cooldown <= 0` (не чаще 1 раза в 5 секунд)
+
+**Доп. исправление (v5.3):** См. КР11 — таймер больше не срабатывает без подтверждения от паттерн-детекторов.
 
 ---
 
@@ -133,6 +139,127 @@ MRO-конфликт: при вызове из `PaddleMovementStrategy` побе
 **Механизм отказа:** Emergency exit срабатывал каждые 3 секунды повторно, так как `strategy_change_cooldown` сбрасывался в 120, но проверка `cooldown_active` стояла ПОСЛЕ блока emergency exit (line 604). Emergency exit возвращался по `return` на line 602, не доходя до проверки.
 
 **Исправление:** Добавлена проверка `loop_exit_cooldown > 0` ДО входа в emergency exit. Cooldown увеличен с 120 (2с) до 300 (5с).
+
+---
+
+### КР11. Emergency exit — ложное срабатывание без подтверждения паттерн-детектора ✅ ИСПРАВЛЕНО (v5.3)
+**Файл:** `ai/ai_player_loop_prevention.py:567-602, 605-685`  
+**Лог-доказательство:** Логи от 17:10 — сообщения `[LOOP DETECTOR] ✅ АКТИВИРОВАН АДАПТИВНЫЙ ТАЙМЕР БЕЗОПАСНОСТИ!` и `[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ: 680px` появляются, но промаха не происходит.
+
+**Механизм отказа:**
+1. `_detect_loop_pattern()` вызывал `_check_no_brick_hit_timeout()` как ПЕРВУЮ проверку (line 575)
+2. Если таймер срабатывал — метод возвращал `True` НЕМЕДЛЕННО, не проверяя ни один реальный паттерн (осцилляции, траектории и т.д.)
+3. `_change_strategy_if_looping()` использовал этот `True` для входа в блок emergency exit
+4. Второй вызов `_check_no_brick_hit_timeout()` в строке 647 также срабатывал → emergency exit активировался
+5. **Результат:** Emergency exit срабатывал от таймера ВООБЩЕ БЕЗ ПРОВЕРКИ ПАТТЕРНОВ — достаточно было 8 секунд без сбитых блоков
+
+**Почему таймер срабатывал ложно:**
+- При T-1 задержке (ВЫ3) `remaining_bricks` в `current_game_state` может не обновляться синхронно со сбитием блоков
+- При скорости мяча 28px/кадр и малом Y-векторе (7.5px/кадр) мяч летит почти горизонтально — таймаут adaptive_timeout=60/7.5=8с
+- Блоки могут сбиваться, но таймер не сбрасывается, если `last_brick_count` не изменился между кадрами
+
+**Исправление v5.3:**
+1. `_check_no_brick_hit_timeout()` **УДАЛЁН** из `_detect_loop_pattern()` — теперь этот метод проверяет ТОЛЬКО реальные паттерны
+2. `_check_no_brick_hit_timeout()` вызывается один раз в `_change_strategy_if_looping()` и используется ТОЛЬКО как **подтверждение** для emergency exit
+3. Emergency exit теперь требует **ДВА условия**: `_detect_loop_pattern() == True` (реальный паттерн) И `_check_no_brick_hit_timeout() == True` (подтверждение таймера)
+4. Если таймер сработал без паттерна — логируется WARNING, таймер сбрасывается, emergency exit НЕ активируется
+5. Уровень логирования таймера понижен с CRITICAL до DEBUG (шум в консоли)
+
+**Эффект:** Emergency exit больше не срабатывает от одного только таймера. Требуется реальный паттерн зацикливания (осцилляция, повторяющиеся движения, вертикальная траектория).
+
+---
+
+### КР12. [BALL POSITION FIX] CRITICAL лог в консоли ✅ ИСПРАВЛЕНО
+**Файл:** `game/game_loop_physics_paddle.py:386-389`
+
+**Проблема:** При каждом туннелировании мяча через платформу в лог писалась CRITICAL-строка `[BALL POSITION FIX] Мяч вытолкнут наверх платформы!`. Это НЕ критическая ситуация — коррекция позиции штатная операция.
+
+**Исправление:** CRITICAL-логирование удалено. Коррекция позиции сохраняется.
+
+---
+
+### КР14. `EMPTY BOUNCE RESET` сбрасывает `target_position_set` как side-effect — осцилляция 277↔345px ✅ ИСПРАВЛЕНО (v5.5)
+**Файл:** `ai/targeting/target_calculation.py:77-86`, `ai/strategy/paddle_movement_adaptive.py:667, 826`  
+**Лог-доказательство:** `ai_player_6.log` — каждый кадр: `EMPTY BOUNCE RESET` → target сброшен → `_set_new_target` → новая цель → осцилляция.
+
+**Механизм отказа:**
+
+1. `_handle_fixed_target` вызывается с `target_set=True` и локально сохраняет `current_target=277`
+2. ВНУТРИ `_handle_fixed_target` вызывается `get_optimal_paddle_position()` (строка 667 для brick offset, строка 826 для dynamic correction)
+3. `get_optimal_paddle_position()` → `_calculate_target_position()` → `calculate_target_position()` в `target_calculation.py`
+4. В `calculate_target_position()` проверка: `consecutive_empty_bounces (1) >= max_empty_bounces (1)` → **TRUE**
+5. **Side-effect**: `self.separation_zone_tracker.target_position_set = False` — текущая цель РАЗРУШЕНА
+6. `_handle_fixed_target` заканчивает работу с локальным `current_target=277` → возвращает movement (кадр отрабатывает нормально)
+7. **Следующий кадр**: `target_set=False` → `_handle_fixed_target` возвращает None (мой fix v5.4!)
+8. `_set_new_target` запускается → `calculate_target_position()` → снова `EMPTY BOUNCE RESET` → устанавливает НОВУЮ цель (345)
+9. Внутри `_handle_fixed_target` → `get_optimal_paddle_position()` → снова сбрасывает `target_set`
+10. **Бесконечный цикл**: 277 → 345 → 277 → 345 → ... (осцилляция 68px)
+
+**Почему `consecutive_empty_bounces` всегда ≥ 1:**
+- `max_empty_bounces = 1` (настройка СР2) — достаточно ОДНОГО пустого отбития
+- После первого же пустого отбития `consecutive_empty_bounces = 1`
+- Каждый следующий кадр: `1 >= 1` → TRUE → RESET
+- Пока не сбит блок (`brick_collisions.py:85` сбрасывает счётчик в 0)
+
+**Исправление v5.5:**
+
+1. **Удалён сброс `target_position_set` из `calculate_target_position()`:**
+   - Строки `target_position_set = False` и `target_position = None` удалены
+   - `precision_priority = True` остаётся (переключает режим прицеливания)
+   - Сброс цели теперь происходит ТОЛЬКО в `reset_target_position()` или `set_target_position()`
+   - `_handle_fixed_target` больше не теряет цель как side-effect
+
+2. **`max_empty_bounces` увеличен с 1 до 3:**
+   - Одно пустое отбитие — это нормальная ситуация (мяч отскочил в коридор)
+   - Режим точности включается только после 3 последовательных пустых отбитий
+
+**Эффект:** `get_optimal_paddle_position()` можно безопасно вызывать из любого места, не опасаясь разрушения текущей цели. Платформа продолжает движение к текущей цели, пока `_set_new_target` явно не установит новую.
+
+---
+
+### КР13. `_handle_fixed_target` не возвращает None при сбросе цели — осцилляция 210↔272px ✅ ИСПРАВЛЕНО (v5.4)
+**Файл:** `ai/strategy/paddle_movement_adaptive.py:589-600, 731-742`  
+**Лог-доказательство:** `ai_player_4.log` — 1,374 сообщения `[FIXED TARGET]` за 43 секунды, 644 `[LIVE TARGET]`. Платформа постоянно переключается между 210px и 272px. Все движения типа `moving_to_fixed_target` с `confidence=1.0`. Emergency exit НЕ срабатывает, 11 детекторов молчат.
+
+**Механизм отказа:**
+
+1. **Ловушка №1 — `current_target is None` → continue вместо return:**
+   - `target_tracker.reset_target_position()` вызывается при отскоке от стены/блока (wall proximity check, brick bounce, ceiling bounce)
+   - После сброса `is_target_set()` = False → `_handle_fixed_target` ДОЛЖЕН вернуть None
+   - Но на строках 589-594 стояло `# ❗ НЕ возвращаемся None!` — код продолжал выполнение
+   - `_handle_fixed_target` всегда возвращал non-None → `paddle_movement.py:301-305` НИКОГДА не доходил до `_set_new_target`
+   - Платформа навсегда застревала в `_handle_fixed_target`, не имея актуальной цели
+
+2. **Ловушка №2 — "direct_prediction" перезаписывает цель на каждом кадре:**
+   - На строках 730-742 стоял блок: если `abs(current_target - predicted_landing_x) > 50` → перезаписать цель
+   - `predicted_landing_x` вычисляется через симуляцию траектории с `time_to_paddle = (paddle_y - ball_y) / ball_vel_y`
+   - Каждый кадр `ball_y` меняется → `time_to_paddle` меняется → симуляция даёт ДРУГОЙ результат
+   - Разница часто превышает 50px → цель перезаписывается каждый кадр
+   - Платформа дёргается между 210px (старая цель) и 272px (новая симуляция) — визуально выглядит как зависание
+
+3. **Результат:** Платформа постоянно в `_handle_fixed_target`, цель меняется каждый кадр, платформа осциллирует между 2-3 позициями, блоки не сбиваются. 11 loop-детекторов не могут исправить ситуацию, потому что это НЕ зацикливание — это стабильная ошибка архитектуры.
+
+**Исправление v5.4:**
+
+1. **`current_target is None` → return None (кроме финальной зоны):**
+   ```python
+   if current_target is None:
+       if not in_final_intercept_zone or ball_vel_y <= 0:
+           return None  # ← РАНЬШЕ ЗДЕСЬ БЫЛО "НЕ ВОЗВРАЩАЕМСЯ"
+   ```
+   - Исключение: мяч уже в финальной зоне перехвата (< 140px от платформы) — там нужен live target
+   - Во всех остальных случаях `_handle_fixed_target` возвращает None → `_set_new_target` получает управление и устанавливает корректную цель
+
+2. **Удалён блок "direct_prediction":**
+   - Код, перезаписывающий цель при отклонении > 50px, полностью удалён
+   - Цель теперь меняется ТОЛЬКО через `final_zone_live_recalc` (когда мяч близко к платформе)
+   - Для обновления цели при смене траектории используется `_set_new_target` (после возврата None)
+
+**Эффект:**
+- Платформа выходит из `_handle_fixed_target` при сбросе цели
+- `_set_new_target` устанавливает новую корректную цель при каждой смене траектории
+- Цель НЕ меняется каждый кадр — платформа движется плавно к одной точке
+- В финальной зоне (< 140px) live target продолжает работать для последнемоментной коррекции
 
 ---
 
@@ -158,25 +285,22 @@ if hasattr(self.separation_zone_tracker, "target_reset_frame"):
 
 ---
 
-### ВЫ2. `_change_strategy_if_looping` вызывает `_detect_loop_pattern` дважды за вызов
+### ВЫ2. `_change_strategy_if_looping` вызывает `_check_no_brick_hit_timeout` дважды за вызов ✅ ИСПРАВЛЕНО (v5.3)
 
-**Файл:** `ai/ai_player_loop_prevention.py:543-551`
-```python
-def _change_strategy_if_looping(self) -> None:
-    if not self._detect_loop_pattern():  # ← ПЕРВЫЙ ВЫЗОВ
-        return
-    if self._check_no_brick_hit_timeout() and ...:  # ← ВТОРОЙ (через _detect_loop_pattern не вызывается)
-```
+**Файл:** `ai/ai_player_loop_prevention.py:543-685`
 
-`_detect_loop_pattern()` в строке 627-629:
-```python
-for key in list(self.loop_prevention_system.keys()):
-    if key.endswith("_detected"):
-        self.loop_prevention_system[key] = False
-```
-Этот цикл **сбрасывает флаги всех детекторов**, включая `_no_brick_timeout_detected`.
+**Механизм отказа (до v5.3):**
+1. `_detect_loop_pattern()` (line 575) вызывал `_check_no_brick_hit_timeout()` как первую проверку — ПЕРВЫЙ вызов
+2. `_change_strategy_if_looping()` (line 647) вызывал `_check_no_brick_hit_timeout()` повторно — ВТОРОЙ вызов
+3. Флаг `_no_brick_timeout_detected` синхронизирован между двумя вызовами, что приводило к:
+   - Двойному логированию `[LOOP DETECTOR]` в консоль (один раз из _detect_loop_pattern, один раз из _change_strategy_if_looping)
+   - Двойному логированию `[EMERGENCY LOOP EXIT]` при срабатывании emergency exit
+   - Сбросу `_no_brick_timeout_detected` в `False` после первого emergency exit, что позволяло второму вызову тоже сработать
 
-**Путь решения:** Убрать цикл очистки флагов из `_change_strategy_if_looping`.
+**Исправление v5.3:**
+- `_check_no_brick_hit_timeout()` полностью удалён из `_detect_loop_pattern()`
+- Вызывается ОДИН раз в `_change_strategy_if_looping()`, сразу после `_detect_loop_pattern()`
+- `_no_brick_timeout_detected` управляется только из одного места → дублирование логирования устранено
 
 ---
 
@@ -271,16 +395,20 @@ AI видит мяч **на позиции T-1**. На скорости 28px/к�
 | 5 | `learning_system = None` → 25 dead code blocks | 5 файлов | Мёртвый код | CRITICAL |
 | 6 | `ball_speed` без присваивания | `paddle_movement.py:420` | Мёртвый код | CRITICAL |
 | 7 | `reset_target_position` молча игнорируется | `target_tracker.py:170-176` | Логика | **HIGH** |
-| 8 | `_detect_loop_pattern` вызывается дважды | `ai_player_loop_prevention.py:543-619` | Логика | HIGH |
+| 8 | `_check_no_brick_hit_timeout` вызывается дважды | `ai_player_loop_prevention.py:543-685` | Логика | ✅ HIGH |
 | 9 | T-1 задержка AI (update ДО physics) | `PyGameBall.py:496 vs 527` | Архитектура | HIGH |
 | 10 | Пропуск расчётов 50-67% кадров | `ai_player_state.py:177-222` | Производительность | HIGH |
-| 11 | `last_reset_reason` не сбрасывается | `paddle_movement_adaptive.py` | Логика | MEDIUM |
-| 12 | `max_empty_bounces=1` агрессивно | `ai_player.py:287` | Настройка | MEDIUM |
-| 13 | Все 8 детекторов зацикливания включены | `settings.json` | Настройка | MEDIUM |
-| 14 | `ball_speed` fallback=25 vs real=28 | `ai_player.py:271` | Настройка | MEDIUM |
-| 15 | Дублирующийся wall check | `paddle_movement_adaptive.py:459,781` | Дублирование | LOW |
-| 16 | `_detect_corridors` при <3 блоков | `targeting_calculation.py:230` | Производительность | LOW |
-| 17 | try/except импорты в PyGameBall | `PyGameBall.py:79-162` | Архитектура | LOW |
+| 11 | Emergency exit — ложное срабатывание без подтверждения | `ai_player_loop_prevention.py:567-685` | Логика | **CRITICAL** |
+| 12 | [BALL POSITION FIX] CRITICAL лог | `game_loop_physics_paddle.py:386-389` | Логирование | CRITICAL |
+| 13 | `_handle_fixed_target` не возвращает None + direct_prediction осцилляция | `paddle_movement_adaptive.py:589-600, 731-742` | Логика | **CRITICAL** |
+| 14 | EMPTY BOUNCE RESET сбрасывает target_set как side-effect → осцилляция 277↔345 | `target_calculation.py:77-86, paddle_movement_adaptive.py:667,826` | Логика | **CRITICAL** |
+| 13 | `last_reset_reason` не сбрасывается | `paddle_movement_adaptive.py` | Логика | MEDIUM |
+| 15 | `max_empty_bounces=1` агрессивно (исправлено 1→3) | `ai_player.py:306` | Настройка | MEDIUM ✅ |
+| 15 | Все 8 детекторов зацикливания включены | `settings.json` | Настройка | MEDIUM |
+| 16 | `ball_speed` fallback=25 vs real=28 | `ai_player.py:271` | Настройка | MEDIUM |
+| 17 | Дублирующийся wall check | `paddle_movement_adaptive.py:459,781` | Дублирование | LOW |
+| 18 | `_detect_corridors` при <3 блоков | `targeting_calculation.py:230` | Производительность | LOW |
+| 19 | try/except импорты в PyGameBall | `PyGameBall.py:79-162` | Архитектура | LOW |
 
 ---
 
@@ -291,16 +419,39 @@ AI видит мяч **на позиции T-1**. На скорости 28px/к�
 | H1 | Платформа зависает НЕ из-за loop detector, а из-за buffer zone при movement=0 когда нужно движение в другую сторону | ✅ ПОДТВЕРЖДЕНО логами |
 | H2 | `reset_target_position` молча игнорируется через `MIN_RESET_INTERVAL`, оставляя `is_target_set=True` | ✅ ПОДТВЕРЖДЕНО кодом |
 | H3 | Emergency exit срабатывает, платформа едет в угол, но НЕ возвращается (флаг очищается при movement=0) | ✅ ПОДТВЕРЖДЕНО кодом |
+| H4 | Emergency exit срабатывает ложно из-за таймера `_check_no_brick_hit_timeout`, который вызывается ПЕРВЫМ в `_detect_loop_pattern` и возвращает True ДО проверки реальных паттернов | ✅ ПОДТВЕРЖДЕНО кодом — исправлено в v5.3 |
+| H5 | Платформа "зависает" (осциллирует 277↔345) из-за side-effect `EMPTY BOUNCE RESET → target_set=False`, который срабатывает ВНУТРИ `_handle_fixed_target` через `get_optimal_paddle_position` | ✅ ПОДТВЕРЖДЕНО логами — исправлено в v5.5 |
 
 ---
 
-## 🛠 ПЛАН ИСПРАВЛЕНИЙ (3 шага)
+## 🛠 ПЛАН ИСПРАВЛЕНИЙ
 
-### Шаг 1 (CRITICAL): Убрать buffer_zone
+### ✅ Шаг 1 (CRITICAL): Убрать buffer_zone → ИСПОЛНЕНО
 В `_handle_fixed_target`, lines 963-1028, изменить логику: если `distance_to_target > 3px` → **двигаться к цели** независимо от buffer_zone. Убрать условие "в буферной зоне, останавливаемся".
 
-### Шаг 2 (CRITICAL): Убрать блокировку reset_target_position
+### ✅ Шаг 2 (CRITICAL): Emergency exit требует подтверждения от паттерн-детектора → ИСПОЛНЕНО (v5.3)
+`_check_no_brick_hit_timeout` удалён из `_detect_loop_pattern`. Emergency exit требует ОДНОВРЕМЕННО: реальный паттерн зацикливания И таймаут без сбитых блоков.
+
+### ✅ Шаг 3 (CRITICAL): Убрать CRITICAL лог [BALL POSITION FIX] → ИСПОЛНЕНО
+Удалён `debug_logger.critical(...)` в `game_loop_physics_paddle.py:386-389`.
+
+### ✅ Шаг 4 (CRITICAL): _handle_fixed_target возвращает None при сбросе цели + удалён direct_prediction → ИСПОЛНЕНО (v5.4)
+Изменена логика `_handle_fixed_target` (paddle_movement_adaptive.py):
+1. При `current_target is None` возвращает None, если мяч НЕ в финальной зоне перехвата
+2. Удалён блок "direct_prediction", перезаписывающий цель на каждом кадре
+3. Цель меняется ТОЛЬКО через `final_zone_live_recalc` (мяч < 140px от платформы)
+
+### ✅ Шаг 5 (CRITICAL): EMPTY BOUNCE RESET не сбрасывает target_set как side-effect → ИСПОЛНЕНО (v5.5)
+Изменена логика `target_calculation.py`:
+1. Удалён `target_position_set = False / target_position = None` из блока EMPTY BOUNCE RESET
+2. Сброс цели происходит ТОЛЬКО в `reset_target_position()` или `set_target_position()`
+3. `get_optimal_paddle_position()` можно вызывать из любого места без side-effect
+
+### ✅ Шаг 6 (MEDIUM): max_empty_bounces увеличен с 1 до 3 → ИСПОЛНЕНО (v5.5)
+Изменён `ai_player.py:306` — `max_empty_bounces` увеличен с 1 до 3.
+
+### ❌ Шаг 7 (CRITICAL): Убрать блокировку reset_target_position
 Убрать `MIN_RESET_INTERVAL` guard из `reset_target_position()` или уменьшить до 20ms.
 
-### Шаг 3 (HIGH): Исправить T-1 задержку
+### ❌ Шаг 8 (HIGH): Исправить T-1 задержку
 Перенести `update_ai_logic` ПОСЛЕ `process_ball_physics_and_collisions`.

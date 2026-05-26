@@ -587,11 +587,17 @@ class PaddleMovementAdaptiveMixin:
         )
 
         if current_target is None:
+            # Если цель не установлена — возвращаем None, чтобы paddle_movement.py
+            # перешёл к _set_new_target или _handle_normal_movement.
+            # Исключение: мяч уже в финальной зоне перехвата — там нужен live target.
+            if not in_final_intercept_zone or ball_vel_y <= 0:
+                self._logger.debug(
+                    "[FIXED TARGET] Цель не установлена — возвращаем None для _set_new_target"
+                )
+                return None
             self._logger.debug(
-                "[DEBUG FINAL ZONE] Цель не установлена, но мы НЕ возвращаемся - выполняем live обновление!"
+                "[FIXED TARGET] Цель не установлена, но мяч в финальной зоне — вычисляем live target"
             )
-            # ❗ НЕ возвращаемся None! Потому что даже без установленной цели
-            # мы ВСЕГДА должны выполнить финальное обновление в критической зоне
 
         # [AB_FIX] Финальная зона перехвата:
         # обновляем target каждый кадр по "живому" предсказанию.
@@ -723,23 +729,12 @@ class PaddleMovementAdaptiveMixin:
                     "[FINAL FIX] Цель установлена из final_zone_live_recalc - пропускаем все проверки и перезаписи"
                 )
             else:
-                # ⚠️ Защита источников цели удалена — live-обновление траектории
-                # теперь работает на каждом кадре для всех расстояний, и защита
-                # старой цели приводила к залипанию платформы на неактуальной позиции.
-
-                if abs(current_target - predicted_landing_x) > 50:
-                    self._logger.debug(
-                        f"[FIXED TARGET] Целевая позиция ({current_target:.1f}px) не соответствует "
-                        f"предсказанной позиции приземления ({predicted_landing_x:.1f}px, разница: {abs(current_target - predicted_landing_x):.1f}px), "
-                        f"используем предсказанную позицию напрямую"
-                    )
-                    corrected_target = self._clamp_paddle_position(
-                        int(predicted_landing_x)
-                    )
-                    self.target_tracker.set_target_position(
-                        corrected_target, "direct_prediction", self._logger, current_x
-                    )
-                    current_target = corrected_target
+                # ✅ ИСПРАВЛЕНИЕ v5.4: Удалён блок "direct_prediction", который перезаписывал
+                # цель на каждом кадре при отклонении > 50px. Это вызывало осцилляцию:
+                # симуляция траектории даёт разные результаты каждый кадр из-за разного
+                # time_to_paddle → target меняется каждый кадр → платформа дёргается.
+                # Теперь цель меняется ТОЛЬКО через final_zone_live_recalc (когда мяч
+                # близко к платформе) или через _set_new_target (после возврата None).
 
                 # ✅ Проверки стен и остальная логика выполняется только если это НЕ final_zone_live_recalc
                 ball_x = self.current_game_state.ball_position.x

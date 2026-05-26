@@ -378,15 +378,11 @@ def handle_paddle_top_bounce(
     if abs(ball.vel_y) < ball.get_speed():
         ball.vel_y = -ball.get_speed()
 
-    # ✅ ИСПРАВЛЕНИЕ: Принудительная коррекция позиции мяча после отскока
+    # Принудительная коррекция позиции мяча после отскока
     # Если мяч оказался ВНУТРИ или НА платформе (из-за туннелирования), выталкиваем его наверх
     ball_radius = BALL_SIZE // 2
     if ball.rect.bottom >= paddle.rect.top:
         ball.rect.centery = paddle.rect.top - ball_radius - 1
-        debug_logger.critical(
-            f"[BALL POSITION FIX] Мяч вытолкнут наверх платформы! "
-            f"ball_centery={ball.rect.centery:.1f} paddle_top={paddle.rect.top:.1f}"
-        )
 
     if training_mode and ai_player is not None:
         ai_result = {

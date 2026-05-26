@@ -5,13 +5,15 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="753b4a65-128b-4ea0-a8c1-974d9354b9d3" name="Changes" comment="ф">
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ai/ai_player.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/ai_player.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ai/ai_player_loop_prevention.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/ai_player_loop_prevention.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ai/positioning/positioning_optimization.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/positioning/positioning_optimization.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ai/targeting/position_calculator.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/targeting/position_calculator.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ai/targeting/target_selector.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/targeting/target_selector.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/strategy/paddle_movement_adaptive.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/strategy/paddle_movement_adaptive.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ai/targeting/target_calculation.py" beforeDir="false" afterPath="$PROJECT_DIR$/ai/targeting/target_calculation.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/game/game_loop_physics_paddle.py" beforeDir="false" afterPath="$PROJECT_DIR$/game/game_loop_physics_paddle.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/xxxxx/.docs/reports/AUDIT_REPORT_FULL_v1.md" beforeDir="false" afterPath="$PROJECT_DIR$/xxxxx/.docs/reports/AUDIT_REPORT_FULL_v1.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/xxxxx/FILES_LIST.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/xxxxx/analysis_output.txt" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -43,20 +45,20 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Batch.install_dependencies.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;Python.PyGameBall.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;develop&quot;,
-    &quot;ignore_missing_gitignore&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/adm/PycharmProjects/AI_plays_Arkanoid/logs&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Batch.install_dependencies.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "Python.PyGameBall.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "develop",
+    "ignore_missing_gitignore": "true",
+    "last_opened_file_path": "C:/Users/adm/PycharmProjects/AI_plays_Arkanoid",
+    "settings.editor.selected.configurable": "preferences.pluginManager"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\adm\PycharmProjects\AI_plays_Arkanoid\logs" />

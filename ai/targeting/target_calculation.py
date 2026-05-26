@@ -67,19 +67,20 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         if user_rules.get("destruction_priority", False):
             precision_priority = True  # Приоритет разрушения всех блоков
 
-        # КРИТИЧНО: Если было отбитие в пустоту, СБРАСЫВАЕМ целевую позицию и НЕ телепортируем платформу
-        # ✅ ИСПРАВЛЕНИЕ v5.1: Вместо _force_target_brick_from_coordinates (который телепортирует
-        # платформу между углами 90↔694), просто сбрасываем target_position_set.
-        # Это позволяет нормальной системе прицеливания (ниже в этом же методе) вычислить
-        # корректную позицию на основе current_game_state.
-        # Root Cause #3 в ROOT_CAUSE_ANALYSIS_v5.md
+        # Если было отбитие в пустоту — переключаемся в режим точности
+        # ✅ ИСПРАВЛЕНИЕ v5.5: НЕ сбрасываем target_position_set/target_position здесь!
+        # Это вызывало осцилляцию 277↔345px: get_optimal_paddle_position() вызывается
+        # ИЗНУТРИ _handle_fixed_target (строки 667, 826), и сброс цели как side-effect
+        # разрушал текущую цель (target_position_set=False), из-за чего на следующем кадре
+        # _handle_fixed_target возвращал None → _set_new_target устанавливал новую цель.
+        # Цикл повторялся каждый кадр → платформа осциллировала.
+        # Теперь режим точности работает, но текущая цель НЕ сбрасывается.
+        # Сброс цели выполняется ТОЛЬКО в reset_target_position() или set_target_position().
         if (
             self.empty_bounce_tracker["consecutive_empty_bounces"]
             >= self.empty_bounce_tracker["max_empty_bounces"]
         ):
             precision_priority = True
-            self.separation_zone_tracker.target_position_set = False
-            self.separation_zone_tracker.target_position = None
             self._logger.warning(
                 f"[EMPTY BOUNCE RESET] Сброс цели после {self.empty_bounce_tracker['consecutive_empty_bounces']} "
                 f"отбитий в пустоту. Платформа продолжит движение к нормальной цели."

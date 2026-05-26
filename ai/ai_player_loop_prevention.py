@@ -516,9 +516,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         # не на каждом кадре (иначе 60+ строк/сек в консоль)
         was_detected = self.loop_prevention_system.get("_no_brick_timeout_detected", False)
         if detected and not was_detected and hasattr(self, "_logger"):
-            self._logger.critical(
-                f"[LOOP DETECTOR] ✅ АКТИВИРОВАН АДАПТИВНЫЙ ТАЙМЕР БЕЗОПАСНОСТИ! "
-                f"Ни одного блока не сбито за {time_since_last_hit:.1f} секунд, ball_speed={ball_vel_y:.1f}, таймаут={adaptive_timeout:.1f}с. Принудительно выходим из цикла."
+            self._logger.debug(
+                f"[LOOP DETECTOR] Адаптивный таймер: {time_since_last_hit:.1f}с без сбитых блоков, "
+                f"ball_vel_y={ball_vel_y:.1f}, таймаут={adaptive_timeout:.1f}с."
             )
         self.loop_prevention_system["_no_brick_timeout_detected"] = detected
         
@@ -570,11 +570,12 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         Возвращает True, если обнаружен повторяющийся паттерн движений
         или вертикальные траектории мяча.
+
+        ✅ ИСПРАВЛЕНИЕ v5.3: Таймер _check_no_brick_hit_timeout удалён из этого метода.
+        Он проверяется ТОЛЬКО в _change_strategy_if_looping как подтверждение
+        для emergency exit, но НЕ как самостоятельный детектор цикла.
+        Это устраняет ложные срабатывания emergency exit.
         """
-        # ✅ ПОСЛЕДНЯЯ ЛИНИЯ ЗАЩИТЫ - проверяется ПЕРВОЙ
-        if self._check_no_brick_hit_timeout():
-            return True
-        
         if self._check_corner_oscillator():
             return True
         
@@ -610,7 +611,23 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             self.loop_prevention_system["strategy_change_cooldown"] -= 1
         if self.loop_prevention_system["loop_exit_cooldown"] > 0:
             self.loop_prevention_system["loop_exit_cooldown"] -= 1
-        if not self._detect_loop_pattern():
+        pattern_detected = self._detect_loop_pattern()
+        timeout_fired = self._check_no_brick_hit_timeout()
+
+        # ✅ ИСПРАВЛЕНИЕ v5.3: Таймер безопасности НЕ срабатывает без подтверждения
+        # от паттерн-детекторов. Если таймер сработал, но ни один паттерн не обнаружен —
+        # это ложное срабатывание (блоки сбиваются нормально).
+        # Логируем WARNING и сбрасываем таймер, чтобы не спамить лог.
+        if not pattern_detected:
+            if timeout_fired:
+                import time
+                self.loop_prevention_system["last_brick_hit_time"] = time.time()
+                self.loop_prevention_system["_no_brick_timeout_detected"] = False
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] Таймер безопасности сработал без паттерн-детектора. "
+                        f"Ложное срабатывание — таймер сброшен."
+                    )
             return
 
         cooldown_active = self.loop_prevention_system["strategy_change_cooldown"] > 0
@@ -637,14 +654,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 )
             return
         
-        # ✅ Таймер безопасности — последняя линия защиты, НО:
-        # 1. Не срабатывает, если cooldown активен (защита от повторных ложных срабатываний)
-        # 2. Требует ПОДТВЕРЖДЕНИЯ от других детекторов или значительно превышенного таймаута
+        # ✅ Таймер безопасности — последняя линия защиты.
+        # Срабатывает ТОЛЬКО если паттерн-детектор уже подтвердил зацикливание.
+        # Это устраняет ложные срабатывания, когда блоки сбиваются нормально,
+        # но таймер по какой-то причине не был сброшен.
         is_emergency_eligible = (
             self.loop_prevention_system["loop_exit_cooldown"] <= 0
             and self._get_setting("emergency_loop_exit_enabled")
         )
-        if is_emergency_eligible and self._check_no_brick_hit_timeout():
+        if is_emergency_eligible and timeout_fired:
             import time
             self.loop_prevention_system["last_brick_hit_time"] = time.time()
             self.loop_prevention_system["_no_brick_timeout_detected"] = False
@@ -665,7 +683,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 emergency_target = max(0, min(emergency_target, screen_width - self.paddle_width))
                 
                 self.loop_prevention_system["emergency_target_position"] = emergency_target
-                self.loop_prevention_system["loop_exit_cooldown"] = 300  # 5 секунд
+                self.loop_prevention_system["loop_exit_cooldown"] = 300
                 self.loop_prevention_system["strategy_change_cooldown"] = 300
 
                 if hasattr(self, "_logger"):
