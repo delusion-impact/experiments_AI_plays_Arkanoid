@@ -14,6 +14,8 @@ from .ai_player_protocol import AIPlayerProtocol
 LOOP_DETECTION_MIN_HISTORY: int = 3
 LOOP_VERTICAL_TOLERANCE: int = 20
 LOOP_VERTICAL_VELOCITY_THRESHOLD: int = 8
+# Не детектировать вертикальные траектории в первые N кадров после старта/сброса мяча
+LOOP_VERTICAL_GRACE_FRAMES: int = 20
 LOOP_MIN_CEILING_BOUNCES: int = 3
 LOOP_Y_POSITION_MIN_HISTORY: int = 8
 LOOP_Y_VARIANCE_THRESHOLD: int = 100
@@ -523,6 +525,10 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         ):
             return False
 
+        # ✅ Не детектировать в первые N кадров после запуска мяча
+        if len(trajectory_history) < LOOP_VERTICAL_GRACE_FRAMES:
+            return False
+
         recent_trajectories = trajectory_history[-LOOP_DETECTION_MIN_HISTORY:]
         vertical_count = 0
 
@@ -530,13 +536,19 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if hasattr(self.current_game_state, "ball_velocity"):
             ball_vel_x = self.current_game_state.ball_velocity.x
 
-        for traj in recent_trajectories:
-            prev_ball_x = traj.get("ball_x")
-            if prev_ball_x is None:
+        # ✅ Сравниваем ПОСЛЕДОВАТЕЛЬНЫЕ точки, а не все с текущей позицией
+        # Старая логика: каждая точка сравнивалась с current_ball_x (последняя позиция).
+        # Из-за этого при 3 кадрах движения по 8px все 3 точки оказывались
+        # в пределах 20px от последней — ложное срабатывание.
+        for i in range(1, len(recent_trajectories)):
+            prev_x = recent_trajectories[i-1].get("ball_x")
+            curr_x = recent_trajectories[i].get("ball_x")
+            if prev_x is None or curr_x is None:
                 continue
 
-            current_ball_x = self.current_game_state.ball_position.x
-            is_vertical = abs(current_ball_x - prev_ball_x) < LOOP_VERTICAL_TOLERANCE
+            x_diff = abs(curr_x - prev_x)
+
+            is_vertical = x_diff < LOOP_VERTICAL_TOLERANCE
 
             if ball_vel_x is not None:
                 is_vertical = (
@@ -546,7 +558,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             if is_vertical:
                 vertical_count += 1
 
-        detected = vertical_count >= LOOP_DETECTION_MIN_HISTORY
+        detected = vertical_count >= LOOP_DETECTION_MIN_HISTORY - 1
         if detected:
             was_detected = self.loop_prevention_system.get("_vertical_traj_detected", False)
             if not was_detected:

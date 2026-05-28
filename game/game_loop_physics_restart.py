@@ -510,7 +510,7 @@ def handle_all_lives_lost_after_ball_loss(
     if training_mode:
         if not getattr(sys, "frozen", False):
             print(
-                f"[GAME END] Все жизни потрачены (ball.rect.bottom > paddle.rect.top)! lives_left={lives_left}, training_mode={training_mode}"
+                f"[GAME END] Все жизни потрачены. Игра перезапускается."
             )
     new_game_over = True
     # Рассчитываем время игры и сохраняем результат

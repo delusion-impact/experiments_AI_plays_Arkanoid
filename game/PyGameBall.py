@@ -86,6 +86,7 @@ from game.game_loop_initialization import (
     start_background_music,
     save_training_data_on_exit,
     finalize_game_setup,
+    render_loading_message,
 )
 from game.game_loop_events import process_keyboard_events
 from game.game_loop_physics import (
@@ -320,6 +321,8 @@ def main() -> None:
     training_rounds = game_vars["training_rounds"]
     ai_player = game_vars["ai_player"]
 
+    render_loading_message(screen, "Инициализация объектов игры...")
+
     # Создание объектов игры
     paddle, ball, bricks, score = initialize_game_objects(settings_manager)
     game_over = False
@@ -327,7 +330,9 @@ def main() -> None:
 
     # Создаем AI-систему для режима обучения
     if training_mode:
+        render_loading_message(screen, "Создание AI-системы...")
         ai_player = create_ai_player_system(logger)
+        render_loading_message(screen, "AI-система готова.")
 
     # Устанавливаем жизни для режима обучения
     lives_left = MAX_LIVES  # Всегда 3 жизни в режиме обучения
@@ -340,6 +345,7 @@ def main() -> None:
 
     # Завершаем настройку игры перед входом в основной цикл используя модуль game_loop_initialization
     game_started = True  # Игра начинается сразу
+    render_loading_message(screen, "Настройка AI-игрока (загрузка библиотек)...")
     finalize_game_setup(
         ball,
         paddle,

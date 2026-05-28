@@ -157,7 +157,7 @@ class TestAIPlayerLoopPreventionMixin:
         # Нужно достаточно данных в movement_history для прохождения первой проверки
         player.loop_prevention_system["movement_history"] = [1] * 10
         player.loop_prevention_system["trajectory_history"] = [
-            {"ball_x": 400} for _ in range(5)
+            {"ball_x": 400} for _ in range(25)
         ]
         player.loop_prevention_system["last_brick_hit_time"] = 100  # Чтобы timeout прошел
         player._check_no_brick_hit_timeout = Mock(return_value=False)

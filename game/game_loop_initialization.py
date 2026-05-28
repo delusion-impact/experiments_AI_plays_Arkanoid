@@ -54,27 +54,50 @@ def initialize_pygame() -> (
         Tuple: (screen, clock, font, big_font)
     """
     startup_start_time = time.time()
-    # if not getattr(sys, "frozen", False):
-    #     print(f"[STARTUP] Начало инициализации игры...")
 
     pygame.init()
     pygame.mixer.init()  # Инициализация аудио микшера
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     pygame.display.set_caption("Арканоид")
 
-    # Сразу показываем экран, чтобы не было 3-секундной чёрной паузы
-    screen.fill((10, 10, 30))
-    pygame.display.flip()
-
     clock = pygame.time.Clock()
     font = pygame.font.SysFont("arial", 20)
     big_font = pygame.font.SysFont("arial", 42, bold=True)
+
+    # Сразу показываем фон, чтобы не было чёрной паузы во время загрузки
+    screen.fill((10, 10, 30))
+    pygame.display.flip()
 
     if not getattr(sys, "frozen", False):
         pygame_init_time = time.time() - startup_start_time
         # print(f"[STARTUP] pygame инициализирован за {pygame_init_time:.3f} сек")
 
     return screen, clock, font, big_font
+
+
+def render_loading_message(
+    screen: pygame.Surface,
+    text: str,
+    line_number: int = 0,
+) -> None:
+    """Рисует сообщение о загрузке на экране и вызывает flip."""
+    try:
+        font = pygame.font.SysFont("arial", 18)
+        lines = [
+            "Игра Арканоид — загрузка...",
+            "",
+            text,
+        ]
+        y_start = SCREEN_HEIGHT // 2 - 30
+        screen.fill((10, 10, 30))
+        for i, line in enumerate(lines):
+            rendered = font.render(line, True, (180, 180, 200))
+            rect = rendered.get_rect(center=(SCREEN_WIDTH // 2, y_start + i * 24))
+            screen.blit(rendered, rect)
+        pygame.display.flip()
+    except Exception:
+        # Если что-то пошло не так с отрисовкой — не блокируем загрузку
+        pass
 
 
 def initialize_managers() -> SettingsManager:
