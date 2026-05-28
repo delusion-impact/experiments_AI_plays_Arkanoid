@@ -34,6 +34,8 @@ def _run_restart_ai_processing(
     score: int,
     game_time_seconds: int,
     training_mode: bool,
+    next_speed: int = 0,
+    next_bricks: int = 0,
 ) -> None:
     try:
         ai_player.learn_from_result(ai_result)
@@ -52,6 +54,9 @@ def _run_restart_ai_processing(
             print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
             import traceback
             traceback.print_exc()
+    if not getattr(sys, "frozen", False) and next_speed > 0:
+        print(f"[GAME RESTART] Скорость: {next_speed}  Кирпичей: {next_bricks}")
+        print()
 
 
 def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
@@ -187,9 +192,16 @@ def handle_game_restart_training(
         "lives_lost": MAX_LIVES if not is_victory else lives_lost,
     }
 
+    # Определяем скорость и количество кирпичей для следующего раунда (для [GAME RESTART])
+    if ai_player and hasattr(ai_player, "performance_metrics"):
+        _next_speed = ai_player.performance_metrics.get("current_ball_speed", 
+            settings_manager.get_ball_speed() if settings_manager else 0)
+    else:
+        _next_speed = settings_manager.get_ball_speed() if settings_manager else 0
+    _next_bricks = len(new_bricks)
     threading.Thread(
         target=_run_restart_ai_processing,
-        args=(ai_player, ai_result, is_victory, score, game_time_seconds, training_mode),
+        args=(ai_player, ai_result, is_victory, score, game_time_seconds, training_mode, _next_speed, _next_bricks),
         daemon=True,
     ).start()
 
@@ -252,10 +264,7 @@ def handle_game_restart_training(
         new_ball, new_paddle, new_bricks, new_score, int(new_game_start_time)
     )
 
-    if not getattr(sys, "frozen", False):
-        new_speed = new_ball.get_speed()
-        print(f"[GAME RESTART] Скорость: {new_speed}  Кирпичей: {len(new_bricks)}")
-        print()
+    # ⛔ [GAME RESTART] перенесён в _print_console_summary (печатается ПОСЛЕ статистики)
 
     ai_player.performance_logger.log_ball_paddle_positions(
         new_ball.rect.centerx,

@@ -259,11 +259,7 @@ def setup_ai_player_for_training(
     if hasattr(ai_player, "performance_metrics"):
         ai_player.performance_metrics["current_ball_speed"] = ball_speed
 
-    if not getattr(sys, "frozen", False):
-        print(
-            f"Режим обучения: Игра запущена. AI активен: {ai_player.is_active}, "
-            f"Скорость мяча: {ball_speed}, Множитель платформы: {ai_player.get_optimal_paddle_speed_multiplier():.2f}"
-        )
+    # ⛔ Убрано: сообщение "Режим обучения: Игра запущена..." не нужно в консоли
 
     # Предзагрузка LearningSystem в отдельном потоке с таймаутом 3 секунды.
     # Если импорт sklearn/numpy/scipy зависает (известная проблема на Python 3.14),

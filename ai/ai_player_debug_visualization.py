@@ -247,29 +247,31 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 self.current_game_state.paddle_position.y,
             )
 
-            # Определяем индекс точки отскока в траектории (ближайшая к intersection)
-            bounce_idx = 0
-            if intersection and hasattr(intersection, "x"):
-                min_dist = float("inf")
-                for i, pt in enumerate(trajectory):
-                    d = abs(pt.x - intersection.x) + abs(pt.y - intersection.y)
-                    if d < min_dist:
-                        min_dist = d
-                        bounce_idx = i
-                # Начинаем со следующей точки после intersection (первая пост-отскок)
-                bounce_idx = min(bounce_idx + 1, len(trajectory) - 1)
+            # Уровень отсечки: верхняя кромка платформы (paddle.rect.top).
+            # Все точки НИЖЕ этой линии (y >= paddle_top) — фантом (мяч прошёл сквозь платформу).
+            paddle_top_draw = (self.current_game_state.paddle_position.y
+                               if self.current_game_state else 0) - 8
 
-            # Рисуем точки траектории ТОЛЬКО ПОСЛЕ ОТСКОКА
-            # (подход к платформе не рисуем — он создаёт V-образное двоение)
-            paddle_y_draw = self.current_game_state.paddle_position.y if self.current_game_state else 999
+            # Рисуем ВСЮ траекторию от мяча (подход + отскок + полёт вверх/вниз),
+            # НО не рисуем точки ниже уровня платформы (фантом).
+            # V-образная форма в точке отскока — корректная физика.
+            # Чтобы убрать "зеркальное отражение" (второй подход к платформе после
+            # отскока от потолка), останавливаем отрисовку когда мяч снова опускается
+            # до уровня платформы (y >= paddle_top_draw).
             drawn_points = 0
-            for i, point in enumerate(
-                trajectory[bounce_idx::TRAJECTORY_STEP]
-            ):
+            post_bounce = False
+            for point in trajectory[::TRAJECTORY_STEP]:
                 if not (hasattr(point, "x") and hasattr(point, "y")):
                     continue
-                if point.y >= paddle_y_draw:
-                    continue
+                # Пропускаем фантомные точки ниже платформы
+                if point.y >= paddle_top_draw:
+                    if not post_bounce:
+                        continue  # Ещё не было отскока — просто пропускаем точку
+                    else:
+                        break  # Было отскок, идём обратно вниз — останавливаем отрисовку
+                # Определяем момент отскока: y начинает уменьшаться после подхода
+                if not post_bounce:
+                    post_bounce = True  # Первая точка выше paddle_top = отскок
                 color = COLOR_GREEN
                 if pygame is not None:
                     pygame.draw.circle(
