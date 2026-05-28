@@ -134,7 +134,6 @@ def update_ai_paddle_movement(
         movement: Направление движения (-1, 0, 1)
         adjusted_speed: Скорректированная скорость платформы
     """
-    import time as _time
     # Скорость платформы = скорость мяча × динамический множитель
     # Множитель ИИ адаптируется под скорость: чем быстрее мяч, тем агрессивнее множитель
     ball_speed = ball.get_speed()
@@ -144,11 +143,7 @@ def update_ai_paddle_movement(
         dynamic_multiplier = 10.0
     else:
         dynamic_multiplier = 5.0
-    _timing_parts = []
-    _t0 = _time.time()
     paddle_speed_multiplier = ai_player.get_optimal_paddle_speed_multiplier()
-    _timing_parts.append(f"get_mult={(_time.time()-_t0)*1000:.1f}")
-    _t0 = _time.time()
     base_speed = max(35, int(ball_speed * dynamic_multiplier * paddle_speed_multiplier))
 
     # КРИТИЧНО: При малом количестве блоков увеличиваем скорость платформы
@@ -198,10 +193,7 @@ def update_ai_paddle_movement(
 
     if should_move:
         # Используем AI систему для автоматического управления
-        _t0 = _time.time()
         movement = ai_player.move_paddle_towards(paddle.rect.centerx, int(base_speed))
-        _timing_parts.append(f"move={(_time.time()-_t0)*1000:.1f}")
-        _t0 = _time.time()
 
         # КРИТИЧНО: Логируем результат движения для диагностики (только в файл, не в консоль)
         if (
@@ -223,8 +215,6 @@ def update_ai_paddle_movement(
             )
         # Получаем скорректированную скорость от AI (с учетом адаптации)
         adjusted_speed = ai_player.get_adjusted_paddle_speed(int(base_speed))
-        _timing_parts.append(f"adjust={(_time.time()-_t0)*1000:.1f}")
-        _t0 = _time.time()
 
         # КРИТИЧНО: Используем адаптивную скорость для предотвращения перескакивания через цель
         # Получаем целевую позицию от AI
@@ -269,11 +259,6 @@ def update_ai_paddle_movement(
             ),  # Правильно вычисляем движение платформы
             target_position_set=target_position_set,
         )
-        _timing_parts.append(f"integ={(_time.time()-_t0)*1000:.1f}")
-
-    _total_ms = sum(float(p.split("=")[1]) for p in _timing_parts)
-    if _total_ms > 100:
-        print(f"[TIMING] update_ai_paddle_movement: {' '.join(_timing_parts)} total={_total_ms:.1f}ms")
 
     if should_move:
         # Если мяч не в зоне разделения - платформа остается на месте (movement = 0)
