@@ -117,7 +117,20 @@ class LearningSystem:
         threading.Thread(target=self._load_model_async, daemon=True).start()
 
     def _load_model_async(self) -> None:
-        self.load_model()
+        loaded_data = None
+        if os.path.exists(self.model_path):
+            try:
+                with open(self.model_path, "r", encoding="utf-8") as f:
+                    loaded_data = json.load(f)
+            except Exception as e:
+                self.logger.error(f"Ошибка при загрузке модели: {e}")
+
+        if loaded_data is not None:
+            with self._model_lock:
+                for key, value in loaded_data.items():
+                    if key in self.learning_data:
+                        self.learning_data[key] = value
+            self.logger.info("Модель загружена успешно")
         self._model_ready.set()
 
     def update_strategy(self, action_result: Dict[str, Any]) -> None:
@@ -756,7 +769,8 @@ class LearningSystem:
 
     def save_model(self) -> None:
         """Сохраняет модель в файл (не чаще SAVE_INTERVAL секунд)."""
-        self._model_ready.wait()
+        if not self._model_ready.is_set():
+            return
         import time as _time
         now = _time.time()
         if now - self._last_save_time < self.SAVE_INTERVAL:
