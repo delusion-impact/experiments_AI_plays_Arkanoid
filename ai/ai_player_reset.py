@@ -259,20 +259,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         try:
             self.performance_metrics["game_session_counter"] += 1
 
-            current_speed = self.performance_metrics.get("current_ball_speed", 5)
-
-            if is_victory:
-                new_speed = min(current_speed + 1, 30)
-                self.performance_metrics["current_ball_speed"] = new_speed
-                self._logger.info(
-                    f"[SPEED PROGRESSION] Победа! Скорость мяча увеличена: {current_speed} → {new_speed}"
-                )
-            else:
-                self.performance_metrics["current_ball_speed"] = current_speed
-                self._logger.info(
-                    f"[SPEED PROGRESSION] Поражение! Скорость мяча сохранена: {current_speed}"
-                )
-
+            # ⛔ Скорость НЕ увеличивается здесь — это дублирует on_game_end
+            # из ai_player_learning_core_part2.py (там уже +1). Убрано.
             if is_victory and game_duration > 0:
                 current_best = self.performance_metrics.get("best_time_50_bricks")
                 if current_best is None or game_duration < current_best:

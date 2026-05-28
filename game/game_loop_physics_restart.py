@@ -177,7 +177,12 @@ def handle_game_restart_training(
         MAX_LIVES if not is_victory else lives_lost,
     )
 
-    # Обучаем AI на результате игры
+    # Печатаем метрики реакции ДО [GAME RESTART] и ДО запуска AI-потока
+    if hasattr(ai_player, "reaction_time_tracker") and ai_player.reaction_time_tracker is not None:
+        ai_player.reaction_time_tracker.calculate_metrics()
+        ai_player.reaction_time_tracker.print_summary()
+
+    # Обучаем AI на результате игры в отдельном потоке
     ai_result = {
         "action_type": "game_end",
         "success": is_victory,
