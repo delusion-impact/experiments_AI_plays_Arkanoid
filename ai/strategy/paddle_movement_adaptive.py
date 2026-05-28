@@ -588,79 +588,79 @@ class PaddleMovementAdaptiveMixin:
             _too_close_to_recalc = False
             WALL_BOUNCE_THRESHOLD = 3.5
 
-                if time_to_paddle != float("inf") and time_to_paddle > 0:
-                    if current_vel_x > 0:
-                        wall_debounce_key = "_wall_check_debounce_right"
-                        wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
-                        if wall_debounce > 0:
-                            self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
-                        else:
-                            distance_to_right_wall = self.screen_width - ball_radius - ball_x
-                            if distance_to_right_wall > 0:
-                                time_to_right_wall = (
-                                    distance_to_right_wall / current_vel_x
-                                    if current_vel_x > 0
-                                    else float("inf")
+            if time_to_paddle != float("inf") and time_to_paddle > 0:
+                if current_vel_x > 0:
+                    wall_debounce_key = "_wall_check_debounce_right"
+                    wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
+                    if wall_debounce > 0:
+                        self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
+                    else:
+                        distance_to_right_wall = self.screen_width - ball_radius - ball_x
+                        if distance_to_right_wall > 0:
+                            time_to_right_wall = (
+                                distance_to_right_wall / current_vel_x
+                                if current_vel_x > 0
+                                else float("inf")
+                            )
+                            if (
+                                0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
+                                and time_to_right_wall < time_to_paddle
+                            ):
+                                self.loop_prevention_system[wall_debounce_key] = 5
+                                self._logger.debug(
+                                    f"[FIXED TARGET WALL CHECK] Мяч очень близко к правой стене! "
+                                    f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
+                                    f"сбрасываем цель для пересчета (wall debounce 5)"
                                 )
-                                if (
-                                    0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
-                                    and time_to_right_wall < time_to_paddle
-                                ):
-                                    self.loop_prevention_system[wall_debounce_key] = 5
-                                    self._logger.debug(
-                                        f"[FIXED TARGET WALL CHECK] Мяч очень близко к правой стене! "
-                                        f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
-                                        f"сбрасываем цель для пересчета (wall debounce 5)"
-                                    )
-                                    self.separation_zone_tracker.last_reset_reason = "wall_proximity"
-                                    self.target_tracker.reset_target_position()
-                                    self.target_tracker.update_saved_velocity(current_vel_x)
-                                    return None
+                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
+                                self.target_tracker.reset_target_position()
+                                self.target_tracker.update_saved_velocity(current_vel_x)
+                                return None
 
-                    elif current_vel_x < 0:
-                        wall_debounce_key = "_wall_check_debounce_left"
-                        wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
-                        if wall_debounce > 0:
-                            self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
-                        else:
-                            distance_to_left_wall = ball_x - ball_radius
-                            if distance_to_left_wall > 0:
-                                time_to_left_wall = (
-                                    distance_to_left_wall / abs(current_vel_x)
-                                    if current_vel_x < 0
-                                    else float("inf")
+                elif current_vel_x < 0:
+                    wall_debounce_key = "_wall_check_debounce_left"
+                    wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
+                    if wall_debounce > 0:
+                        self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
+                    else:
+                        distance_to_left_wall = ball_x - ball_radius
+                        if distance_to_left_wall > 0:
+                            time_to_left_wall = (
+                                distance_to_left_wall / abs(current_vel_x)
+                                if current_vel_x < 0
+                                else float("inf")
+                            )
+                            if (
+                                0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
+                                and time_to_left_wall < time_to_paddle
+                            ):
+                                self.loop_prevention_system[wall_debounce_key] = 5
+                                self._logger.debug(
+                                    f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
+                                    f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
+                                    f"сбрасываем цель для пересчета (wall debounce 5)"
                                 )
-                                if (
-                                    0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
-                                    and time_to_left_wall < time_to_paddle
-                                ):
-                                    self.loop_prevention_system[wall_debounce_key] = 5
-                                    self._logger.debug(
-                                        f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
-                                        f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
-                                        f"сбрасываем цель для пересчета (wall debounce 5)"
-                                    )
-                                    self.separation_zone_tracker.last_reset_reason = "wall_proximity"
-                                    # ⛔ НЕ вызываем reset_target_position() — сохраняем 30px защиту
-                                    self.target_tracker.update_saved_velocity(current_vel_x)
-                                    return None
+                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
+                                # ⛔ НЕ вызываем reset_target_position() — сохраняем 30px защиту
+                                self.target_tracker.update_saved_velocity(current_vel_x)
+                                return None
 
-                # ✅ ОТСЛЕЖИВАНИЕ ТРАЕКТОРИИ: проверяем изменение vel_x ОТНОСИТЕЛЬНО предыдущего кадра.
-                # Когда мяч отскакивает от кирпича, vel_x может измениться на 1-3px/кадр.
-                # ⚠ Должно быть ДО update_saved_velocity, иначе сравниваем с самим собой.
-                prev_saved_vel_x = self.target_tracker.get_saved_velocity()
-                vel_x_changed = (
-                    prev_saved_vel_x is not None
-                    and isinstance(prev_saved_vel_x, (int, float))
-                    and abs(current_vel_x - prev_saved_vel_x) > 1.0
+            # ✅ ОТСЛЕЖИВАНИЕ ТРАЕКТОРИИ: проверяем изменение vel_x ОТНОСИТЕЛЬНО предыдущего кадра.
+            # Когда мяч отскакивает от кирпича, vel_x может измениться на 1-3px/кадр.
+            # ⚠ Должно быть ДО update_saved_velocity, иначе сравниваем с самим собой.
+            prev_saved_vel_x = self.target_tracker.get_saved_velocity()
+            vel_x_changed = (
+                prev_saved_vel_x is not None
+                and isinstance(prev_saved_vel_x, (int, float))
+                and abs(current_vel_x - prev_saved_vel_x) > 1.0
+            )
+            if vel_x_changed:
+                self._logger.debug(
+                    f"[FIXED TARGET] Траектория изменилась: vel_x {prev_saved_vel_x:.1f} -> {current_vel_x:.1f}, "
+                    f"сбрасываем цель для пересчета"
                 )
-                if vel_x_changed:
-                    self._logger.debug(
-                        f"[FIXED TARGET] Траектория изменилась: vel_x {prev_saved_vel_x:.1f} -> {current_vel_x:.1f}, "
-                        f"сбрасываем цель для пересчета"
-                    )
-                    self.target_tracker.update_saved_velocity(current_vel_x)
-                    return None
+                self.target_tracker.update_saved_velocity(current_vel_x)
+                return None
 
             self.target_tracker.update_saved_velocity(current_vel_x)
 
@@ -702,39 +702,39 @@ class PaddleMovementAdaptiveMixin:
                 return None
 
         if self.target_tracker.is_target_set():
-                brick_bounce_detected_immediate = self._detect_brick_bounce()
+            brick_bounce_detected_immediate = self._detect_brick_bounce()
 
-                if brick_bounce_detected_immediate:
-                    self._logger.debug(
-                        "[FIXED TARGET] [IMMEDIATE BOUNCE CHECK] "
-                        "Обнаружен отскок от блока при наличии зафиксированной цели!"
-                    )
-                    self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
-                    return None
-
-            last_vel_y = self.separation_zone_tracker.last_ball_vel_y
-            if last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
+            if brick_bounce_detected_immediate:
                 self._logger.debug(
-                    "[FIXED TARGET] [EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы! "
-                    "vel_y изменился с {last_vel_y:.1f} (вниз) на {ball_vel_y:.1f} (вверх)"
+                    "[FIXED TARGET] [IMMEDIATE BOUNCE CHECK] "
+                    "Обнаружен отскок от блока при наличии зафиксированной цели!"
                 )
                 self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
-                self.separation_zone_tracker.ball_moving_downward_last_frame = False
                 return None
 
-            if (
-                last_vel_y is not None
-                and last_vel_y <= 0
-                and ball_vel_y > 0
-                and in_separation_zone
-            ):
-                self._logger.debug(
-                    "[DIRECTION CHANGE] Мяч сменил направление с вверх (vel_y={last_vel_y:.1f}) "
-                    "на вниз (vel_y={ball_vel_y:.1f})"
-                )
-                self.separation_zone_tracker.ball_moving_downward_last_frame = True
-                self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
-                return None
+        last_vel_y = self.separation_zone_tracker.last_ball_vel_y
+        if last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
+            self._logger.debug(
+                "[FIXED TARGET] [EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы! "
+                "vel_y изменился с {last_vel_y:.1f} (вниз) на {ball_vel_y:.1f} (вверх)"
+            )
+            self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
+            self.separation_zone_tracker.ball_moving_downward_last_frame = False
+            return None
+
+        if (
+            last_vel_y is not None
+            and last_vel_y <= 0
+            and ball_vel_y > 0
+            and in_separation_zone
+        ):
+            self._logger.debug(
+                "[DIRECTION CHANGE] Мяч сменил направление с вверх (vel_y={last_vel_y:.1f}) "
+                "на вниз (vel_y={ball_vel_y:.1f})"
+            )
+            self.separation_zone_tracker.ball_moving_downward_last_frame = True
+            self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
+            return None
 
         self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
         if ball_vel_y > 0:
