@@ -330,26 +330,28 @@ class PaddleMovementAdaptiveMixin:
         if TARGET_QUANTUM > 0:
             optimal_x = round(optimal_x / TARGET_QUANTUM) * TARGET_QUANTUM
 
-        # ✅ ANTI-OVERSHOOT (Гипотеза C): Если новый target на противоположной стороне
-        # от current_x относительно предыдущего target (знак разницы сменился),
-        # и дистанция > 100px — ставим промежуточную цель вместо прямого прыжка A↔B.
-        # Разрывает осцилляцию 84↔724 (амплитуда 640px).
-        if self.target_tracker.is_target_set():
-            current_target = self.target_tracker.get_target_position()
-            if current_target is not None:
-                new_dir = optimal_x - current_x
-                old_dir = current_target - current_x
-                # new_dir * old_dir < 0 → направление сменилось
-                if new_dir * old_dir < 0 and abs(optimal_x - current_x) > 100:
-                    intermediate = current_x + (optimal_x - current_x) // 2
-                    if self.current_game_state:
-                        self._logger.debug(
-                            f"[ANTI-OVERSHOOT] Смена направления target: "
-                            f"{current_target:.0f} → {optimal_x:.0f} "
-                            f"(дист={abs(optimal_x - current_x):.0f}px). "
-                            f"Промежуточная цель: {intermediate:.0f}"
-                        )
-                    optimal_x = intermediate
+        # ✅ ANTI-OVERSHOOT (Гипотеза C): Если новый optimal_x находится на
+        # противоположной стороне от current_x относительно предыдущего
+        # установленного target (last_target), и дистанция > 100px — ставим
+        # промежуточную цель. Разрывает осцилляцию 84↔724.
+        #
+        # ⚠ old_dir = 0 когда current_x == current_target (paddle у цели).
+        # Поэтому сравниваем new_optimal_x с last_target, а не с current_target.
+        _last_target = getattr(self, '_last_anti_overshoot_target', None)
+        if _last_target is not None:
+            new_side = optimal_x - current_x
+            old_side = _last_target - current_x
+            same_side = (new_side >= 0) == (old_side >= 0)
+            if not same_side and abs(new_side) > 100:
+                intermediate = current_x + new_side // 2
+                if self.current_game_state:
+                    self._logger.debug(
+                        f"[ANTI-OVERSHOOT] Смена направления target: "
+                        f"{_last_target:.0f} → {optimal_x:.0f} "
+                        f"(дист={abs(new_side):.0f}px). "
+                        f"Промежуточная цель: {intermediate:.0f}"
+                    )
+                optimal_x = intermediate
 
         # ✅ ЗАЩИТА ЦЕЛИ ОТ МАЛЫХ ИЗМЕНЕНИЙ: если текущая цель уже установлена и новый optimal_x
         # отличается менее чем на 30px — сохраняем старую цель. Предотвращает осцилляцию
@@ -453,6 +455,9 @@ class PaddleMovementAdaptiveMixin:
         source_to_use = current_source if use_original_source else "new_target"
 
         optimal_x = self._clamp_paddle_position(int(optimal_x))
+
+        # Сохраняем для anti-overshoot на следующем кадре
+        self._last_anti_overshoot_target = optimal_x
 
         self.target_tracker.set_target_position(
             optimal_x, source_to_use, self._logger, current_x
