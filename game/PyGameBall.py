@@ -152,6 +152,7 @@ class FreezeMonitor:
                 self._critical_freeze_count += 1
                 result["is_critical"] = True
                 result["is_freeze"] = True
+                print(f"[FREEZE] КРИТИЧЕСКОЕ ЗАВИСАНИЕ! Кадр {frame_num}, время: {elapsed_ms:.1f}ms (порог: {self.critical_threshold_ms}ms)")
                 self.logger.warning(
                     f"[FREEZE] КРИТИЧЕСКОЕ ЗАВИСАНИЕ! Кадр {frame_num}, "
                     f"время: {elapsed_ms:.1f}ms (порог: {self.critical_threshold_ms}ms)"
@@ -159,6 +160,7 @@ class FreezeMonitor:
             elif elapsed_ms >= self.freeze_threshold_ms:
                 self._freeze_count += 1
                 result["is_freeze"] = True
+                print(f"[FREEZE] Зависание! Кадр {frame_num}, время: {elapsed_ms:.1f}ms (порог: {self.freeze_threshold_ms}ms)")
                 self.logger.warning(
                     f"[FREEZE] Зависание! Кадр {frame_num}, "
                     f"время: {elapsed_ms:.1f}ms (порог: {self.freeze_threshold_ms}ms)"
@@ -297,7 +299,14 @@ def _finalize_game_exit(
     sys.exit(0)
 
 
+def _timing_log(msg: str, start: float) -> float:
+    elapsed = time.time() - start
+    print(f"[TIMING] {msg}: {elapsed:.3f}s")
+    return time.time()
+
+
 def main() -> None:
+    _t0 = time.time()
 
     # Инициализация pygame и создание основных объектов
     screen, clock, font, big_font = initialize_pygame()
@@ -307,6 +316,9 @@ def main() -> None:
 
     # Загрузка фоновой музыки
     load_background_music()
+
+    _t0 = _timing_log("init pygame + managers + music", _t0)
+    print(f"[TIMING] full init pygame={time.time()-_t0:.3f}s") if False else None
 
     # Инициализация переменных состояния игры
     game_vars = initialize_game_variables()
@@ -325,9 +337,13 @@ def main() -> None:
     game_over = False
     game_started = False
 
+    _t0 = _timing_log("game objects", _t0)
+
     # Создаем AI-систему для режима обучения
     if training_mode:
         ai_player = create_ai_player_system(logger)
+
+    _t0 = _timing_log("ai_player creation", _t0)
 
     # Устанавливаем жизни для режима обучения
     lives_left = MAX_LIVES  # Всегда 3 жизни в режиме обучения
@@ -350,6 +366,8 @@ def main() -> None:
         game_start_time,
     )
 
+    _t0 = _timing_log("finalize_game_setup (activate + ball angle)", _t0)
+
     # Счетчик кадров для обновления скорости в режиме обучения
     frame_counter = 0
 
@@ -365,6 +383,8 @@ def main() -> None:
             logger,
         )
 
+    _t0 = _timing_log("initialize_ai_before_game_loop", _t0)
+
     # КРИТИЧНО: Логируем вход в основной цикл (только в файл, не в консоль)
     logger.debug(
         f"[AI DEBUG] Вход в основной цикл игры, running={running}, game_started={game_started}"
@@ -376,16 +396,18 @@ def main() -> None:
     )
     logger.info("[FREEZE_MONITOR] Мониторинг зависаний инициализирован")
 
+    _t0 = _timing_log("total startup before game loop", _t0)
+
     # Очистка экрана выполняется в основном цикле для корректной отрисовки
 
     while running:
         frame_counter += 1
+        _frame_t0 = time.time()
 
         # Проверка времени кадра для мониторинга зависаний
         freeze_monitor.check_frame_time(frame_counter)
 
-        # Отладочное сообщение только в первых 3 кадрах
-        if frame_counter <= 3:
+        if frame_counter <= 5:
             logger.debug(
                 f"[AI DEBUG] Кадр {frame_counter}, running={running}, game_started={game_started}"
             )
@@ -406,8 +428,7 @@ def main() -> None:
             pygame.quit()
             return
 
-        # Отладочное сообщение только в первых 3 кадрах
-        if frame_counter <= 3:
+        if frame_counter <= 5:
             logger.debug(
                 f"[AI DEBUG] После обработки событий, game_started={game_started}, game_over={game_over}, training_mode={training_mode}"
             )
@@ -416,8 +437,7 @@ def main() -> None:
         position_ball_on_paddle(ball, paddle, game_started)
 
         if not game_over:
-            # Отладочное сообщение только в первых 3 кадрах
-            if frame_counter <= 3:
+            if frame_counter <= 5:
                 logger.debug(
                     f"[AI DEBUG] В блоке if not game_over, обновляем состояние игры"
                 )
@@ -445,6 +465,9 @@ def main() -> None:
                     settings_manager,
                     training_rounds,
                 )
+                if frame_counter <= 10:
+                    _now = time.time()
+                    print(f"[TIMING] frame {frame_counter}: process_ball_physics_and_collisions done in {(_now - _frame_t0)*1000:.1f}ms")
                 should_exit = physics_result[0]
 
                 if should_exit:
@@ -505,6 +528,8 @@ def main() -> None:
                         settings_manager,
                         logger,
                     )
+                    if frame_counter <= 10:
+                        print(f"[TIMING] frame {frame_counter}: update_ai_logic done in {(time.time() - _frame_t0)*1000:.1f}ms")
 
                 # Обновляем отдельные переменные состояния
                 score = physics_result[4] if physics_result[4] is not None else score
@@ -549,6 +574,9 @@ def main() -> None:
 
         # Проверка зависаний и логирование статистики
         _log_freeze_stats(frame_counter, freeze_monitor, logger)
+        if frame_counter <= 10:
+            _frame_elapsed = (time.time() - _frame_t0) * 1000
+            print(f"[TIMING] frame {frame_counter}: total {_frame_elapsed:.1f}ms")
 
         # В режиме обучения игра продолжается до завершения
 
