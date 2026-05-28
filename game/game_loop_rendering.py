@@ -36,29 +36,13 @@ def render_game_frame(
     ai_player: Optional[AIPlayer],
     logger: Any,
 ) -> None:
-    """
-    Отрисовывает один кадр игры.
-
-    Args:
-        screen: Поверхность pygame для отрисовки
-        ball: Объект мяча
-        paddle: Объект платформы
-        bricks: Список кирпичей
-        score: Текущий счет
-        lives_left: Количество жизней
-        font: Шрифт для текста
-        big_font: Большой шрифт для заголовков
-        clock: Объект clock для управления FPS
-        frame_counter: Счетчик кадров
-        game_started: Флаг запуска игры
-        training_mode: Режим обучения
-        training_rounds: Количество раундов обучения
-        ai_player: Объект AI игрока
-        logger: Логгер
-    """
+    import time as _r_time
+    _r_t0 = _r_time.time()
+    
     # КРИТИЧНО: Отрисовка игры
     screen.fill((10, 10, 30))  # Темно-синий фон
     draw_bricks(screen, bricks)  # Отрисовка кубиков
+    _r_t1 = _r_time.time()
 
     # Отрисовка платформы с цветными секциями для подсказки направления отскока
     left_rect = pygame.Rect(
@@ -80,10 +64,12 @@ def render_game_frame(
     )
     pygame.draw.rect(screen, (0, 0, 255), right_rect)  # Синий для отскока вправо
     pygame.draw.ellipse(screen, (230, 90, 90), ball.rect)
+    _r_t2 = _r_time.time()
 
     # Визуализация отладочной информации AI системы
     if training_mode and ai_player is not None:
         ai_player.visualize_debug_info(screen)
+    _r_t3 = _r_time.time()
 
     draw_hud(
         screen,
@@ -94,6 +80,7 @@ def render_game_frame(
         training_mode,
         ai_player,
     )
+    _r_t4 = _r_time.time()
 
     if not game_started:
         start_hint = big_font.render(
@@ -106,3 +93,11 @@ def render_game_frame(
 
     pygame.display.flip()
     clock.tick(FPS)
+    
+    _r_total = (_r_time.time() - _r_t0) * 1000
+    if _r_total > 100:
+        _bricks_ms = (_r_t1 - _r_t0) * 1000
+        _paddle_ms = (_r_t2 - _r_t1) * 1000
+        _debug_ms = (_r_t3 - _r_t2) * 1000
+        _hud_ms = (_r_t4 - _r_t3) * 1000
+        print(f"[TIMING] render_game_frame: bricks={_bricks_ms:.1f} paddle={_paddle_ms:.1f} debug={_debug_ms:.1f} hud={_hud_ms:.1f} total={_r_total:.1f}ms")

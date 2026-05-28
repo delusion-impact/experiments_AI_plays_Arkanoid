@@ -548,6 +548,7 @@ def main() -> None:
                 )
 
             # Обрабатываем управление платформой (всегда, независимо от game_started)
+            _pc_t0 = time.time()
             process_paddle_control(
                 paddle,
                 training_mode,
@@ -556,8 +557,12 @@ def main() -> None:
                 frame_counter,
                 logger,
             )
+            _pc_ms = (time.time() - _pc_t0) * 1000
+            if _pc_ms > 50:
+                print(f"[TIMING] frame {frame_counter}: process_paddle_control SLOW {_pc_ms:.1f}ms")
 
         # Отрисовка игры используя модуль game_loop_rendering
+        _render_t0 = time.time()
         render_game_frame(
             screen,
             ball,
@@ -575,6 +580,9 @@ def main() -> None:
             ai_player,
             logger,
         )
+        _render_ms = (time.time() - _render_t0) * 1000
+        if _render_ms > 50:
+            print(f"[TIMING] frame {frame_counter}: render_game_frame SLOW {_render_ms:.1f}ms")
 
         # Проверка зависаний и логирование статистики
         _log_freeze_stats(frame_counter, freeze_monitor, logger)
