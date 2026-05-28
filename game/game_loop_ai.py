@@ -137,14 +137,12 @@ def update_ai_paddle_movement(
     # Скорость платформы = скорость мяча × динамический множитель
     # Множитель ИИ адаптируется под скорость: чем быстрее мяч, тем агрессивнее множитель
     ball_speed = ball.get_speed()
-    if ball_speed >= 25:
-        dynamic_multiplier = 15.0
-    elif ball_speed >= 15:
-        dynamic_multiplier = 10.0
-    else:
-        dynamic_multiplier = 5.0
+    # ✅ МГНОВЕННАЯ СКОРОСТЬ ПЛАТФОРМЫ: множитель 200+ даёт скорость
+    # >2000px/кадр, что позволяет пересечь весь экран (800px) за 1 кадр.
+    # Любая цель достигается за 1 кадр, ограничение только clamp к границам.
+    dynamic_multiplier = 200.0
     paddle_speed_multiplier = ai_player.get_optimal_paddle_speed_multiplier()
-    base_speed = max(35, int(ball_speed * dynamic_multiplier * paddle_speed_multiplier))
+    base_speed = int(ball_speed * dynamic_multiplier * paddle_speed_multiplier)
 
     # КРИТИЧНО: При малом количестве блоков увеличиваем скорость платформы
     # Но ограничиваем разумными пределами (35-60)

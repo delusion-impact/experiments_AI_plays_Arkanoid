@@ -353,6 +353,27 @@ class PaddleMovementAdaptiveMixin:
                     )
                 optimal_x = intermediate
 
+        # ✅ OSCILLATION DAMPING (Гипотеза D): ограничиваем изменение target
+        # относительно предыдущего установленного target. Не более ±50px за кадр.
+        # Это предотвращает осцилляцию 84↔724 (640px прыжок за 1 кадр).
+        # Работает как ДОПОЛНЕНИЕ к anti-overshoot — anti-overshoot ловит
+        # смену направления, damping ловит большие скачки В ЛЮБУЮ сторону.
+        if _last_target is not None:
+            _clamped = optimal_x
+            if optimal_x > _last_target + 50:
+                _clamped = _last_target + 50
+            elif optimal_x < _last_target - 50:
+                _clamped = _last_target - 50
+            if _clamped != optimal_x:
+                if self.current_game_state:
+                    self._logger.debug(
+                        f"[DAMPING] Ограничение target: "
+                        f"{_last_target:.0f} → {optimal_x:.0f} "
+                        f"(delta={optimal_x - _last_target:.0f}px). "
+                        f"Скорректировано: {_clamped:.0f}"
+                    )
+                optimal_x = _clamped
+
         # ✅ ЗАЩИТА ЦЕЛИ ОТ МАЛЫХ ИЗМЕНЕНИЙ: если текущая цель уже установлена и новый optimal_x
         # отличается менее чем на 30px — сохраняем старую цель. Предотвращает осцилляцию
         # 488↔508 каждый раз когда мяч отскакивает от кирпича и trajectory predictor
