@@ -78,11 +78,10 @@ def initialize_pygame() -> (
 def render_loading_message(
     screen: pygame.Surface,
     text: str,
-    line_number: int = 0,
+    font: pygame.font.Font,
 ) -> None:
     """Рисует сообщение о загрузке на экране и вызывает flip."""
     try:
-        font = pygame.font.SysFont("arial", 18)
         lines = [
             "Игра Арканоид — загрузка...",
             "",
