@@ -238,6 +238,15 @@ def setup_ai_player_for_training(
             f"Скорость мяча: {ball_speed}, Множитель платформы: {ai_player.get_optimal_paddle_speed_multiplier():.2f}"
         )
 
+    # Предзагрузка LearningSystem для предотвращения блокировки import lock
+    # при первом вызове learn_from_result из фонового потока (brick collision).
+    # Импорт sklearn на основном потоке до старта игрового цикла.
+    try:
+        from ai.lazy_learning_system import get_lazy_learning_system
+        get_lazy_learning_system()
+    except Exception:
+        pass
+
 
 def start_background_music(sound_enabled: bool, settings_manager: Any = None) -> None:
     """
