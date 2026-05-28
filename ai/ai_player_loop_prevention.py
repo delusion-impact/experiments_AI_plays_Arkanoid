@@ -123,20 +123,37 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                     b_visits = sum(1 for p in recent if abs(p - b) < proximity)
 
                     if a_visits >= 3 and b_visits >= 3:
-                        was_detected = self.loop_prevention_system.get("_big_swing_detected", False)
-                        if not was_detected:
-                            if hasattr(self, "_logger"):
-                                self._logger.warning(
-                                    f"[LOOP DETECTOR] ОБНАРУЖЕН БОЛЬШОЙ ЦИКЛ РАСКАЧИВАНИЯ! "
-                                    f"Позиции: {a:.0f}↔{b:.0f} ({a_visits}+{b_visits}/{len(recent)}), "
-                                    f"дистанция={travel_distance:.0f}px"
+                        # ✅ ПРОВЕРКА АЛЬТЕРНАЦИИ: не достаточно просто побывать
+                        # в двух позициях — нужно РЕАЛЬНОЕ чередование A→B→A.
+                        # Без этой проверки BIG SWING ложно срабатывает когда
+                        # платформа просто переехала из A в B (нормальное движение).
+                        alternations = 0
+                        prev_in_a = None
+                        for p in recent:
+                            in_a = abs(p - a) < proximity
+                            in_b = abs(p - b) < proximity
+                            if in_a or in_b:
+                                in_a_flag = in_a
+                                if prev_in_a is not None and in_a_flag != prev_in_a:
+                                    alternations += 1
+                                prev_in_a = in_a_flag
+
+                        if alternations >= 2:
+                            was_detected = self.loop_prevention_system.get("_big_swing_detected", False)
+                            if not was_detected:
+                                if hasattr(self, "_logger"):
+                                    self._logger.warning(
+                                        f"[LOOP DETECTOR] ОБНАРУЖЕН БОЛЬШОЙ ЦИКЛ РАСКАЧИВАНИЯ! "
+                                        f"Позиции: {a:.0f}↔{b:.0f} ({a_visits}+{b_visits}/{len(recent)}), "
+                                        f"дистанция={travel_distance:.0f}px, "
+                                        f"альтернаций={alternations}"
+                                    )
+                                print(
+                                    f"⚡ [LOOP DETECTOR] BIG SWING: {a:.0f}↔{b:.0f} "
+                                    f"(dist={travel_distance:.0f}px, alt={alternations})"
                                 )
-                            print(
-                                f"⚡ [LOOP DETECTOR] BIG SWING: {a:.0f}↔{b:.0f} "
-                                f"(dist={travel_distance:.0f}px)"
-                            )
-                        self.loop_prevention_system["_big_swing_detected"] = True
-                        return True
+                            self.loop_prevention_system["_big_swing_detected"] = True
+                            return True
 
         # Ищем паттерн A <-> B циклического движения между двумя позициями
         # Только тогда когда платформа действительно двигается туда-сюда
