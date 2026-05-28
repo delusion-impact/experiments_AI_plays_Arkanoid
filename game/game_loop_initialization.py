@@ -265,7 +265,7 @@ def setup_ai_player_for_training(
             f"Скорость мяча: {ball_speed}, Множитель платформы: {ai_player.get_optimal_paddle_speed_multiplier():.2f}"
         )
 
-    # Предзагрузка LearningSystem в отдельном потоке с таймаутом 5 секунд.
+    # Предзагрузка LearningSystem в отдельном потоке с таймаутом 3 секунды.
     # Если импорт sklearn/numpy/scipy зависает (известная проблема на Python 3.14),
     # игра запускается без предзагрузки — библиотеки загрузятся лениво при первом
     # learn_from_result (с возможной паузой в 1-3 кадра, но без краша на старте).
@@ -282,13 +282,14 @@ def setup_ai_player_for_training(
 
     _t = threading.Thread(target=_preload_task, daemon=True)
     _t.start()
+    if not getattr(sys, "frozen", False):
+        print("[STARTUP] Предзагрузка LearningSystem... (press Ctrl+C to skip)")
     try:
-        _t.join(timeout=5.0)
+        _t.join(timeout=3.0)
     except KeyboardInterrupt:
-        # Пользователь прервал ожидание — продолжаем без предзагрузки
         pass
     if not _preload_done[0] and not getattr(sys, "frozen", False):
-        print("[STARTUP] Предзагрузка LearningSystem не завершена (будет загружена лениво)")
+        print("[STARTUP] Предзагрузка LearningSystem пропущена (будет загружена лениво)")
 
 
 def start_background_music(sound_enabled: bool, settings_manager: Any = None) -> None:
