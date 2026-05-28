@@ -131,6 +131,8 @@ class PaddleMovementStrategy(
         PaddleMovementAdaptiveMixin.__init__(self)
 
     def move_paddle_towards(self, current_x: int, paddle_speed: int) -> int:
+        import time as _pdt
+        _pdt0 = _pdt.time()
         """
         Двигает платформу к оптимальной позиции.
 
@@ -164,6 +166,7 @@ class PaddleMovementStrategy(
             self._logger.debug(
                 "[MOVE_PADDLE_CALL] Начинаем обработку движения платформы"
             )
+            _pdt1 = _pdt.time()
             ball_y = self.current_game_state.ball_position.y
             ball_vel_y = (
                 self.current_game_state.ball_velocity.y
@@ -195,6 +198,10 @@ class PaddleMovementStrategy(
                     "[IMMEDIATE BOUNCE] Отскок обнаружен НЕМЕДЛЕННО в начале!"
                 )
                 self.target_tracker.on_ball_bounce(self._logger)
+                _elapsed = (_pdt.time() - _pdt0) * 1000
+                if _elapsed > 100:
+                    print(f"[TIMING] move_paddle_towards: early_bounce {_elapsed:.1f}ms")
+                return self._validate_movement(0)
 
             # Обновляем отслеживание для СЛЕДУЮЩЕГО кадра
             if self.current_game_state:
@@ -271,13 +278,21 @@ class PaddleMovementStrategy(
             # Обработка потерянного мяча
             lost_ball_result = self._handle_lost_ball(ball_y, current_x)
             if lost_ball_result is not None:
+                _elapsed = (_pdt.time() - _pdt0) * 1000
+                if _elapsed > 100:
+                    print(f"[TIMING] move_paddle_towards: _handle_lost_ball {_elapsed:.1f}ms")
                 return self._validate_movement(lost_ball_result)
 
             # Обработка зоны разделения
+            _sep_t0 = _pdt.time()
             separation_target = self.zone_handler.handle_separation_zone(
                 ball_y, ball_vel_y, zones, self.current_game_state
             )
             if separation_target is not None:
+                _elapsed = (_pdt.time() - _pdt0) * 1000
+                if _elapsed > 100:
+                    _sep_ms = (_pdt.time() - _sep_t0) * 1000
+                    print(f"[TIMING] move_paddle_towards: handle_separation_zone {_elapsed:.1f}ms (sep={_sep_ms:.1f})")
                 direction = self.calculate_movement_direction(current_x, separation_target)
                 return self._validate_movement(direction)
 
@@ -298,23 +313,36 @@ class PaddleMovementStrategy(
             self._change_strategy_if_looping()
 
             # Фиксация целевой позиции
+            _pdt_fixed = _pdt.time()
             fixed_target_result = self._handle_fixed_target(
                 current_x, paddle_speed, ball_y, ball_vel_y, zones
             )
+            _pdt_after_fixed = _pdt.time()
             if fixed_target_result is not None:
+                _elapsed = (_pdt_after_fixed - _pdt0) * 1000
+                if _elapsed > 100:
+                    print(f"[TIMING] move_paddle_towards: _handle_fixed_target {_elapsed:.1f}ms (fixed={(_pdt_after_fixed-_pdt_fixed)*1000:.1f})")
                 return self._validate_movement(fixed_target_result)
 
             # Установка новой цели
+            _pdt_new = _pdt.time()
             new_target_result = self._set_new_target(
                 current_x, paddle_speed, ball_y, ball_vel_y, zones
             )
+            _pdt_after_new = _pdt.time()
             if new_target_result is not None:
+                _elapsed = (_pdt_after_new - _pdt0) * 1000
+                if _elapsed > 100:
+                    print(f"[TIMING] move_paddle_towards: _set_new_target {_elapsed:.1f}ms (new_t={(_pdt_after_new-_pdt_new)*1000:.1f})")
                 return self._validate_movement(new_target_result)
 
             # Обычная логика движения
-            return self._validate_movement(
-                self._handle_normal_movement(current_x, paddle_speed)
-            )
+            _pdt_normal0 = _pdt.time()
+            _normal_result = self._handle_normal_movement(current_x, paddle_speed)
+            _elapsed = (_pdt.time() - _pdt0) * 1000
+            if _elapsed > 100:
+                print(f"[TIMING] move_paddle_towards: _handle_normal_movement {_elapsed:.1f}ms (normal={(_pdt.time()-_pdt_normal0)*1000:.1f})")
+            return self._validate_movement(_normal_result)
 
         except Exception as e:
             self._logger.error(f"Ошибка при движении платформы: {e}", exc_info=True)
