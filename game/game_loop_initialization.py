@@ -446,7 +446,9 @@ def finalize_game_setup(
         direction_text = (
             "влево" if ball.vel_x < 0 else "вправо" if ball.vel_x > 0 else "прямо"
         )
+        print()
         print(f"[GAME START] Игра запущена!")
         print(
             f"[GAME START] Мяч: скорость={ball.get_speed()}, направление={direction_text} ({direction_info}), угол={angle_degrees}°, vel_x={ball.vel_x}, vel_y={ball.vel_y} | Платформа: x={paddle.rect.x} | Кирпичей: {BRICK_ROWS * BRICK_COLS}"
         )
+        print()

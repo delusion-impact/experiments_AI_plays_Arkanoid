@@ -158,7 +158,6 @@ def handle_game_restart_training(
             logger.info(
                 f"[SPEED] Используется обновленная скорость после победы: {new_speed}"
             )
-            print(f"[SPEED] Скорость мяча установлена: {new_speed}")
     if not training_mode or ai_player is None:
         # В обычном режиме не перезапускаем автоматически
         return paddle, ball, bricks, score, lives_left, True, False, game_start_time
@@ -176,11 +175,6 @@ def handle_game_restart_training(
         game_time_seconds,
         MAX_LIVES if not is_victory else lives_lost,
     )
-
-    # Печатаем метрики реакции ДО [GAME RESTART] и ДО запуска AI-потока
-    if hasattr(ai_player, "reaction_time_tracker") and ai_player.reaction_time_tracker is not None:
-        ai_player.reaction_time_tracker.calculate_metrics()
-        ai_player.reaction_time_tracker.print_summary()
 
     # Обучаем AI на результате игры в отдельном потоке
     ai_result = {
@@ -238,7 +232,6 @@ def handle_game_restart_training(
 
     if is_victory and ENABLE_LEVEL_GENERATION and generate_new_level is not None:
         new_bricks = generate_new_level()
-        print(f"[LEVEL GEN] Сгенерировано кирпичей: {len(new_bricks)}")
     else:
         new_bricks = build_bricks()
 
@@ -259,28 +252,7 @@ def handle_game_restart_training(
         new_ball, new_paddle, new_bricks, new_score, int(new_game_start_time)
     )
 
-    # КРИТИЧНО: Логируем перезапуск игры
-    if not getattr(sys, "frozen", False):
-        restart_type = "ПОБЕДА" if is_victory else "ПОРАЖЕНИЕ"
-
-        # Генерация нового уровня при победе
-        if is_victory:
-            # Кирпичи уже сгенерированы выше (new_bricks)
-            # Здесь только логируем информацию
-            pass
-
-        direction_info = "рандом" if RANDOM_BALL_START_DIRECTION else "фикс"
-        angle_degrees = int(math.degrees(math.atan2(new_ball.vel_x, -new_ball.vel_y)))
-        direction_text = (
-            "влево"
-            if new_ball.vel_x < 0
-            else "вправо" if new_ball.vel_x > 0 else "прямо"
-        )
-        print(f"[GAME RESTART] Игра перезапущена после {restart_type}!")
-        print(
-            f"[GAME RESTART] Мяч: скорость={new_ball.get_speed()}, направление={direction_text} ({direction_info}), "
-            f"угол={angle_degrees}°, vel_x={new_ball.vel_x}, vel_y={new_ball.vel_y} | Платформа: x={new_paddle.rect.x} | Кирпичей: {len(new_bricks)}"
-        )
+    print()
 
     ai_player.performance_logger.log_ball_paddle_positions(
         new_ball.rect.centerx,

@@ -241,26 +241,17 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             self._logger.debug("[TRAJECTORY] 🎨 Начало отрисовки траектории, всего точек: %d, будет отрисовано: %d",
                               len(trajectory), len(trajectory[::TRAJECTORY_STEP]))
             
-            # Рисуем точки траектории (ТОЛЬКО ПОСЛЕ ОТСКОКА ОТ ПЛАТФОРМЫ)
-            # Траектория симуляции содержит: подход к платформе → отскок → полёт вверх.
-            # Без фильтра: зелёная линия "двоится" — показывает и подход, и отскок,
-            # создавая зеркальное отражение (два направления из точки падения).
-            # Решение: находим точку с МАКСИМАЛЬНЫМ Y (ближе всего к платформе = отскок),
-            # рисуем только с этой точки и далее (только траекторию после отскока).
-            bounce_idx = 0
-            max_y = -1
-            for i, pt in enumerate(trajectory):
-                if hasattr(pt, "y") and pt.y > max_y:
-                    max_y = pt.y
-                    bounce_idx = i
+            # Рисуем ВСЕ точки траектории (подход + отскок + полёт вверх).
+            # После исправления физики столкновения (Запись #7) симуляция корректно
+            # отрабатывает отскок от платформы — фантомных точек сквозь paddle нет.
+            # V-образная форма в точке отскока — корректное отображение физики.
             drawn_points = 0
             for i, point in enumerate(
-                trajectory[bounce_idx::TRAJECTORY_STEP]
+                trajectory[::TRAJECTORY_STEP]
             ):
                 if not (hasattr(point, "x") and hasattr(point, "y")):
                     continue
                 color = COLOR_GREEN
-
                 if pygame is not None:
                     pygame.draw.circle(
                         screen,

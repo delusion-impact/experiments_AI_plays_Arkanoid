@@ -323,11 +323,10 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                         break
             print()
 
-            # Вывод метрик времени реакции платформы
-            if hasattr(self, "reaction_time_tracker"):
-                self.reaction_time_tracker.calculate_metrics()
-                self.reaction_time_tracker.print_summary()
-                # Сохраняем метрики в JSON файл
-                self.reaction_time_tracker.save_to_json()
+            # ⛔ Вывод метрик времени реакции платформы отключён
+            # if hasattr(self, "reaction_time_tracker"):
+            #     self.reaction_time_tracker.calculate_metrics()
+            #     self.reaction_time_tracker.print_summary()
+            #     self.reaction_time_tracker.save_to_json()
         except Exception:
             pass
