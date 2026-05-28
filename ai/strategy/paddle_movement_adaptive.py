@@ -169,12 +169,11 @@ class PaddleMovementAdaptiveMixin:
                                     f"сбрасываем цель"
                                 )
                                 self.target_tracker.reset_target_position()
-                            else:
+                            elif saved_vel_x is not None:
                                 self._logger.debug(
                                     f"[OSCILLATION FIX][FINAL ZONE] vel_x стабильна "
                                     f"({saved_vel_x:.1f} -> {current_vel_x:.1f}), "
-                                    f"НЕ сбрасываем цель — _handle_fixed_target "
-                                    f"обновит её при изменении > 8px"
+                                    f"НЕ сбрасываем цель"
                                 )
                         else:
                             self.target_tracker.reset_target_position()
