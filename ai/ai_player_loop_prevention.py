@@ -562,14 +562,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         if detected:
             was_detected = self.loop_prevention_system.get("_vertical_traj_detected", False)
             if not was_detected:
+                threshold = LOOP_DETECTION_MIN_HISTORY - 1
                 if hasattr(self, "_logger"):
                     self._logger.warning(
                         f"[LOOP DETECTOR] ВЕРТИКАЛЬНЫЕ ТРАЕКТОРИИ! "
-                        f"Вертикальных={vertical_count}/{LOOP_DETECTION_MIN_HISTORY}"
+                        f"Вертикальных={vertical_count}/{threshold}"
                     )
                 print(
                     f"⚡ [LOOP DETECTOR] VERTICAL TRAJECTORIES: "
-                    f"{vertical_count}/{LOOP_DETECTION_MIN_HISTORY}"
+                    f"{vertical_count}/{threshold}"
                 )
             self.loop_prevention_system["_vertical_traj_detected"] = True
         return detected
@@ -984,9 +985,21 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             return
 
         # ✅ ИНТЕЛЛЕКТУАЛЬНЫЙ ВЫХОД ИЗ ЗАЦИКЛИВАНИЯ
-        # Сбрасываем флаги детекторов для чистого состояния
+        # Сбрасываем ТОЛЬКО флаги осцилляционных детекторов.
+        # Детекторы траекторий (vertical, ceiling, y-position, bounce-loop)
+        # НЕ сбрасываем — они не исправляются простым смещением платформы,
+        # и их повторное срабатывание каждые 8 кадров создаёт шум в консоли.
+        _oscillation_keys = {
+            "_paddle_oscillation_detected",
+            "_position_alternation_detected",
+            "_cluster_oscillation_detected",
+            "_big_swing_detected",
+            "_movement_pattern_detected",
+            "_small_osc_detected",
+            "_corner_osc_detected",
+        }
         for key in list(self.loop_prevention_system.keys()):
-            if key.endswith("_detected"):
+            if key.endswith("_detected") and key in _oscillation_keys:
                 self.loop_prevention_system[key] = False
 
         # ✅ ИСПРАВЛЕНИЕ: Сбрасываем таймер при любом изменении стратегии
