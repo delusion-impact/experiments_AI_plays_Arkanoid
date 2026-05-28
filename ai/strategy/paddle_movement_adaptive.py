@@ -48,19 +48,12 @@ class PaddleMovementAdaptiveMixin:
         ball_vel_y: float,
         zones: Dict[str, float],
     ) -> Optional[int]:
-        """
-        Устанавливает новую целевую позицию.
-
-        Args:
-            current_x: Текущая X-координата платформы
-            paddle_speed: Скорость движения платформы
-            ball_y: Y-координата мяча
-            ball_vel_y: Y-скорость мяча
-            zones: Словарь с границами зон
-
-        Returns:
-            Смещение платформы или None, если цель не установлена
-        """
+        import time as _snt
+        _snt0 = _snt.time()
+        _snt_sep = zones.get("separation_zone_start", 0)
+        _snt_pdl = zones.get("paddle_zone_start", 0)
+        if (_snt.time() - _snt0) * 1000 > 50:
+            print(f"[TIMING] _set_new_target: zones access took {(_snt.time()-_snt0)*1000:.1f}ms")
         separation_zone_start = zones["separation_zone_start"]
         paddle_zone_start = zones["paddle_zone_start"]
         in_separation_zone = (
@@ -78,12 +71,21 @@ class PaddleMovementAdaptiveMixin:
         in_target_zone = in_separation_zone or in_early_zone
 
         if not in_target_zone:
+            _snt_elapsed = (_snt.time() - _snt0) * 1000
+            if _snt_elapsed > 100:
+                print(f"[TIMING] _set_new_target: not in_target_zone after {_snt_elapsed:.1f}ms")
             return None
 
         if ball_vel_y <= 0:
+            _snt_elapsed = (_snt.time() - _snt0) * 1000
+            if _snt_elapsed > 100:
+                print(f"[TIMING] _set_new_target: ball_vel_y<=0 after {_snt_elapsed:.1f}ms")
             return None
 
         if not self.current_game_state:
+            _snt_elapsed = (_snt.time() - _snt0) * 1000
+            if _snt_elapsed > 100:
+                print(f"[TIMING] _set_new_target: no game_state after {_snt_elapsed:.1f}ms")
             return None
 
         paddle_y = self.current_game_state.paddle_position.y
@@ -95,7 +97,12 @@ class PaddleMovementAdaptiveMixin:
             return None
 
         # КРИТИЧНО: В зоне разделения всегда пересчитываем цель
+        _snt_before = _snt.time()
         if self.target_tracker.is_target_set():
+            _snt_after_is = _snt.time()
+            _snt_is_ms = (_snt_after_is - _snt_before) * 1000
+            if _snt_is_ms > 50:
+                print(f"[TIMING] _set_new_target: is_target_set()={_snt_is_ms:.1f}ms")
             if not self.current_game_state:
                 return None
 
@@ -113,6 +120,9 @@ class PaddleMovementAdaptiveMixin:
             # к установке нового target, который пройдёт через 30px защиту
             # и protected_source check — старый target сохранится,
             # если новый отличается незначительно.
+            _snt_elapsed = (_snt.time() - _snt0) * 1000
+            if _snt_elapsed > 50:
+                print(f"[TIMING] _set_new_target: is_target_set block took {_snt_elapsed:.1f}ms")
             return None
             ball_x = self.current_game_state.ball_position.x
             current_vel_x = (
