@@ -30,12 +30,28 @@ class PositioningMainMixin(AIPlayerProtocol):
     def _predict_exact_landing_position(self) -> float:
         """
         Точное предсказание X-координаты, где мяч встретится с платформой.
-        Исправленная версия с правильным расчетом отскоков от стен.
-        ✅ ДОБАВЛЕНО: Safety margin для высокоскоростных мячей.
+        
+        ✅ ИСПРАВЛЕНИЕ v5.7: использует trajectory_predictor.predict_paddle_intersection()
+        с полной симуляцией кирпичей (simulate_ball_trajectory).
+        
+        Раньше вызывал predict_landing_position() — линейную проекцию,
+        которая ИГНОРИРУЕТ КИРПИЧИ. Результат: предсказанная точка падения
+        отличалась от реальной на 85+px → платформа ехала в wrong target.
         """
         if not self.current_game_state:
             return self.screen_width / 2.0
 
+        # ✅ ИСПОЛЬЗУЕМ trajectory_predictor с полной симуляцией кирпичей
+        trajectory_predictor = getattr(self, 'trajectory_predictor', None)
+        if trajectory_predictor is not None:
+            intersection = trajectory_predictor.predict_paddle_intersection(
+                self.current_game_state,
+                self.current_game_state.paddle_position.y,
+            )
+            if intersection is not None:
+                return intersection.x
+
+        # Fallback: линейная проекция (без кирпичей) для тестов/совместимости
         return predict_landing_position(
             game_state=self.current_game_state,
             screen_width=self.screen_width,

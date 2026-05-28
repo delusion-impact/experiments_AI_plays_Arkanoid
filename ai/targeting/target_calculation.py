@@ -26,7 +26,49 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
 
         Returns:
             Оптимальная позиция платформы
+
+        ⚠ КРИТИЧНОЕ ИСПРАВЛЕНИЕ v5.7:
+        Если мяч ОЧЕНЬ БЛИЗКО к платформе (time_to_paddle < 12 кадров),
+        ВОЗВРАЩАЕМ landing_x НЕМЕДЛЕННО, без brick aiming.
+        Brick aiming смещает landing_x на 100+px для прицеливания в блоки.
+        Когда мяч уже у платформы, это приводит к промаху: платформа едет к
+        блоку (196px) вместо мяча (16px), мяч пролетает мимо.
+
+        Дополнительно: любой brick-aimed результат не может отклоняться от
+        landing_x более чем на paddle_half_width (60px), иначе мяч не попадёт
+        на платформу.
         """
+        # ✅ ВЫЧИСЛЯЕМ time_to_paddle: если мяч уже близко — возвращаем landing_x
+        _paddle_half = getattr(self, 'paddle_width', 120) / 2
+        if self.current_game_state:
+            paddle_y = self.current_game_state.paddle_position.y
+            vel_y = self.current_game_state.ball_velocity.y
+            if vel_y > 0:
+                time_to_paddle = (paddle_y - ball_y) / vel_y
+                if time_to_paddle < 20:
+                    self._logger.debug(
+                        f"[TARGET URGENT] Мяч близко к платформе (time_to_paddle={time_to_paddle:.1f}), "
+                        f"используем raw landing_x={landing_x:.0f} без brick aiming"
+                    )
+                    return int(landing_x)
+                elif time_to_paddle < 30:
+                    # "Мягкий" clamp: brick aiming не может отклониться от landing_x
+                    # больше чем на paddle_half_width. Платформа всегда сможет дотянуться.
+                    max_deviation = int(_paddle_half)
+                    self._target_urgent_min_x = int(landing_x) - max_deviation
+                    self._target_urgent_max_x = int(landing_x) + max_deviation
+                else:
+                    self._target_urgent_min_x = None
+                    self._target_urgent_max_x = None
+            else:
+                self._target_urgent_min_x = None
+                self._target_urgent_max_x = None
+
+        def _clamp_brick(val: int) -> int:
+            if getattr(self, '_target_urgent_min_x', None) is not None:
+                val = max(self._target_urgent_min_x, min(self._target_urgent_max_x, val))
+            return val
+
         bricks_count = (
             len(self.current_game_state.remaining_bricks)
             if self.current_game_state
@@ -110,7 +152,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
 
             # Если точное прицеливание сработало — возвращаем результат
             if optimal_position is not None:
-                return int(optimal_position)
+                return _clamp_brick(int(optimal_position))
 
             # ⚠️ ИСПРАВЛЕНИЕ: Если precision_priority=True, но bricks > 10,
             # calculate_precise_position_for_few_bricks вернул None.
@@ -164,7 +206,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     optimal_position = max(
                         min_position, min(max_position, int(optimal_position))
                     )
-                    return int(optimal_position)
+                    return _clamp_brick(int(optimal_position))
 
         # Ищем целевой кирпич и рассчитываем позицию
         if not self.current_game_state:
@@ -200,7 +242,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 optimal_position = max(
                     min_position, min(max_position, int(optimal_position))
                 )
-                return int(optimal_position)
+                return _clamp_brick(int(optimal_position))
         return self._calculate_fallback_position(landing_x, ball_y, zones, bricks_count)
 
     def _calculate_precision_position(

@@ -113,7 +113,12 @@ class LearningSystem:
             )
             os.makedirs(os.path.dirname(self.model_path), exist_ok=True)
 
+        self._model_ready = threading.Event()
+        threading.Thread(target=self._load_model_async, daemon=True).start()
+
+    def _load_model_async(self) -> None:
         self.load_model()
+        self._model_ready.set()
 
     def update_strategy(self, action_result: Dict[str, Any]) -> None:
         """Обновляет стратегию на основе результата действия"""
@@ -751,6 +756,7 @@ class LearningSystem:
 
     def save_model(self) -> None:
         """Сохраняет модель в файл (не чаще SAVE_INTERVAL секунд)."""
+        self._model_ready.wait()
         import time as _time
         now = _time.time()
         if now - self._last_save_time < self.SAVE_INTERVAL:

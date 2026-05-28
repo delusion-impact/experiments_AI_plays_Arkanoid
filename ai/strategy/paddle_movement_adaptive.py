@@ -98,6 +98,22 @@ class PaddleMovementAdaptiveMixin:
         if self.target_tracker.is_target_set():
             if not self.current_game_state:
                 return None
+
+            # ⛔ КРИТИЧНОЕ ИСПРАВЛЕНИЕ v5.7: НИКОГДА не вызываем reset_target_position()
+            # в _set_new_target. Каждый reset сбрасывает is_target_set() в False,
+            # что полностью отключает 30px защиту и protected_source check.
+            # Цепочка разрушения:
+            #   отскок от кирпича → reset → is_target_set=False →
+            #   _handle_fixed_target возвращает None (нет цели) →
+            #   _set_new_target ставит новый target без 30px защиты →
+            #   следующий отскок → reset → бесконечный цикл →
+            #   paddle не может добраться до цели.
+            #
+            # Вместо reset: просто возвращаем None. Код продолжит выполнение
+            # к установке нового target, который пройдёт через 30px защиту
+            # и protected_source check — старый target сохранится,
+            # если новый отличается незначительно.
+            return None
             ball_x = self.current_game_state.ball_position.x
             current_vel_x = (
                 self.current_game_state.ball_velocity.x
@@ -579,7 +595,7 @@ class PaddleMovementAdaptiveMixin:
                                     f"сбрасываем цель для пересчета (wall debounce 5)"
                                 )
                                 self.separation_zone_tracker.last_reset_reason = "wall_proximity"
-                                self.target_tracker.reset_target_position()
+                                # ⛔ НЕ вызываем reset_target_position() — сохраняем 30px защиту
                                 self.target_tracker.update_saved_velocity(current_vel_x)
                                 return None
 
@@ -640,21 +656,21 @@ class PaddleMovementAdaptiveMixin:
             if brick_bounce_detected_immediate:
                 self._logger.debug(
                     "[FIXED TARGET] [IMMEDIATE BOUNCE CHECK] "
-                    "Обнаружен отскок от блока при наличии зафиксированной цели! "
-                    "Немедленно сбрасываем целевую позицию и возвращаемся для пересчета"
+                    "Обнаружен отскок от блока при наличии зафиксированной цели!"
                 )
-                self.target_tracker.reset_target_position()
+                # ⛔ НЕ вызываем reset_target_position() — это сбросит 30px защиту в _set_new_target
+                # и вызовет осцилляцию 672↔676. Вместо этого просто возвращаем None,
+                # чтобы _set_new_target проверил 30px защиту и сохранил старую цель.
                 self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
                 return None
 
         last_vel_y = self.separation_zone_tracker.last_ball_vel_y
         if last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
             self._logger.debug(
-                f"[FIXED TARGET] [EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы! "
-                f"vel_y изменился с {last_vel_y:.1f} (вниз) на {ball_vel_y:.1f} (вверх), "
-                f"сбрасываем целевую позицию и немедленно пересчитываем"
+                "[FIXED TARGET] [EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы! "
+                "vel_y изменился с {last_vel_y:.1f} (вниз) на {ball_vel_y:.1f} (вверх)"
             )
-            self.target_tracker.reset_target_position()
+            # ⛔ Не сбрасываем цель — пусть _set_new_target решит с 30px защитой
             self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
             self.separation_zone_tracker.ball_moving_downward_last_frame = False
             return None
@@ -666,10 +682,10 @@ class PaddleMovementAdaptiveMixin:
             and in_separation_zone
         ):
             self._logger.debug(
-                f"[DIRECTION CHANGE] Мяч сменил направление с вверх (vel_y={last_vel_y:.1f}) "
-                f"на вниз (vel_y={ball_vel_y:.1f}), сбрасываем целевую позицию"
+                "[DIRECTION CHANGE] Мяч сменил направление с вверх (vel_y={last_vel_y:.1f}) "
+                "на вниз (vel_y={ball_vel_y:.1f})"
             )
-            self.target_tracker.reset_target_position()
+            # ⛔ Не сбрасываем цель — пусть _set_new_target решит с 30px защитой
             self.separation_zone_tracker.ball_moving_downward_last_frame = True
             self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
             return None
