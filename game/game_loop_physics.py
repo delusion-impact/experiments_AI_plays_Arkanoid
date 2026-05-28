@@ -93,6 +93,8 @@ def process_ball_physics_and_collisions(
     Обрабатывает физику мяча и столкновения для одного кадра.
     В авторежиме не показывает экраны результатов - сразу перезапускает игру.
     """
+    import time as _physics_time
+    _pt0 = _physics_time.time()
     if not game_started:
         return False, None, None, None, None, None, None, None, None, None, None
 
@@ -108,6 +110,7 @@ def process_ball_physics_and_collisions(
     if not should_continue:
         return False, None, None, None, None, None, None, None, None, None, None
 
+    _t_paddle_coll = _physics_time.time()
     ball_hits_paddle_top, ball_hits_paddle_side, ball_stuck = check_paddle_collisions(
         ball,
         paddle,
@@ -117,13 +120,16 @@ def process_ball_physics_and_collisions(
         ai_player,
         logger,
     )
-
+    _t_paddle_check = _physics_time.time()
+    _paddle_check_ms = (_t_paddle_check - _t_paddle_coll) * 1000
+    
     # DEBUG: Log paddle collision results
     logger.debug(
         f"[PHYSICS] ball_hits_paddle_top={ball_hits_paddle_top}, ball_hits_paddle_side={ball_hits_paddle_side}, ball_stuck={ball_stuck}, ball_vel_y={ball.vel_y}"
     )
 
     if ball_hits_paddle_side:
+        _side_t0 = _physics_time.time()
         (
             should_continue,
             lives_left,
@@ -148,6 +154,9 @@ def process_ball_physics_and_collisions(
             game_start_time,
             settings_manager,
         )
+        _side_ms = (_physics_time.time() - _side_t0) * 1000
+        if _side_ms > 100:
+            print(f"[TIMING] frame {frame_counter}: handle_paddle_side_collision {_side_ms:.1f}ms")
         if new_paddle is not None:
             return (
                 False,
@@ -178,6 +187,7 @@ def process_ball_physics_and_collisions(
             )
 
     if ball_stuck:
+        _stuck_t0 = _physics_time.time()
         handle_ball_stuck(
             ball,
             paddle,
@@ -187,9 +197,13 @@ def process_ball_physics_and_collisions(
             ai_player,
             logger,
         )
+        _stuck_ms = (_physics_time.time() - _stuck_t0) * 1000
+        if _stuck_ms > 100:
+            print(f"[TIMING] frame {frame_counter}: handle_ball_stuck {_stuck_ms:.1f}ms")
         return False, None, None, None, None, None, None, None, None, None, None
 
     if ball_hits_paddle_top:
+        _bounce_t0 = _physics_time.time()
         handle_paddle_top_bounce(
             ball,
             paddle,
@@ -199,6 +213,9 @@ def process_ball_physics_and_collisions(
             logger,
             bricks,
         )
+        _bounce_ms = (_physics_time.time() - _bounce_t0) * 1000
+        if _bounce_ms > 100:
+            print(f"[TIMING] frame {frame_counter}: handle_paddle_top_bounce {_bounce_ms:.1f}ms")
         # Вызываем callback для обновления метрик реакции
         if on_ball_intercepted:
             on_ball_intercepted(
@@ -218,6 +235,7 @@ def process_ball_physics_and_collisions(
         logger,
         bricks,
     )
+    _loss_ms = (_physics_time.time() - _t_paddle_check) * 1000
 
     if ball_lost:
         lives_left -= 1
@@ -323,6 +341,7 @@ def process_ball_physics_and_collisions(
             None,
         )
 
+    _brick_check_t0 = _physics_time.time()
     score_increase, _ = check_brick_collisions(
         ball,
         bricks,
@@ -331,6 +350,9 @@ def process_ball_physics_and_collisions(
         ai_player,
         logger,
     )
+    _brick_check_ms = (_physics_time.time() - _brick_check_t0) * 1000
+    if _brick_check_ms > 100:
+        print(f"[TIMING] frame {frame_counter}: check_brick_collisions {_brick_check_ms:.1f}ms")
     score += score_increase
 
     # DEBUG: Логируем параметры перед вызовом handle_victory_check
