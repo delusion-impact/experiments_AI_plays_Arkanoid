@@ -282,9 +282,13 @@ def setup_ai_player_for_training(
 
     _t = threading.Thread(target=_preload_task, daemon=True)
     _t.start()
-    _t.join(timeout=5.0)
+    try:
+        _t.join(timeout=5.0)
+    except KeyboardInterrupt:
+        # Пользователь прервал ожидание — продолжаем без предзагрузки
+        pass
     if not _preload_done[0] and not getattr(sys, "frozen", False):
-        print("[STARTUP] Предзагрузка LearningSystem не завершена за 5с (будет загружена лениво)")
+        print("[STARTUP] Предзагрузка LearningSystem не завершена (будет загружена лениво)")
 
 
 def start_background_music(sound_enabled: bool, settings_manager: Any = None) -> None:
