@@ -61,6 +61,11 @@ def initialize_pygame() -> (
     pygame.mixer.init()  # Инициализация аудио микшера
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     pygame.display.set_caption("Арканоид")
+
+    # Сразу показываем экран, чтобы не было 3-секундной чёрной паузы
+    screen.fill((10, 10, 30))
+    pygame.display.flip()
+
     clock = pygame.time.Clock()
     font = pygame.font.SysFont("arial", 20)
     big_font = pygame.font.SysFont("arial", 42, bold=True)

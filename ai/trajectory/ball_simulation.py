@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ai.game_state import GameState, Point
 
 BALL_RADIUS = 8
+PADDLE_HEIGHT = 15
 MIN_VELOCITY_THRESHOLD: float = 0.1
 VELOCITY_ZERO_THRESHOLD: float = 0.001
 DEFAULT_BRICK_WIDTH: int = 60
@@ -268,19 +269,23 @@ def _handle_paddle_collision(
     if sim_vel.y <= 0:
         return False, next_x, next_y, sim_vel
 
-    ball_bottom = next_y + BALL_RADIUS
-    paddle_top = paddle_y
-    paddle_bottom = paddle_y + 15
+    # game_state.paddle_position = (paddle.rect.centerx, paddle.rect.centery)
+    # Convert center coords to rect edges to match actual game collision physics
+    paddle_rect_left = paddle_x - paddle_width // 2
+    paddle_rect_top = paddle_y - PADDLE_HEIGHT // 2
+    paddle_rect_right = paddle_x + paddle_width // 2
+    paddle_rect_bottom = paddle_y + PADDLE_HEIGHT // 2
 
-    if ball_bottom < paddle_top or next_y > paddle_bottom:
+    ball_bottom = next_y + BALL_RADIUS
+    ball_top = next_y - BALL_RADIUS
+
+    if ball_bottom < paddle_rect_top or ball_top > paddle_rect_bottom:
         return False, next_x, next_y, sim_vel
 
-    paddle_left = paddle_x
-    paddle_right = paddle_x + paddle_width
     edge_tolerance = 8
 
-    if paddle_left - edge_tolerance <= next_x <= paddle_right + edge_tolerance:
-        paddle_center = paddle_x + paddle_width / 2
+    if paddle_rect_left - edge_tolerance <= next_x <= paddle_rect_right + edge_tolerance:
+        paddle_center = paddle_x
         relative_offset = (next_x - paddle_center) / (paddle_width / 2)
         relative_offset = max(-0.88, min(0.88, relative_offset))
 
@@ -304,7 +309,7 @@ def _handle_paddle_collision(
         # Этап 4: vel_y = -ball_speed — идентично game: ball.vel_y = -ball.get_speed()
         sim_vel.y = -ball_speed
 
-        next_y = paddle_top - BALL_RADIUS
+        next_y = paddle_rect_top - BALL_RADIUS
 
         return True, next_x, next_y, sim_vel
 

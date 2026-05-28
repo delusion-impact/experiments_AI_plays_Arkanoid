@@ -122,11 +122,16 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
                     if a_visits >= 3 and b_visits >= 3:
                         was_detected = self.loop_prevention_system.get("_big_swing_detected", False)
-                        if not was_detected and hasattr(self, "_logger"):
-                            self._logger.warning(
-                                f"[LOOP DETECTOR] ОБНАРУЖЕН БОЛЬШОЙ ЦИКЛ РАСКАЧИВАНИЯ! "
-                                f"Позиции: {a:.0f}↔{b:.0f} ({a_visits}+{b_visits}/{len(recent)}), "
-                                f"дистанция={travel_distance:.0f}px"
+                        if not was_detected:
+                            if hasattr(self, "_logger"):
+                                self._logger.warning(
+                                    f"[LOOP DETECTOR] ОБНАРУЖЕН БОЛЬШОЙ ЦИКЛ РАСКАЧИВАНИЯ! "
+                                    f"Позиции: {a:.0f}↔{b:.0f} ({a_visits}+{b_visits}/{len(recent)}), "
+                                    f"дистанция={travel_distance:.0f}px"
+                                )
+                            print(
+                                f"⚡ [LOOP DETECTOR] BIG SWING: {a:.0f}↔{b:.0f} "
+                                f"(dist={travel_distance:.0f}px)"
                             )
                         self.loop_prevention_system["_big_swing_detected"] = True
                         return True
@@ -151,10 +156,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         if detected:
             was_detected = self.loop_prevention_system.get("_movement_pattern_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] ОБНАРУЖЕН ЦИКЛ ДВИЖЕНИЙ! "
-                    f"Смен направления={changes}, threshold={threshold}"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] ОБНАРУЖЕН ЦИКЛ ДВИЖЕНИЙ! "
+                        f"Смен направления={changes}, threshold={threshold}"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] MOVEMENT PATTERN: "
+                    f"{changes} direction changes (threshold={threshold})"
                 )
             self.loop_prevention_system["_movement_pattern_detected"] = True
 
@@ -200,10 +210,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         if detected:
             was_detected = self.loop_prevention_system.get("_small_osc_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] МЕЛКИЕ ОСЦИЛЛЯЦИИ! "
-                    f"Амплитуда={amplitude}px, смен направления={direction_changes}"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] МЕЛКИЕ ОСЦИЛЛЯЦИИ! "
+                        f"Амплитуда={amplitude}px, смен направления={direction_changes}"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] SMALL OSCILLATION: "
+                    f"amplitude={amplitude}px, changes={direction_changes}"
                 )
             self.loop_prevention_system["_small_osc_detected"] = True
         
@@ -268,10 +283,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         if detected:
             was_detected = self.loop_prevention_system.get("_corner_osc_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] УГЛОВОЙ ОСЦИЛЛЯТОР! "
-                    f"Амплитуда={amplitude}px, смен направления={direction_changes}"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] УГЛОВОЙ ОСЦИЛЛЯТОР! "
+                        f"Амплитуда={amplitude}px, смен направления={direction_changes}"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] CORNER OSCILLATOR: "
+                    f"amplitude={amplitude}px, changes={direction_changes}"
                 )
             self.loop_prevention_system["_corner_osc_detected"] = True
         
@@ -315,10 +335,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         if detected:
             was_detected = self.loop_prevention_system.get("_paddle_oscillation_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] ОСЦИЛЛЯЦИЯ ПЛАТФОРМЫ! "
-                    f"Позиции: {a:.0f}↔{b:.0f}, амплитуда={amplitude:.0f}px, циклов={cycles}"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] ОСЦИЛЛЯЦИЯ ПЛАТФОРМЫ! "
+                        f"Позиции: {a:.0f}↔{b:.0f}, амплитуда={amplitude:.0f}px, циклов={cycles}"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] PADDLE OSCILLATION: "
+                    f"{a:.0f}↔{b:.0f} amplitude={amplitude:.0f}px cycles={cycles}"
                 )
             self.loop_prevention_system["_paddle_oscillation_detected"] = True
 
@@ -381,11 +406,16 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         if detected:
             was_detected = self.loop_prevention_system.get("_position_alternation_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] АЛЬТЕРНАЦИЯ ПОЗИЦИЙ! "
-                    f"Позиции: {a:.0f}↔{b:.0f} ({a_count}+{b_count}/{len(recent)}), "
-                    f"амплитуда={amplitude:.0f}px, циклов={cycles}"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] АЛЬТЕРНАЦИЯ ПОЗИЦИЙ! "
+                        f"Позиции: {a:.0f}↔{b:.0f} ({a_count}+{b_count}/{len(recent)}), "
+                        f"амплитуда={amplitude:.0f}px, циклов={cycles}"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] POSITION ALTERNATION: "
+                    f"{a:.0f}↔{b:.0f} amplitude={amplitude:.0f}px cycles={cycles}"
                 )
             self.loop_prevention_system["_position_alternation_detected"] = True
 
@@ -461,13 +491,20 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         if detected:
             was_detected = self.loop_prevention_system.get("_cluster_oscillation_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] КЛАСТЕРНАЯ ОСЦИЛЛЯЦИЯ! "
-                    f"Кластеры: [{cluster_a_vals[0]}..{cluster_a_vals[-1]}]"
-                    f"↔[{cluster_b_vals[0]}..{cluster_b_vals[-1]}], "
-                    f"амплитуда={amplitude}px, циклов={cycles}, "
-                    f"покрытие={in_cluster_a}+{in_cluster_b}/{len(recent)}"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] КЛАСТЕРНАЯ ОСЦИЛЛЯЦИЯ! "
+                        f"Кластеры: [{cluster_a_vals[0]}..{cluster_a_vals[-1]}]"
+                        f"↔[{cluster_b_vals[0]}..{cluster_b_vals[-1]}], "
+                        f"амплитуда={amplitude}px, циклов={cycles}, "
+                        f"покрытие={in_cluster_a}+{in_cluster_b}/{len(recent)}"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] CLUSTER OSCILLATION: "
+                    f"[{cluster_a_vals[0]}..{cluster_a_vals[-1]}]"
+                    f"↔[{cluster_b_vals[0]}..{cluster_b_vals[-1]}] "
+                    f"amplitude={amplitude}px cycles={cycles}"
                 )
             self.loop_prevention_system["_cluster_oscillation_detected"] = True
 
@@ -512,10 +549,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         detected = vertical_count >= LOOP_DETECTION_MIN_HISTORY
         if detected:
             was_detected = self.loop_prevention_system.get("_vertical_traj_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] ВЕРТИКАЛЬНЫЕ ТРАЕКТОРИИ! "
-                    f"Вертикальных={vertical_count}/{LOOP_DETECTION_MIN_HISTORY}"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] ВЕРТИКАЛЬНЫЕ ТРАЕКТОРИИ! "
+                        f"Вертикальных={vertical_count}/{LOOP_DETECTION_MIN_HISTORY}"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] VERTICAL TRAJECTORIES: "
+                    f"{vertical_count}/{LOOP_DETECTION_MIN_HISTORY}"
                 )
             self.loop_prevention_system["_vertical_traj_detected"] = True
         return detected
@@ -531,10 +573,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         detected = ceiling_bounces >= LOOP_MIN_CEILING_BOUNCES
         if detected:
             was_detected = self.loop_prevention_system.get("_ceiling_bounce_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] ОТСКОКИ ОТ ПОТОЛКА! "
-                    f"Счётчик={ceiling_bounces}, порог={LOOP_MIN_CEILING_BOUNCES}"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] ОТСКОКИ ОТ ПОТОЛКА! "
+                        f"Счётчик={ceiling_bounces}, порог={LOOP_MIN_CEILING_BOUNCES}"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] CEILING BOUNCES: "
+                    f"{ceiling_bounces} >= {LOOP_MIN_CEILING_BOUNCES}"
                 )
             self.loop_prevention_system["_ceiling_bounce_detected"] = True
         return detected
@@ -570,10 +617,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
         if detected:
             was_detected = self.loop_prevention_system.get("_vertical_bounce_loop_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] ВЕРТИКАЛЬНЫЙ ЦИКЛ! "
-                    f"Отклонение X={horizontal_deviation:.0f}px"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] ВЕРТИКАЛЬНЫЙ ЦИКЛ! "
+                        f"Отклонение X={horizontal_deviation:.0f}px"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] VERTICAL BOUNCE LOOP: "
+                    f"X deviation={horizontal_deviation:.0f}px"
                 )
             self.loop_prevention_system["_vertical_bounce_loop_detected"] = True
 
@@ -683,10 +735,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         # ⚠️ Кулдаун логирования — пишем только один раз при переходе в detected,
         # не на каждом кадре (иначе 60+ строк/сек в консоль)
         was_detected = self.loop_prevention_system.get("_no_brick_timeout_detected", False)
-        if detected and not was_detected and hasattr(self, "_logger"):
-            self._logger.debug(
-                f"[LOOP DETECTOR] Адаптивный таймер: {time_since_last_hit:.1f}с без сбитых блоков, "
-                f"ball_vel_y={ball_vel_y:.1f}, таймаут={adaptive_timeout:.1f}с."
+        if detected and not was_detected:
+            if hasattr(self, "_logger"):
+                self._logger.debug(
+                    f"[LOOP DETECTOR] Адаптивный таймер: {time_since_last_hit:.1f}с без сбитых блоков, "
+                    f"ball_vel_y={ball_vel_y:.1f}, таймаут={adaptive_timeout:.1f}с."
+                )
+            print(
+                f"⚡ [LOOP DETECTOR] NO BRICK HIT TIMEOUT: "
+                f"{time_since_last_hit:.1f}s > {adaptive_timeout:.1f}s"
             )
         self.loop_prevention_system["_no_brick_timeout_detected"] = detected
         
@@ -724,10 +781,15 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         )
         if detected:
             was_detected = self.loop_prevention_system.get("_y_position_loop_detected", False)
-            if not was_detected and hasattr(self, "_logger"):
-                self._logger.warning(
-                    f"[LOOP DETECTOR] Y-ПОЗИЦИЯ ЗАЦИКЛЕНА! "
-                    f"Вариация Y={y_variance:.0f}px, отскоков от потолка={ceiling_bounces}"
+            if not was_detected:
+                if hasattr(self, "_logger"):
+                    self._logger.warning(
+                        f"[LOOP DETECTOR] Y-ПОЗИЦИЯ ЗАЦИКЛЕНА! "
+                        f"Вариация Y={y_variance:.0f}px, отскоков от потолка={ceiling_bounces}"
+                    )
+                print(
+                    f"⚡ [LOOP DETECTOR] Y POSITION LOOP: "
+                    f"Y variance={y_variance:.0f}px ceiling_bounces={ceiling_bounces}"
                 )
             self.loop_prevention_system["_y_position_loop_detected"] = True
         return detected
@@ -848,6 +910,19 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             if hasattr(self, "_logger"):
                 self._logger.warning(
                     f"[LOOP PREVENTION] ОСЦИЛЛЯЦИЯ/АЛЬТЕРНАЦИЯ ПЛАТФОРМЫ: принудительно ставим цель в центр ({screen_center}px)"
+                )
+            print(
+                f"⚡⚡ [LOOP PREVENTION] OSCILLATION DETECTED: "
+                f"emergency_loop_exit=True target={screen_center}px"
+            )
+            emergency_enabled = True
+            try:
+                emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
+            except Exception:
+                pass
+            if not emergency_enabled:
+                print(
+                    f"  → ДЕЙСТВИЕ ЗАБЛОКИРОВАНО: emergency_loop_exit_enabled=false"
                 )
             return
         

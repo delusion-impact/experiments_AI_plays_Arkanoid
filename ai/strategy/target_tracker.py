@@ -156,8 +156,13 @@ class TargetTracker:
                     f"target_position={position:.1f}"
                 )
 
-    def reset_target_position(self) -> None:
-        """✅ ИСПРАВЛЕНО: Сбрасывает целевую позицию И сохраненную скорость."""
+    def reset_target_position(self, force: bool = False) -> None:
+        """✅ ИСПРАВЛЕНО: Сбрасывает целевую позицию И сохраненную скорость.
+
+        Args:
+            force: Если True — игнорировать 50ms debounce (нужно при отскоке от стены,
+                   когда цель должна быть пересчитана немедленно).
+        """
         # ✅ НОВОЕ: Защита от зацикливания - проверяем минимальный интервал между сбросами
         current_frame = 0
         try:
@@ -167,7 +172,7 @@ class TargetTracker:
         except:
             pass
 
-        if hasattr(self.separation_zone_tracker, "target_reset_frame"):
+        if not force and hasattr(self.separation_zone_tracker, "target_reset_frame"):
             ms_since_last_reset = (
                 current_frame - self.separation_zone_tracker.target_reset_frame
             )

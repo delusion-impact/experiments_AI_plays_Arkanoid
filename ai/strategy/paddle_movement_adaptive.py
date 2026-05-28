@@ -644,6 +644,12 @@ class PaddleMovementAdaptiveMixin:
                             )
 
             if self.target_tracker.check_wall_bounce(current_vel_x):
+                # ✅ [HYPOTHESIS #1] Отскок от стены обнаружен — сбрасываем цель
+                # принудительно (force=True, игнорируя 50ms debounce).
+                # Без этого reset _set_new_target видит is_target_set()=True
+                # и сразу возвращает None (строка 116), не пересчитывая цель.
+                self.separation_zone_tracker.last_reset_reason = "wall_bounce"
+                self.target_tracker.reset_target_position(force=True)
                 self.target_tracker.update_saved_velocity(current_vel_x)
                 return None
             elif brick_bounce_detected_here:
@@ -807,6 +813,25 @@ class PaddleMovementAdaptiveMixin:
             if ball_y >= paddle_y:
                 self._logger.debug("[FIXED TARGET] Мяч достиг платформы, возвращаем 0")
                 return _finalize_and_return(0)
+
+            # ✅ [HYPOTHESIS #1] Safety net: платформа УЖЕ достигла цели (settled),
+            # но мяч всё ещё не на платформе. Проверяем, не изменилась ли
+            # траектория мяча (wall/ceiling bounce) пока мы стояли на месте.
+            # Если saved_vel_x отличается от current_vel_x — сбрасываем цель
+            # принудительно, чтобы _set_new_target пересчитал её.
+            saved_vx = self.target_tracker.get_saved_velocity()
+            if saved_vx is not None and current_vel_x is not None:
+                vel_x_divergence = abs(current_vel_x - saved_vx)
+                if vel_x_divergence > 1.0:
+                    self._logger.warning(
+                        f"[HYPOTHESIS #1] Платформа достигла цели, но траектория мяча изменилась! "
+                        f"saved_vel_x={saved_vx:.1f} -> current_vel_x={current_vel_x:.1f} "
+                        f"(divergence={vel_x_divergence:.1f}px). Сбрасываем цель для пересчёта."
+                    )
+                    self.separation_zone_tracker.last_reset_reason = "settled_trajectory_change"
+                    self.target_tracker.reset_target_position(force=True)
+                    self.target_tracker.update_saved_velocity(current_vel_x)
+                    return None
 
             self._logger.debug("[FIXED TARGET] Платформа близко к цели, возвращаем 0")
             return _finalize_and_return(0)
