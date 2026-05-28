@@ -733,14 +733,24 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         # Проверяем адаптивный таймаут
         time_since_last_hit = current_time - self.loop_prevention_system["last_brick_hit_time"]
         
-        # ✅ АДАПТИВНЫЙ ТАЙМЕР
-        # Таймаут прямо пропорционален скорости мяча по вертикали
-        # Чем выше скорость мяча - тем меньше время ожидания
+        # ✅ АДАПТИВНЫЙ ТАЙМЕР (Запись #9)
+        # Таймаут зависит от скорости мяча ПО УМОЛЧАНИЮ.
+        # Дополнительно корректируется на количество оставшихся блоков:
+        #   много блоков → таймаут короче (мяч должен часто сбивать)
+        #   мало блоков → таймаут длиннее (мяч может избегать последние блоки)
         ball_vel_y = abs(self.current_game_state.ball_velocity.y) if (self.current_game_state and hasattr(self.current_game_state, 'ball_velocity')) else 10.0
         
-        # Формула: таймаут = 60 / скорость_мяча
-        # Ограничиваем в диапазоне [3, 15] секунд
+        # Базовая формула: таймаут = 60 / скорость_мяча
         adaptive_timeout = 60.0 / max(ball_vel_y, 4.0)
+        
+        # Поправка на количество блоков
+        # При 50 блоках (полный уровень): brick_factor ≈ 0.7 (таймаут короче на 30%)
+        # При 1 блоке: brick_factor ≈ 1.3 (таймаут длиннее на 30%)
+        bricks_remaining = len(self.current_game_state.remaining_bricks) if (self.current_game_state and self.current_game_state.remaining_bricks) else 50
+        total_bricks = max(50, bricks_remaining)  # 50 = стандартный уровень
+        brick_factor = 0.7 + 0.6 * max(0, total_bricks - bricks_remaining) / total_bricks
+        adaptive_timeout *= brick_factor
+        
         adaptive_timeout = max(LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC, min(LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC, adaptive_timeout))
         
         detected = time_since_last_hit > adaptive_timeout
@@ -863,13 +873,12 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         pattern_detected = self._detect_loop_pattern()
         timeout_fired = self._check_no_brick_hit_timeout()
 
-        # Инкрементируем счётчик обнаружения зацикливания
-        if pattern_detected:
-            try:
-                from game.game_state_container import game_state
-                game_state.physics.loop_detection_counter += 1
-            except ImportError:
-                pass
+        # ⚠️ loop_detection_counter в game_state_container не используется
+        # для сброса таймера. Таймер last_brick_hit_time сбрасывается:
+        # - при сбитии блока (строка 669)
+        # - при загрузке уровня (строка 696)
+        # - в интеллектуальном выходе (строка 1020, при любом pattern_detected)
+        # - в oscillation-блоке (строка 903)
 
         # ✅ ИСПРАВЛЕНИЕ v6.0: Таймер безопасности без паттерн-детектора — НЕ ложное срабатывание.
         # Старая логика (v5.3): считала что timeout без паттерна = ложное срабатывание.

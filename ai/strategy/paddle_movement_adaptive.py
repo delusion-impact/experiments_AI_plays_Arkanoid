@@ -330,6 +330,27 @@ class PaddleMovementAdaptiveMixin:
         if TARGET_QUANTUM > 0:
             optimal_x = round(optimal_x / TARGET_QUANTUM) * TARGET_QUANTUM
 
+        # ✅ ANTI-OVERSHOOT (Гипотеза C): Если новый target на противоположной стороне
+        # от current_x относительно предыдущего target (знак разницы сменился),
+        # и дистанция > 100px — ставим промежуточную цель вместо прямого прыжка A↔B.
+        # Разрывает осцилляцию 84↔724 (амплитуда 640px).
+        if self.target_tracker.is_target_set():
+            current_target = self.target_tracker.get_target_position()
+            if current_target is not None:
+                new_dir = optimal_x - current_x
+                old_dir = current_target - current_x
+                # new_dir * old_dir < 0 → направление сменилось
+                if new_dir * old_dir < 0 and abs(optimal_x - current_x) > 100:
+                    intermediate = current_x + (optimal_x - current_x) // 2
+                    if self.current_game_state:
+                        self._logger.debug(
+                            f"[ANTI-OVERSHOOT] Смена направления target: "
+                            f"{current_target:.0f} → {optimal_x:.0f} "
+                            f"(дист={abs(optimal_x - current_x):.0f}px). "
+                            f"Промежуточная цель: {intermediate:.0f}"
+                        )
+                    optimal_x = intermediate
+
         # ✅ ЗАЩИТА ЦЕЛИ ОТ МАЛЫХ ИЗМЕНЕНИЙ: если текущая цель уже установлена и новый optimal_x
         # отличается менее чем на 30px — сохраняем старую цель. Предотвращает осцилляцию
         # 488↔508 каждый раз когда мяч отскакивает от кирпича и trajectory predictor
