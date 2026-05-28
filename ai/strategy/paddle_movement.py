@@ -297,19 +297,20 @@ class PaddleMovementStrategy(
             # Проверяем анти-луп до обработки этих веток на каждом кадре.
             self._change_strategy_if_looping()
 
-            # Фиксация целевой позиции
+            # ✅ v6.6: Всегда вызываем _set_new_target ДАЖЕ если _handle_fixed_target
+            # вернул не-None. Старое поведение (if not None → return) пропускало
+            # пересчёт цели когда paddle был в settled состоянии (dist=0), из-за чего
+            # после смены траектории мяча paddle оставался на старом target.
             fixed_target_result = self._handle_fixed_target(
                 current_x, paddle_speed, ball_y, ball_vel_y, zones
             )
-            if fixed_target_result is not None:
-                return self._validate_movement(fixed_target_result)
-
-            # Установка новой цели
             new_target_result = self._set_new_target(
                 current_x, paddle_speed, ball_y, ball_vel_y, zones
             )
             if new_target_result is not None:
                 return self._validate_movement(new_target_result)
+            if fixed_target_result is not None:
+                return self._validate_movement(fixed_target_result)
 
             # Обычная логика движения
             return self._validate_movement(

@@ -251,16 +251,35 @@ class TrajectoryPredictor:
         else:
             # Находим точку пересечения с платформой.
             # paddle_y уже скорректирован на BALL_RADIUS (в predict_paddle_intersection).
-            # Траектория содержит точку отскока (y = paddle_top - BALL_RADIUS ≈ paddle_y).
-            # Ищем ближайшую по y точку — она и есть точка пересечения.
-            best_point = None
-            best_dist = float("inf")
-            for pt in trajectory:
-                dist = abs(pt.y - paddle_y)
-                if dist < best_dist:
-                    best_dist = dist
-                    best_point = pt
-            result = best_point
+            # Вместо поиска ближайшей точки (которая прыгает вверх-вниз на vel_y px)
+            # делаем ИНТЕРПОЛЯЦИЮ между двумя точками, между которыми мяч пересекает paddle_y.
+            #
+            # Траектория состоит из точек (x, y) на каждом шаге симуляции.
+            # Ищем пару consecutive точек, где y переходит через paddle_y.
+            best_interp = None
+            for i in range(1, len(trajectory)):
+                p0 = trajectory[i - 1]
+                p1 = trajectory[i]
+                if (p0.y <= paddle_y <= p1.y) or (p1.y <= paddle_y <= p0.y):
+                    # Линейная интерполяция: t = (paddle_y - p0.y) / (p1.y - p0.y)
+                    dy = p1.y - p0.y
+                    if abs(dy) > 0.001:
+                        t = (paddle_y - p0.y) / dy
+                        interp_x = p0.x + t * (p1.x - p0.x)
+                        best_interp = Point(interp_x, paddle_y)
+                        break
+            if best_interp is not None:
+                result = best_interp
+            else:
+                # Fallback: ближайшая точка (если мяч не пересекает paddle_y никогда)
+                best_point = None
+                best_dist = float("inf")
+                for pt in trajectory:
+                    dist = abs(pt.y - paddle_y)
+                    if dist < best_dist:
+                        best_dist = dist
+                        best_point = pt
+                result = best_point
 
         self._cache.store_intersection(cache_key, result)
         return result

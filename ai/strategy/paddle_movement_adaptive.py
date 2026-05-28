@@ -99,21 +99,11 @@ class PaddleMovementAdaptiveMixin:
             if not self.current_game_state:
                 return None
 
-            # ⛔ КРИТИЧНОЕ ИСПРАВЛЕНИЕ v5.7: НИКОГДА не вызываем reset_target_position()
-            # в _set_new_target. Каждый reset сбрасывает is_target_set() в False,
-            # что полностью отключает 30px защиту и protected_source check.
-            # Цепочка разрушения:
-            #   отскок от кирпича → reset → is_target_set=False →
-            #   _handle_fixed_target возвращает None (нет цели) →
-            #   _set_new_target ставит новый target без 30px защиты →
-            #   следующий отскок → reset → бесконечный цикл →
-            #   paddle не может добраться до цели.
-            #
-            # Вместо reset: просто возвращаем None. Код продолжит выполнение
-            # к установке нового target, который пройдёт через 30px защиту
-            # и protected_source check — старый target сохранится,
-            # если новый отличается незначительно.
-            return None
+            # ✅ v6.6: Всегда пересчитываем цель. Старое поведение (v5.7, return None)
+            # блокировало пересчёт когда _handle_fixed_target возвращал 0 (settled),
+            # из-за чего paddle стоял на старом target после смены траектории мяча.
+            # С мгновенной скоростью платформы пересчёт безопасен — paddle может
+            # быть в любой точке за 1 кадр. Anti-overshoot + damping стабилизируют цель.
             ball_x = self.current_game_state.ball_position.x
             current_vel_x = (
                 self.current_game_state.ball_velocity.x
@@ -573,13 +563,6 @@ class PaddleMovementAdaptiveMixin:
         _time_to_paddle_early = (
             _d2p / ball_vel_y if ball_vel_y > 0 and _d2p > 0 else float("inf")
         )
-        # ✅ Запрет смены цели в последние 5 кадров (Запись #13)
-        _too_close_to_recalc = (
-            _time_to_paddle_early != float("inf")
-            and _time_to_paddle_early < 5.0
-            and _time_to_paddle_early > 0
-        )
-
         if self.current_game_state:
             current_vel_x = (
                 self.current_game_state.ball_velocity.x
@@ -600,18 +583,10 @@ class PaddleMovementAdaptiveMixin:
                 if ball_vel_y > 0 and distance_to_paddle_y > 0
                 else float("inf")
             )
-            # Платформа стоит в правильной точке, но target постоянно меняется
-            # из-за флуктуаций trajectory predictor (разные стартовые позиции мяча
-            # дают slightly разные landing_x). Когда мяч уже близко — любая смена
-            # цели гарантирует промах.
-            _too_close_to_recalc = (
-                time_to_paddle != float("inf")
-                and time_to_paddle < 5.0
-                and time_to_paddle > 0
-            )
-
-            if not _too_close_to_recalc:
-                WALL_BOUNCE_THRESHOLD = 3.5
+            # ⛔ Запись #13 отключена v6.6: платформа имеет мгновенную скорость,
+            # блокировка смены цели в последние 5 кадров мешает больше, чем помогает.
+            _too_close_to_recalc = False
+            WALL_BOUNCE_THRESHOLD = 3.5
 
                 if time_to_paddle != float("inf") and time_to_paddle > 0:
                     if current_vel_x > 0:
@@ -726,8 +701,7 @@ class PaddleMovementAdaptiveMixin:
                 self.target_tracker.update_saved_velocity(current_vel_x)
                 return None
 
-        if not _too_close_to_recalc:
-            if self.target_tracker.is_target_set():
+        if self.target_tracker.is_target_set():
                 brick_bounce_detected_immediate = self._detect_brick_bounce()
 
                 if brick_bounce_detected_immediate:
