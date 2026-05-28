@@ -70,10 +70,7 @@ def update_ai_logic(
     """
     if frame_counter <= 3:
         logger.debug(f"[AI DEBUG] Вызываем update_game_state...")
-    _t0 = time.time()
     ai_player.update_game_state(ball, paddle, bricks, score, int(game_start_time))
-    if frame_counter <= 10:
-        print(f"[TIMING] frame {frame_counter}: update_game_state {(time.time()-_t0)*1000:.1f}ms")
     if frame_counter <= 3:
         logger.debug(f"[AI DEBUG] update_game_state завершен")
 
