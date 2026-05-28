@@ -265,14 +265,26 @@ def setup_ai_player_for_training(
             f"Скорость мяча: {ball_speed}, Множитель платформы: {ai_player.get_optimal_paddle_speed_multiplier():.2f}"
         )
 
-    # Предзагрузка LearningSystem для предотвращения блокировки import lock
-    # при первом вызове learn_from_result из фонового потока (brick collision).
-    # Импорт sklearn на основном потоке до старта игрового цикла.
-    try:
-        from ai.lazy_learning_system import get_lazy_learning_system
-        get_lazy_learning_system()
-    except Exception:
-        pass
+    # Предзагрузка LearningSystem в отдельном потоке с таймаутом 5 секунд.
+    # Если импорт sklearn/numpy/scipy зависает (известная проблема на Python 3.14),
+    # игра запускается без предзагрузки — библиотеки загрузятся лениво при первом
+    # learn_from_result (с возможной паузой в 1-3 кадра, но без краша на старте).
+    import threading
+    _preload_done = [False]
+
+    def _preload_task():
+        try:
+            from ai.lazy_learning_system import get_lazy_learning_system
+            get_lazy_learning_system()
+            _preload_done[0] = True
+        except Exception:
+            pass
+
+    _t = threading.Thread(target=_preload_task, daemon=True)
+    _t.start()
+    _t.join(timeout=5.0)
+    if not _preload_done[0] and not getattr(sys, "frozen", False):
+        print("[STARTUP] Предзагрузка LearningSystem не завершена за 5с (будет загружена лениво)")
 
 
 def start_background_music(sound_enabled: bool, settings_manager: Any = None) -> None:
