@@ -465,9 +465,9 @@ def main() -> None:
                     settings_manager,
                     training_rounds,
                 )
-                _physics_elapsed = (time.time() - _frame_t0) * 1000
-                if _physics_elapsed > 50:
-                    print(f"[TIMING] frame {frame_counter}: process_ball_physics_and_collisions SLOW {_physics_elapsed:.1f}ms")
+                if frame_counter <= 10:
+                    _now = time.time()
+                    print(f"[TIMING] frame {frame_counter}: process_ball_physics_and_collisions done in {(_now - _frame_t0)*1000:.1f}ms")
                 should_exit = physics_result[0]
 
                 if should_exit:
@@ -506,9 +506,6 @@ def main() -> None:
                     new_training_rounds = physics_result[10]
                     if new_training_rounds is not None:
                         training_rounds = new_training_rounds
-                    _restart_elapsed = (time.time() - _frame_t0) * 1000
-                    if _restart_elapsed > 100:
-                        print(f"[TIMING] frame {frame_counter}: RESTART PATH {_restart_elapsed:.1f}ms")
                     continue
 
                 # Обновляем логику AI ПОСЛЕ физики (исправление T-1 задержки)
@@ -531,9 +528,8 @@ def main() -> None:
                         settings_manager,
                         logger,
                     )
-                    _ai_elapsed = (time.time() - _frame_t0) * 1000
-                    if _ai_elapsed > 50:
-                        print(f"[TIMING] frame {frame_counter}: update_ai_logic SLOW {_ai_elapsed:.1f}ms")
+                    if frame_counter <= 10:
+                        print(f"[TIMING] frame {frame_counter}: update_ai_logic done in {(time.time() - _frame_t0)*1000:.1f}ms")
 
                 # Обновляем отдельные переменные состояния
                 score = physics_result[4] if physics_result[4] is not None else score
@@ -586,8 +582,9 @@ def main() -> None:
 
         # Проверка зависаний и логирование статистики
         _log_freeze_stats(frame_counter, freeze_monitor, logger)
-        if _frame_elapsed > 50:
-            print(f"[TIMING] frame {frame_counter}: TOTAL SLOW {_frame_elapsed:.1f}ms")
+        if frame_counter <= 10:
+            _frame_elapsed = (time.time() - _frame_t0) * 1000
+            print(f"[TIMING] frame {frame_counter}: total {_frame_elapsed:.1f}ms")
 
         # В режиме обучения игра продолжается до завершения
 
