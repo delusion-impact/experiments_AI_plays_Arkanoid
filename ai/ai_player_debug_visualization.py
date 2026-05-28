@@ -241,15 +241,34 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             self._logger.debug("[TRAJECTORY] 🎨 Начало отрисовки траектории, всего точек: %d, будет отрисовано: %d",
                               len(trajectory), len(trajectory[::TRAJECTORY_STEP]))
             
-            # Рисуем ВСЕ точки траектории (подход + отскок + полёт вверх).
-            # После исправления физики столкновения (Запись #7) симуляция корректно
-            # отрабатывает отскок от платформы — фантомных точек сквозь paddle нет.
-            # V-образная форма в точке отскока — корректное отображение физики.
+            # Получаем точку пересечения с платформой (красная точка)
+            intersection = self.trajectory_predictor.predict_paddle_intersection(
+                self.current_game_state,
+                self.current_game_state.paddle_position.y,
+            )
+
+            # Определяем индекс точки отскока в траектории (ближайшая к intersection)
+            bounce_idx = 0
+            if intersection and hasattr(intersection, "x"):
+                min_dist = float("inf")
+                for i, pt in enumerate(trajectory):
+                    d = abs(pt.x - intersection.x) + abs(pt.y - intersection.y)
+                    if d < min_dist:
+                        min_dist = d
+                        bounce_idx = i
+                # Начинаем со следующей точки после intersection (первая пост-отскок)
+                bounce_idx = min(bounce_idx + 1, len(trajectory) - 1)
+
+            # Рисуем точки траектории ТОЛЬКО ПОСЛЕ ОТСКОКА
+            # (подход к платформе не рисуем — он создаёт V-образное двоение)
+            paddle_y_draw = self.current_game_state.paddle_position.y if self.current_game_state else 999
             drawn_points = 0
             for i, point in enumerate(
-                trajectory[::TRAJECTORY_STEP]
+                trajectory[bounce_idx::TRAJECTORY_STEP]
             ):
                 if not (hasattr(point, "x") and hasattr(point, "y")):
+                    continue
+                if point.y >= paddle_y_draw:
                     continue
                 color = COLOR_GREEN
                 if pygame is not None:
@@ -262,13 +281,8 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                     drawn_points += 1
 
             self._logger.debug("[TRAJECTORY] ✅ Отрисовка траектории завершена, отрисовано точек: %d", drawn_points)
-            
-            # Рисуем точку пересечения с платформой
-            intersection = self.trajectory_predictor.predict_paddle_intersection(
-                self.current_game_state,
-                self.current_game_state.paddle_position.y,
-            )
 
+            # Рисуем точку пересечения с платформой
             if (
                 intersection
                 and hasattr(intersection, "x")

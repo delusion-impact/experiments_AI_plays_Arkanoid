@@ -298,7 +298,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
 
             result_icon = "[OK]" if success else "[FAIL]"
             result_text = "ПОБЕДА" if success else "ПОРАЖЕНИЕ"
-            ball_speed = self.training_parameters.get("ball_speed", 0)
+            ball_speed = self.performance_metrics.get("_round_speed", 0)
 
             # Получаем время матча из последнего матча в истории
             game_time = 0
@@ -315,12 +315,6 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             print(f" Скорость мяча: {ball_speed}")
             print("=" * 60)
 
-            if hasattr(self._logger, "handlers") and self._logger.handlers:
-                for handler in self._logger.handlers:
-                    if isinstance(handler, logging.FileHandler):
-                        log_file = handler.baseFilename
-                        print(f"   Подробные логи: {log_file}")
-                        break
             print()
 
             # ⛔ Вывод метрик времени реакции платформы отключён

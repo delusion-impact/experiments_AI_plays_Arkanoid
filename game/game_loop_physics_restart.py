@@ -252,7 +252,10 @@ def handle_game_restart_training(
         new_ball, new_paddle, new_bricks, new_score, int(new_game_start_time)
     )
 
-    print()
+    if not getattr(sys, "frozen", False):
+        new_speed = new_ball.get_speed()
+        print(f"[GAME RESTART] Скорость: {new_speed}  Кирпичей: {len(new_bricks)}")
+        print()
 
     ai_player.performance_logger.log_ball_paddle_positions(
         new_ball.rect.centerx,

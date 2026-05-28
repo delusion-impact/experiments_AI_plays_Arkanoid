@@ -125,7 +125,7 @@ def load_background_music() -> None:
         else:
             # Файл не найден - выводим отладочную информацию только в режиме разработки
             if not getattr(sys, "frozen", False):
-                print(f"[DEBUG] Файл музыки не найден по пути: {music_path}")
+                # ⛔ Убрано: пользователю не нужно знать что файл не найден
                 # Пробуем альтернативный путь относительно текущей директории
                 alt_path = os.path.join(
                     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -441,14 +441,7 @@ def finalize_game_setup(
 
     # Логируем в консоль при первом запуске
     if not getattr(sys, "frozen", False):
-        direction_info = "рандом" if RANDOM_BALL_START_DIRECTION else "фикс"
-        angle_degrees = int(math.degrees(math.atan2(ball.vel_x, -ball.vel_y)))
-        direction_text = (
-            "влево" if ball.vel_x < 0 else "вправо" if ball.vel_x > 0 else "прямо"
-        )
         print()
         print(f"[GAME START] Игра запущена!")
-        print(
-            f"[GAME START] Мяч: скорость={ball.get_speed()}, направление={direction_text} ({direction_info}), угол={angle_degrees}°, vel_x={ball.vel_x}, vel_y={ball.vel_y} | Платформа: x={paddle.rect.x} | Кирпичей: {BRICK_ROWS * BRICK_COLS}"
-        )
+        print(f"[GAME START] Скорость: {ball.get_speed()}  Кирпичей: {BRICK_ROWS * BRICK_COLS}")
         print()

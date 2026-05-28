@@ -24,12 +24,14 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
         if final_score < 0:
             raise ValueError("Final_score не может быть отрицательным")
 
+        from game.game_config import BALL_SPEED_DEFAULT, BALL_SPEED_MAX
+
         self.performance_metrics["games_played"] += 1
+        # Сохраняем скорость ТЕКУЩЕГО раунда ДО инкремента (для _print_console_summary)
+        current_ball_speed = self.performance_metrics.get("current_ball_speed", BALL_SPEED_DEFAULT)
+        self.performance_metrics["_round_speed"] = current_ball_speed
         if success:
             self.performance_metrics["games_won"] += 1
-            # ✅ Увеличиваем скорость мяча на +1 после победы
-            current_ball_speed = self.performance_metrics.get("current_ball_speed", 5)
-            from game.game_config import BALL_SPEED_MAX
             new_speed = min(current_ball_speed + 1, BALL_SPEED_MAX)
             self.performance_metrics["current_ball_speed"] = new_speed
             self.training_parameters["ball_speed"] = new_speed
