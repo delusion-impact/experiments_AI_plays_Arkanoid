@@ -49,6 +49,7 @@ class PaddleMovementAdaptiveMixin:
         zones: Dict[str, float],
     ) -> Optional[int]:
         import time as _snt
+        print(f"[TIMING_ENTRY] _set_new_target called at frame (ball_y={ball_y:.0f})")
         _snt0 = _snt.time()
         _snt_sep = zones.get("separation_zone_start", 0)
         _snt_pdl = zones.get("paddle_zone_start", 0)
@@ -123,6 +124,7 @@ class PaddleMovementAdaptiveMixin:
             _snt_elapsed = (_snt.time() - _snt0) * 1000
             if _snt_elapsed > 50:
                 print(f"[TIMING] _set_new_target: is_target_set block took {_snt_elapsed:.1f}ms")
+            print(f"[TIMING_EXIT] _set_new_target returning None after {(_snt.time()-_snt0)*1000:.1f}ms")
             return None
             ball_x = self.current_game_state.ball_position.x
             current_vel_x = (
