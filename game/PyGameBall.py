@@ -578,6 +578,7 @@ def main() -> None:
 
         # Проверка зависаний и логирование статистики
         _log_freeze_stats(frame_counter, freeze_monitor, logger)
+        _frame_elapsed = (time.time() - _frame_t0) * 1000
         if _frame_elapsed > 50:
             print(f"[TIMING] frame {frame_counter}: TOTAL SLOW {_frame_elapsed:.1f}ms")
 
