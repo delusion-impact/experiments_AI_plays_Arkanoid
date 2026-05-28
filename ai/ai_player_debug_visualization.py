@@ -241,17 +241,23 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             self._logger.debug("[TRAJECTORY] 🎨 Начало отрисовки траектории, всего точек: %d, будет отрисовано: %d",
                               len(trajectory), len(trajectory[::TRAJECTORY_STEP]))
             
-            # Рисуем точки траектории (ТОЛЬКО ВЫШЕ ПЛАТФОРМЫ)
-            # Траектория содержит точки ДО отскока (сквозь платформу) и ПОСЛЕ.
-            # Точки ниже уровня платформы не рисуем — они создают "двоение" линии.
-            paddle_y = self.current_game_state.paddle_position.y if self.current_game_state else SCR_HEIGHT
+            # Рисуем точки траектории (ТОЛЬКО ПОСЛЕ ОТСКОКА ОТ ПЛАТФОРМЫ)
+            # Траектория симуляции содержит: подход к платформе → отскок → полёт вверх.
+            # Без фильтра: зелёная линия "двоится" — показывает и подход, и отскок,
+            # создавая зеркальное отражение (два направления из точки падения).
+            # Решение: находим точку с МАКСИМАЛЬНЫМ Y (ближе всего к платформе = отскок),
+            # рисуем только с этой точки и далее (только траекторию после отскока).
+            bounce_idx = 0
+            max_y = -1
+            for i, pt in enumerate(trajectory):
+                if hasattr(pt, "y") and pt.y > max_y:
+                    max_y = pt.y
+                    bounce_idx = i
             drawn_points = 0
             for i, point in enumerate(
-                trajectory[::TRAJECTORY_STEP]
-            ):  # Каждая N-я точка для оптимизации
+                trajectory[bounce_idx::TRAJECTORY_STEP]
+            ):
                 if not (hasattr(point, "x") and hasattr(point, "y")):
-                    continue
-                if point.y >= paddle_y:
                     continue
                 color = COLOR_GREEN
 
