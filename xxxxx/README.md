@@ -252,78 +252,31 @@ settings_manager = SettingsManager(cli_args=cli_overrides)
 
 ## 🛠️ Последние изменения
 
-### v1.7.0 (2026-04-05)
+### v1.8.0 (2026-05-30) — Полный рефакторинг прицеливания
 
-- **Реструктуризация AI системы** — масштабный рефакторинг AI под новую модульную архитектуру:
-  - Создан пакет [`ai/targeting/`](ai/targeting/) — модули выбора цели:
-    - [`position_calculator.py`](ai/targeting/position_calculator.py) — расчёт позиций платформы
-    - [`target_calculation.py`](ai/targeting/target_calculation.py) — расчёт целевой позиции
-    - [`target_selector.py`](ai/targeting/target_selector.py) — выбор целевых кирпичей
-    - [`targeting_main.py`](ai/targeting/targeting_main.py) — главный миксин прицеливания
-    - [`targeting_calculation.py`](ai/targeting/targeting_calculation.py) — основной расчёт
-    - [`target_fallback.py`](ai/targeting/target_fallback.py) — fallback логика
-  - Создан пакет [`ai/strategy/`](ai/strategy/) — стратегии игры:
-    - [`paddle_movement.py`](ai/strategy/paddle_movement.py) — основное движение
-    - [`paddle_movement_adaptive.py`](ai/strategy/paddle_movement_adaptive.py) — адаптивное движение
-    - [`paddle_movement_core.py`](ai/strategy/paddle_movement_core.py) — ядро движения
-    - [`paddle_movement_fallback.py`](ai/strategy/paddle_movement_fallback.py) — fallback движения
-    - [`paddle_movement_validation.py`](ai/strategy/paddle_movement_validation.py) — валидация движения
-    - [`paddle_fixed.py`](ai/strategy/paddle_fixed.py) — зафиксированная цель
-    - [`target_tracker.py`](ai/strategy/target_tracker.py) — отслеживание цели
-    - [`strategies.py`](ai/strategy/strategies.py) — стратегии (Aggressive, Conservative)
-    - [`paddle_target.py`](ai/strategy/paddle_target.py) — установка цели
-  - Создан пакет [`ai/trajectory/`](ai/trajectory/) — предсказание траекторий:
-    - [`trajectory_prediction.py`](ai/trajectory/trajectory_prediction.py) — основной класс
-    - [`trajectory_predictor.py`](ai/trajectory/trajectory_predictor.py) — предсказатель
-    - [`trajectory_simulation.py`](ai/trajectory/trajectory_simulation.py) — симулятор
-    - [`trajectory_bounce.py`](ai/trajectory/trajectory_bounce.py) — расчёт отскоков
-    - [`trajectory_cache.py`](ai/trajectory/trajectory_cache.py) — кэширование
-    - [`trajectory_evaluation.py`](ai/trajectory/trajectory_evaluation.py) — оценка эффективности
-  - Создан пакет [`ai/positioning/`](ai/positioning/) — оптимизация позиционирования:
-    - [`positioning_main.py`](ai/positioning/positioning_main.py) — главный миксин
-    - [`positioning_optimization.py`](ai/positioning/positioning_optimization.py) — оптимизация
-    - [`position_optimizer.py`](ai/positioning/position_optimizer.py) — оптимизатор позиций
-  - Создан пакет [`ai/metrics/`](ai/metrics/) — метрики:
-    - [`reaction_metrics.py`](ai/metrics/reaction_metrics.py) — метрики реакции
-    - [`performance_metrics.py`](ai/metrics/performance_metrics.py) — метрики производительности
-  - Создан пакет [`ai/performance/`](ai/performance/) — логирование и аналитика:
-    - [`logging_core.py`](ai/performance/logging_core.py) — основ��ое логирование
-    - [`logging_analytics.py`](ai/performance/logging_analytics.py) — аналитика
-  - **Новые миксины для AIPlayer** — множество специализированных миксинов:
-    - [`ai_player_init.py`](ai/ai_player_init.py) — инициализация
-    - [`ai_player_state.py`](ai/ai_player_state.py) — управление состоянием
-    - [`ai_player_reset.py`](ai/ai_player_reset.py) — сброс состояния
-    - [`ai_player_movement.py`](ai/ai_player_movement.py) — движение
-    - [`ai_player_movement_helpers.py`](ai/ai_player_movement_helpers.py) — вспомогательные методы движения
-    - [`ai_player_utils.py`](ai/ai_player_utils.py) — утилиты
-    - [`ai_player_cache.py`](ai/ai_player_cache.py) — кэширование
-    - [`ai_player_debug_visualization.py`](ai/ai_player_debug_visualization.py) — визуализация отладки
-    - [`ai_player_loop_prevention.py`](ai/ai_player_loop_prevention.py) — предотвращение зацикливания
-    - [`ai_player_models.py`](ai/ai_player_models.py) — модели данных
-    - [`ai_player_fallback.py`](ai/ai_player_fallback.py) — fallback логика
-    - [`ai_player_protocol.py`](ai/ai_player_protocol.py) — протокол AIPlayer
-  - **Новые аналитические модули:**
-    - [`analysis/analyze_performance_degradation.py`](ai/analysis/analyze_performance_degradation.py) — анализ деградации
-    - [`analysis/analyze_winrate_degradation.py`](ai/analysis/analyze_winrate_degradation.py) — анализ винрейта
-    - [`analysis/analyze_ball_loss.py`](ai/analysis/analyze_ball_loss.py) — анализ потерь мяча
-    - [`exceptions.py`](ai/exceptions.py) — кастомные исключения
-    - [`config.py`](ai/config.py) — конфигурация зон и параметров
-    - [`game_state.py`](ai/game_state.py) — состояние игры
-  - **Улучшения физики и игрового движка:**
-    - [`game/physics/`](game/physics/) — модули физики
-    - [`physics/brick_collisions.py`](game/physics/brick_collisions.py) — столкновения с кирпичами
-    - [`physics/game_state_loss.py`](game/physics/game_state_loss.py) — состояние потери
-    - [`physics/game_state_restart.py`](game/physics/game_state_restart.py) — рестарт
-    - [`physics/game_state_victory.py`](game/physics/game_state_victory.py) — победа
-    - [`game/physics/__init__.py`](game/physics/__init__.py) — фасад физики
-  - **Расширенная документация:**
-    - [`docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md`](.docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md) — кластеризация траекторий
-    - [`docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md`](.docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md) — метрики времени реакции
-    - [`docs/docs/AI_ARCHITECTURE_DIAGRAM.md`](.docs/docs/AI_ARCHITECTURE_DIAGRAM.md) — диаграмма архитектуры
-- **Обновление структуры проекта** — подтверждено соответствие актуальной структуре:
-  - Все файлы AI системы реорганизованы в пакеты по функциональности
-  - Используется паттерн Mixin для расширения функциональности AIPlayer
-  - Высокая связность и низкое зацепление модулей
+**Ключевой результат:** 100% винрейт в тестах (18+ игр подряд), ни одной потери мяча.
+
+**Исправления системы прицеливания (brick aiming):**
+
+- **`delta_y` в offset_calculations.py** — `brick_y - paddle_y` заменён на `paddle_y - brick_y`. Блоки всегда выше платформы → `delta_y` был отрицателен → offset всегда 0.0. Brick aiming не работал для всех режимов.
+- **URGENT threshold 20→5 в target_calculation.py** — порог 20 кадров блокировал brick aiming на ВЕСЬ полёт мяча при скорости ≥16. При пороге 5 кадров прицеливание активно почти весь полёт.
+- **Bounds-check в few_bricks модулях** — `brick_x = Rect.x` (левый край), но проверка `brick_x ± width/2` трактовала его как центр. Правая половина кирпичей не детектировалась.
+- **Stability check 30→5px** — `_set_new_target` перезаписывал brick-aimed позицию (сдвиг ~20px) из-за порога 30px. Снижение до 5px.
+- **WALL ESCAPE** — при paddle у стены и ≤15 блоках принудительно отодвигает платформу к ближайшему блоку.
+
+**Система предотвращения циклов (loop prevention):**
+
+- **PRE-TIMEOUT HOLD** — при 3с без попадания по блокам paddle фиксируется у текущей позиции мяча на 20 кадров, ломая цикл ДО emergency exit.
+- **Emergency target: ball_x** — вместо фиксированного `center±80px` paddle направляется к текущему X мяча.
+- **Loop exit cooldown 30→300 кадров** — предотвращает множественные emergency exit подряд (терялись 3 жизни за 1.5с).
+- **Guard direction fix** — `ball.vel_x = offset * speed` → guard сохраняет знак offset (а не перезаписывал к центру экрана).
+- **Сброс target в центр при рестарте уровня** — предотвращает потерю мяча на старте из-за paddle на позиции с предыдущего раунда.
+
+**Визуальные исправления:**
+
+- `[GAME RESTART] Кирпичей: N` теперь показывает актуальное количество из `current_game_state` (не 0 после победы).
+
+**Детекторы циклов:** paddle_oscillation, no_brick_hit_timeout, vertical_trajectories, big_swing — работают, сообщения выводятся.
 
 ### v1.6.0 (2026-03-11)
 
