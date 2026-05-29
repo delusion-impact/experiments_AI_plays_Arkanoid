@@ -198,7 +198,7 @@ def handle_game_restart_training(
             settings_manager.get_ball_speed() if settings_manager else 0)
     else:
         _next_speed = settings_manager.get_ball_speed() if settings_manager else 0
-    _next_bricks = len(bricks)
+    _next_bricks = BRICK_ROWS * BRICK_COLS  # Всегда 50 при рестарте, не len(bricks) который = 0 после победы
     threading.Thread(
         target=_run_restart_ai_processing,
         args=(ai_player, ai_result, is_victory, score, game_time_seconds, training_mode, _next_speed, _next_bricks),
