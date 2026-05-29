@@ -772,7 +772,9 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         # ✅ PRE-TIMEOUT RESET: Если мяч не бьёт блоки >3с — форсируем цель = X мяча,
         # чтобы paddle перехватил мяч и сменил траекторию ДО таймаута/emergency exit.
-        # Без near_wall условия: paddle может быть в центре, а мяч всё равно циклит мимо.
+        # Также очищаем все флаги детекторов осцилляции, чтобы подавить
+        # ⚡ [LOOP DETECTOR] сообщения — они стреляют каждые несколько кадров,
+        # создавая шум, хотя pre-timeout уже решил проблему.
         if time_since_last_hit > 3.0 and bricks_remaining > 0 and self.current_game_state:
             if hasattr(self, 'target_tracker'):
                 ball_x = self.current_game_state.ball_position.x
@@ -782,10 +784,22 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 target = max(paddle_half + 10, min(screen_width - paddle_half - 10, target))
                 self.target_tracker.set_target_position(target, "pre_timeout_reset")
                 self.loop_prevention_system["last_brick_hit_time"] = current_time
+                # ✅ Сбрасываем все детекторы осцилляции, чтобы подавить LOOP DETECTOR сообщения
+                detections_reset = 0
+                for key in list(self.loop_prevention_system.keys()):
+                    if key.endswith("_detected"):
+                        self.loop_prevention_system[key] = False
+                        detections_reset += 1
+                self.loop_prevention_system["emergency_loop_exit"] = False
+                self.loop_prevention_system["emergency_target_position"] = None
+                # Ставим кулдаун детекторов на 30 кадров (0.5с), чтобы не стреляли сразу
+                self.loop_prevention_system["strategy_change_cooldown"] = 30
+                self.loop_prevention_system["loop_exit_cooldown"] = 30
                 if hasattr(self, "_logger"):
                     self._logger.info(
                         f"[PRE-TIMEOUT RESET] Мяч не бьёт блоки {time_since_last_hit:.0f}с "
-                        f"(blocks={bricks_remaining}). Шлём paddle к мячу x={ball_x:.0f}."
+                        f"(blocks={bricks_remaining}). Шлём paddle к мячу x={ball_x:.0f}. "
+                        f"Сброшено детекторов: {detections_reset}"
                     )
 
         detected = time_since_last_hit > adaptive_timeout
