@@ -23,7 +23,8 @@
 1. **Исправление** — вносишь изменения в код.
 2. **Запуск с контролем времени**:
    - Запускаешь команду в shell, замеряя время выполнения:
-     timeout 5m .venv\Scripts\python.exe game\PyGameBall.py 2>&1 | tee /tmp/agent_log.txt
-3. ПОСЛЕ ОСТАВНОКИ, ПРОВЕРЯЕШЬ ЛОГИ НА НАЛИЧИЕ [BALL LOST]
-4. ЕСЛИ [BALL LOST] ЕСТЬ - ПЕРЕХОДИШЬ К ПУНКТУ 1
-5. ЕСЛИ [BALL LOST] НЕТ - ОСТАНОВКА - СООБЩАЕШЬ ПОЛЬЗОВАТЕЛЮ.
+     timeout 10m .venv\Scripts\python.exe game\PyGameBall.py 2>&1 | tee /tmp/agent_log.txt
+3. ПОСЛЕ ОСТАВНОКИ, ПРОВЕРЯЕШЬ ЛОГИ НА НАЛИЧИЕ CRITICAL - [EMERGENCY LOOP EXIT] 
+4. ЕСЛИ CRITICAL - [EMERGENCY LOOP EXIT]  ЕСТЬ - ПЕРЕХОДИШЬ К ПУНКТУ 1
+5. ЕСЛИ CRITICAL - [EMERGENCY LOOP EXIT]  НЕТ - ОСТАНОВКА - СООБЩАЕШЬ ПОЛЬЗОВАТЕЛЮ.
+6. ПРОДОЛЖАЕШЬ ИСКАТЬ И ИСПРАВЛЯТЬ ПРОЕКТ ПОКА CRITICAL - [EMERGENCY LOOP EXIT] ПОЛНОСТЬЮ ПЕРЕСТАНЕТ ПОЯВЛЯТЬСЯ

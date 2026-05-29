@@ -770,6 +770,24 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         adaptive_timeout = max(LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC, min(LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC, adaptive_timeout))
         
+        # ✅ PRE-TIMEOUT RESET: Если мяч не бьёт блоки >3с — форсируем цель = X мяча,
+        # чтобы paddle перехватил мяч и сменил траекторию ДО таймаута/emergency exit.
+        # Без near_wall условия: paddle может быть в центре, а мяч всё равно циклит мимо.
+        if time_since_last_hit > 3.0 and bricks_remaining > 0 and self.current_game_state:
+            if hasattr(self, 'target_tracker'):
+                ball_x = self.current_game_state.ball_position.x
+                screen_width = getattr(self, 'screen_width', 800)
+                paddle_half = getattr(self, 'paddle_width', 120) // 2
+                target = int(ball_x)
+                target = max(paddle_half + 10, min(screen_width - paddle_half - 10, target))
+                self.target_tracker.set_target_position(target, "pre_timeout_reset")
+                self.loop_prevention_system["last_brick_hit_time"] = current_time
+                if hasattr(self, "_logger"):
+                    self._logger.info(
+                        f"[PRE-TIMEOUT RESET] Мяч не бьёт блоки {time_since_last_hit:.0f}с "
+                        f"(blocks={bricks_remaining}). Шлём paddle к мячу x={ball_x:.0f}."
+                    )
+
         detected = time_since_last_hit > adaptive_timeout
         
         # ⚠️ Кулдаун логирования — пишем только один раз при переходе в detected,
