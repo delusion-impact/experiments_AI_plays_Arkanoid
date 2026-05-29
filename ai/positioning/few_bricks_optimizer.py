@@ -113,10 +113,12 @@ def calculate_precise_position_for_few_bricks(
             if not hasattr(point, "x") or not hasattr(point, "y"):
                 continue
 
+            brick_left = brick_x
+            brick_right = brick_x + brick_width
             if (
-                brick_x - brick_width / 2 - ball_radius
+                brick_left - ball_radius
                 <= point.x
-                <= brick_x + brick_width / 2 + ball_radius
+                <= brick_right + ball_radius
                 and brick_y - ball_radius
                 <= point.y
                 <= brick_y + brick_height + ball_radius

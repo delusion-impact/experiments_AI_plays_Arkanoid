@@ -27,16 +27,16 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         Returns:
             Оптимальная позиция платформы
 
-        ⚠ КРИТИЧНОЕ ИСПРАВЛЕНИЕ v5.7:
-        Если мяч ОЧЕНЬ БЛИЗКО к платформе (time_to_paddle < 12 кадров),
-        ВОЗВРАЩАЕМ landing_x НЕМЕДЛЕННО, без brick aiming.
-        Brick aiming смещает landing_x на 100+px для прицеливания в блоки.
-        Когда мяч уже у платформы, это приводит к промаху: платформа едет к
-        блоку (196px) вместо мяча (16px), мяч пролетает мимо.
+        ⚠ КРИТИЧНОЕ ИСПРАВЛЕНИЕ:
+        С порогом 20 кадров (v5.7) brick aiming НЕ РАБОТАЛ на скоростях >=16:
+        время полёта от зоны разделения (y=226) до платформы (y=540) = 13 кадров < 20.
+        С порогом 5 кадров: brick aiming активен почти весь полёт.
+        Скорость платформы 12000 px/кадр — paddle успевает на любую позицию за < 1 кадр.
 
-        Дополнительно: любой brick-aimed результат не может отклоняться от
-        landing_x более чем на paddle_half_width (60px), иначе мяч не попадёт
-        на платформу.
+        Пороги:
+        - time_to_paddle < 5:  raw landing_x (ball уже на подходе к платформе)
+        - time_to_paddle < 12: soft clamp ±paddle_half_width (60px)
+        - time_to_paddle >= 12: full brick aiming, no clamp
         """
         # ✅ ВЫЧИСЛЯЕМ time_to_paddle: если мяч уже близко — возвращаем landing_x
         _paddle_half = getattr(self, 'paddle_width', 120) / 2
@@ -45,13 +45,13 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
             vel_y = self.current_game_state.ball_velocity.y
             if vel_y > 0:
                 time_to_paddle = (paddle_y - ball_y) / vel_y
-                if time_to_paddle < 20:
+                if time_to_paddle < 5:
                     self._logger.debug(
                         f"[TARGET URGENT] Мяч близко к платформе (time_to_paddle={time_to_paddle:.1f}), "
                         f"используем raw landing_x={landing_x:.0f} без brick aiming"
                     )
                     return int(landing_x)
-                elif time_to_paddle < 30:
+                elif time_to_paddle < 12:
                     # "Мягкий" clamp: brick aiming не может отклониться от landing_x
                     # больше чем на paddle_half_width. Платформа всегда сможет дотянуться.
                     max_deviation = int(_paddle_half)
@@ -154,11 +154,42 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
             if optimal_position is not None:
                 return _clamp_brick(int(optimal_position))
 
-            # ⚠️ ИСПРАВЛЕНИЕ: Если precision_priority=True, но bricks > 10,
-            # calculate_precise_position_for_few_bricks вернул None.
-            # Вместо fallback на landing_x (центр) — продолжаем к другим стратегиям:
-            # calculate_position_for_max_destruction (≤15 блоков) или
-            # target_selector + calculate_position_with_target_brick (все блоки).
+        # ❗ WALL ESCAPE: если paddle у стены и блоков ≤15 — отодвигаем от стены
+        # ≤10 для few_bricks, ≤15 для max_destruction — оба возвращают boundary-clamped.
+        # Должен быть ДО max_destruction и target_selector, иначе эти пути
+        # возвращают clamping boundary-значение (724) как "успех" и блокируют escape.
+        paddle_half = self.paddle_width / 2 if hasattr(self, 'paddle_width') else 60
+        if bricks_count <= 15 and self.current_game_state:
+            paddle_x = self.current_game_state.paddle_position.x
+            near_left_wall = paddle_x < paddle_half * 3
+            near_right_wall = paddle_x > self.screen_width - paddle_half * 3
+            if near_left_wall or near_right_wall:
+                min_brick_dist = float('inf')
+                best_brick_center = None
+                for brick in self.current_game_state.remaining_bricks:
+                    brick_cx = getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+                    dist = abs(brick_cx - paddle_x)
+                    if dist < min_brick_dist:
+                        min_brick_dist = dist
+                        best_brick_center = brick_cx
+                if best_brick_center is not None:
+                    brick_target = int(best_brick_center)
+                    wall_escape = max(
+                        paddle_half + 60,
+                        min(brick_target, self.screen_width - paddle_half - 60)
+                    )
+                    self._logger.debug(
+                        f"[WALL ESCAPE] Платформа у стены ({paddle_x:.0f}), "
+                        f"ближайший блок x={best_brick_center:.0f}, "
+                        f"отодвигаем к {wall_escape}"
+                    )
+                    return wall_escape
+
+        # ⚠️ ИСПРАВЛЕНИЕ: Если precision_priority не сработал (bricks > 10),
+        # или WALL ESCAPE не сработал (bricks > 15 или paddle не у стены):
+        # продолжаем к другим стратегиям:
+        # calculate_position_for_max_destruction (≤15 блоков) или
+        # target_selector + calculate_position_with_target_brick (все блоки).
 
         # На поздних этапах используем стратегию максимизации разрушений
         if bricks_count <= 15:
@@ -243,6 +274,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     min_position, min(max_position, int(optimal_position))
                 )
                 return _clamp_brick(int(optimal_position))
+
         return self._calculate_fallback_position(landing_x, ball_y, zones, bricks_count)
 
     def _calculate_precision_position(

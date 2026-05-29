@@ -342,12 +342,14 @@ class PaddleMovementAdaptiveMixin:
         # Вместо damping используем anti-overshoot + защиту малых изменений (30px ниже).
 
         # ✅ ЗАЩИТА ЦЕЛИ ОТ МАЛЫХ ИЗМЕНЕНИЙ: если текущая цель уже установлена и новый optimal_x
-        # отличается менее чем на 30px — сохраняем старую цель. Предотвращает осцилляцию
-        # 488↔508 каждый раз когда мяч отскакивает от кирпича и trajectory predictor
-        # даёт slightly разные результаты из-за float precision.
+        # отличается менее чем на 5px — сохраняем старую цель. Предотвращает субпиксельный джиттер
+        # от trajectory predictor из-за float precision.
+        # ⚠ Порог был 30px, но это блокировало brick aiming (сдвиг ~20px).
+        # _handle_fixed_target имеет свой 5px jitter filter (TARGET_STABILITY_THRESHOLD),
+        # поэтому здесь достаточно 5px для фильтрации float noise.
         if self.target_tracker.is_target_set():
             current_target = self.target_tracker.get_target_position()
-            if current_target is not None and abs(current_target - optimal_x) < 30:
+            if current_target is not None and abs(current_target - optimal_x) < TARGET_STABILITY_THRESHOLD:
                 self._logger.debug(
                     f"[NEW TARGET] Траектория изменилась незначительно: "
                     f"текущая цель={current_target}, новая={optimal_x} (разница={abs(current_target - optimal_x)}px). "

@@ -107,7 +107,10 @@ def _calculate_offset_for_last_brick(
         else 0
     )
 
-    distance_to_brick = brick_y - paddle_y
+    # ✅ ИСПРАВЛЕНИЕ: brick_y ВСЕГДА меньше paddle_y (блоки выше платформы),
+    # поэтому brick_y - paddle_y даёт отрицательное расстояние.
+    # Используем paddle_y - brick_y для положительной дистанции.
+    distance_to_brick = paddle_y - brick_y
     horizontal_distance_needed = brick_center_x - landing_x
 
     paddle_half_width = paddle_width / 2
@@ -164,7 +167,8 @@ def _calculate_offset_for_multiple_bricks(
     target_x = max(brick_left, min(brick_right, target_x))
 
     delta_x = target_x - landing_x
-    delta_y = brick_center_y - game_state.paddle_position.y
+    # ✅ ИСПРАВЛЕНИЕ: блоки выше платформы, paddle_y - brick_y = положительное расстояние
+    delta_y = game_state.paddle_position.y - brick_center_y
 
     if delta_y <= 0:
         return 0.0

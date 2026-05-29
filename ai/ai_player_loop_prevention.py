@@ -952,11 +952,13 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 emergency_target = edge_hit_target
                 offset_desc = f"EDGE_HIT={emergency_target}px"
             else:
-                offset_direction = -1 if self.loop_prevention_system.get("_paddle_oscillation_detected", False) else 1
-                offset_px = 30
-                emergency_target = int(paddle_x + offset_direction * offset_px)
-                emergency_target = max(0, min(screen_width, emergency_target))
-                offset_desc = f"±30px→{emergency_target}px"
+                # Fallback: шлём paddle К ТЕКУЩЕМУ X МЯЧА
+                screen_width = getattr(self, 'screen_width', 800)
+                ball_x = self.current_game_state.ball_position.x if self.current_game_state else screen_width // 2
+                paddle_h = getattr(self, 'paddle_width', 120) // 2
+                emergency_target = int(ball_x)
+                emergency_target = max(paddle_h + 10, min(screen_width - paddle_h - 10, emergency_target))
+                offset_desc = f"BALL_X→{emergency_target}px"
             self.loop_prevention_system["emergency_loop_exit"] = True
             self.loop_prevention_system["emergency_target_position"] = emergency_target
             self.loop_prevention_system["emergency_hold_frames"] = 30
@@ -1002,10 +1004,11 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 ball_x = self.current_game_state.ball_position.x
                 screen_width = getattr(self, 'screen_width', 800)
 
-                if ball_x < screen_width // 2:
-                    emergency_target = screen_width - 80
-                else:
-                    emergency_target = 80
+                # Шлём paddle К ТЕКУЩЕМУ X МЯЧА, чтобы paddle мог поймать мяч.
+                # center±80 всё равно даёт offset=280+px если мяч у стены.
+                paddle_half = getattr(self, 'paddle_width', 120) // 2
+                emergency_target = int(ball_x)
+                emergency_target = max(paddle_half + 10, min(screen_width - paddle_half - 10, emergency_target))
 
             if emergency_target is not None:
                 emergency_target = max(0, min(emergency_target, screen_width - self.paddle_width))
@@ -1251,6 +1254,18 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
 
             screen_width = getattr(self, 'screen_width', 800)
             target = max(self.paddle_width // 2, min(screen_width - self.paddle_width // 2, target))
+
+            # ❗ Если платформа слишком близко к стене (< 150px) — шлём в ЦЕНТР
+            # EDGE HIT даёт target = landing_x ± 52px, что не выводит из пристенного цикла.
+            current_paddle = self.current_game_state.paddle_position.x
+            wall_proximity = 150
+            if current_paddle < wall_proximity or current_paddle > screen_width - wall_proximity:
+                center = screen_width // 2
+                self._logger.info(
+                    f"[EDGE HIT #19] Платформа у стены ({current_paddle:.0f}), "
+                    f"перенаправляем в центр {center}"
+                )
+                target = center
 
             if hasattr(self, "_logger"):
                 self._logger.info(

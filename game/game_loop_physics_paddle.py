@@ -361,16 +361,18 @@ def handle_paddle_top_bounce(
 
     min_horizontal_speed = max(2, ball.get_speed() // 2)
     if abs(ball.vel_x) < min_horizontal_speed:
-        if ball.rect.centerx < SCREEN_WIDTH // 2:
-            ball.vel_x = min_horizontal_speed
-        else:
-            ball.vel_x = -min_horizontal_speed
+        # Сохраняем ЗНАК vel_x от расчёта отскока (offset > 0 → вправо, < 0 → влево),
+        # а не направление к центру экрана. Иначе brick aiming вычисляет offset,
+        # а guard перезаписывает направление в центр — мяч летит не туда.
+        direction = 1 if ball.vel_x >= 0 else -1
+        ball.vel_x = direction * min_horizontal_speed
         ball.vel_x += random.choice([-1, 0, 1])
 
     if not hasattr(ball, "_last_vel_x"):
         ball._last_vel_x = 0
     if abs(ball._last_vel_x) <= 1 and abs(ball.vel_x) <= 1:
-        ball.vel_x = random.choice([-min_horizontal_speed, min_horizontal_speed])
+        ball.vel_x = min_horizontal_speed * (1 if ball.vel_x >= 0 else -1)
+        ball.vel_x += random.choice([-1, 0, 1])
     ball._last_vel_x = ball.vel_x
 
     max_horizontal = ball.get_speed()
