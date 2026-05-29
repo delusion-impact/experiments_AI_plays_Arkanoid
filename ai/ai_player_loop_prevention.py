@@ -731,6 +731,12 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 self.loop_prevention_system["emergency_exit_count"] = 0
                 self.loop_prevention_system["emergency_hold_frames"] = 120
                 self.loop_prevention_system["emergency_hold_timer"] = 0
+                # ✅ Сбрасываем target в центр экрана при рестарте уровня
+                if hasattr(self, 'target_tracker'):
+                    self.target_tracker.reset_target_position()
+                    center = getattr(self, 'screen_width', 800) // 2
+                    self.target_tracker.set_target_position(center, "level_restart")
+
                 for key in list(self.loop_prevention_system.keys()):
                     if key.endswith("_detected"):
                         self.loop_prevention_system[key] = False
