@@ -55,7 +55,17 @@ def _run_restart_ai_processing(
             import traceback
             traceback.print_exc()
     if not getattr(sys, "frozen", False) and next_speed > 0:
-        print(f"[GAME RESTART] Скорость: {next_speed}  Кирпичей: {next_bricks}")
+        # Вычисляем количество кирпичей ИЗ НОВОГО состояния игры, а не из параметра.
+        # Параметр берется ДО генерации нового уровня (= 0 после победы).
+        actual_bricks = 0
+        if ai_player and hasattr(ai_player, 'current_game_state') and ai_player.current_game_state:
+            try:
+                actual_bricks = len(ai_player.current_game_state.remaining_bricks)
+            except Exception:
+                actual_bricks = next_bricks
+        else:
+            actual_bricks = next_bricks
+        print(f"[GAME RESTART] Скорость: {next_speed}  Кирпичей: {actual_bricks}")
         print()
 
 
@@ -198,7 +208,7 @@ def handle_game_restart_training(
             settings_manager.get_ball_speed() if settings_manager else 0)
     else:
         _next_speed = settings_manager.get_ball_speed() if settings_manager else 0
-    _next_bricks = BRICK_ROWS * BRICK_COLS  # Всегда 50 при рестарте, не len(bricks) который = 0 после победы
+    _next_bricks = len(bricks)
     threading.Thread(
         target=_run_restart_ai_processing,
         args=(ai_player, ai_result, is_victory, score, game_time_seconds, training_mode, _next_speed, _next_bricks),
