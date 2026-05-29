@@ -226,6 +226,22 @@ class PaddleMovementAdaptiveMixin:
         if emergency_loop_exit and emergency_enabled:
             return self._process_emergency_exit(current_x)
 
+        # ✅ EMERGENCY HOLD: временная фиксация цели (без потери мяча).
+        # Устанавливается PRE-TIMEOUT RESET при 3с без блоков.
+        # Каждый кадр обновляет hold_target = ТЕКУЩИЙ X мяча, чтобы paddle
+        # отслеживал мяч и не давал ему пролететь мимо.
+        hold_timer = self.loop_prevention_system.get("emergency_hold_timer", 0)
+        if hold_timer > 0:
+            self.loop_prevention_system["emergency_hold_timer"] = hold_timer - 1
+            if self.current_game_state:
+                ball_x = self.current_game_state.ball_position.x
+                target_pos = int(ball_x)
+                self.target_tracker.set_target_position(target_pos, "emergency_hold", self._logger, current_x)
+                movement = 1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+                if movement != 0:
+                    return movement
+                return 0
+
         paddle_y = self.current_game_state.paddle_position.y
         ball_lost = ball_y > paddle_y
 

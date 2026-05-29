@@ -359,10 +359,10 @@ def handle_paddle_top_bounce(
         ball._bounce_frame = 0
     ball._bounce_frame = frame_counter
 
-    # ✅ ИСПРАВЛЕНИЕ: Минимальный horizontal velocity — только при почти-вертикальном отскоке.
-    # Порог speed//10 (3 при speed=30): перезаписываются только |vel_x| < 3 (|offset| < 0.1).
-    # Все остальные отскоки сохраняют естественный угол из offset.
-    min_horizontal_speed = max(2, ball.get_speed() // 10)
+    # Минимальный horizontal velocity чтобы мяч не летел строго вертикально.
+    # Порог speed//10 недостаточен — при offset=0.033 vel_x=1 (почти вертикально).
+    # speed//2=15 при speed=30 даёт угол 26°, достаточный для выхода из потолка.
+    min_horizontal_speed = max(2, ball.get_speed() // 2)
     if abs(ball.vel_x) < min_horizontal_speed:
         direction = 1 if offset >= 0 else -1
         ball.vel_x = direction * min_horizontal_speed

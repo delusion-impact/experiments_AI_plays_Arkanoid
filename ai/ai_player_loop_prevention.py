@@ -712,12 +712,8 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 self.loop_prevention_system["emergency_target_position"] = None
                 self.loop_prevention_system["emergency_exit_count"] = 0
                 self.loop_prevention_system["emergency_hold_frames"] = 120
-
-                if hasattr(self, "_logger"):
-                    self._logger.debug(
-                        f"[LOOP PREVENTION] Сбит блок. Таймер сброшен. "
-                        f"Количество блоков: {old_brick_count} → {current_bricks_count}."
-                    )
+                # ✅ Сбрасываем emergency hold при сбитии блока
+                self.loop_prevention_system["emergency_hold_timer"] = 0
 
             else:
                 # ✅ Увеличение или равенство количества блоков = РЕСТАРТ УРОВНЯ
@@ -734,6 +730,7 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 self.loop_prevention_system["emergency_target_position"] = None
                 self.loop_prevention_system["emergency_exit_count"] = 0
                 self.loop_prevention_system["emergency_hold_frames"] = 120
+                self.loop_prevention_system["emergency_hold_timer"] = 0
                 for key in list(self.loop_prevention_system.keys()):
                     if key.endswith("_detected"):
                         self.loop_prevention_system[key] = False
@@ -770,37 +767,22 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         
         adaptive_timeout = max(LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC, min(LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC, adaptive_timeout))
         
-        # ✅ PRE-TIMEOUT RESET: Если мяч не бьёт блоки >3с — форсируем цель = X мяча,
-        # чтобы paddle перехватил мяч и сменил траекторию ДО таймаута/emergency exit.
-        # Также очищаем все флаги детекторов осцилляции, чтобы подавить
-        # ⚡ [LOOP DETECTOR] сообщения — они стреляют каждые несколько кадров,
-        # создавая шум, хотя pre-timeout уже решил проблему.
+        # ✅ PRE-TIMEOUT RESET: Если мяч не бьёт блоки >3с — фиксируем paddle у ball_x
+        # через emergency_hold_timer (20 кадров). За это время мяч отскакивает от paddle
+        # под естественным offset (потому что paddle стоит у ball_x, а не у landing_x).
+        # ВАЖНО: не используем target_tracker напрямую — _set_new_target перезаписывает его.
+        # emergency_hold блокирует _set_new_target на время hold_timer.
         if time_since_last_hit > 3.0 and bricks_remaining > 0 and self.current_game_state:
-            if hasattr(self, 'target_tracker'):
-                ball_x = self.current_game_state.ball_position.x
-                screen_width = getattr(self, 'screen_width', 800)
-                paddle_half = getattr(self, 'paddle_width', 120) // 2
-                target = int(ball_x)
-                target = max(paddle_half + 10, min(screen_width - paddle_half - 10, target))
-                self.target_tracker.set_target_position(target, "pre_timeout_reset")
-                self.loop_prevention_system["last_brick_hit_time"] = current_time
-                # ✅ Сбрасываем все детекторы осцилляции, чтобы подавить LOOP DETECTOR сообщения
-                detections_reset = 0
-                for key in list(self.loop_prevention_system.keys()):
-                    if key.endswith("_detected"):
-                        self.loop_prevention_system[key] = False
-                        detections_reset += 1
-                self.loop_prevention_system["emergency_loop_exit"] = False
-                self.loop_prevention_system["emergency_target_position"] = None
-                # Ставим кулдаун детекторов на 30 кадров (0.5с), чтобы не стреляли сразу
-                self.loop_prevention_system["strategy_change_cooldown"] = 30
-                self.loop_prevention_system["loop_exit_cooldown"] = 30
-                if hasattr(self, "_logger"):
-                    self._logger.info(
-                        f"[PRE-TIMEOUT RESET] Мяч не бьёт блоки {time_since_last_hit:.0f}с "
-                        f"(blocks={bricks_remaining}). Шлём paddle к мячу x={ball_x:.0f}. "
-                        f"Сброшено детекторов: {detections_reset}"
-                    )
+            self.loop_prevention_system["emergency_hold_timer"] = 20
+            self.loop_prevention_system["last_brick_hit_time"] = current_time
+            self.loop_prevention_system["emergency_loop_exit"] = False
+            self.loop_prevention_system["emergency_target_position"] = None
+            if hasattr(self, "_logger"):
+                self._logger.info(
+                    f"[PRE-TIMEOUT HOLD] Мяч не бьёт блоки {time_since_last_hit:.0f}с "
+                    f"(blocks={bricks_remaining}). Paddle следует за мячом. "
+                    f"hold=20 кадров."
+                )
 
         detected = time_since_last_hit > adaptive_timeout
         
@@ -994,8 +976,11 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             self.loop_prevention_system["emergency_loop_exit"] = True
             self.loop_prevention_system["emergency_target_position"] = emergency_target
             self.loop_prevention_system["emergency_hold_frames"] = 30
-            self.loop_prevention_system["loop_exit_cooldown"] = 30
-            self.loop_prevention_system["strategy_change_cooldown"] = 30
+            # ✅ УВЕЛИЧЕННЫЙ КУЛДАУН: 300 кадров (5 сек) вместо 30 (0.5 сек).
+            # Старый кулдаун давал emergency exit каждые 0.5с → терялись 3 жизни за 1.5с.
+            # 5 секунд между emergency — достаточно чтобы paddle отследил мяч и сбил блок.
+            self.loop_prevention_system["loop_exit_cooldown"] = 300
+            self.loop_prevention_system["strategy_change_cooldown"] = 300
             if hasattr(self, "_logger"):
                 self._logger.warning(
                     f"[LOOP PREVENTION] ОСЦИЛЛЯЦИЯ: {offset_desc} (paddle_x={paddle_x:.0f})"
