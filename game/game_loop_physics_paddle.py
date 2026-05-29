@@ -22,7 +22,6 @@ def check_paddle_collisions(
     paddle: Paddle,
     frame_counter: int,
     game_started: bool,
-    training_mode: bool,
     ai_player: Optional[AIPlayer],
     logger: Any,
 ) -> Tuple[bool, bool, bool]:
@@ -193,7 +192,6 @@ def handle_paddle_top_bounce(
     ball: Ball,
     paddle: Paddle,
     frame_counter: int,
-    training_mode: bool,
     ai_player: Optional[AIPlayer],
     logger: Any,
     bricks: list,
@@ -230,7 +228,7 @@ def handle_paddle_top_bounce(
             f"[GAME PHYSICS] ❌ Условие не пройдено! Регистрация пропущена!"
         )
 
-    if training_mode and ai_player is not None:
+    if ai_player is not None:
         ai_player.performance_logger.log_ball_paddle_positions(
             ball.rect.centerx,
             ball.rect.centery,
@@ -281,7 +279,7 @@ def handle_paddle_top_bounce(
             f"Мяч пролетает всю зону детекта за ОДИН КАДР! Это гарантированная потеря мяча!"
         )
 
-    if training_mode and ai_player is not None:
+    if ai_player is not None:
         try:
             predicted_landing_x = None
             if (
@@ -309,22 +307,29 @@ def handle_paddle_top_bounce(
             actual_paddle_x = paddle.rect.centerx
 
             if predicted_landing_x is not None:
-                prediction_error = abs(actual_ball_x - predicted_landing_x)
+                speed = ball.get_speed()
+                new_vel_x = int(offset * speed)
                 logger.info(
                     f"[BALL BOUNCE SUCCESS] [OK] Мяч успешно отскочил от платформы! "
-                    f"Фактическая позиция мяча: {actual_ball_x:.1f}px, "
-                    f"Предсказанная позиция: {predicted_landing_x:.1f}px, "
-                    f"Ошибка предсказания: {prediction_error:.1f}px, "
-                    f"Позиция платформы: {actual_paddle_x:.1f}px, "
-                    f"Смещение от центра: {offset:.2f}"
+                    f"Позиция мяча: {actual_ball_x:.1f}px, "
+                    f"Скорость мяча: вх({ball.vel_x:.0f},{ball.vel_y:.0f}) "
+                    f"исх({new_vel_x:.0f},{-speed:.0f}) speed={speed:.0f}, "
+                    f"offset={offset:.2f}, "
+                    f"Предсказано: {predicted_landing_x:.1f}px, "
+                    f"Ошибка: {prediction_error:.1f}px, "
+                    f"Платформа: {actual_paddle_x:.1f}px"
                 )
             else:
+                speed = ball.get_speed()
+                new_vel_x = int(offset * speed)
                 logger.info(
                     f"[BALL BOUNCE SUCCESS] [OK] Мяч успешно отскочил от платформы! "
-                    f"Фактическая позиция мяча: {actual_ball_x:.1f}px, "
-                    f"Предсказанная позиция: НЕ ДОСТУПНА, "
-                    f"Позиция платформы: {actual_paddle_x:.1f}px, "
-                    f"Смещение от центра: {offset:.2f}"
+                    f"Позиция мяча: {actual_ball_x:.1f}px, "
+                    f"Скорость мяча: вх({ball.vel_x:.0f},{ball.vel_y:.0f}) "
+                    f"исх({new_vel_x:.0f},{-speed:.0f}) speed={speed:.0f}, "
+                    f"offset={offset:.2f}, "
+                    f"Предсказано: НЕ ДОСТУПНА, "
+                    f"Платформа: {actual_paddle_x:.1f}px"
                 )
         except Exception as e:
             logger.debug(f"[BALL BOUNCE LOG ERROR] Ошибка логирования: {e}")
@@ -384,7 +389,7 @@ def handle_paddle_top_bounce(
     if ball.rect.bottom >= paddle.rect.top:
         ball.rect.centery = paddle.rect.top - ball_radius - 1
 
-    if training_mode and ai_player is not None:
+    if ai_player is not None:
         ai_result = {
             "action_type": "paddle_bounce",
             "success": True,
@@ -396,10 +401,6 @@ def handle_paddle_top_bounce(
 
         ai_player.learn_from_result(ai_result)
         ai_player._reevaluate_after_bounce()
-    else:
-        logger.debug(
-            f"[PHYSICS] NOT calling _reevaluate_after_bounce! training_mode={training_mode}, ai_player is not None={ai_player is not None}"
-        )
 
 
 def handle_ball_stuck(
@@ -407,13 +408,12 @@ def handle_ball_stuck(
     paddle: Paddle,
     frame_counter: int,
     game_started: bool,
-    training_mode: bool,
     ai_player: Optional[AIPlayer],
     logger: Any,
 ) -> None:
     if frame_counter <= 3:
         logger.debug(f"[AI DEBUG] Мяч прилип! Обрабатываем...")
-    if training_mode and ai_player is not None:
+    if ai_player is not None:
         ai_player.performance_logger.log_ball_paddle_positions(
             ball.rect.centerx,
             ball.rect.centery,
@@ -435,7 +435,7 @@ def handle_ball_stuck(
     if abs(ball.vel_x) < 2:
         ball.vel_x = random.choice([-ball.get_speed(), ball.get_speed()])
 
-    if training_mode and ai_player is not None:
+    if ai_player is not None:
         ai_player.performance_logger.log_ball_paddle_positions(
             ball.rect.centerx,
             ball.rect.centery,

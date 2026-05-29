@@ -113,7 +113,6 @@ def process_ball_physics_and_collisions(
         paddle,
         frame_counter,
         game_started,
-        training_mode,
         ai_player,
         logger,
     )
@@ -183,7 +182,6 @@ def process_ball_physics_and_collisions(
             paddle,
             frame_counter,
             game_started,
-            training_mode,
             ai_player,
             logger,
         )
@@ -194,7 +192,6 @@ def process_ball_physics_and_collisions(
             ball,
             paddle,
             frame_counter,
-            training_mode,
             ai_player,
             logger,
             bricks,

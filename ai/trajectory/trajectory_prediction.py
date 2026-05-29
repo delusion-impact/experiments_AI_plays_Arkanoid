@@ -28,12 +28,16 @@ from ai.config import PaddleConfig
 # Константы предсказания траектории
 DEFAULT_CACHE_MAX_SIZE: int = 200
 DEFAULT_GRAVITY: float = 0.5
-DEFAULT_MAX_POINTS: int = 120
+DEFAULT_MAX_POINTS: int = 500
 MAX_POINTS_FAST_BALL: int = 40
 MAX_POINTS_MEDIUM_BALL: int = 60
 MAX_POINTS_SLOW_BALL: int = 80
 MAX_POINTS_AFTER_BOUNCE: int = 80
 MAX_RELEVANT_POINTS_DEFAULT: int = 40
+
+# Минимальное количество точек симуляции, чтобы траектория гарантированно
+# достигала уровня платформы при любой скорости мяча
+MIN_SIMULATION_POINTS: int = 500
 
 # Пороги скорости мяча
 BALL_SPEED_FAST_THRESHOLD: float = 50.0
@@ -88,19 +92,22 @@ class TrajectoryPredictor:
     ) -> Optional[Point]:
         """
         Предсказывает точку пересечения мяча с платформой.
-        
+
         paddle_y — paddle.rect.centery (центр платформы по Y).
-        Фактическое столкновение: ball.rect.bottom >= paddle.rect.top.
-        В этот момент ball.rect.centery = paddle.rect.top - BALL_RADIUS
-            = paddle_y - PADDLE_HEIGHT//2 - BALL_RADIUS.
-        Корректируем paddle_y вниз на BALL_RADIUS, чтобы симуляция считала
-        пересечение на уровне центра мяча в момент касания платформы,
-        а не на уровне центра платформы (15px ниже реального столкновения).
+
+        Красная точка (точка падения) должна быть строго на уровне
+        верхней кромки платформы + радиус мяча, НЕ двигаться по
+        вертикали и НЕ находиться на стенах.
+
+        В игре коллизия происходит когда ball.rect.bottom >= paddle.rect.top.
+        В этот момент ball.rect.centery (симулируемый Y) находится на:
+            paddle.rect.top - BALL_RADIUS
+            = paddle_y - PADDLE_HEIGHT//2 - BALL_RADIUS
+
+        Корректируем paddle_y для симуляции, чтобы найти X пересечения
+        на правильном уровне Y.
         """
-        # ✅ ИСПРАВЛЕНИЕ ТОЧКИ ПАДЕНИЯ: смещаем Y на BALL_RADIUS (8px),
-        # т.к. коллизия происходит по ball.rect.bottom, а ball_position.y — центр мяча.
-        # Без этой корректировки точка падения рисуется на 15px ниже реальной коллизии.
-        paddle_y = paddle_y - BALL_RADIUS
+        paddle_top_y = paddle_y - PADDLE_HEIGHT // 2 - BALL_RADIUS
 
         ball_speed = abs(game_state.ball_velocity.y)
         bricks_count = (
@@ -112,7 +119,7 @@ class TrajectoryPredictor:
 
         # Выбор стратегии расчёта в зависимости от условий
         if bricks_count <= 1:
-            return self._full_trajectory_simulation(game_state, paddle_y)
+            return self._full_trajectory_simulation(game_state, paddle_top_y)
 
         if (
             ball_speed >= BALL_SPEED_FAST_THRESHOLD
@@ -120,7 +127,7 @@ class TrajectoryPredictor:
             and ball_y < ULTRA_FAST_BALL_HEIGHT
         ):
             return calculate_ultra_fast_intersection(
-                game_state, paddle_y, self.screen_width
+                game_state, paddle_top_y, self.screen_width
             )
 
         if (
@@ -129,10 +136,10 @@ class TrajectoryPredictor:
             and ball_y < FAST_BALL_HEIGHT
         ):
             return calculate_simple_intersection(
-                game_state, paddle_y, self.screen_width
+                game_state, paddle_top_y, self.screen_width
             )
 
-        return self._full_trajectory_simulation(game_state, paddle_y)
+        return self._full_trajectory_simulation(game_state, paddle_top_y)
 
     def predict_after_bounce_trajectory(
         self, game_state: GameState, bounce_point: Point, bounce_x: float
@@ -170,8 +177,16 @@ class TrajectoryPredictor:
     def get_optimized_trajectory(
         self, game_state: GameState, max_relevant_points: int = 40
     ) -> List[Point]:
-        """Получает оптимизированную траекторию, используя только нужные точки"""
-        full_trajectory = self.predict_trajectory(game_state)
+        """
+        Получает оптимизированную траекторию для визуализации.
+
+        Всегда симулирует достаточно точек, чтобы траектория достигала уровня
+        платформы (500 шагов), затем обрезает до max_relevant_points.
+        Результат: одинаковая длина зелёной линии при любой скорости мяча.
+        """
+        full_trajectory = self.predict_trajectory(
+            game_state, max_points=MIN_SIMULATION_POINTS
+        )
         if len(full_trajectory) <= max_relevant_points:
             return full_trajectory
         return full_trajectory[:max_relevant_points]
@@ -250,9 +265,12 @@ class TrajectoryPredictor:
             result = None
         else:
             # Находим точку пересечения с платформой.
-            # paddle_y уже скорректирован на BALL_RADIUS (в predict_paddle_intersection).
-            # Вместо поиска ближайшей точки (которая прыгает вверх-вниз на vel_y px)
-            # делаем ИНТЕРПОЛЯЦИЮ между двумя точками, между которыми мяч пересекает paddle_y.
+            # paddle_y = paddle_top_y = paddle.rect.top - BALL_RADIUS
+            #   = paddle.centery - PADDLE_HEIGHT//2 - BALL_RADIUS.
+            # Это уровень центра мяча в момент касания верхней кромки платформы.
+            # Точка пересечения (красная точка) ВСЕГДА на этом Y, не двигается
+            # по вертикали и не может находиться на стенах.
+            # Делаем ИНТЕРПОЛЯЦИЮ между двумя точками, между которыми мяч пересекает paddle_y.
             #
             # Траектория состоит из точек (x, y) на каждом шаге симуляции.
             # Ищем пару consecutive точек, где y переходит через paddle_y.
@@ -271,15 +289,22 @@ class TrajectoryPredictor:
             if best_interp is not None:
                 result = best_interp
             else:
-                # Fallback: ближайшая точка (если мяч не пересекает paddle_y никогда)
+                # Fallback: ближайшая точка (если мяч не пересекает paddle_y никогда).
+                # ⚠ ФИКС: Y точки принудительно равен paddle_y.
+                # Без этого фикса возвращается trajectory-точка с произвольным Y,
+                # и красная точка "летает" по стенам по вертикали.
                 best_point = None
                 best_dist = float("inf")
+                best_x = None
                 for pt in trajectory:
                     dist = abs(pt.y - paddle_y)
                     if dist < best_dist:
                         best_dist = dist
-                        best_point = pt
-                result = best_point
+                        best_x = pt.x
+                if best_x is not None and best_dist < PADDLE_HEIGHT * 4:
+                    result = Point(best_x, paddle_y)
+                else:
+                    result = None
 
         self._cache.store_intersection(cache_key, result)
         return result

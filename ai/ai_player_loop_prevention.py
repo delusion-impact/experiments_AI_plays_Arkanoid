@@ -919,8 +919,10 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         cooldown_active = self.loop_prevention_system["strategy_change_cooldown"] > 0
 
         # ✅ Детектор осцилляции платформы — если сработал, сбрасываем
-        # target и принудительно ставим платформу в центр экрана.
-        # Это разрывает цикл A↔B (162↔220, 377↔394).
+        # target и плавно смещаем платформу на ±30px от текущей позиции.
+        # ⚠ ФИКС v6.7: РАНЬШЕ был screen_center (400px) — гарантированный пролёт мяча.
+        # Теперь смещение на 30px достаточно чтобы сломать цикл A↔B,
+        # но платформа остаётся в районе траектории мяча.
         if self.loop_prevention_system.get("_paddle_oscillation_detected", False) or \
            self.loop_prevention_system.get("_position_alternation_detected", False) or \
            self.loop_prevention_system.get("_cluster_oscillation_detected", False) or \
@@ -937,22 +939,36 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
             self.loop_prevention_system["movement_history"].clear()
             if hasattr(self, 'target_tracker'):
                 self.target_tracker.reset_target_position()
-            screen_center = getattr(self, 'screen_width', 800) // 2
+            screen_width = getattr(self, 'screen_width', 800)
+            paddle_x = self.current_game_state.paddle_position.x if self.current_game_state else screen_width // 2
+
+            # ✅ Гипотеза #19: УДАР КРАЕМ ПЛАТФОРМЫ.
+            # При осцилляции рассчитываем точку падения и ставим платформу
+            # так, чтобы мяч ударился о КРАЙ (offset=0.88), получил
+            # максимальную горизонтальную скорость и ушёл к стене/блокам.
+            # Если расчёт не удался — fallback на +30px.
+            edge_hit_target = self._calculate_edge_hit_target()
+            if edge_hit_target is not None:
+                emergency_target = edge_hit_target
+                offset_desc = f"EDGE_HIT={emergency_target}px"
+            else:
+                offset_direction = -1 if self.loop_prevention_system.get("_paddle_oscillation_detected", False) else 1
+                offset_px = 30
+                emergency_target = int(paddle_x + offset_direction * offset_px)
+                emergency_target = max(0, min(screen_width, emergency_target))
+                offset_desc = f"±30px→{emergency_target}px"
             self.loop_prevention_system["emergency_loop_exit"] = True
-            self.loop_prevention_system["emergency_target_position"] = screen_center
-            # ✅ ИСПРАВЛЕНИЕ: Увеличено с 60 до 180 кадров (3 сек)
-            # 60 кадров (1 сек) недостаточно — после возврата к нормальной игре
-            # осцилляция возобновляется, что ведёт к повторному emergency exit
-            self.loop_prevention_system["emergency_hold_frames"] = 180
-            self.loop_prevention_system["loop_exit_cooldown"] = 180
-            self.loop_prevention_system["strategy_change_cooldown"] = 180
+            self.loop_prevention_system["emergency_target_position"] = emergency_target
+            self.loop_prevention_system["emergency_hold_frames"] = 30
+            self.loop_prevention_system["loop_exit_cooldown"] = 30
+            self.loop_prevention_system["strategy_change_cooldown"] = 30
             if hasattr(self, "_logger"):
                 self._logger.warning(
-                    f"[LOOP PREVENTION] ОСЦИЛЛЯЦИЯ/АЛЬТЕРНАЦИЯ ПЛАТФОРМЫ: принудительно ставим цель в центр ({screen_center}px)"
+                    f"[LOOP PREVENTION] ОСЦИЛЛЯЦИЯ: {offset_desc} (paddle_x={paddle_x:.0f})"
                 )
             print(
                 f"⚡⚡ [LOOP PREVENTION] OSCILLATION DETECTED: "
-                f"emergency_loop_exit=True target={screen_center}px"
+                f"emergency_target={emergency_target}px ({offset_desc})"
             )
             emergency_enabled = True
             try:
@@ -1185,6 +1201,68 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
                 return int(optimal_position + offset_direction * 30)
 
         return optimal_position
+
+    def _calculate_edge_hit_target(self) -> Optional[int]:
+        """
+        Гипотеза #19: рассчитывает позицию платформы для удара КРАЕМ.
+
+        Платформа ставится так, чтобы мяч попал в край (offset=±0.88),
+        а не в центр. После удара мяч получает vel_x = int(±0.88 * speed)
+        и уходит к стене/блокам, разрывая осцилляцию.
+
+        Если мяч летит вправо (vel_x >= 0) → бьём ПРАВЫМ краем →
+          отражение влево.
+        Если мяч летит влево (vel_x < 0) → бьём ЛЕВЫМ краем →
+          отражение вправо.
+
+        Returns:
+            Целевая позиция платформы для edge hit, или None если
+            расчёт невозможен.
+        """
+        if not self.current_game_state:
+            return None
+        if not hasattr(self, 'trajectory_predictor'):
+            return None
+
+        try:
+            intersection = self.trajectory_predictor.predict_paddle_intersection(
+                self.current_game_state,
+                self.current_game_state.paddle_position.y,
+            )
+            if intersection is None:
+                return None
+
+            landing_x = intersection.x
+            ball_vx = self.current_game_state.ball_velocity.x
+            paddle_width = getattr(self, 'paddle_width', 100)
+
+            # Отступ от центра: половина плавности * коэффициент 0.88
+            paddle_half = paddle_width // 2
+            offset_px = int(paddle_half * 0.88)
+
+            if ball_vx >= 0:
+                # Мяч вправо → ставимся ПРАВЕЕ центра landing_x
+                # (ball hits RIGHT edge → bounces LEFT)
+                target = int(landing_x) - offset_px
+            else:
+                # Мяч влево → ставимся ЛЕВЕЕ центра landing_x
+                # (ball hits LEFT edge → bounces RIGHT)
+                target = int(landing_x) + offset_px
+
+            screen_width = getattr(self, 'screen_width', 800)
+            target = max(self.paddle_width // 2, min(screen_width - self.paddle_width // 2, target))
+
+            if hasattr(self, "_logger"):
+                self._logger.info(
+                    f"[EDGE HIT #19] landing_x={landing_x:.0f} ball_vx={ball_vx:.1f} "
+                    f"offset={offset_px}px target={target}px"
+                )
+            return target
+
+        except Exception as e:
+            if hasattr(self, "_logger"):
+                self._logger.debug(f"[EDGE HIT #19] Ошибка расчёта: {e}")
+            return None
 
     def _find_most_distant_brick(self) -> Optional[Any]:
         """Находит самый дальний по Y кубик от платформы."""

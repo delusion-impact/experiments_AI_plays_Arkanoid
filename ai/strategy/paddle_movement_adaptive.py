@@ -253,19 +253,12 @@ class PaddleMovementAdaptiveMixin:
                     landing_x = intersection_point.x
 
                 optimal_x = int(landing_x)
-                # ✅ ИСПРАВЛЕНИЕ v5.2: Если после пересчёта target всё ещё равен current_x,
-                # но мяч находится далеко от платформы — используем ball_x напрямую.
-                # Это предотвращает BALL LOST с distance_to_optimal=0 (платформа стоит,
-                # так как думает что уже на месте, а мяч в 69px от неё).
-                if abs(optimal_x - current_x) < 2:
-                    ball_x = self.current_game_state.ball_position.x
-                    half_paddle = self.paddle_width // 4
-                    if abs(optimal_x - ball_x) > half_paddle:
-                        optimal_x = int(ball_x)
-                        self._logger.debug(
-                            f"[NEW TARGET] FORCE: ball_x={ball_x:.0f} далеко от current_x={current_x}, "
-                            f"используем ball_x как цель вместо {optimal_x}"
-                        )
+                # ❌ БАГ v5.2-5.20: перезапись target на ball_x при abs(optimal_x - current_x) < 2
+                # вызывала ОСЦИЛЛЯЦИЮ: paddle приезжает в точку падения, условие срабатывает,
+                # target = ball_x (текущая позиция мяча в полёте). Paddle едет за мячом,
+                # приезжает → условие снова TRUE → target = real_landing_x → 540↔660↔540↔660...
+                # Исправление: paddle достиг цели → НЕ МЕНЯТЬ цель. Мяч сам прилетит.
+                # (УДАЛЁН блок optimal_x = int(ball_x))
 
                 self._logger.debug(
                     f"[NEW TARGET] get_optimal_paddle_position вернул текущую позицию ({current_x}), "
@@ -342,26 +335,11 @@ class PaddleMovementAdaptiveMixin:
                     )
                 optimal_x = intermediate
 
-        # ✅ OSCILLATION DAMPING (Гипотеза D): ограничиваем изменение target
-        # относительно предыдущего установленного target. Не более ±50px за кадр.
-        # Это предотвращает осцилляцию 84↔724 (640px прыжок за 1 кадр).
-        # Работает как ДОПОЛНЕНИЕ к anti-overshoot — anti-overshoot ловит
-        # смену направления, damping ловит большие скачки В ЛЮБУЮ сторону.
-        if _last_target is not None:
-            _clamped = optimal_x
-            if optimal_x > _last_target + 50:
-                _clamped = _last_target + 50
-            elif optimal_x < _last_target - 50:
-                _clamped = _last_target - 50
-            if _clamped != optimal_x:
-                if self.current_game_state:
-                    self._logger.debug(
-                        f"[DAMPING] Ограничение target: "
-                        f"{_last_target:.0f} → {optimal_x:.0f} "
-                        f"(delta={optimal_x - _last_target:.0f}px). "
-                        f"Скорректировано: {_clamped:.0f}"
-                    )
-                optimal_x = _clamped
+        # ❌ DAMPING ОТКЛЮЧЁН (v6.7): ограничение ±50px/кадр искусственно замедляло платформу,
+        # хотя dynamic_multiplier=200.0 позволяет быть в любой точке за 1 кадр.
+        # При time_to_paddle < 5 платформа физически не успевала за сменой точки падения,
+        # что было основной причиной потери мяча в последних кадрах.
+        # Вместо damping используем anti-overshoot + защиту малых изменений (30px ниже).
 
         # ✅ ЗАЩИТА ЦЕЛИ ОТ МАЛЫХ ИЗМЕНЕНИЙ: если текущая цель уже установлена и новый optimal_x
         # отличается менее чем на 30px — сохраняем старую цель. Предотвращает осцилляцию
@@ -526,7 +504,28 @@ class PaddleMovementAdaptiveMixin:
         Returns:
             Смещение платформы или None, если позиция не зафиксирована
         """
-        # ✅ Emergency loop exit — проверяется ПЕРВЫМ, ДО is_target_set()!
+        # ✅ Гипотеза #19: УДАР КРАЕМ ПЛАТФОРМЫ — проверяется ПЕРВЫМ.
+        # Действует независимо от emergency_loop_exit_enabled.
+        # Когда loop prevention устанавливает edge_hit_target, платформа
+        # едет в эту позицию (landing_x ± half_paddle*0.88), чтобы мяч
+        # ударился о край и получил max горизонтальную скорость.
+        edge_hit_target = self.loop_prevention_system.get("edge_hit_target")
+        if edge_hit_target is not None:
+            distance = abs(edge_hit_target - current_x)
+            if distance <= 3:
+                self._logger.debug(
+                    f"[EDGE HIT #19] Достигнут edge_hit_target={edge_hit_target}, "
+                    f"ждём удар мяча. current_x={current_x}"
+                )
+                return 0
+            movement = 1 if edge_hit_target > current_x else -1
+            self._logger.debug(
+                f"[EDGE HIT #19] Движение к edge_hit_target={edge_hit_target}: "
+                f"dist={distance:.0f} dir={movement}"
+            )
+            return self._validate_movement(movement)
+
+        # ✅ Emergency loop exit — проверяется ДО is_target_set()!
         # Раньше emergency exit проверялся ПОСЛЕ is_target_set(), из-за чего после
         # reset_target_position() (вызванного wall check) is_target_set() возвращал False,
         # и emergency exit был мёртвым кодом (никогда не достижим).
@@ -582,12 +581,26 @@ class PaddleMovementAdaptiveMixin:
                 if ball_vel_y > 0 and distance_to_paddle_y > 0
                 else float("inf")
             )
-            # ⛔ Запись #13 отключена v6.6: платформа имеет мгновенную скорость,
-            # блокировка смены цели в последние 5 кадров мешает больше, чем помогает.
-            _too_close_to_recalc = False
+            # ✅ Запись #20: ЗАМОРОЗКА ЦЕЛИ при time_to_paddle < 5.
+            # Когда мяч за 3-5 кадров от платформы, любая смена цели (vel_x flip,
+            # wall bounce, brick bounce) гарантированно приводит к пролёту:
+            # платформа не успевает пересечь экран за 1-2 кадра.
+            # Блокируем только сброс цели (return None), но движение к
+            # текущей цели разрешено — платформа может доехать до цели.
             WALL_BOUNCE_THRESHOLD = 3.5
+            target_frozen = (
+                time_to_paddle != float("inf")
+                and 0 < time_to_paddle < 5
+                and self.target_tracker.is_target_set()
+            )
+            if target_frozen:
+                self._logger.debug(
+                    f"[FIXED TARGET FREEZE] time_to_paddle={time_to_paddle:.1f} < 5, "
+                    f"ЗАМОРОЖЕНА цель={self.target_tracker.get_target_position():.0f}."
+                    f"Сброс цели заблокирован до удара мяча."
+                )
 
-            if time_to_paddle != float("inf") and time_to_paddle > 0:
+            if time_to_paddle != float("inf") and time_to_paddle > 0 and not target_frozen:
                 if current_vel_x > 0:
                     wall_debounce_key = "_wall_check_debounce_right"
                     wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
@@ -653,7 +666,14 @@ class PaddleMovementAdaptiveMixin:
                 and isinstance(prev_saved_vel_x, (int, float))
                 and abs(current_vel_x - prev_saved_vel_x) > 1.0
             )
-            if vel_x_changed:
+            if vel_x_changed and not target_frozen:
+                # ✅ Сброс edge_hit_target после отскока мяча
+                if self.loop_prevention_system.get("edge_hit_target") is not None:
+                    self.loop_prevention_system["edge_hit_target"] = None
+                    self._logger.debug(
+                        f"[EDGE HIT #19] Сброшен edge_hit_target после bounce. "
+                        f"vel_x {prev_saved_vel_x:.1f} -> {current_vel_x:.1f}"
+                    )
                 self._logger.debug(
                     f"[FIXED TARGET] Траектория изменилась: vel_x {prev_saved_vel_x:.1f} -> {current_vel_x:.1f}, "
                     f"сбрасываем цель для пересчета"
@@ -687,7 +707,7 @@ class PaddleMovementAdaptiveMixin:
                                 "[FIXED TARGET] Обнаружен отскок от блока! Сбрасываем зафиксированную цель"
                             )
 
-            if self.target_tracker.check_wall_bounce(current_vel_x):
+            if not target_frozen and self.target_tracker.check_wall_bounce(current_vel_x):
                 # ✅ [HYPOTHESIS #1] Отскок от стены обнаружен — сбрасываем цель
                 # принудительно (force=True, игнорируя 50ms debounce).
                 # Без этого reset _set_new_target видит is_target_set()=True
@@ -696,11 +716,11 @@ class PaddleMovementAdaptiveMixin:
                 self.target_tracker.reset_target_position(force=True)
                 self.target_tracker.update_saved_velocity(current_vel_x)
                 return None
-            elif brick_bounce_detected_here:
+            elif not target_frozen and brick_bounce_detected_here:
                 self.target_tracker.update_saved_velocity(current_vel_x)
                 return None
 
-        if self.target_tracker.is_target_set():
+        if not target_frozen and self.target_tracker.is_target_set():
             brick_bounce_detected_immediate = self._detect_brick_bounce()
 
             if brick_bounce_detected_immediate:
@@ -712,7 +732,7 @@ class PaddleMovementAdaptiveMixin:
                 return None
 
         last_vel_y = self.separation_zone_tracker.last_ball_vel_y
-        if last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
+        if not target_frozen and last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
             self._logger.debug(
                 "[FIXED TARGET] [EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы! "
                 "vel_y изменился с {last_vel_y:.1f} (вниз) на {ball_vel_y:.1f} (вверх)"
@@ -859,7 +879,7 @@ class PaddleMovementAdaptiveMixin:
             # Если saved_vel_x отличается от current_vel_x — сбрасываем цель
             # принудительно, чтобы _set_new_target пересчитал её.
             saved_vx = self.target_tracker.get_saved_velocity()
-            if saved_vx is not None and current_vel_x is not None:
+            if saved_vx is not None and current_vel_x is not None and not target_frozen:
                 vel_x_divergence = abs(current_vel_x - saved_vx)
                 if vel_x_divergence > 1.0:
                     self._logger.warning(
