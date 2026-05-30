@@ -18,6 +18,7 @@
 import json
 import logging
 import os
+import shutil
 import sys
 from pathlib import Path
 from typing import Dict, Any, Optional
@@ -373,8 +374,18 @@ def get_settings_file_path() -> str:
         # В exe файле ресурсы уже встроены, не создаем каталог .resources
         # Сохраняем файл настроек напрямую в директории exe файла
         if getattr(sys, "frozen", False):
-            # В exe файле сохраняем напрямую в директории exe
             settings_path = os.path.join(game_dir, "settings.json")
+            # Если файла настроек еще нет рядом с exe, извлекаем из встроенных ресурсов
+            if not os.path.exists(settings_path):
+                meipass_path = os.path.join(sys._MEIPASS, "settings.json")  # type: ignore[attr-defined]
+                if os.path.exists(meipass_path):
+                    try:
+                        shutil.copy2(meipass_path, settings_path)
+                        logger.info(f"Файл настроек извлечен из exe: {settings_path}")
+                    except (OSError, PermissionError) as e:
+                        logger.warning(f"Не удалось извлечь settings.json: {e}")
+                        # Пробуем читать напрямую из sys._MEIPASS
+                        settings_path = meipass_path
         else:
             # В режиме разработки game_dir уже содержит путь к .resources/
             # Используем его напрямую, не добавляя еще один .resources/
