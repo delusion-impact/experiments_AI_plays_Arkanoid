@@ -4,19 +4,22 @@
 Содержит функции для отрисовки игровых объектов, UI и обновления экрана.
 """
 
+from __future__ import annotations
+
 import pygame  # pyright: ignore[reportMissingImports]
-from typing import Optional, Any
+from typing import Optional, Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ai.ai_player import AIPlayer
 
 try:
     from .game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, BALL_SIZE
     from .game_models import Ball, Paddle
     from .game_rendering import draw_bricks, draw_hud
-    from ai.ai_player import AIPlayer
 except ImportError:
     from game.game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
     from game.game_models import Ball, Paddle
     from game.game_rendering import draw_bricks, draw_hud
-    from ai.ai_player import AIPlayer
 
 
 def render_game_frame(

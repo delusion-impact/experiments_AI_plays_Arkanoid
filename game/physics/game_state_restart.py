@@ -104,11 +104,8 @@ def handle_game_restart_training(
         ai_player, is_victory, bricks, score, game_start_time, lives_left, training_mode
     )
 
-    try:
-        ai_player.performance_metrics["games_played"] += 1
-        print(f"[GAME COUNTER] games_played: {ai_player.performance_metrics['games_played']}")
-    except Exception as e:
-        print(f"[GAME COUNTER ERROR] {e}")
+    # games_played инкрементируется внутри ai_player.on_game_end (вызывается из handle_training_result)
+    # Дублирующий инкремент здесь УДАЛЁН — он приводил к двойному счёту игр.
 
     ai_player._reset_game_state_trackers()
 

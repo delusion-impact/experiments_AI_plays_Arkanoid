@@ -102,6 +102,10 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
 
         super().on_game_end(success, final_score, game_duration, training_mode=training_mode)
 
+        self.performance_metrics["game_session_counter"] = self.performance_metrics.get("game_session_counter", 0) + 1
+        if hasattr(self, "_save_performance_metrics"):
+            self._save_performance_metrics()
+
         self._reset_current_game_stats()
         self._reset_game_state_trackers()
 

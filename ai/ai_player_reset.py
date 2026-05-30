@@ -4,11 +4,14 @@
 Содержит методы для сброса состояния AI и сохранения/загрузки данных обучения.
 """
 
+import json
+import os
 import time
 
 from ai.ai_player_protocol import AIPlayerProtocol
 
 from .exceptions import DataError, LearningError
+from .platform_utils import get_ai_directory
 
 
 class AIPlayerResetMixin(AIPlayerProtocol):
@@ -235,6 +238,33 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         except LearningError as e:
             self._logger.error(f"Ошибка системы обучения: {e}", exc_info=True)
 
+    def _get_performance_metrics_path(self) -> str:
+        ai_dir = get_ai_directory()
+        return os.path.join(ai_dir, "performance_metrics.json")
+
+    def _save_performance_metrics(self) -> None:
+        try:
+            path = self._get_performance_metrics_path()
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(self.performance_metrics, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            self._logger.error(f"Ошибка сохранения performance_metrics: {e}")
+
+    def _load_performance_metrics(self) -> None:
+        try:
+            path = self._get_performance_metrics_path()
+            if os.path.isfile(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    for k, v in loaded.items():
+                        if k in self.performance_metrics:
+                            self.performance_metrics[k] = v
+                    self._logger.info(f"performance_metrics загружены: games={self.performance_metrics.get('game_session_counter')}")
+        except Exception as e:
+            self._logger.error(f"Ошибка загрузки performance_metrics: {e}")
+
     def _reset_current_game_stats(self) -> None:
         """
         Сбрасывает статистику текущей игры перед началом нового раунда.
@@ -257,10 +287,6 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         **kwargs,
     ) -> None:
         try:
-            self.performance_metrics["game_session_counter"] += 1
-
-            # ⛔ Скорость НЕ увеличивается здесь — это дублирует on_game_end
-            # из ai_player_learning_core_part2.py (там уже +1). Убрано.
             if is_victory and game_duration > 0:
                 current_best = self.performance_metrics.get("best_time_50_bricks")
                 if current_best is None or game_duration < current_best:
@@ -272,10 +298,9 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             self.performance_metrics["total_score"] += final_score
 
             self._logger.debug(
-                f"[GAME END] Игра завершена. game_session={self.performance_metrics['game_session_counter']}, "
+                f"[GAME END] Игра завершена. game_session={self.performance_metrics.get('game_session_counter', 0)}, "
                 f"victory={is_victory}, score={final_score}, duration={game_duration:.1f}s"
             )
-
         except Exception as e:
             self._logger.error(
                 f"Ошибка при обработке завершения игры: {e}", exc_info=True

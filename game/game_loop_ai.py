@@ -4,9 +4,14 @@
 Содержит функции для обновления состояния AI, управления платформой и обучения.
 """
 
+from __future__ import annotations
+
 import time
 import pygame  # pyright: ignore[reportMissingImports]
-from typing import Tuple, Optional, Any
+from typing import Tuple, Optional, Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ai.ai_player import AIPlayer
 
 try:
     from .game_config import (
@@ -21,7 +26,6 @@ try:
         BALL_SPEED_MAX,
     )
     from .game_models import Ball, Paddle
-    from ai.ai_player import AIPlayer
     from ai.reaction_time_metrics import integrate_with_game_state
 except ImportError:
     from game.game_config import (
@@ -36,7 +40,6 @@ except ImportError:
         BALL_SPEED_MAX,
     )
     from game.game_models import Ball, Paddle
-    from ai.ai_player import AIPlayer
     from ai.reaction_time_metrics import integrate_with_game_state
 
 

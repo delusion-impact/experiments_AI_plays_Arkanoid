@@ -20,6 +20,8 @@ import threading
 import time
 from typing import Any, Dict, List, Optional
 
+from ..platform_utils import _extract_bundled_ai_files
+
 # ============================================================================
 # Async Logger - Основная обёртка для асинхронного логирования
 # ============================================================================
@@ -141,6 +143,7 @@ def _get_ai_directory() -> str:
                 os.makedirs(ai_dir, exist_ok=True)
             except (OSError, PermissionError):
                 pass
+            _extract_bundled_ai_files(ai_dir)
             return ai_dir
     except (OSError, TypeError, ValueError):
         pass
@@ -152,6 +155,7 @@ def _get_ai_directory() -> str:
         os.makedirs(ai_dir, exist_ok=True)
     except (OSError, PermissionError):
         pass
+    _extract_bundled_ai_files(ai_dir)
     return ai_dir
 
 

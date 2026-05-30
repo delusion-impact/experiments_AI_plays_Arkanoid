@@ -4,13 +4,18 @@
 Содержит функции для инициализации pygame, создания объектов игры и настройки начального состояния.
 """
 
+from __future__ import annotations
+
 import os
 import sys
 import time
 import random
 import math
 import pygame  # pyright: ignore[reportMissingImports]
-from typing import Tuple, Optional, Any
+from typing import Tuple, Optional, Any, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ai.ai_player import AIPlayer
 
 try:
     from .game_config import (
@@ -26,7 +31,6 @@ try:
     from .game_models import Paddle, Ball
     from .game_utils import build_bricks, create_ai_player, resource_path
     from .settings import SettingsManager
-    from ai.ai_player import AIPlayer
 except ImportError:
     from game.game_config import (
         SCREEN_WIDTH,
@@ -41,7 +45,6 @@ except ImportError:
     from game.game_models import Paddle, Ball
     from game.game_utils import build_bricks, create_ai_player, resource_path
     from game.settings import SettingsManager
-    from ai.ai_player import AIPlayer
 
 
 def initialize_pygame() -> (
@@ -259,33 +262,10 @@ def setup_ai_player_for_training(
     if hasattr(ai_player, "performance_metrics"):
         ai_player.performance_metrics["current_ball_speed"] = ball_speed
 
-    # ⛔ Убрано: сообщение "Режим обучения: Игра запущена..." не нужно в консоли
-
-    # Предзагрузка LearningSystem в отдельном потоке с таймаутом 3 секунды.
-    # Если импорт sklearn/numpy/scipy зависает (известная проблема на Python 3.14),
-    # игра запускается без предзагрузки — библиотеки загрузятся лениво при первом
-    # learn_from_result (с возможной паузой в 1-3 кадра, но без краша на старте).
-    import threading
-    _preload_done = [False]
-
-    def _preload_task():
-        try:
-            from ai.lazy_learning_system import get_lazy_learning_system
-            get_lazy_learning_system()
-            _preload_done[0] = True
-        except Exception:
-            pass
-
-    _t = threading.Thread(target=_preload_task, daemon=True)
-    _t.start()
-    if not getattr(sys, "frozen", False):
-        print("[STARTUP] Предзагрузка LearningSystem... (press Ctrl+C to skip)")
-    try:
-        _t.join(timeout=3.0)
-    except KeyboardInterrupt:
-        pass
-    if not _preload_done[0] and not getattr(sys, "frozen", False):
-        print("[STARTUP] Предзагрузка LearningSystem пропущена (будет загружена лениво)")
+    # ⛔ Убрано: предзагрузка LearningSystem в отдельном потоке.
+    # В EXE sklearn/numpy загружаются 3-30 секунд. Даже в фоновом потоке
+    # они конкурируют за GIL с главным циклом, вызывая тормоза в первые секунды игры.
+    # LearningSystem загрузится лениво при первом learn_from_result.
 
 
 def start_background_music(sound_enabled: bool, settings_manager: Any = None) -> None:

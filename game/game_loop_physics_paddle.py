@@ -375,6 +375,31 @@ def handle_paddle_top_bounce(
         ball.vel_x += random.choice([-1, 0, 1])
     ball._last_vel_x = ball.vel_x
 
+    # ✅ FIX #2: Пустые отскоки — принудительно УВЕЛИЧИВАЕМ горизонтальную скорость
+    # до гарантированно достаточной (min_horizontal_speed + случайный запас),
+    # чтобы мяч не летел почти вертикально и мог задеть кирпичи.
+    if ai_player is not None and hasattr(ai_player, "empty_bounce_tracker"):
+        empty = ai_player.empty_bounce_tracker.get("consecutive_empty_bounces", 0)
+        if empty > 2:
+            min_h = max(2, ball.get_speed() // 2)
+            required_h = min_h + random.randint(3, 6)
+            direction = 1 if ball.vel_x >= 0 else -1
+            prev_x = ball.vel_x
+            ball.vel_x = direction * required_h
+            ball._last_vel_x = ball.vel_x
+            import logging
+            logging.getLogger("bounce_debug").warning(
+                f"[EMPTY BOUNCE FORCE] empty={empty}, "
+                f"vel_x {prev_x} -> {ball.vel_x}"
+            )
+            # Сбрасываем счётчик — не штрафуем повторно за этот же отскок
+            ai_player.empty_bounce_tracker["consecutive_empty_bounces"] = 0
+            import logging
+            logging.getLogger("bounce_debug").warning(
+                f"[EMPTY BOUNCE FORCE] empty={empty}, "
+                f"vel_x {prev_x} -> {ball.vel_x}"
+            )
+
     max_horizontal = ball.get_speed()
     ball.vel_x = max(-max_horizontal, min(max_horizontal, ball.vel_x))
 
@@ -390,6 +415,12 @@ def handle_paddle_top_bounce(
     ball_radius = BALL_SIZE // 2
     if ball.rect.bottom >= paddle.rect.top:
         ball.rect.centery = paddle.rect.top - ball_radius - 1
+
+    # Запоминаем точку отскока от платформы для диагностики (флаг Space)
+    ball.last_bounce_type = "paddle"
+    ball.last_bounce_x = ball.rect.centerx
+    ball.last_bounce_y = paddle.rect.top
+    ball.last_bounce_frame = frame_counter
 
     if ai_player is not None:
         ai_result = {

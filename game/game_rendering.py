@@ -2,8 +2,13 @@
 Функции отрисовки для игры Арканоид.
 """
 
-from typing import List, Tuple, Optional
+from __future__ import annotations
+
+from typing import List, Tuple, Optional, TYPE_CHECKING
 import pygame  # pyright: ignore[reportMissingImports]
+
+if TYPE_CHECKING:
+    from ai.ai_player import AIPlayer
 
 # ✅ Глобальный счётчик для отладочного вывода раз в 5 секунд
 _HUD_DEBUG_LAST_OUTPUT = 0.0
@@ -18,7 +23,6 @@ try:
         BALL_SIZE,
     )
     from .game_models import Ball
-    from ai.ai_player import AIPlayer
 except ImportError:
     from game.game_config import (
         BRICK_COLS,
@@ -29,7 +33,6 @@ except ImportError:
         BALL_SIZE,
     )
     from game.game_models import Ball
-    from ai.ai_player import AIPlayer
 
 
 def draw_bricks(screen: pygame.Surface, bricks: List[pygame.Rect]) -> None:

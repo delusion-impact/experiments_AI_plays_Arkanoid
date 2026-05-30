@@ -346,6 +346,15 @@ def main() -> None:
     # Завершаем настройку игры перед входом в основной цикл используя модуль game_loop_initialization
     game_started = True  # Игра начинается сразу
     render_loading_message(screen, "Настройка AI-игрока (загрузка библиотек)...", font)
+    # Принудительная загрузка LearningSystem на старте (в главном потоке),
+    # чтобы избежать 5-секундного фриза посередине игры при первом learn_from_result.
+    # В EXE импорт sklearn/numpy требует распаковки нативных DLL и длится 3-5 секунд.
+    if training_mode and ai_player is not None:
+        try:
+            from ai.lazy_learning_system import get_lazy_learning_system
+            get_lazy_learning_system()
+        except Exception:
+            pass
     finalize_game_setup(
         ball,
         paddle,
@@ -398,7 +407,7 @@ def main() -> None:
 
         # КРИТИЧНО: Обработка событий должна быть первой и всегда выполняться
         events = pygame.event.get()
-        running, exit_game, toggle_music = process_keyboard_events(events)
+        running, exit_game, toggle_music, user_flag_undesirable = process_keyboard_events(events)
 
         # Обработка переключения музыки (временное, не меняет настройки в файле)
         if toggle_music:
@@ -411,6 +420,34 @@ def main() -> None:
         if exit_game:
             pygame.quit()
             return
+
+        # Пользователь нажал Space — флаг нежелательного поведения
+        if user_flag_undesirable:
+            msg = (
+                f"[USER FLAG] НЕЖЕЛАТЕЛЬНОЕ ПОВЕДЕНИЕ (Space) кадр={frame_counter} | "
+                f"Ракетка: x={paddle.rect.x} y={paddle.rect.y} cx={paddle.rect.centerx} | "
+                f"Мяч: cx={ball.rect.centerx} cy={ball.rect.centery} "
+                f"vx={ball.vel_x} vy={ball.vel_y} speed={ball.get_speed()} | "
+                f"Отскок: type={ball.last_bounce_type} "
+                f"pos=({ball.last_bounce_x},{ball.last_bounce_y}) f={ball.last_bounce_frame} | "
+                f"score={score} lives={lives_left} bricks={len(bricks)}"
+            )
+            print(msg)
+            if ai_player is not None:
+                if hasattr(ai_player, "_logger") and ai_player._logger:
+                    ai_player._logger.warning(msg)
+                if hasattr(ai_player, "performance_logger"):
+                    ai_player.performance_logger.log_ball_paddle_positions(
+                        ball.rect.centerx,
+                        ball.rect.centery,
+                        ball.vel_x,
+                        ball.vel_y,
+                        paddle.rect.x,
+                        paddle.rect.y,
+                        paddle.rect.width,
+                        paddle.rect.height,
+                        "USER_FLAG_UNDESIRABLE_BEHAVIOR",
+                    )
 
         # Отладочное сообщение только в первых 3 кадрах
         if frame_counter <= 3:

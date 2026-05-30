@@ -6,6 +6,7 @@
 """
 
 import os
+import shutil
 import sys
 
 
@@ -37,6 +38,50 @@ def is_frozen() -> bool:
     return False
 
 
+_SENTINEL_FILE = ".extracted"
+_KNOWN_DATA_FILES = [
+    "models/ai_model.json",
+    "analysis/all_game_results.json",
+]
+
+
+def _extract_bundled_ai_files(ai_dir: str) -> None:
+    """
+    Копирует встроенные AI-файлы из sys._MEIPASS в целевую директорию.
+    Копирует только известные data-файлы (не .py), которых ещё нет в target.
+    Выполняется однократно — при повторных вызовах пропускает копирование.
+    """
+    sentinel = os.path.join(ai_dir, _SENTINEL_FILE)
+    if os.path.isfile(sentinel):
+        return
+
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass is None:
+        return
+    src = os.path.join(meipass, "ai")
+    if not os.path.isdir(src):
+        return
+
+    for rel_path in _KNOWN_DATA_FILES:
+        src_file = os.path.join(src, rel_path)
+        if not os.path.isfile(src_file):
+            continue
+        dst_file = os.path.join(ai_dir, rel_path)
+        if os.path.isfile(dst_file):
+            continue
+        os.makedirs(os.path.dirname(dst_file), exist_ok=True)
+        try:
+            shutil.copy2(src_file, dst_file)
+        except (OSError, PermissionError):
+            pass
+
+    try:
+        with open(sentinel, "w") as f:
+            f.write("1")
+    except (OSError, PermissionError):
+        pass
+
+
 def get_ai_directory() -> str:
     """
     Определяет каталог для AI файлов (логи и модели).
@@ -60,6 +105,7 @@ def get_ai_directory() -> str:
                 os.makedirs(ai_dir, exist_ok=True)
             except (OSError, PermissionError):
                 pass
+            _extract_bundled_ai_files(ai_dir)
             return ai_dir
     except (OSError, TypeError, ValueError):
         pass
@@ -71,4 +117,5 @@ def get_ai_directory() -> str:
         os.makedirs(ai_dir, exist_ok=True)
     except (OSError, PermissionError):
         pass
+    _extract_bundled_ai_files(ai_dir)
     return ai_dir

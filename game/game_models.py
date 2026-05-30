@@ -73,8 +73,16 @@ class Ball:
     _bounce_frame: int = field(default=0)
     _wall_bounce_count: int = field(default=0)
 
+    # Отслеживание последних отскоков для диагностики (флаг Space)
+    last_bounce_type: str = field(default="none")   # "wall", "ceiling", "paddle", "none"
+    last_bounce_x: int = field(default=0)
+    last_bounce_y: int = field(default=0)
+    last_bounce_frame: int = field(default=-1)
+    _debug_update_count: int = field(default=0)     # внутренний счётчик вызовов update()
+
     def update(self) -> None:
         """Обновляет позицию мяча и обрабатывает столкновения со стенами."""
+        self._debug_update_count += 1
         ball_radius: int = BALL_SIZE // 2
         min_center_x: int = ball_radius
         max_center_x: int = SCREEN_WIDTH - ball_radius
@@ -87,9 +95,15 @@ class Ball:
         if new_center_x < min_center_x:
             new_center_x = min_center_x
             self.vel_x *= -1
+            self.last_bounce_type = "wall"
+            self.last_bounce_x = new_center_x
+            self.last_bounce_y = self.rect.centery
         elif new_center_x > max_center_x:
             new_center_x = max_center_x
             self.vel_x *= -1
+            self.last_bounce_type = "wall"
+            self.last_bounce_x = new_center_x
+            self.last_bounce_y = self.rect.centery
 
         self.rect.centerx = new_center_x
 
@@ -98,6 +112,10 @@ class Ball:
             new_center_y = min_center_y
             self.vel_y *= -1
             self._wall_bounce_count = 0
+            self.last_bounce_type = "ceiling"
+            self.last_bounce_x = self.rect.centerx
+            self.last_bounce_y = min_center_y
+            self.last_bounce_frame = self._debug_update_count
             # При столкновении корректируем позицию до границы
             self.rect.centery = min_center_y
         else:

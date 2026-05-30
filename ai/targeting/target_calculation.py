@@ -118,14 +118,15 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         # Цикл повторялся каждый кадр → платформа осциллировала.
         # Теперь режим точности работает, но текущая цель НЕ сбрасывается.
         # Сброс цели выполняется ТОЛЬКО в reset_target_position() или set_target_position().
-        if (
-            self.empty_bounce_tracker["consecutive_empty_bounces"]
-            >= self.empty_bounce_tracker["max_empty_bounces"]
-        ):
+        empty_bounces = self.empty_bounce_tracker.get("consecutive_empty_bounces", 0)
+        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0)
+        max_empty = self.empty_bounce_tracker.get("max_empty_bounces", 3)
+        if empty_bounces >= max_empty or ceiling_bounces > 5:
             precision_priority = True
+            trigger_source = "empty" if empty_bounces >= max_empty else f"ceiling({ceiling_bounces})"
             self._logger.warning(
-                f"[EMPTY BOUNCE RESET] Сброс цели после {self.empty_bounce_tracker['consecutive_empty_bounces']} "
-                f"отбитий в пустоту. Платформа продолжит движение к нормальной цели."
+                f"[EMPTY BOUNCE RESET] Сброс цели после {empty_bounces} пустых "
+                f"({trigger_source}). Платформа продолжит движение к нормальной цели."
             )
 
         if precision_priority:

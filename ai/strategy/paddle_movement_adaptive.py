@@ -61,6 +61,13 @@ class PaddleMovementAdaptiveMixin:
         Returns:
             Смещение платформы или None, если цель не установлена
         """
+        # Если ANTI-STUCK недавно сбросил цель — не устанавливаем новую,
+        # даём платформе остаться на месте, а не бежать за устаревшим target.
+        anti_stuck_cd = self.loop_prevention_system.get("_anti_stuck_cooldown", 0)
+        if anti_stuck_cd > 0:
+            self._logger.debug(f"[SET NEW TARGET BLOCKED] anti_stuck_cooldown={anti_stuck_cd}, ждём пересчёта")
+            return None
+
         separation_zone_start = zones["separation_zone_start"]
         paddle_zone_start = zones["paddle_zone_start"]
         in_separation_zone = (
@@ -543,6 +550,12 @@ class PaddleMovementAdaptiveMixin:
             )
             return self._validate_movement(movement)
 
+        # ✅ Anti-stuck cooldown: если ANTI-STUCK недавно сбросил цель (последние 5 кадров),
+        # блокируем emergency loop exit — он снова установит неправильную цель.
+        anti_stuck_cooldown = self.loop_prevention_system.get("_anti_stuck_cooldown", 0)
+        if anti_stuck_cooldown > 0:
+            self.loop_prevention_system["_anti_stuck_cooldown"] = anti_stuck_cooldown - 1
+
         # ✅ Emergency loop exit — проверяется ДО is_target_set()!
         # Раньше emergency exit проверялся ПОСЛЕ is_target_set(), из-за чего после
         # reset_target_position() (вызванного wall check) is_target_set() возвращал False,
@@ -551,7 +564,7 @@ class PaddleMovementAdaptiveMixin:
         emergency_enabled = True
         if hasattr(self, '_get_setting'):
             emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
-        if emergency_loop_exit and emergency_enabled:
+        if emergency_loop_exit and emergency_enabled and anti_stuck_cooldown == 0:
             return self._process_emergency_exit(current_x)
 
         if not self.target_tracker.is_target_set():
@@ -599,6 +612,32 @@ class PaddleMovementAdaptiveMixin:
                 if ball_vel_y > 0 and distance_to_paddle_y > 0
                 else float("inf")
             )
+            # ✅ FIX #1: Анти-залипание. Проверяем что мяч УЖЕ ПРОШЁЛ МИМО цели
+            # и удаляется от неё (vel_x указывает В СТОРОНУ от цели).
+            # НЕ срабатывает когда мяч летит к стене — цель на противоположной
+            # стороне экрана это КОРРЕКТНО (ожидание отскока от стены).
+            if (
+                self.target_tracker.is_target_set()
+                and ball_vel_y > 0
+                and distance_to_paddle_y > 50
+                and time_to_paddle > 2
+            ):
+                target_pos_check = self.target_tracker.get_target_position()
+                if target_pos_check is not None:
+                    # Мяч прошёл мимо цели: ball_x > target при vel_x > 0 (удаление вправо)
+                    # или ball_x < target при vel_x < 0 (удаление влево)
+                    ball_past_target = (current_vel_x > 0 and ball_x > target_pos_check + 30) or \
+                                       (current_vel_x < 0 and ball_x < target_pos_check - 30)
+                    if ball_past_target:
+                        self._logger.warning(
+                            f"[ANTI-STUCK] Мяч прошёл мимо цели и удаляется! "
+                            f"ball_x={ball_x:.0f} vel_x={current_vel_x:.1f} "
+                            f"target={target_pos_check:.0f}. Сброс цели."
+                        )
+                        self.target_tracker.reset_target_position()
+                        self.loop_prevention_system["_anti_stuck_cooldown"] = 5
+                        return None
+
             # ✅ Запись #20: ЗАМОРОЗКА ЦЕЛИ при time_to_paddle < 5.
             # Когда мяч за 3-5 кадров от платформы, любая смена цели (vel_x flip,
             # wall bounce, brick bounce) гарантированно приводит к пролёту:

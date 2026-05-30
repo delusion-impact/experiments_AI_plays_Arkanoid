@@ -349,6 +349,16 @@ class AIPlayer(
         # PaddleMovementStrategy для стратегии движения (инициализируется позже, так как требует функции)
         self.paddle_movement_strategy: Optional[PaddleMovementStrategy] = None
 
+        # Загружаем сохранённые метрики производительности (best и т.д.)
+        self._load_performance_metrics()
+        # Сбрасываем счётчики сессий при каждом запуске — они показывают прогресс "за эту сессию"
+        self.performance_metrics["game_session_counter"] = 1
+        self.performance_metrics["games_played"] = 0
+        self.performance_metrics["games_won"] = 0
+        self.performance_metrics["total_score"] = 0
+        self.performance_metrics["best_efficiency"] = 0.0
+        self.performance_metrics["best_time_50_bricks"] = None
+
     # Методы _validate_dimensions, _get_env_bool, _cleanup_old_logs, _setup_logging
     # теперь в ai_player_init.py
 

@@ -345,14 +345,9 @@ def _run_loss_ai_processing(ai_player: Any, ai_result: dict, score: int, game_ti
             print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
             import traceback
             traceback.print_exc()
-    try:
-        if hasattr(ai_player, "on_game_end"):
-            ai_player.on_game_end(False, score, game_time_seconds, training_mode=training_mode)
-    except Exception as e:
-        if not getattr(sys, "frozen", False):
-            print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
-            import traceback
-            traceback.print_exc()
+    # ⛔ on_game_end НЕ вызывается здесь — дублирует вызов из _run_training_result_ai
+    # (process_ai_training_result → handle_game_restart_training → handle_training_result
+    # запускает второй daemon-поток _run_training_result_ai, который тоже вызывает on_game_end).
 
 
 def handle_all_lives_lost_after_ball_loss(
