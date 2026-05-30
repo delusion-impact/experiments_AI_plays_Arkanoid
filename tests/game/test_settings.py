@@ -2,7 +2,33 @@
 Тесты для модуля settings.py
 """
 
+import json
 from game.settings import SettingsManager, SettingsConstants, SettingsValidator
+
+
+def _create_minimal_settings(tmp_path):
+    settings = {
+        "version": 1,
+        "ball_speed": 5,
+        "delete_ai_logs_on_start": False,
+        "music_on_start": False,
+        "loop_detection_enabled": True,
+        "loop_detector_big_swing": True,
+        "loop_detector_movement_pattern": True,
+        "loop_detector_small_oscillations": True,
+        "loop_detector_corner_oscillator": True,
+        "loop_detector_vertical_trajectories": True,
+        "loop_detector_ceiling_bounces": True,
+        "loop_detector_y_position_loop": True,
+        "loop_detector_vertical_bounce_loop": True,
+        "loop_detector_no_brick_hit_timeout": True,
+        "loop_detector_paddle_oscillation": True,
+        "emergency_loop_exit_enabled": True,
+    }
+    settings_file = tmp_path / "settings.json"
+    with open(settings_file, "w") as f:
+        json.dump(settings, f)
+    return str(settings_file)
 
 
 class TestSettingsConstants:
@@ -92,9 +118,10 @@ class TestSettingsManager:
         assert isinstance(speed, int)
         assert 1 <= speed <= 30
 
-    def test_set_ball_speed(self):
+    def test_set_ball_speed(self, tmp_path):
         """Тест установки скорости мяча."""
-        manager = SettingsManager(lazy_load=True)
+        settings_file = _create_minimal_settings(tmp_path)
+        manager = SettingsManager(settings_file=settings_file, lazy_load=True)
 
         manager.set_ball_speed(7)
         speed = manager.get_ball_speed()
@@ -108,9 +135,10 @@ class TestSettingsManager:
 
         assert isinstance(should_delete, bool)
 
-    def test_set_delete_ai_logs_on_start(self):
+    def test_set_delete_ai_logs_on_start(self, tmp_path):
         """Тест установки настройки удаления логов."""
-        manager = SettingsManager(lazy_load=True)
+        settings_file = _create_minimal_settings(tmp_path)
+        manager = SettingsManager(settings_file=settings_file, lazy_load=True)
 
         manager.set_delete_ai_logs_on_start(False)
         should_delete = manager.get_delete_ai_logs_on_start()

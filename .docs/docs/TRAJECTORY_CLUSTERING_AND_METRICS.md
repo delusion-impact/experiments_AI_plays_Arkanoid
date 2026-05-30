@@ -9,7 +9,7 @@
 
 ---
 
-## 1. Кластеризация траекторий (KMeans)
+## 1. Кластеризация траекций (KMeans)
 
 ### Описание
 
@@ -19,80 +19,67 @@
 
 ### Как это работает в проекте
 
-1. **Сбор данных о траекториях**: Система собирает начальные точки траекторий мяча (первые 3 точки) и квантует их координаты для создания паттернов.
+1. **Сбор данных о траекториях**: Система собирает начальные точки траекторий мяча (первые 3 точки) и квантует их координаты с шагом `/20` для создания паттернов.
 
 2. **Преобразование в векторы**: Каждый паттерн траектории преобразуется в числовой вектор из 6 координат (x₁, y₁, x₂, y₂, x₃, y₃).
 
-3. **Кластеризация**: KMeans группирует похожие траектории в кластеры.
+3. **Кластеризация**: KMeans (n_clusters=5, n_init="auto") группирует похожие траектории в кластеры.
 
 ### Пример расчета
 
-Предположим, у нас есть 5 паттернов траекторий, каждый из которых представлен начальными точками:
+В реальной реализации ключ паттерна создаётся квантованием первых 3 точек с шагом `/20`:
+
+```python
+def _create_trajectory_pattern_key(self, initial_points):
+    """Создаёт ключ для паттерна траектории на основе начальных точек"""
+    pattern_data = []
+    for point in initial_points[:3]:
+        x = round(point.get("x", 0) / 20)  # квантование /20
+        y = round(point.get("y", 0) / 20)
+        pattern_data.append(f"{x}_{y}")
+    return "_".join(pattern_data)
+```
+
+Пример: точка `(210, 420)` → `round(210/20)=10`, `round(420/20)=21` → `"10_21"`
+
+5 паттернов траекторий (реальные координаты /20):
 
 ```python
 import numpy as np
 from sklearn.cluster import KMeans
 
-# Пример: паттерны траекторий (после квантования координат)
-# Каждый паттерн - это строка вида "x1_y1_x2_y2_x3_y3"
+# Пример: паттерны траекторий (после квантования /20)
+# Каждый паттерн - строка вида "x1_y1_x2_y2_x3_y3"
 pattern_keys = [
-    "10_20_12_22_15_25",  # Траектория 1: движение вправо-вверх
-    "10_20_11_21_13_23",  # Траектория 2: похожая на 1
+    "10_21_12_22_15_25",  # Траектория 1: движение вправо-вверх
+    "10_21_11_22_13_24",  # Траектория 2: похожая на 1
     "5_10_6_11_8_13",     # Траектория 3: движение вправо-вверх (другая область)
     "30_5_32_7_35_10",    # Траектория 4: движение вправо-вниз
     "30_5_31_6_33_8"      # Траектория 5: похожая на 4
 ]
 
-# Преобразуем строки в векторы
+# Преобразуем строки в векторы (аналогично cluster_trajectories)
 vectors = []
 for key in pattern_keys:
     coords = [int(x) for x in key.split("_")]
-    # Дополняем до 6 элементов нулями или усекаем
     while len(coords) < 6:
         coords.append(0)
     vectors.append(coords[:6])
 
-# Результат: векторы для кластеризации
 X = np.array(vectors)
-print("Векторы траекторий:")
-print(X)
-# Вывод:
-# [[10 20 12 22 15 25]
-#  [10 20 11 21 13 23]
-#  [ 5 10  6 11  8 13]
-#  [30  5 32  7 35 10]
-#  [30  5 31  6 33  8]]
 
-# Кластеризация (K=3)
-kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
+# Кластеризация (K=5, n_init="auto" — как в реальном коде)
+kmeans = KMeans(n_clusters=5, random_state=42, n_init="auto")
 clusters = kmeans.fit_predict(X)
 
-# Результаты кластеризации
-print("\nРезультаты кластеризации:")
+print("Результаты кластеризации:")
 for i, (pattern, cluster_id) in enumerate(zip(pattern_keys, clusters)):
     print(f"Траектория {i+1} ({pattern}): Кластер {cluster_id}")
 
-# Вывод:
-# Траектория 1 (10_20_12_22_15_25): Кластер 0
-# Траектория 2 (10_20_11_21_13_23): Кластер 0
-# Траектория 3 (5_10_6_11_8_13): Кластер 1
-# Траектория 4 (30_5_32_7_35_10): Кластер 2
-# Траектория 5 (30_5_31_6_33_8): Кластер 2
-
-# Центры кластеров (средние координаты)
+# Центры кластеров
 print("\nЦентры кластеров:")
 print(kmeans.cluster_centers_)
-# Вывод (примерные значения):
-# [[11.0 20.5 11.5 21.5 14.0 24.0]  # Кластер 0: траектории 1 и 2
-#  [ 5.0 10.0  6.0 11.0  8.0 13.0]  # Кластер 1: траектория 3
-#  [30.0  5.0 31.5  6.5 34.0  9.0]] # Кластер 2: траектории 4 и 5
 ```
-
-### Интерпретация результатов
-
-- **Кластер 0** (траектории 1 и 2): Похожие траектории движения вправо-вверх из одной области экрана.
-- **Кластер 1** (траектория 3): Отдельная траектория из другой области, но с похожим направлением.
-- **Кластер 2** (траектории 4 и 5): Траектории движения вправо-вниз из верхней части экрана.
 
 ### Метрика разнообразия кластеров
 
@@ -101,12 +88,11 @@ print(kmeans.cluster_centers_)
 ```python
 import math
 
-def calculate_cluster_diversity(trajectory_clusters):
-    """Рассчитывает разнообразие кластеров траекторий"""
+def _calculate_cluster_diversity(trajectory_clusters):
+    """Рассчитывает разнообразие кластеров траекторий (метод LearningSystem)"""
     if not trajectory_clusters:
         return 0.0
 
-    # Подсчитываем количество паттернов в каждом кластере
     cluster_counts = {}
     for item in trajectory_clusters:
         cluster = item["cluster"]
@@ -115,13 +101,11 @@ def calculate_cluster_diversity(trajectory_clusters):
     total_patterns = len(trajectory_clusters)
     entropy = 0.0
 
-    # Рассчитываем энтропию Шеннона
     for count in cluster_counts.values():
         probability = count / total_patterns
         if probability > 0:
             entropy -= probability * math.log2(probability)
 
-    # Нормализуем энтропию (максимальная энтропия = log2(число кластеров))
     max_entropy = math.log2(len(cluster_counts)) if cluster_counts else 1.0
     diversity = entropy / max_entropy if max_entropy > 0 else 0.0
 
@@ -129,17 +113,16 @@ def calculate_cluster_diversity(trajectory_clusters):
 
 # Пример расчета
 trajectory_clusters = [
-    {"pattern": "10_20_12_22_15_25", "cluster": 0},
-    {"pattern": "10_20_11_21_13_23", "cluster": 0},
+    {"pattern": "10_21_12_22_15_25", "cluster": 0},
+    {"pattern": "10_21_11_22_13_24", "cluster": 0},
     {"pattern": "5_10_6_11_8_13", "cluster": 1},
     {"pattern": "30_5_32_7_35_10", "cluster": 2},
     {"pattern": "30_5_31_6_33_8", "cluster": 2}
 ]
 
-diversity = calculate_cluster_diversity(trajectory_clusters)
+diversity = _calculate_cluster_diversity(trajectory_clusters)
 print(f"Разнообразие кластеров: {diversity:.3f}")
 # Вывод: Разнообразие кластеров: 0.951
-# (высокое разнообразие означает равномерное распределение по кластерам)
 ```
 
 **Интерпретация разнообразия:**
@@ -156,14 +139,32 @@ print(f"Разнообразие кластеров: {diversity:.3f}")
 
 Система обучения использует библиотеку scikit-learn для создания и обучения моделей машинного обучения. Основные компоненты:
 
-1. **KMeans** - для кластеризации траекторий
-2. **RandomForestClassifier** - для предсказания успешности действий
-3. **train_test_split** - для разделения данных на обучающую и тестовую выборки
+1. **KMeans** - для кластеризации траекторий (n_clusters=5, n_init="auto")
+2. **RandomForestClassifier** - для предсказания успешности действий (n_estimators=10)
+3. **train_test_split** - для разделения данных на обучающую и тестовую выборки (test_size=0.2)
 4. **accuracy_score** - для оценки точности модели
+
+### Архитектура загрузки
+
+LearningSystem загружается через **LazyLearningSystem** (паттерн Singleton) — импорт и инициализация происходят только при первом обращении к методам. Сама модель загружается асинхронно в фоновом потоке:
+
+```python
+class LearningSystem:
+    def __init__(self, model_path=None):
+        self._model_ready = threading.Event()
+        threading.Thread(target=self._load_model_async, daemon=True).start()
+
+    def _load_model_async(self):
+        # Загрузка в фоновом потоке
+        ...
+        self._model_ready.set()
+```
+
+Сохранение модели происходит с троттлингом (не чаще 1 раза в 3 секунды) и блокировкой `threading.RLock`.
 
 ### Обучение модели предсказания успеха
 
-Система периодически (каждые 100 итераций) обучает модель RandomForestClassifier для предсказания вероятности успеха действия на основе исторических данных.
+Система периодически (каждые 100 итераций `total_learning_iterations % 100 == 0`) обучает модель RandomForestClassifier для предсказания вероятности успеха действия на основе исторических данных.
 
 #### Пример обучения модели
 
@@ -255,7 +256,7 @@ print(f"Вероятность успеха для скорости мяча {ba
 
 ### Метрики модели
 
-После обучения сохраняются следующие метрики:
+После обучения сохраняются следующие метрики в `model_metrics`:
 
 ```python
 model_metrics = {
@@ -263,6 +264,83 @@ model_metrics = {
     "training_samples": 120,         # Количество примеров для обучения
     "test_samples": 30,              # Количество примеров для тестирования
     "features_count": 1              # Количество признаков (в данном случае только ball_speed)
+}
+```
+
+Эти метрики доступны через `get_learning_progress()`:
+
+```python
+progress = learning_system.get_learning_progress()
+# {
+#     "total_iterations": 1250,
+#     "success_rate": 0.68,
+#     "average_improvement": 0.65,
+#     "strategy_weights": {...},
+#     "learned_positions": 10,
+#     "trajectory_patterns": 127,
+#     "trajectory_clusters_count": 5,
+#     "cluster_diversity": 0.823,
+#     "prediction_model_trained": True,
+#     "prediction_model_accuracy": 0.72,
+#     "model_training_samples": 120,
+#     "model_test_samples": 30,
+#     "model_features_count": 1,
+# }
+```
+
+Также доступны через `learning_stats`:
+
+```python
+learning_stats = {
+    "total_learning_iterations": 1250,
+    "successful_adaptations": 850,
+    "failed_adaptations": 400,
+    "average_improvement": 0.65,
+}
+```
+
+### Данные модели (полная структура `learning_data`)
+
+```python
+learning_data = {
+    "strategy_weights": {
+        "aggressive": 0.5,
+        "conservative": 0.5,
+        "precision": 0.5,
+        "speed": 0.5,
+    },
+    "position_preferences": {
+        "0": {"success_count": 45, "total_count": 60, "success_rate": 0.75},
+        # сегменты по 80px: paddle_x / 80
+    },
+    "trajectory_patterns": {
+        "10_21_12_22_15_25": {
+            "accuracy_scores": [0.85, 0.92, ...],
+            "success_rates": [1.0, 0.0, ...],
+            "pattern_frequency": 15,
+        },
+        # ключ = квантованные точки первых 3 шагов /20
+    },
+    "success_factors": {
+        "ball_speed": {"total_cases": 150, "successful_cases": 90, "factor_values": [...]},
+        "bricks_remaining": {...},
+        "paddle_distance": {...},
+        "prediction_confidence": {...},
+    },
+    "historical_performance": [],
+    "learning_stats": {...},
+    "model_metrics": {
+        "last_accuracy": 0.72,
+        "training_samples": 120,
+        "test_samples": 30,
+        "features_count": 1,
+    },
+    "paddle_speed_factors": {
+        "25": {"speed_multipliers": [2.0, 1.8, ...], "success_cases": 10, "total_cases": 15},
+        # категории по скорости мяча: (ball_speed // 5) * 5
+    },
+    "user_prompt_destruction_control": "текст промпта...",
+    "success_prediction_model": None,  # не сохраняется в JSON
 }
 ```
 
@@ -559,47 +637,45 @@ win_rate = (games_won / games_played) * 100
 ### 3.5. Пример полного отчета метрик
 
 ```python
-# Пример вывода метрик после игры
+# Пример вывода метрик после игры (через get_learning_progress())
+progress = learning_system.get_learning_progress()
+
 print("=" * 70)
 print("МЕТРИКИ ОЦЕНКИ РАБОТЫ СИСТЕМЫ AI (scikit-learn)")
 print("=" * 70)
 
 print("\n[РЕЗУЛЬТАТЫ] Результаты игры:")
-print("   Результат: [+] ПОБЕДА")
-print("   Финальный счёт: 1250")
-print("   Всего игр: 25")
-print("   Побед: 18")
-print("   Процент побед: 72.0%")
+print(f"   Результат: [+] ПОБЕДА")
+print(f"   Финальный счёт: 1250")
+print(f"   Всего игр: 25")
+print(f"   Побед: 18")
+print(f"   Процент побед: 72.0%")
 
 print("\n[МЕТРИКИ] Метрики текущей игры:")
-print("   Уничтожено кубиков: 48")
-print("   Всего предсказаний: 250")
-print("   Точность предсказаний: 78.0%")
-print("   Всего ходов: 180")
-print("   Оптимальных ходов: 78.9%")
+print(f"   Уничтожено кубиков: 48")
+print(f"   Всего предсказаний: 250")
+print(f"   Точность предсказаний: 78.0%")
+print(f"   Всего ходов: 180")
+print(f"   Оптимальных ходов: 78.9%")
 
 print("\n[ОБУЧЕНИЕ] Система обучения (scikit-learn):")
-print("   Всего итераций обучения: 1250")
-print("   Успешность адаптаций: 68.00%")
-print("   Средний прогресс: 65.00%")
+print(f"   Всего итераций обучения: {progress['total_iterations']}")
+print(f"   Успешность адаптаций: {progress['success_rate']:.2%}")
+print(f"   Средний прогресс: {progress['average_improvement']:.2%}")
+print(f"   Веса стратегий: {progress['strategy_weights']}")
 
 print("\n[КЛАСТЕРИЗАЦИЯ] Кластеризация траекторий (KMeans):")
-print("   Найдено паттернов траекторий: 127")
-print("   Количество кластеров: 5")
-print("   Разнообразие кластеров: 0.823")
-print("   Распределение по кластерам:")
-print("      Кластер 0: 45 паттернов (35.4%)")
-print("      Кластер 1: 32 паттернов (25.2%)")
-print("      Кластер 2: 28 паттернов (22.0%)")
-print("      Кластер 3: 15 паттернов (11.8%)")
-print("      Кластер 4: 7 паттернов (5.5%)")
+print(f"   Найдено паттернов траекторий: {progress['trajectory_patterns']}")
+print(f"   Количество кластеров: {progress['trajectory_clusters_count']}")
+print(f"   Разнообразие кластеров: {progress['cluster_diversity']:.3f}")
 
 print("\n[МОДЕЛЬ] Модель предсказания успеха:")
-print("   Модель обучена: Да")
-print("   Точность модели: 72.00%")
-print("   Обучающих примеров: 120")
-print("   Тестовых примеров: 30")
-print("   Количество признаков: 1")
+print(f"   Модель обучена: {progress.get('prediction_model_trained', False)}")
+if progress.get('prediction_model_accuracy'):
+    print(f"   Точность модели: {progress['prediction_model_accuracy']:.2%}")
+    print(f"   Обучающих примеров: {progress.get('model_training_samples', 0)}")
+    print(f"   Тестовых примеров: {progress.get('model_test_samples', 0)}")
+    print(f"   Количество признаков: {progress.get('model_features_count', 0)}")
 ```
 
 ### 3.6. Интерпретация комбинации метрик

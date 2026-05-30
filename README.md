@@ -131,29 +131,24 @@ pytest tests/ -v --tb=short
 
 ### Утилиты (`utils/`)
 
-- `logging.py` — консолидированный модуль логирования и метрик
 - `find_unused_imports.py` — поиск неиспользуемых импортов
 - `reset_learning.py` — сброс обучения
 - `build_exe.bat` — сборка в исполняемый файл
 - Скрипты для многопоточности: `run_with_multithreading.bat`, `run_with_multithreading.sh`
-- `dupa.py` — генерация визуализации зависимостей проекта
-
-## 📈 Визуализация проекта
-
-![Block Cloud](.resources/blockcloud.png)
-
-Визуализация связей между модулями проекта, сгенерированная модулем [`dupa.py`](utils/dupa.py).
 
 ### Утилиты AI (`ai/utils/`)
 
 - `loggers.py` — AI-специфичные логгеры (AsyncLogger, PerformanceLogger)
 
-### Документация (`docs/`)
+### Документация (`.docs/docs/`)
 
-- `PROJECT_STRUCTURE.md` — подробная структура
 - `AI_ARCHITECTURE.md` — архитектура ИИ
+- `AI_ARCHITECTURE_DIAGRAM.md` — диаграмма архитектуры ИИ
 - `MULTITHREADING_GUIDE.md` — руководство по многопоточности
-- `docs/reports/` — различные отчёты и анализы
+- `TRAJECTORY_CLUSTERING_AND_METRICS.md` — кластеризация траекторий
+- `ASYNC_LOGGING_IMPLEMENTATION.md` — реализация асинхронного логирования
+- `CHANGE_DIARY.md` — дневник изменений
+- `ai_training_data_usage.md` — использование данных обучения
 
 ## 🧪 Тесты
 
@@ -164,13 +159,12 @@ pytest tests/ -v --tb=short
 
 ## 📚 Документация
 
-- [Структура проекта](.docs/docs/PROJECT_STRUCTURE.md)
 - [Архитектура AI](.docs/docs/AI_ARCHITECTURE.md)
 - [Диаграмма архитектуры AI](.docs/docs/AI_ARCHITECTURE_DIAGRAM.md)
 - [Многопоточность](.docs/docs/MULTITHREADING_GUIDE.md)
-- [Руководство по сбросу обучения](.docs/docs/RESET_LEARNING_GUIDE.md)
 - [Кластеризация траекторий и метрики](.docs/docs/TRAJECTORY_CLUSTERING_AND_METRICS.md)
-- [Метрики времени реакции](.docs/docs/REACTION_TIME_METRICS_IMPLEMENTATION.md)
+- [Асинхронное логирование](.docs/docs/ASYNC_LOGGING_IMPLEMENTATION.md)
+- [Дневник изменений](.docs/docs/CHANGE_DIARY.md)
 
 ## 🔧 Конфигурация
 
@@ -208,9 +202,6 @@ settings_manager = SettingsManager(cli_args=cli_overrides)
 ```
 
 ## 📊 Возможности AI
-
-![AI HAS NO Capabilities](.resources/5000.png)
-![AI HAS NO Capabilities](.resources/no_error.png)
 
 - Предсказание траектории мяча с использованием ML
 - Адаптивное позиционирование ракетки
@@ -280,8 +271,7 @@ settings_manager = SettingsManager(cli_args=cli_overrides)
 
 ### v1.6.0 (2026-03-11)
 
-- **Консолидация логгеров/метрик** — созданы центральные модули:
-  - [`utils/logging.py`](utils/logging.py) — единый модуль с AsyncLogger, BufferedLogger, PerformanceLogger, ReactionTimeTracker, ReactionMetrics, PerformanceAnalyzer
+- **Консолидация логгеров/метрик**:
   - [`ai/utils/loggers.py`](ai/utils/loggers.py) — AI-специфичные классы AsyncLogger и PerformanceLogger
   - [`ai/utils/__init__.py`](ai/utils/__init__.py) — пакет утилит AI
 - **Упрощение тестов** — рефакторинг тестов движения:
@@ -314,16 +304,29 @@ settings_manager = SettingsManager(cli_args=cli_overrides)
 - **Генератор уровней** — расширена функциональность [`level_generator.py`](game/level_generator.py)
 - **Обработка матчей** — добавлена система анализа результатов игр
 - **Визуализация отладки** — улучшены инструменты визуализации в [`ai_player_debug_visualization.py`](ai/ai_player_debug_visualization.py)
-- **Оптимизация позиционирования** — обновлены алгоритмы позиционирования в [`ai_player_position_optimization_part1.py`](ai/ai_player_position_optimization_part1.py)
+- **Оптимизация позиционирования** — обновлены алгоритмы позиционирования
 - **Предотвращение зацикливания** — улучшена система предотвращения зацикливания в [`ai_player_loop_prevention.py`](ai/ai_player_loop_prevention.py)
-- **Система зон** — добавлена система зон для продвинутого позиционирования в [`ai_player_zones.py`](ai/ai_player_zones.py)
-- **Движение** — обновлена логика движения в [`ai_player_movement_core_part2.py`](ai/ai_player_movement_core_part2.py)
+- **Система зон** — добавлена система зон для продвинутого позиционирования
 
 ### v1.4.0 (ранее)
 
 - Интеграция mypy и pyright для статического анализа
 - Оптимизация зависимостей в скриптах запуска
 - Очистка неиспользуемых импортов
+
+## 📸 Скриншоты
+
+### Основное окно игры
+
+![Основное окно](.resources/window.png)
+
+### Рабочие моменты
+
+![win_lol_0](.resources/win_lol_0.png)
+![win_lol_1](.resources/win_lol_1.png)
+![win_lol_2](.resources/win_lol_2.png)
+![win_lol_3](.resources/win_lol_3.png)
+![win_lol_4](.resources/win_lol_4.png)
 
 ## 🎮 Управление
 

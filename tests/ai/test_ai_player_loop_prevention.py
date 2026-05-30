@@ -46,9 +46,17 @@ class TestAIPlayerLoopPreventionMixin:
             "loop_exit_offset": 0,
             "emergency_loop_exit": False,
             "emergency_target_position": None,
+            "emergency_hold_timer": 0,
+            "emergency_hold_frames": 120,
             "_emergency_exit_logged": False,
             "_paddle_oscillation_detected": False,
         }
+
+        # Trajectory predictor
+        player.trajectory_predictor = Mock()
+
+        # Target tracker
+        player.target_tracker = Mock()
 
         # Settings manager with all required detector keys
         player.settings_manager = Mock()
@@ -375,4 +383,158 @@ class TestAIPlayerLoopPreventionMixin:
 
         result = player._check_paddle_oscillation()
         assert result is False
+
+    # -------------------------------------------------------------------------
+    # Тесты для _calculate_edge_hit_target
+    # -------------------------------------------------------------------------
+
+    def test_calculate_edge_hit_target_no_game_state(self):
+        """Тест: без game_state возвращает None."""
+        player = self._create_mock_player()
+        player.current_game_state = None
+
+        result = player._calculate_edge_hit_target()
+
+        assert result is None
+
+    def test_calculate_edge_hit_target_no_predictor(self):
+        """Тест: без trajectory_predictor возвращает None."""
+        player = self._create_mock_player()
+        player.current_game_state = Mock()  # non-None
+        player.current_game_state.paddle_position.y = 550
+        player.current_game_state.ball_velocity.x = 5
+        player.current_game_state.paddle_position.x = 400
+        del player.trajectory_predictor
+
+        result = player._calculate_edge_hit_target()
+
+        assert result is None
+
+    def test_calculate_edge_hit_target_no_intersection(self):
+        """Тест: когда predict_paddle_intersection возвращает None."""
+        player = self._create_mock_player()
+        player.current_game_state = Mock()
+        player.current_game_state.paddle_position.y = 550
+        player.current_game_state.ball_velocity.x = 5
+        player.current_game_state.paddle_position.x = 400
+        player.trajectory_predictor.predict_paddle_intersection.return_value = None
+
+        result = player._calculate_edge_hit_target()
+
+        assert result is None
+
+    def test_calculate_edge_hit_target_ball_moving_right(self):
+        """Тест: мяч вправо → цель = landing_x - offset (правый край)."""
+        player = self._create_mock_player()
+        # Mock intersection
+        mock_intersection = Mock()
+        mock_intersection.x = 500.0
+        player.current_game_state = Mock()
+        player.current_game_state.paddle_position.y = 550
+        player.current_game_state.ball_velocity.x = 5  # moving right
+        player.current_game_state.paddle_position.x = 400
+        player.trajectory_predictor.predict_paddle_intersection.return_value = mock_intersection
+
+        result = player._calculate_edge_hit_target()
+
+        # paddle_half = 60, offset_px = int(60 * 0.88) = 52
+        # target = 500 - 52 = 448
+        assert result is not None
+        assert result == 448
+
+    def test_calculate_edge_hit_target_ball_moving_left(self):
+        """Тест: мяч влево → цель = landing_x + offset (левый край)."""
+        player = self._create_mock_player()
+        mock_intersection = Mock()
+        mock_intersection.x = 300.0
+        player.current_game_state = Mock()
+        player.current_game_state.paddle_position.y = 550
+        player.current_game_state.ball_velocity.x = -5  # moving left
+        player.current_game_state.paddle_position.x = 400
+        player.trajectory_predictor.predict_paddle_intersection.return_value = mock_intersection
+
+        result = player._calculate_edge_hit_target()
+
+        # paddle_half = 60, offset_px = int(60 * 0.88) = 52
+        # target = 300 + 52 = 352
+        assert result is not None
+        assert result == 352
+
+    def test_calculate_edge_hit_target_at_left_wall_redirects_to_center(self):
+        """Тест: платформа у левой стены → возвращаем центр (400)."""
+        player = self._create_mock_player()
+        mock_intersection = Mock()
+        mock_intersection.x = 100.0
+        player.current_game_state = Mock()
+        player.current_game_state.paddle_position.y = 550
+        player.current_game_state.ball_velocity.x = 5
+        player.current_game_state.paddle_position.x = 40  # near left wall
+        player.trajectory_predictor.predict_paddle_intersection.return_value = mock_intersection
+
+        result = player._calculate_edge_hit_target()
+
+        # current_paddle=40 < wall_proximity=150 → center = 400
+        assert result == 400
+
+    def test_calculate_edge_hit_target_clamped_to_screen(self):
+        """Тест: target не выходит за границы экрана."""
+        player = self._create_mock_player()
+        mock_intersection = Mock()
+        mock_intersection.x = 10.0
+        player.current_game_state = Mock()
+        player.current_game_state.paddle_position.y = 550
+        player.current_game_state.ball_velocity.x = 5
+        player.current_game_state.paddle_position.x = 400
+        player.trajectory_predictor.predict_paddle_intersection.return_value = mock_intersection
+
+        result = player._calculate_edge_hit_target()
+
+        # target = 10 - 52 = -42 → clamped to paddle_width//2 = 60
+        assert result is not None
+        assert result >= 60
+
+    # -------------------------------------------------------------------------
+    # Тесты для PRE-TIMEOUT RESET (emergency_hold_timer)
+    # -------------------------------------------------------------------------
+
+    def test_check_no_brick_hit_timeout_pretimeout_hold(self):
+        """Тест: при 3с без блоков устанавливается emergency_hold_timer=20."""
+        player = self._create_mock_player()
+        import time
+        current_time = time.time()
+        BRICK_COUNT = 10
+        player.loop_prevention_system["last_brick_hit_time"] = current_time - 4.0
+        player.loop_prevention_system["last_brick_count"] = BRICK_COUNT
+        player.current_game_state = Mock()
+        player.current_game_state.ball_velocity.y = 10
+        mock_bricks = [Mock() for _ in range(BRICK_COUNT)]
+        player.current_game_state.remaining_bricks = mock_bricks
+        player.current_game_state.ball_position = Mock()
+        player.current_game_state.ball_position.y = 300
+        player.current_game_state.paddle_position = Mock()
+        player.current_game_state.paddle_position.y = 550
+
+        player._check_no_brick_hit_timeout()
+
+        assert player.loop_prevention_system.get("emergency_hold_timer") == 20
+
+    def test_check_no_brick_hit_timeout_pretimeout_resets_emergency_exit(self):
+        """Тест: PRE-TIMEOUT сбрасывает emergency_loop_exit."""
+        player = self._create_mock_player()
+        import time
+        current_time = time.time()
+        player.loop_prevention_system["last_brick_hit_time"] = current_time - 4.0
+        player.loop_prevention_system["emergency_loop_exit"] = True
+        player.loop_prevention_system["emergency_target_position"] = 500
+        player.current_game_state = Mock()
+        player.current_game_state.ball_velocity.y = 10
+        player.current_game_state.remaining_bricks = [Mock()] * 10
+        player._check_corner_oscillator = Mock(return_value=False)
+        player._check_small_oscillations = Mock(return_value=False)
+        player._check_paddle_oscillation = Mock(return_value=False)
+
+        player._check_no_brick_hit_timeout()
+
+        assert player.loop_prevention_system["emergency_loop_exit"] is False
+        assert player.loop_prevention_system["emergency_target_position"] is None
 

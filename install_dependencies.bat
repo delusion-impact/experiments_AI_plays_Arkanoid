@@ -6,23 +6,23 @@ REM Change to script directory
 cd /d "%~dp0"
 
 echo ========================================
-echo DEPENDENCY INSTALLATION FOR ARKANOID
+echo УСТАНОВКА ЗАВИСИМОСТЕЙ ARKANOID
 echo ========================================
 echo.
 
 REM Check for .venv first (local virtual environment)
 if exist ".venv\Scripts\python.exe" (
     set "PY_CMD=.venv\Scripts\python.exe"
-    echo Using local .venv Python:
+    echo Используется Python из .venv:
     .venv\Scripts\python.exe --version
 ) else (
-    REM Check for Python using py launcher (works with Python 3.14+)
+    REM Check for Python using py launcher
     py --version >nul 2>&1
     if %ERRORLEVEL% NEQ 0 (
         python --version >nul 2>&1
         if %ERRORLEVEL% NEQ 0 (
-            echo Python not found! Install Python 3.11-3.14
-            echo Make sure Python is in PATH
+            echo Python не найден! Установите Python 3.11-3.14
+            echo Убедитесь, что Python добавлен в PATH
             pause
             exit /b 1
         ) else (
@@ -31,7 +31,7 @@ if exist ".venv\Scripts\python.exe" (
     ) else (
         set "PY_CMD=py"
     )
-    echo Using system Python:
+    echo Используется системный Python:
     %PY_CMD% --version
 )
 
@@ -98,16 +98,19 @@ if !ERRORLEVEL! NEQ 0 (
 
 echo.
 echo ========================================
-echo INSTALLATION SUCCESSFUL
+echo УСТАНОВКА ЗАВЕРШЕНА УСПЕШНО
 echo ========================================
 echo.
-echo Game is ready to run!
+echo Игра готова к запуску!
 echo.
-echo HOW TO RUN:
+echo КАК ЗАПУСТИТЬ:
 echo    !PYTHON_PATH! game\PyGameBall.py
 echo.
-echo OR using Python launcher:
+echo Или с помощью Python launcher:
 echo    py -3 game\PyGameBall.py
+echo.
+echo Или через скрипт:
+echo    .venv\Scripts\activate ^&^& python game\PyGameBall.py
 echo.
 pause
 exit /b 0
@@ -115,14 +118,14 @@ exit /b 0
 :error_exit
 echo.
 echo ========================================
-echo INSTALLATION FAILED
+echo УСТАНОВКА НЕ УДАЛАСЬ
 echo ========================================
 echo.
-echo TROUBLESHOOTING:
-echo 1. Install Python 3.11-3.14
-echo 2. Add Python to PATH
-echo 3. Run this script as Administrator
-echo 4. Or run manually:
+echo РЕШЕНИЕ ПРОБЛЕМ:
+echo 1. Установите Python 3.11-3.14
+echo 2. Добавьте Python в PATH
+echo 3. Запустите скрипт от имени Администратора
+echo 4. Или установите вручную:
 echo    py -m pip install --upgrade pip
 echo    py -m pip install pygame-ce numpy pillow scikit-learn
 echo.

@@ -15,7 +15,6 @@ __pycache__/
 build/
 scripts/build/
 develop-eggs/
-dist/
 downloads/
 eggs/
 .eggs/
@@ -223,11 +222,10 @@ __marimo__/
 /.venv/
 /-p/
 
-# ✅ ИСПРАВЛЕНО: Блокируем ВСЕ логи ВНЕ корневой папки logs/
+# ✅ ИСПРАВЛЕНО: Блокируем ВСЕ логи и JSON ВНЕ корневой папки logs/
 # Никогда логи не должны создаваться внутри ai/ или game/
 ai/**/*.log
 ai/**/*.json
-!ai/ai/models/*.json
 !ai/models/*.json
 game/**/*.log
 game/**/*.json
@@ -241,10 +239,11 @@ logs/ai/analysis_*.json
 
 node_modules/
 
-.early.coverage
-/ai/logs/
-/ai/ai/logs/
 /logs/ai/
 /logs/game/
 # All __pycache__ directories (any depth) and their contents
 **/__pycache__/
+
+# Ensure utils/ directory is always tracked (not blocked by any pattern)
+!utils/
+!utils/**
