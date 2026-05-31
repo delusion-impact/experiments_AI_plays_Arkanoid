@@ -37,6 +37,7 @@
 | 31 | Гипотеза Z3: минимальный brick aim через геометрию | 📝 HYPOTHESIS | — |
 | 32 | Резюме: 2 проблемы + рекомендация | 📝 ANALYSIS | — |
 | 33 | **Адаптивный brick offset (пропорционально кол-ву блоков)** | 🟢 IMPLEMENTED | текущий |
+| 34 | **A: адаптивный min_horizontal_speed (bricks→vel_x)** | 🟢 IMPLEMENTED | текущий |
 
 ## Главная цель проекта
 **Стабильность игры = регулярное сбивание блоков.**
@@ -1175,3 +1176,45 @@ offset_px = min(35, max(15, 15 + (50 - bricks_count) * 0.4))
 
 - При малом offset (50 blocks) и высокой скорости (speed=30): offset=15px → vel_x≈±8 → может быть недостаточно для выхода из center-hit. Но при 50 блоках это некритично — блоков много, попадание в любой из них гарантировано.
 - При offset=35px и bricks=1: риск промаха платформой минимален (offset=35/60=0.58 normalized, paddle смещена на 35px от landing_x, но всё ещё в зоне досягаемости).
+
+---
+
+## Запись #35 — A: адаптивный min_horizontal_speed
+
+- **Дата/время**: 2026-05-31 20:41
+- **Статус**: 🟢 IMPLEMENTED
+
+### Проблема
+
+Option B (bias paddle к кирпичам) увеличил BALL LOST: paddle съезжала к кирпичу, но landing_x внезапно менялся → paddle не успевала вернуться → мяч пролетел.
+
+Ceiling bounces остались: даже при offset=35px coverage=320px за полёт, а brick может быть на 400+ px.
+
+### Решение
+
+Увеличить `min_horizontal_speed` при уменьшении блоков. Не меняет paddle position — меняет vel_x ПОСЛЕ отскока.
+
+```python
+brick_ratio = 1 - len(bricks) / 50
+min_horizontal_speed = max(2, int(speed * (0.5 + 0.3 * brick_ratio)))
+```
+
+| Блоков | min_h | coverage (speed 30) |
+|--------|-------|-------------------|
+| 50 | 15 (speed//2) | 266px |
+| 25 | 19 | 337px |
+| 10 | 22 | 390px |
+| 5 | 23 | 408px |
+| 1 | 24 | 426px |
+
+При 1 блоке: coverage 426px в каждую сторону = 852px > 800px (ширина экрана). Ball гарантированно достигает любого кирпича за 1 полёт.
+
+### Изменения
+
+- `game/game_loop_physics_paddle.py:365` — `min_horizontal_speed = max(2, speed // 2)` → адаптивный
+- `game/game_loop_physics_paddle.py:386` — empty bounce force использует `min_horizontal_speed` (было `max(2, speed // 2)`)
+
+### Риски
+
+- При speed=30 и 1 блоке: min_h=24 → угол atan(24/30)=38.7° от горизонтали. Не слишком полого — ball не застревает в углах экрана.
+- При speed=1: min_h=1 (floor 2 → 2) → 2px/кадр горизонтально. Screen покрывается за 400 кадров — достаточно.

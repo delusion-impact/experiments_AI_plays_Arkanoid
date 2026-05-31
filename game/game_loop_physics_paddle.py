@@ -362,7 +362,9 @@ def handle_paddle_top_bounce(
     # Минимальный horizontal velocity чтобы мяч не летел строго вертикально.
     # Порог speed//10 недостаточен — при offset=0.033 vel_x=1 (почти вертикально).
     # speed//2=15 при speed=30 даёт угол 26°, достаточный для выхода из потолка.
-    min_horizontal_speed = max(2, ball.get_speed() // 2)
+    # A: адаптивный min_horizontal — увеличивается при малом количестве блоков
+    brick_ratio = 1 - len(bricks) / 50 if bricks else 1
+    min_horizontal_speed = max(2, int(ball.get_speed() * (0.5 + 0.3 * brick_ratio)))
     if abs(ball.vel_x) < min_horizontal_speed:
         direction = 1 if offset >= 0 else -1
         ball.vel_x = direction * min_horizontal_speed
@@ -381,7 +383,7 @@ def handle_paddle_top_bounce(
     if ai_player is not None and hasattr(ai_player, "empty_bounce_tracker"):
         empty = ai_player.empty_bounce_tracker.get("consecutive_empty_bounces", 0)
         if empty > 2:
-            min_h = max(2, ball.get_speed() // 2)
+            min_h = min_horizontal_speed
             required_h = min_h + random.randint(3, 6)
             direction = 1 if ball.vel_x >= 0 else -1
             prev_x = ball.vel_x
