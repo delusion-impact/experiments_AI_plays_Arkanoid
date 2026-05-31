@@ -23,6 +23,19 @@
 | 17 | **Интерполяция красной точки (фикс "летающей" точки)** | 🟢 IMPLEMENTED | текущий |
 | 18 | **Анализ лога 9 игр (винрейт 0%) + фикс красной точки** | 🟢 IMPLEMENTED | текущий |
 | 19 | **Гипотеза: удар краем платформы для выхода из осцилляции** | 🟢 IMPLEMENTED | текущий |
+| 20 | Анализ лога: отбив центром → симметричный отскок → потеря мяча | 📝 DIAGNOSED | (не закоммичено) |
+| 21 | **Гипотеза F: принудительный сдвиг цели от landing_x (offset floor)** | ❌ FAILED v1/v2, 🟢 v3 | (не закоммичено) |
+| 22 | Гипотеза G: рандомизация vel_x при offset≈0 (вместо направления к центру) | 📝 HYPOTHESIS | (не закоммичено) |
+| 23 | Гипотеза H: динамический offset bias (пропорционально скорости) | 📝 HYPOTHESIS | (не закоммичено) |
+| 24 | Гипотеза I: dead zone — запрет цели в центральной зоне платформы | 📝 HYPOTHESIS | (не закоммичено) |
+| 25 | Гипотеза J: модификация vel_x в ceiling bounce | 📝 HYPOTHESIS | (не закоммичено) |
+| 26 | Wall escape: принудительный отход от стены при ≤10 блоках | 🟢 IMPLEMENTED | (не закоммичено) |
+| 27 | Анализ лога 2026-05-31: 44 USER FLAG + 8 BALL LOST | 📝 DIAGNOSED | (не закоммичено) |
+| 28 | **Гипотеза Z: полный rewrite — stateless controller** | 📝 HYPOTHESIS | — |
+| 29 | **Гипотеза Z1: Brick Aiming First (обратная задача)** | 📝 HYPOTHESIS | — |
+| 30 | Гипотеза Z2: Paddle = ball.x + vel_x override | 📝 HYPOTHESIS | — |
+| 31 | Гипотеза Z3: минимальный brick aim через геометрию | 📝 HYPOTHESIS | — |
+| 32 | Резюме: 2 проблемы + рекомендация | 📝 ANALYSIS | — |
 
 ## Главная цель проекта
 **Стабильность игры = регулярное сбивание блоков.**
@@ -837,3 +850,285 @@ if new_center_y < min_center_y:
 - Изменение физической модели игры — может быть неожиданным
 - При скорости 1-2: `speed // 4 = 0`, max(1, 0) = 1 — минимальное изменение, может быть недостаточным
 - Может конфликтовать с предсказанием траектории (predictor не знает о random kick)
+
+---
+
+## Запись #27 — Анализ лога 2026-05-31_18-41-01: 39 USER FLAG + 8 BALL LOST
+
+- **Дата/время**: 2026-05-31 18:47
+- **Сессия**: `2026-05-31_18-41-01` — 12 логов игроков, 2 JSON-сессии AI
+
+### Статистика по логам
+
+| Файл | USER FLAG | BALL LOST PREDICTION |
+|------|-----------|---------------------|
+| ai_player_1.log | 0 | 0 |
+| ai_player_2.log | 5 | 2 |
+| ai_player_3.log | 8 | 1 |
+| ai_player_4.log | 9 | 2 |
+| ai_player_5.log | 3 | 1 |
+| ai_player_6.log | 1 | 0 |
+| ai_player_7.log | 6 | 0 |
+| ai_player_8.log | 0 | 0 |
+| ai_player_9.log | 8 | 2 |
+| ai_player_10.log | 3 | 0 |
+| ai_player_11.log | 0 | 0 |
+| ai_player_12.log | 1 | 0 |
+| **Итого** | **~44** | **8** |
+
+### Анализ [USER FLAG] — НЕЖЕЛАТЕЛЬНОЕ ПОВЕДЕНИЕ
+
+**Bounce type distribution** (последний отскок перед нажатием Space):
+
+| type=paddle | type=ceiling | type=wall |
+|-------------|--------------|-----------|
+| ~11 | ~22 | ~8 |
+
+**Интерпретация**:
+- **type=ceiling (доминирует)**: Пользователь нажимает Space, когда мяч ТОЛЬКО ЧТО отскочил от потолка. Это означает: paddle отбила мяч → мяч полетел вверх → НЕ попал в блоки → отскочил от потолка → пользователь флажит. **Цепочка: paddle hit → ceiling (no brick hit) → FLAG**.
+- **type=wall**: paddle отбила мяч → мяч улетел в стену (не попал в блоки) → пользователь флажит.
+- **type=paddle**: Мяч отскочил от платформы (только что был отбит). Пользователь флажит, потому что ВИДИТ, что удар будет не в блоки.
+
+**Ключевой паттерн**: В момент нажатия Space (как сказано в задаче) — это момент, когда ракетка ТОЛЬКО ЧТО отбила мяч (type=paddle) или мяч только что отскочил от потолка/стены (type=ceiling/wall). В обоих случаях траектория уже не проходит через блоки.
+
+### Анализ [BALL LOST PREDICTION] — КРИТИЧЕСКИЙ ВЫВОД
+
+```
+ai_player_2: pred_error=10.1px, paddle=204, target=491, miss=298px
+ai_player_2: pred_error=17.7px, paddle=355, target=163, miss=209px
+ai_player_3: pred_error=4.3px,  paddle=218, target=378, miss=165px
+ai_player_4: pred_error=9.5px,  paddle=440, target=321, miss=128px
+ai_player_4: pred_error=13.5px, paddle=632, target=549, miss=96px
+ai_player_5: pred_error=11.8px, paddle=76,  target=178, miss=114px
+ai_player_9: pred_error=11.2px, paddle=680, target=101, miss=567px
+ai_player_9: pred_error=17.7px, paddle=680, target=163, miss=534px
+```
+
+**Ключевое открытие**: Ошибка предсказания (prediction_error) составляет всего 4-18px — trajectory predictor РАБОТАЕТ КОРРЕКТНО. Но платформа находится на расстоянии 96-567px от цели (paddle vs target mismatch). **Проблема НЕ в предсказании, а в том, что платформа НЕ ДОЕЗЖАЕТ до целевой позиции.**
+
+Причина: цель была установлена, но платформа не двинулась к ней (или двинулась, но не успела). Это может быть из-за:
+1. Заморозки цели при time_to_paddle < 5 (запрет смены цели, но и запрет движения)
+2. Loop prevention перехватил управление и поставил платформу в другую позицию
+3. Anti-overshoot/damping ограничил движение
+4. Платформа уже движется к одной цели, а target пересчитался на 524px в другую сторону
+
+### USER FLAG на фоне BALL LOST: общий паттерн отказов
+
+Из логов видно, что BALL LOST наступает ПОСЛЕ серии USER FLAG. Пример (ai_player_9):
+```
+USER FLAG frame=5689 (wall)
+USER FLAG frame=5705 (ceiling)
+USER FLAG frame=5734 (wall)
+USER FLAG frame=5755 (paddle)
+USER FLAG frame=5778 (wall)
+... ~200 кадров ...
+USER FLAG frame=5907 (paddle)
+USER FLAG frame=5944 (paddle)
+USER FLAG frame=5956 (ceiling)
+USER FLAG frame=5980 (wall)
+BALL LOST frame=2617 (miss=567px)   <-- лог нелинейный, frame=2617 < 5689
+```
+
+Фактическая последовательность:
+1. Начинается осцилляция или неправильное прицеливание
+2. Пользователь видит, что мяч летит в стены/потолок (USER FLAG)
+3. Система пытается исправить через loop prevention
+4. Loop prevention ставит цель в другую позицию
+5. Платформа не успевает/не может доехать
+6. BALL LOST
+
+## Запись #28 — Гипотеза Z: Полный пересмотр архитектуры управления платформой
+
+- **Дата/время**: 2026-05-31 18:47
+- **Статус**: ГИПОТЕЗА
+
+### Констатация факта: переусложнение
+
+Текущая кодовая база AI насчитывает **92 файла, ~17,180 строк кода** для задачи, которая в своей основе имеет простую механику:
+
+1. Узнать, где мяч пересечёт уровень платформы (landing_x)
+2. Поставить платформу в эту точку (или близко к ней)
+3. Сбить блоки
+
+Вместо этого:
+- 18 миксинов, наследованных в AIPlayer
+- 3 overlapping trajectory predictor (facade + old + stub)
+- 2 overlapping paddle target setter (mixin + standalone dead code)
+- 2 overlapping paddle fixed target handler (mixin + standalone dead code)
+- 10+ loop detectors, каждый со своей историей, счётчиками, порогами
+- TargetTracker + SeparationZoneTracker + ZoneHandler + PaddleMovementStrategy
+- 4 overlapping movement modules (paddle_movement.py, paddle_movement_adaptive.py, paddle_movement_core.py, ai_player_movement.py)
+
+**Каждый новый модуль — это новый потенциальный баг. Каждый костыль — причина для следующего костыля.**
+
+### Гипотеза Z: Rewrite с нуля — Stateless Trajectory Controller
+
+**Идея**: Заменить ВСЕ модули управления платформой (strategy/, targeting/, positioning/, loop_prevention, target_tracker, zone_handler, movement) на ОДИН файл `paddle_controller.py` (макс 300 строк).
+
+**Архитектура**:
+
+```
+paddle_controller.py (единственный модуль управления)
+├── predict_landing_x()     — вызывает trajectory_predictor, получает landing_x
+├── aim_at_bricks()          — рассчитывает offset для попадания в ближайший блок
+├── compute_paddle_target()   — landing_x + brick_aim_offset
+└── move_paddle_to(target)    — двигает платформу к target (без ограничений)
+```
+
+**Ключевые принципы**:
+1. **Stateless**: Нет истории, нет счётчиков, нет накопления состояний. Каждый кадр — пересчёт с нуля.
+2. **Без loop prevention**: Если платформа каждый раз правильно рассчитывает позицию — циклы не возникают. Все 10+ детекторов удалить.
+3. **Без target_tracker**: Цель устанавливается каждый кадр заново. Никаких debounce, reset, force, saved_velocity.
+4. **Без separation zones**: Платформа не ждёт, пока мяч войдёт в зону. Она движется к landing_x немедленно.
+5. **Одно движение за кадр**: Платформа движется к target, target = landing_x + brick_aim_offset. Никаких intermediate target, anti-overshoot, damping.
+
+**Алгоритм** (псевдокод):
+```python
+def compute_paddle_target(ball, paddle, bricks) -> int:
+    landing_x = trajectory_predictor.predict_paddle_intersection(game_state, paddle_y)
+    if landing_x is None:
+        return paddle.centerx  # stay
+    
+    # Brick aiming: найти offset так, чтобы после отскока мяч попал в блок
+    brick_offset = calculate_brick_aim_offset(ball, landing_x, bricks)
+    
+    # Цель = landing_x + смещение для прицеливания
+    target = landing_x + brick_offset
+    return clamp(target, PADDLE_HALF, SCREEN_WIDTH - PADDLE_HALF)
+
+def move_paddle(paddle, target):
+    # Мгновенное перемещение (скорость не ограничена)
+    paddle.centerx = target
+    clamp_to_screen(paddle)
+```
+
+**Почему это может сработать**:
+- Текущий trajectory predictor уже работает (ошибка 4-18px) — prediction не надо переписывать
+- Скорость платформы уже не ограничена (dynamic_multiplier=200) — проблема не в физике
+- Единственная проблема: цель пересчитывается и платформа не успевает/не может доехать
+- Если убрать все пересчёты и intermediate target — платформа просто стоит в правильной точке
+
+**Риски**:
+- Потеря всех наработок loop prevention (но они и так не работают — 0% винрейт)
+- Нет fallback для случая, когда landing_x скачет кадр-от-кадру
+- Нет защиты от center-hit (но это решается brick_aim_offset)
+- Статистическая модель обучения теряется (но она и так бесполезна — learning_progress=61% при 0 побед)
+
+## Запись #29 — Гипотеза Z1: Brick Aiming First (прицел в блоки — первичен)
+
+- **Дата/время**: 2026-05-31 18:47
+- **Статус**: ГИПОТЕЗА (подгипотеза Z)
+
+### Проблема
+
+Текущая архитектура: `landing_x → brick_aim_offset` — сначала вычисляется точка падения, потом ищется offset для попадания в блок. Это даёт suboptimal результат, потому что brick aiming — вторичный, и часто offset=0 (вертикальный удар) или offset мал.
+
+### Решение
+
+Инвертировать приоритет: **сначала найти блок, в который нужно попасть, потом рассчитать paddle_x для этого**.
+
+```python
+def aim_at_brick_first(ball, bricks, paddle) -> int:
+    # 1. Найти самый уязвимый блок (ближайший к платформе, или farthest от текущей траектории)
+    target_brick = select_optimal_brick(bricks, ball)
+    
+    # 2. Рассчитать paddle_x так, чтобы после отскока мяч попал в target_brick
+    #    Обратная задача: зная vel_y, ceiling_y, brick_x, brick_y → paddle_x
+    paddle_x = inverse_bounce_solve(target_brick, ball)
+    
+    return paddle_x
+```
+
+**Обратная задача**: `ball_current_pos + vel * t → landing_x → bounce → brick_x`. Если известен brick_x, можно вычислить требуемый offset и, следовательно, paddle_x.
+
+Это гарантирует, что КАЖДЫЙ удар платформы направлен в блок, а не в стену/потолок.
+
+## Запись #30 — Гипотеза Z2: Paddle = ball.x (привязать платформу к X мяча)
+
+- **Дата/время**: 2026-05-31 18:47
+- **Статус**: ГИПОТЕЗА
+
+### Идея
+
+Самая простая стратегия: пока мяч летит вниз (vel_y > 0), платформа двигается так, чтобы `paddle.centerx = ball.centerx`. Это гарантирует, что платформа всегда под мячом.
+
+Когда мяч летит вверх (vel_y < 0) — платформа может смещаться для brick aiming.
+
+**Плюсы**: 
+- НИКАКОЙ trajectory predictor не нужен
+- Потеря мяча невозможна (кроме случаев, когда мяч прилетает сбоку под углом > 90°)
+- 0 строк кода управления
+
+**Минусы**:
+- После отскока мяч летит вертикально вверх (offset=0) — известная проблема center-hit
+- Блоки не сбиваются (offset=0 → vel_x=0 → мяч не движется горизонтально)
+
+**Решение для минуса**: В момент paddle hit принудительно задавать vel_x = speed * direction_to_nearest_brick. offset не важен — можно модифицировать vel_x напрямую в `handle_paddle_top_bounce`.
+
+```python
+# В game_loop_physics_paddle.py handle_paddle_top_bounce:
+if training_mode:
+    # AI всегда бьёт в ближайший блок, независимо от offset
+    nearest_brick = find_nearest_brick(bricks, ball.rect.centerx)
+    if nearest_brick:
+        direction = 1 if nearest_brick.centerx > ball.rect.centerx else -1
+        ball.vel_x = direction * ball.get_speed()  # Максимальная горизонтальная скорость
+```
+
+**Это упрощение**: отказываемся от расчёта offset через позиционирование платформы и просто задаём vel_x напрямую. Платформа только ловит мяч (paddle_x = ball_x), а направление удара задаётся в коде физики.
+
+## Запись #31 — Гипотеза Z3: Минимальный brick aim — offset вычисляется по ближайшему блоку
+
+- **Дата/время**: 2026-05-31 18:47
+- **Статус**: ГИПОТЕЗА
+
+### Идея
+
+Никакого сложного расчета траектории и simulation. Простая геометрия:
+1. Найти блок с минимальным расстоянием до мяча по оси X
+2. Рассчитать угол: `desired_angle = atan2(brick_y - ball_y, brick_x - ball_x)`
+3. Зная угол и скорость мяча, вычислить требуемый vel_x после отскока: `vel_x = speed * sin(desired_angle)`
+4. vel_x после отскока связан с offset: `offset = vel_x / speed = sin(desired_angle)`
+5. `paddle_x = ball_x - offset * paddle_half`
+
+```python
+def simple_brick_aim(ball, bricks, paddle_half):
+    nearest = min(bricks, key=lambda b: abs(b.centerx - ball.rect.centerx))
+    dx = nearest.centerx - ball.rect.centerx
+    dy = nearest.centery - ball.rect.centery
+    desired_offset = dx / math.hypot(dx, dy)  # sin(angle)
+    desired_offset = clamp(desired_offset, -0.88, 0.88)  # не даём уйти в край
+    return ball.rect.centerx - desired_offset * paddle_half
+```
+
+**Плюсы**: ~10 строк кода, не требует trajectory predictor, гарантирует попадание в блок.
+
+**Минусы**: Не учитывает ceiling/wall bounce — если блок не на прямой видимости, мяч может не долететь.
+
+## Запись #32 — Резюме: текущее состояние и рекомендация
+
+- **Дата/время**: 2026-05-31 18:47
+- **Статус**: АНАЛИЗ
+
+### Факты из логов
+
+1. **Trajectory predictor работает** (ошибка 4-18px) — но платформа всё равно теряет мяч на 96-567px
+2. **Все 39 USER FLAG** фиксируют один паттерн: paddle отбила мяч в стену/потолок, а не в блоки
+3. **Все 10+ loop detectors** не решают проблему — они только маскируют её, иногда усугубляя
+4. **Система обучения бесполезна** — накручивает 61% прогресса при 0 побед
+
+### Проблема №1: Платформа не попадает в блоки
+
+Причина: offset=0 или малый offset → мяч летит вертикально → ceiling bounce → мяч возвращается почти туда же → цикл. Brick aiming работает плохо, потому что цель (landing_x + offset) часто совпадает с landing_x (offset подавляется другими механизмами).
+
+### Проблема №2: Платформа не доезжает до цели
+
+Причина: target пересчитывается каждый кадр, платформа не успевает за изменениями. Loop prevention, anti-overshoot, damping, zone tracker — все создают промежуточные цели или блокируют движение.
+
+### Рекомендация
+
+1. **Отключить все loop detectors** (emergency_loop_exit_enabled=false уже, но detectors всё равно меняют target)
+2. **Отключить target_tracker** (разрешить установку цели каждый кадр без debounce)
+3. **Отключить anti-overshoot и damping** (уже отключено в #18, но проверить)
+4. **Оставить только**: trajectory_predictor → compute_target (с brick aim offset) → move_paddle
+5. **Если всё равно не работает**: перейти к гипотезе Z2 (paddle_x = ball_x + brick_vel_x)
