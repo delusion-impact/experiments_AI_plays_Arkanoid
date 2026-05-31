@@ -11,7 +11,7 @@ from .ai_player_protocol import AIPlayerProtocol
 from .metrics.metric_b import MetricBCalculator, GameStats, LevelSettings
 
 try:
-    from game.game_config import BALL_SPEED_MAX
+    from game.game_config import BALL_SPEED_MAX, BRICK_ROWS, BRICK_COLS
 except ImportError:
     BALL_SPEED_MAX = 30
 
@@ -48,7 +48,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                 "match_history"
             ][-10:]
 
-        all_bricks_destroyed = bricks_destroyed >= 50
+        all_bricks_destroyed = bricks_destroyed >= (BRICK_ROWS * BRICK_COLS)
 
         # ✅ Обновляем лучшее время для матча с 50 блоками
         if success and all_bricks_destroyed and time_taken > 0:
@@ -58,7 +58,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
 
         # ✅ Расчёт комплексной метрики эффективности MetricB (0-100)
         try:
-            total_bricks = 50
+            total_bricks = BRICK_ROWS * BRICK_COLS
             avg_speed = self.training_parameters.get("ball_speed", 5)
             game_stats = GameStats(
                 destroyed_bricks=bricks_destroyed,

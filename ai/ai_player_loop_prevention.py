@@ -724,8 +724,8 @@ class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
         # Поправка на количество блоков
         # При 50 блоках (полный уровень): brick_factor ≈ 0.7 (таймаут короче на 30%)
         # При 1 блоке: brick_factor ≈ 1.3 (таймаут длиннее на 30%)
-        bricks_remaining = len(self.current_game_state.remaining_bricks) if (self.current_game_state and self.current_game_state.remaining_bricks) else 50
-        total_bricks = max(50, bricks_remaining)  # 50 = стандартный уровень
+        bricks_remaining = len(self.current_game_state.remaining_bricks) if (self.current_game_state and self.current_game_state.remaining_bricks) else 5
+        total_bricks = max(5, bricks_remaining)  # 5 = стандартный уровень
         brick_factor = 0.7 + 0.6 * max(0, total_bricks - bricks_remaining) / total_bricks
         adaptive_timeout *= brick_factor
         

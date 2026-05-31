@@ -36,8 +36,8 @@ BALL_SPEED_REDUCTION_ON_LOSS: int = (
 )
 
 # Параметры кубиков
-BRICK_ROWS: int = 5
-BRICK_COLS: int = 10
+BRICK_ROWS: int = 1
+BRICK_COLS: int = 5
 BRICK_WIDTH: int = 60
 BRICK_HEIGHT: int = 20
 BRICK_PADDING: int = 10
