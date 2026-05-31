@@ -97,5 +97,5 @@ RANDOM_BALL_START_DIRECTION: bool = (
 
 # Настройки генерации уровней
 ENABLE_LEVEL_GENERATION: bool = True  # Включить генерацию уровней после победы
-MIN_BRICKS_PER_LEVEL: int = 10  # Минимальное количество кирпичей
-MAX_BRICKS_PER_LEVEL: int = 50  # Максимальное количество кирпичей (по умолчанию 5x10)
+MIN_BRICKS_PER_LEVEL: int = 3  # Минимальное количество кирпичей
+MAX_BRICKS_PER_LEVEL: int = 5  # Максимальное количество кирпичей
