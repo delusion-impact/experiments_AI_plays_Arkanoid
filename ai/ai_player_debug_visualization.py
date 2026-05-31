@@ -288,8 +288,13 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             self._logger.debug("[TRAJECTORY] ✅ Отрисовка траектории завершена, отрисовано точек: %d", drawn_points)
 
             # Рисуем точку пересечения с платформой
+            # Показываем ТОЛЬКО когда мяч падает вниз (vel_y > 0).
+            # Когда мяч летит вверх — красная точка на уровне платформы
+            # вводит в заблуждение (это проекция через весь цикл потолок→пол).
+            ball_going_down = self.current_game_state.ball_velocity.y > 0
             if (
-                intersection
+                ball_going_down
+                and intersection
                 and hasattr(intersection, "x")
                 and hasattr(intersection, "y")
                 and pygame is not None
