@@ -178,6 +178,13 @@ def update_ai_paddle_movement(
             target_x = landing_x - offset_px
         else:
             target_x = landing_x + offset_px
+
+        # B: bias paddle к последним кирпичам (≤3)
+        if bricks_count <= 3:
+            brick_x = _get_brick_target_x(ai_player)
+            if brick_x is not None:
+                target_x = int(target_x * 0.7 + brick_x * 0.3)
+
         target_x = max(half, min(SCREEN_WIDTH - half, target_x))
 
         current_x = paddle.rect.centerx
@@ -247,6 +254,32 @@ def _get_bricks_count(ai_player: AIPlayer) -> int:
     except Exception:
         pass
     return 50
+
+
+def _get_brick_target_x(ai_player: AIPlayer) -> Optional[int]:
+    """
+    Получает среднюю X-координату оставшихся блоков.
+    Используется для bias paddle при ≤3 блоках.
+
+    Args:
+        ai_player: Объект AI игрока
+
+    Returns:
+        Optional[int]: Средний X блоков или None
+    """
+    try:
+        if (
+            hasattr(ai_player, "current_game_state")
+            and ai_player.current_game_state is not None
+            and hasattr(ai_player.current_game_state, "remaining_bricks")
+        ):
+            bricks = ai_player.current_game_state.remaining_bricks
+            if bricks:
+                total = sum(b.centerx for b in bricks)
+                return int(total / len(bricks))
+    except Exception:
+        pass
+    return None
 
 
 def initialize_ai_before_game_loop(

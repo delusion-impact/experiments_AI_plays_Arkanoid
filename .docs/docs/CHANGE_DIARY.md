@@ -37,6 +37,7 @@
 | 31 | Гипотеза Z3: минимальный brick aim через геометрию | 📝 HYPOTHESIS | — |
 | 32 | Резюме: 2 проблемы + рекомендация | 📝 ANALYSIS | — |
 | 33 | **Адаптивный brick offset (пропорционально кол-ву блоков)** | 🟢 IMPLEMENTED | текущий |
+| 34 | **Bias paddle к последним кирпичам (≤3 blocks)** | 🟢 IMPLEMENTED | текущий |
 
 ## Главная цель проекта
 **Стабильность игры = регулярное сбивание блоков.**
@@ -1175,3 +1176,31 @@ offset_px = min(35, max(15, 15 + (50 - bricks_count) * 0.4))
 
 - При малом offset (50 blocks) и высокой скорости (speed=30): offset=15px → vel_x≈±8 → может быть недостаточно для выхода из center-hit. Но при 50 блоках это некритично — блоков много, попадание в любой из них гарантировано.
 - При offset=35px и bricks=1: риск промаха платформой минимален (offset=35/60=0.58 normalized, paddle смещена на 35px от landing_x, но всё ещё в зоне досягаемости).
+
+---
+
+## Запись #34 — Bias paddle к последним кирпичам (Option B)
+
+- **Дата/время**: 2026-05-31 20:33
+- **Статус**: 🟢 IMPLEMENTED
+
+### Проблема
+
+При `bricks=1` paddle стоит на `landing_x` у левого/правого края. offset 35px даёт `vel_x≈±18`, что покрывает ~320px за полёт до потолка. Если последний кирпич на противоположной стороне экрана (400+ px), ball туда не долетает. Цикл `paddle→wall→ceiling→paddle→...` на 200-500 кадров.
+
+### Решение
+
+Когда `bricks ≤ 3` — bias paddle на 30% в сторону блоков:
+
+```python
+if bricks_count <= 3:
+    brick_x = avg(remaining_bricks.centerx)
+    target_x = int(target_x * 0.7 + brick_x * 0.3)
+```
+
+**Пример**: landing_x=180, brick_x=700 → target=180*0.7+700*0.3=336. Paddle смещается от 180 к 336. Ball попадает на paddle под углом, направленным к кирпичу.
+
+### Изменения
+
+- `game/game_loop_ai.py` — в `update_ai_paddle_movement` добавлен bias при `bricks≤3`
+- Добавлена `_get_brick_target_x()` — средний X оставшихся блоков из `current_game_state.remaining_bricks`
