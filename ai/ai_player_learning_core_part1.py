@@ -58,6 +58,9 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
                 paddle_offset = (ball_x - paddle_x) / (self.paddle_width / 2)
                 paddle_offset = max(-1.0, min(1.0, paddle_offset))
                 self.record_hit_result(brick, paddle_offset, success=True)
+            # Сброс счётчиков пустых и потолочных отскоков при попадании в блок
+            self.empty_bounce_tracker["consecutive_empty_bounces"] = 0
+            self.empty_bounce_tracker["ceiling_bounces"] = 0
 
         elif action_type == "paddle_bounce":
             bricks_before = enhanced_result.get("game_state_before", {}).get(
@@ -97,6 +100,7 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
                 enhanced_result["confidence"] = max(0.1, enhanced_result.get("confidence", 0.8) - 0.3)
             else:
                 self.empty_bounce_tracker["consecutive_empty_bounces"] = 0
+                self.empty_bounce_tracker["ceiling_bounces"] = 0
 
             if self.targeting_system.target_brick:
                 paddle_x = self.current_game_state.paddle_position.x

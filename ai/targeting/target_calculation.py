@@ -121,7 +121,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         empty_bounces = self.empty_bounce_tracker.get("consecutive_empty_bounces", 0)
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0)
         max_empty = self.empty_bounce_tracker.get("max_empty_bounces", 3)
-        if empty_bounces >= max_empty or ceiling_bounces > 5:
+        if empty_bounces >= max_empty or ceiling_bounces >= 2:
             precision_priority = True
             trigger_source = "empty" if empty_bounces >= max_empty else f"ceiling({ceiling_bounces})"
             self._logger.warning(

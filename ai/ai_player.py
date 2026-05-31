@@ -637,18 +637,29 @@ class AIPlayer(
         ball_y = game_state.ball_position.y
         vel_y = game_state.ball_velocity.y
 
-        # Специальная логика для отскоков от потолка
-        if ball_y < 30 and vel_y > 0:
-            return self._handle_ceiling_bounce_positioning()
-
-        # Стандартное предсказание точки приземления мяча
-        landing_x = self._predict_exact_landing_position()
-
-        # Формируем словарь зон для системы прицеливания
+        # Формируем словарь зон для системы прицеливания (ДО ceiling check)
         zones = {
             "separation_zone_start": self.separation_zone_tracker.separation_zone_start,
             "paddle_zone_start": self.separation_zone_tracker.paddle_zone_start,
         }
+
+        # Стандартное предсказание точки приземления мяча (ВСЕГДА, даже при ceiling)
+        landing_x = self._predict_exact_landing_position()
+
+        # Специальная логика для отскоков от потолка
+        if ball_y < 50 and vel_y > 0:
+            ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0)
+            precision_priority = self.config.precision_priority_threshold
+            bricks_count = (
+                len(self.current_game_state.remaining_bricks)
+                if self.current_game_state
+                else 0
+            )
+            if ceiling_bounces >= 2 or bricks_count <= precision_priority:
+                return self._calculate_target_position(
+                    landing_x, ball_y, zones
+                )
+            return self._handle_ceiling_bounce_positioning()
 
         # Используем ПОЛНУЮ систему прицеливания через _calculate_target_position(),
         # который объединяет:
