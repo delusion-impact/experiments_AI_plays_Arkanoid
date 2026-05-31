@@ -212,16 +212,14 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
     def _draw_predicted_trajectory(self, screen: Any) -> None:
         """
         Рисует предсказанную траекторию мяча для отладки.
-
-        Args:
-            screen: Объект поверхности pygame для отрисовки.
+        Использует замороженную траекторию (вычисляется один раз при входе мяча
+        в зону падения) — это устраняет мерцание пост-отскоковой части.
         """
         try:
             if not self.current_game_state:
                 self._logger.debug("[TRAJECTORY] 🚫 Отрисовка пропущена: нет текущего состояния игры")
                 return
 
-            # ✅ Защита: проверяем существует ли trajectory_predictor
             if (
                 not hasattr(self, "trajectory_predictor")
                 or self.trajectory_predictor is None
@@ -229,23 +227,43 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 self._logger.debug("[TRAJECTORY] 🚫 Отрисовка пропущена: trajectory_predictor отсутствует")
                 return
 
-            # Предсказываем траекторию (используем оптимизированную для визуализации)
-            trajectory = self.trajectory_predictor.get_optimized_trajectory(
-                self.current_game_state, max_relevant_points=TRAJECTORY_MAX_POINTS
-            )
+            ball_vel_y = self.current_game_state.ball_velocity.y
+            ball_falling = ball_vel_y > 0
+
+            # Заморозка: вычисляем траекторию ОДИН раз пока мяч падает к платформе
+            if ball_falling and not hasattr(self, "_frozen_traj"):
+                # Мяч только начал падать — вычисляем и замораживаем
+                trajectory = self.trajectory_predictor.get_optimized_trajectory(
+                    self.current_game_state, max_relevant_points=TRAJECTORY_MAX_POINTS
+                )
+                self._frozen_traj = trajectory
+                intersection = self.trajectory_predictor.predict_paddle_intersection(
+                    self.current_game_state,
+                    self.current_game_state.paddle_position.y,
+                )
+                self._frozen_inter = intersection
+            elif ball_falling and hasattr(self, "_frozen_traj"):
+                # Мяч продолжает падать — используем замороженную
+                trajectory = self._frozen_traj
+                intersection = self._frozen_inter
+            else:
+                # Мяч летит вверх или стоит — обычное вычисление, без заморозки
+                trajectory = self.trajectory_predictor.get_optimized_trajectory(
+                    self.current_game_state, max_relevant_points=TRAJECTORY_MAX_POINTS
+                )
+                intersection = self.trajectory_predictor.predict_paddle_intersection(
+                    self.current_game_state,
+                    self.current_game_state.paddle_position.y,
+                )
+                # Сбрасываем заморозку — мяч уже отскочил или не падает
+                if hasattr(self, "_frozen_traj"):
+                    del self._frozen_traj
+                if hasattr(self, "_frozen_inter"):
+                    del self._frozen_inter
 
             if not trajectory:
                 self._logger.debug("[TRAJECTORY] 🚫 Отрисовка пропущена: траектория пустая")
                 return
-
-            self._logger.debug("[TRAJECTORY] 🎨 Начало отрисовки траектории, всего точек: %d, будет отрисовано: %d",
-                              len(trajectory), len(trajectory[::TRAJECTORY_STEP]))
-            
-            # Получаем точку пересечения с платформой (красная точка)
-            intersection = self.trajectory_predictor.predict_paddle_intersection(
-                self.current_game_state,
-                self.current_game_state.paddle_position.y,
-            )
 
             # Уровень отсечки: точка пересечения с платформой (paddle_top - радиус мяча).
             # Используем intersection.y если доступен, иначе fallback.

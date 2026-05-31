@@ -87,8 +87,6 @@ def render_game_frame(
     # Визуализация отладочной информации AI системы
     if training_mode and ai_player is not None:
         # Синхронизируем позицию платформы в game_state перед отрисовкой траектории
-        # (game_state обновляется в update_ai_logic ДО движения платформы,
-        # а зелёная линия рисуется ПОСЛЕ — без синка будет расхождение)
         if (
             hasattr(ai_player, "current_game_state")
             and ai_player.current_game_state is not None

@@ -78,11 +78,10 @@ class TrajectoryCache:
         ball_y = round(game_state.ball_position.y / 5) * 5
         vel_x = round(game_state.ball_velocity.x)
         vel_y = round(game_state.ball_velocity.y)
-        paddle_x = round(game_state.paddle_position.x / 5) * 5
         brick_count = (
             len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
         )
-        return f"traj_{ball_x}_{ball_y}_{vel_x}_{vel_y}_{paddle_x}_{brick_count}_{max_points}"
+        return f"traj_{ball_x}_{ball_y}_{vel_x}_{vel_y}_{brick_count}_{max_points}"
 
     @staticmethod
     def create_intersection_key(game_state: GameState, paddle_y: float) -> str:
@@ -91,12 +90,10 @@ class TrajectoryCache:
         ball_y = round(game_state.ball_position.y / 5) * 5
         vel_x = round(game_state.ball_velocity.x)
         vel_y = round(game_state.ball_velocity.y)
-        paddle_x = round(game_state.paddle_position.x / 5) * 5
-        paddle_y_rounded = round(paddle_y / 5) * 5
         brick_count = (
             len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
         )
-        return f"intersect_{ball_x}_{ball_y}_{vel_x}_{vel_y}_{paddle_x}_{brick_count}_{paddle_y_rounded}"
+        return f"intersect_{ball_x}_{ball_y}_{vel_x}_{vel_y}_{brick_count}"
 
     @staticmethod
     def create_after_bounce_key(
