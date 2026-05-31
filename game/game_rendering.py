@@ -154,14 +154,14 @@ def draw_hud(
         except Exception:
             intercept_value = 0.0
 
-        # BEST: метрика эффективности MetricB (0-100), отображается как current/100
-        current_eff = 0.0
+        # BEST: лучшая метрика эффективности MetricB (0-100) с момента запуска
+        best_eff = 0.0
         try:
             if hasattr(ai_player, "performance_metrics") and isinstance(ai_player.performance_metrics, dict):
-                current_eff = ai_player.performance_metrics.get("current_efficiency", 0.0)
+                best_eff = ai_player.performance_metrics.get("best_efficiency", 0.0)
         except Exception:
             pass
-        best_display = f"{current_eff:.0f}/100"
+        best_display = f"{best_eff:.0f}/100"
 
         hud_parts.extend(
             [

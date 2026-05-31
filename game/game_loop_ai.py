@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import time
-import pygame  # pyright: ignore[reportMissingImports]
 from typing import Tuple, Optional, Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -17,13 +16,11 @@ try:
     from .game_config import (
         BRICK_ROWS,
         BRICK_COLS,
-        FPS,
         MAX_LIVES,
         PADDLE_WIDTH,
         SCREEN_WIDTH,
         SEPARATION_ZONE_BOTTOM,
         SEPARATION_ZONE_TOP,
-        BALL_SPEED_MAX,
     )
     from .game_models import Ball, Paddle
     from ai.reaction_time_metrics import integrate_with_game_state
@@ -31,13 +28,11 @@ except ImportError:
     from game.game_config import (
         BRICK_ROWS,
         BRICK_COLS,
-        FPS,
         MAX_LIVES,
         PADDLE_WIDTH,
         SCREEN_WIDTH,
         SEPARATION_ZONE_BOTTOM,
         SEPARATION_ZONE_TOP,
-        BALL_SPEED_MAX,
     )
     from game.game_models import Ball, Paddle
     from ai.reaction_time_metrics import integrate_with_game_state
@@ -147,103 +142,11 @@ def update_ai_paddle_movement(
     paddle_speed_multiplier = ai_player.get_optimal_paddle_speed_multiplier()
     base_speed = int(ball_speed * dynamic_multiplier * paddle_speed_multiplier)
 
-    # КРИТИЧНО: При малом количестве блоков увеличиваем скорость платформы
-    # Но ограничиваем разумными пределами (35-60)
-    # Примечание: bricks передается через update_ai_logic, но здесь не используется
-    # bricks_remaining будет вычисляться в вызывающем коде
-
-    # КРИТИЧНО: Платформа начинает движение когда мяч в зоне разделения
-    # Правила работы:
-    # 1. Мяч улетает (вверх) - платформа стоит на месте
-    # 2. Мяч в зоне кубиков (выше зоны разделения) - платформа стоит на месте
-    # 3. Мяч падает вниз и вошел в зону разделения - платформа начинает движение к точке падения
-    # 4. Если целевая позиция уже установлена - платформа продолжает движение к ней,
-    #    даже если мяч временно не в зоне разделения (например, близко к платформе)
-    # Мяч движется вниз (ball.vel_y > 0)
-    ball_in_separation_zone = (
-        SEPARATION_ZONE_TOP <= ball.rect.centery <= SEPARATION_ZONE_BOTTOM
-        and ball.vel_y > 0  # Мяч движется вниз
-    )
-
-    # Проверяем, установлена ли целевая позиция
-    target_position_set = (
-        hasattr(ai_player, "separation_zone_tracker")
-        and hasattr(ai_player.separation_zone_tracker, "target_position_set")
-        and ai_player.separation_zone_tracker.target_position_set
-    )
-
-    # Проверяем, что мяч не потерян (не ниже платформы)
-    ball_not_lost = ball.rect.bottom <= paddle.rect.top
-
-    # Начинаем движение когда мяч в зоне разделения ИЛИ если целевая позиция уже установлена
-    # (это позволяет платформе завершить движение к цели, даже если мяч близко к платформе)
-    # НО только если мяч не потерян
-    should_move = (ball_in_separation_zone or target_position_set) and ball_not_lost
-
-    # Инициализируем movement и adjusted_speed
-    movement = 0
-    adjusted_speed = base_speed
-
-    # КРИТИЧНО: Логируем для диагностики проблем с движением (только в файл, не в консоль)
-    if should_move and pygame.time.get_ticks() % 1000 < 16:  # Каждые ~1 секунду
-        logger.debug(
-            f"[PADDLE MOVEMENT DEBUG] ball_in_separation_zone={ball_in_separation_zone}, "
-            f"target_position_set={target_position_set}, ball_not_lost={ball_not_lost}, "
-            f"ball_y={ball.rect.centery:.1f}, paddle_x={paddle.rect.centerx:.1f}"
-        )
-
-    if should_move:
-        # Используем AI систему для автоматического управления
-        movement = ai_player.move_paddle_towards(paddle.rect.centerx, int(base_speed))
-
-        # КРИТИЧНО: Логируем результат движения для диагностики (только в файл, не в консоль)
-        if (
-            movement == 0
-            and target_position_set
-            and pygame.time.get_ticks() % 1000 < 16
-        ):
-            target_pos = (
-                ai_player.separation_zone_tracker.target_position
-                if hasattr(ai_player, "separation_zone_tracker")
-                else None
-            )
-            distance = (
-                abs(paddle.rect.centerx - target_pos) if target_pos is not None else 0
-            )
-            logger.debug(
-                f"[PADDLE MOVEMENT DEBUG] movement=0, но target_position_set=True! "
-                f"paddle_x={paddle.rect.centerx:.1f}, target_pos={target_pos}, distance={distance:.1f}"
-            )
-        # Получаем скорректированную скорость от AI (с учетом адаптации)
-        adjusted_speed = ai_player.get_adjusted_paddle_speed(int(base_speed))
-
-        # КРИТИЧНО: Используем адаптивную скорость для предотвращения перескакивания через цель
-        # Получаем целевую позицию от AI
-        target_pos = (
-            ai_player.separation_zone_tracker.target_position
-            if hasattr(ai_player, "separation_zone_tracker")
-            else None
-        )
-        if target_pos is not None:
-            distance_to_target = abs(paddle.rect.centerx - target_pos)
-            # ✅ ИСПРАВЛЕНИЕ ОСЦИЛЛЯЦИИ: deadband 2px только когда мяч уже близко к платформе
-            # (time_to_paddle < 3 кадров). Если мяч далеко — платформа должна продолжать
-            # движение к цели, иначе при изменении траектории мяча она проигнорирует мяч.
-            ball_y = ball.rect.centery
-            paddle_top = paddle.rect.top
-            dist_y = paddle_top - ball_y if ball_y < paddle_top else 0
-            time_to_paddle = dist_y / ball.vel_y if ball.vel_y > 0 and dist_y > 0 else 999
-            if distance_to_target <= 2 and time_to_paddle < 3:
-                movement = 0
-                adjusted_speed = 0
-            elif distance_to_target < adjusted_speed:
-                # Двигаемся только на расстояние до цели, не больше
-                adjusted_speed = max(1, int(distance_to_target))
+    # Z2: предсказание точки падения + прицеливание в блоки
+    # Платформа двигается ТОЛЬКО когда мяч (а) выше платформы и (б) движется вниз
+    should_move = ball.vel_y > 0 and ball.rect.bottom <= paddle.rect.top
 
     # ИНТЕГРАЦИЯ С ТРЕКЕРОМ ВРЕМЕНИ РЕАКЦИИ
-    # Обновляем трекер времени реакции платформы ПОСЛЕ вычисления движения
-    # ВАЖНО: Вызываем всегда, не только когда should_move=True,
-    # чтобы отслеживать вход мяча в зону разделения
     if (
         hasattr(ai_player, "reaction_time_tracker")
         and ai_player.reaction_time_tracker is not None
@@ -255,17 +158,70 @@ def update_ai_paddle_movement(
             separation_zone_top=SEPARATION_ZONE_TOP,
             separation_zone_bottom=SEPARATION_ZONE_BOTTOM,
             frame_number=frame_counter,
-            paddle_moving=(
-                movement != 0 if should_move else False
-            ),  # Правильно вычисляем движение платформы
-            target_position_set=target_position_set,
+            paddle_moving=should_move,
+            target_position_set=should_move,
         )
 
     if should_move:
-        # Если мяч не в зоне разделения - платформа остается на месте (movement = 0)
+        # Получаем предсказанную точку падения через trajectory predictor
+        landing_x = _predict_landing_x(ai_player, paddle)
+        if landing_x is None:
+            landing_x = ball.rect.centerx
+
+        # Смещение для прицеливания в блоки (предотвращает center-hit)
+        half = PADDLE_WIDTH // 2
+        offset_px = 15
+        if ball.vel_x >= 0:
+            target_x = landing_x - offset_px
+        else:
+            target_x = landing_x + offset_px
+        target_x = max(half, min(SCREEN_WIDTH - half, target_x))
+
+        current_x = paddle.rect.centerx
+        diff = target_x - current_x
+
+        if abs(diff) <= 2:
+            return 0, 0
+        movement = 1 if diff > 0 else -1
+        adjusted_speed = min(base_speed, abs(diff))
         return movement, adjusted_speed
-    else:
-        return 0, base_speed
+
+    return 0, base_speed
+
+
+def _predict_landing_x(ai_player: AIPlayer, paddle: Paddle) -> Optional[float]:
+    """
+    Получает предсказанную точку падения мяча от trajectory predictor.
+
+    Args:
+        ai_player: Объект AI игрока
+        paddle: Объект платформы
+
+    Returns:
+        Optional[float]: X-координата точки падения или None
+    """
+    if not hasattr(ai_player, "trajectory_predictor") or not hasattr(
+        ai_player, "current_game_state"
+    ):
+        return None
+    game_state = ai_player.current_game_state
+    if game_state is None:
+        return None
+    try:
+        intersection = ai_player.trajectory_predictor.predict_paddle_intersection(
+            game_state, paddle.rect.centery
+        )
+        if intersection is not None:
+            return intersection.x
+    except Exception:
+        pass
+    try:
+        fallback = ai_player._predict_exact_landing_position()
+        if fallback is not None:
+            return fallback
+    except Exception:
+        pass
+    return None
 
 
 def initialize_ai_before_game_loop(
