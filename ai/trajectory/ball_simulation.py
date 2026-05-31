@@ -201,18 +201,20 @@ def _prepare_bricks_simulation(game_state: GameState) -> List[Dict[str, Any]]:
 def _handle_wall_bounce_x(
     pos_x: float, vel_x: float, screen_width: int
 ) -> Tuple[float, float]:
-    """Обработать отскок от боковых стен"""
-    if pos_x <= 0 or pos_x >= screen_width:
+    """Обработать отскок от боковых стен (с учётом радиуса мяча)"""
+    min_x = BALL_RADIUS
+    max_x = screen_width - BALL_RADIUS
+    if pos_x <= min_x or pos_x >= max_x:
         vel_x *= -1
-        pos_x = max(0, min(screen_width, pos_x))
+        pos_x = max(min_x, min(max_x, pos_x))
     return pos_x, vel_x
 
 
 def _handle_wall_bounce_y(pos_y: float, vel_y: float) -> Tuple[float, float]:
-    """Обработать отскок от верхней стены"""
-    if pos_y <= 0:
+    """Обработать отскок от верхней стены (с учётом радиуса мяча)"""
+    if pos_y <= BALL_RADIUS:
         vel_y *= -1
-        pos_y = max(0, pos_y)
+        pos_y = max(BALL_RADIUS, pos_y)
     return pos_y, vel_y
 
 
