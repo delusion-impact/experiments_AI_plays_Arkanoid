@@ -247,10 +247,13 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 self.current_game_state.paddle_position.y,
             )
 
-            # Уровень отсечки: верхняя кромка платформы (paddle.rect.top).
-            # Все точки НИЖЕ этой линии (y >= paddle_top) — фантом (мяч прошёл сквозь платформу).
-            paddle_top_draw = (self.current_game_state.paddle_position.y
-                               if self.current_game_state else 0) - 8
+            # Уровень отсечки: точка пересечения с платформой (paddle_top - радиус мяча).
+            # Используем intersection.y если доступен, иначе fallback.
+            if intersection is not None and hasattr(intersection, "y"):
+                paddle_top_draw = intersection.y
+            else:
+                paddle_top_draw = (self.current_game_state.paddle_position.y
+                                   if self.current_game_state else 0) - 38
 
             # Рисуем ВСЮ траекторию от мяча (подход + отскок + полёт вверх/вниз),
             # НО не рисуем точки ниже уровня платформы (фантом).
