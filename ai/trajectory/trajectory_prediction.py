@@ -320,9 +320,11 @@ class TrajectoryPredictor:
 
         new_vel_x = int(relative_offset * game_state.ball_speed)
 
-        # min_horizontal_speed — идентично game: min_horizontal_speed = max(2, speed//2)
+        # min_horizontal_speed — адаптивный: увеличивается при малом кол-ве блоков
         ball_speed = game_state.ball_speed
-        min_horizontal_speed = max(2, ball_speed // 2)
+        bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 50
+        brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 0
+        min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(new_vel_x) < min_horizontal_speed:
             # Идентично game: ball.rect.centerx < SCREEN_WIDTH // 2
             if bounce_x < self.screen_width // 2:

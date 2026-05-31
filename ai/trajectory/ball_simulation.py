@@ -31,6 +31,8 @@ def simulate_ball_trajectory(
     paddle_y = game_state.paddle_position.y
     paddle_width = game_state.paddle_width
 
+    bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 50
+
     for _ in range(max_points):
         trajectory.append(Point(sim_ball.x, sim_ball.y))
 
@@ -41,7 +43,7 @@ def simulate_ball_trajectory(
         next_y, sim_vel.y = _handle_wall_bounce_y(next_y, sim_vel.y)
 
         hit, next_x, next_y, sim_vel = _handle_paddle_collision(
-            next_x, next_y, sim_vel, paddle_x, paddle_y, paddle_width, screen_width, ball_speed
+            next_x, next_y, sim_vel, paddle_x, paddle_y, paddle_width, screen_width, ball_speed, bricks_count
         )
 
         sim_bricks, sim_vel.y = _handle_brick_collisions(
@@ -252,7 +254,7 @@ def _handle_brick_collisions(
 def _handle_paddle_collision(
     next_x: float, next_y: float, sim_vel: Point,
     paddle_x: float, paddle_y: float, paddle_width: int, screen_width: int,
-    ball_speed: int = 5
+    ball_speed: int = 5, bricks_count: int = 50
 ) -> Tuple[bool, float, float, Point]:
     """
     Обработать столкновение мяча с платформой в симуляции траектории.
@@ -292,9 +294,9 @@ def _handle_paddle_collision(
         # Этап 1: базовый vel_x — идентично game: int(offset * ball.get_speed())
         sim_vel.x = int(relative_offset * ball_speed)
 
-        # Этап 2: min_horizontal_speed — идентично game: min_horizontal_speed = max(2, speed//2)
-        # Если offset мал (мяч в центре), vel_x становится 0 или ±1 — game форсирует min_horizontal_speed
-        min_horizontal_speed = max(2, ball_speed // 2)
+        # Этап 2: min_horizontal_speed — адаптивный: увеличивается при малом кол-ве блоков
+        brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 0
+        min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(sim_vel.x) < min_horizontal_speed:
             # Идентично game: направление от центра экрана
             if next_x < screen_width // 2:
