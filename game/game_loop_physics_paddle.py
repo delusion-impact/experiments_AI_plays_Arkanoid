@@ -460,6 +460,8 @@ def handle_paddle_top_bounce(
             pass
 
     if ai_player is not None:
+        if hasattr(ai_player, "_frozen_post"):
+            del ai_player._frozen_post
         ai_result = {
             "action_type": "paddle_bounce",
             "success": True,

@@ -212,22 +212,71 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
     def _draw_predicted_trajectory(self, screen: Any) -> None:
         """
         Рисует предсказанную траекторию мяча для отладки.
+        Pre-bounce (подход к платформе) пересчитывается каждый кадр — плавно.
+        Post-bounce (после отскока) замораживается — без мерцания.
         """
         try:
             if not self.current_game_state:
-                self._logger.debug("[TRAJECTORY] 🚫 Отрисовка пропущена: нет текущего состояния игры")
                 return
-
-            if (
-                not hasattr(self, "trajectory_predictor")
-                or self.trajectory_predictor is None
-            ):
-                self._logger.debug("[TRAJECTORY] 🚫 Отрисовка пропущена: trajectory_predictor отсутствует")
+            if not hasattr(self, "trajectory_predictor") or self.trajectory_predictor is None:
                 return
 
             trajectory = self.trajectory_predictor.get_optimized_trajectory(
                 self.current_game_state, max_relevant_points=TRAJECTORY_MAX_POINTS
             )
+            if not trajectory:
+                return
+
+            intersection = self.trajectory_predictor.predict_paddle_intersection(
+                self.current_game_state,
+                self.current_game_state.paddle_position.y,
+            )
+
+            paddle_top_y = intersection.y if intersection is not None and hasattr(intersection, "y") else self.current_game_state.paddle_position.y - 38
+
+            # Разделяем траекторию на pre-bounce и post-bounce по первому
+            # переходу через paddle_top_y (фантом — мяч прошёл сквозь платформу).
+            pre_points = []
+            post_points = []
+            crossed = False
+            for pt in trajectory:
+                if not crossed and pt.y >= paddle_top_y:
+                    crossed = True
+                    continue
+                if not crossed:
+                    pre_points.append(pt)
+                else:
+                    post_points.append(pt)
+
+            # Обрезаем post-bounce после первой точки с минимальным Y
+            # (пик траектории — отскок от потолка). Всё после пика — это
+            # возврат к платформе («хвост»), который не рисуем.
+            if post_points:
+                min_y_idx = min(range(len(post_points)), key=lambda i: post_points[i].y)
+                post_points = post_points[:min_y_idx + 1]
+
+            # Заморозка post-bounce при падении мяча
+            ball_falling = self.current_game_state.ball_velocity.y > 0
+            if ball_falling and post_points and not hasattr(self, "_frozen_post"):
+                self._frozen_post = post_points
+            elif not ball_falling:
+                if hasattr(self, "_frozen_post"):
+                    del self._frozen_post
+
+            # Рисуем pre-bounce часть (всегда свежая)
+            for pt in pre_points[::TRAJECTORY_STEP]:
+                if hasattr(pt, "x") and hasattr(pt, "y") and pygame is not None:
+                    pygame.draw.circle(screen, COLOR_GREEN, (int(pt.x), int(pt.y)), TRAJECTORY_POINT_RADIUS)
+
+            # Рисуем post-bounce часть (замороженная, без мерцания)
+            post_draw = self._frozen_post if hasattr(self, "_frozen_post") else post_points
+            for pt in post_draw[::TRAJECTORY_STEP]:
+                if hasattr(pt, "x") and hasattr(pt, "y") and pygame is not None:
+                    pygame.draw.circle(screen, COLOR_GREEN, (int(pt.x), int(pt.y)), TRAJECTORY_POINT_RADIUS)
+
+            # Красная точка при vel_y > 0
+            if ball_falling and intersection and hasattr(intersection, "x") and hasattr(intersection, "y") and pygame is not None:
+                pygame.draw.circle(screen, COLOR_RED, (int(intersection.x), int(intersection.y)), INTERSECTION_POINT_RADIUS)
 
             if not trajectory:
                 return
