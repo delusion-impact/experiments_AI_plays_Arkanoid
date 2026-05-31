@@ -36,6 +36,7 @@
 | 30 | Гипотеза Z2: Paddle = ball.x + vel_x override | 📝 HYPOTHESIS | — |
 | 31 | Гипотеза Z3: минимальный brick aim через геометрию | 📝 HYPOTHESIS | — |
 | 32 | Резюме: 2 проблемы + рекомендация | 📝 ANALYSIS | — |
+| 33 | **Адаптивный brick offset (пропорционально кол-ву блоков)** | 🟢 IMPLEMENTED | текущий |
 
 ## Главная цель проекта
 **Стабильность игры = регулярное сбивание блоков.**
@@ -1132,3 +1133,45 @@ def simple_brick_aim(ball, bricks, paddle_half):
 3. **Отключить anti-overshoot и damping** (уже отключено в #18, но проверить)
 4. **Оставить только**: trajectory_predictor → compute_target (с brick aim offset) → move_paddle
 5. **Если всё равно не работает**: перейти к гипотезе Z2 (paddle_x = ball_x + brick_vel_x)
+
+---
+
+## Запись #33 — Адаптивный brick offset
+
+- **Дата/время**: 2026-05-31 20:08
+- **Статус**: 🟢 IMPLEMENTED
+
+### Проблема
+
+Анализ USER FLAG в сессии 2026-05-31_19-56-00 (13 игр, 100% побед) показал:
+- Все USER FLAG приходятся на `bricks=1`
+- ±15px offset даёт `vel_x≈±8` (25% от speed) — траектория почти не дрейфует
+- Последний блок не добивается по 200-500 кадров
+- Платформа застревает у края экрана (predictor возвращает landing_x у стены)
+
+### Решение
+
+Адаптивный offset в зависимости от количества блоков:
+
+```python
+bricks_count = len(ai_player.current_game_state.remaining_bricks)
+offset_px = min(35, max(15, 15 + (50 - bricks_count) * 0.4))
+```
+
+| Блоков | offset | vel_x (speed=30) | Дрейф |
+|--------|--------|-------------------|-------|
+| 50 | 15px | ±8 | Минимальный |
+| 25 | 25px | ±13 | Умеренный |
+| 10 | 31px | ±16 | Заметный |
+| 5 | 33px | ±17 | Сильный |
+| 1 | 35px | ±18 | Максимальный |
+
+### Изменения
+
+- `game/game_loop_ai.py:update_ai_paddle_movement` — offset вычисляется через `_get_bricks_count()`
+- Добавлена `_get_bricks_count()` — получает `len(remaining_bricks)` из `current_game_state`
+
+### Риски
+
+- При малом offset (50 blocks) и высокой скорости (speed=30): offset=15px → vel_x≈±8 → может быть недостаточно для выхода из center-hit. Но при 50 блоках это некритично — блоков много, попадание в любой из них гарантировано.
+- При offset=35px и bricks=1: риск промаха платформой минимален (offset=35/60=0.58 normalized, paddle смещена на 35px от landing_x, но всё ещё в зоне досягаемости).

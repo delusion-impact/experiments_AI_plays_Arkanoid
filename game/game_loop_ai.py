@@ -168,9 +168,12 @@ def update_ai_paddle_movement(
         if landing_x is None:
             landing_x = ball.rect.centerx
 
-        # Смещение для прицеливания в блоки (предотвращает center-hit)
+        # Адаптивный offset: больше дрейфа при малом количестве блоков
+        bricks_count = _get_bricks_count(ai_player)
+        offset_px = min(35, max(15, 15 + (50 - bricks_count) * 0.4))
+        offset_px = int(offset_px)
+
         half = PADDLE_WIDTH // 2
-        offset_px = 15
         if ball.vel_x >= 0:
             target_x = landing_x - offset_px
         else:
@@ -222,6 +225,28 @@ def _predict_landing_x(ai_player: AIPlayer, paddle: Paddle) -> Optional[float]:
     except Exception:
         pass
     return None
+
+
+def _get_bricks_count(ai_player: AIPlayer) -> int:
+    """
+    Получает количество оставшихся блоков из состояния игры.
+
+    Args:
+        ai_player: Объект AI игрока
+
+    Returns:
+        int: Количество блоков (по умолчанию 50)
+    """
+    try:
+        if (
+            hasattr(ai_player, "current_game_state")
+            and ai_player.current_game_state is not None
+            and hasattr(ai_player.current_game_state, "remaining_bricks")
+        ):
+            return len(ai_player.current_game_state.remaining_bricks)
+    except Exception:
+        pass
+    return 50
 
 
 def initialize_ai_before_game_loop(
