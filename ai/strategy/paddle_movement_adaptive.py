@@ -527,6 +527,11 @@ class PaddleMovementAdaptiveMixin:
             )
             return self._validate_movement(movement)
 
+        # ✅ ANTI-STUCK cooldown — не даём emergency перебить цель пока cooldown активен
+        anti_stuck_cd = self.loop_prevention_system.get("_anti_stuck_cooldown", 0)
+        if anti_stuck_cd > 0:
+            self.loop_prevention_system["_anti_stuck_cooldown"] = anti_stuck_cd - 1
+
         # ✅ Emergency loop exit — проверяется ДО is_target_set()!
         # Раньше emergency exit проверялся ПОСЛЕ is_target_set(), из-за чего после
         # reset_target_position() (вызванного wall check) is_target_set() возвращал False,
@@ -535,7 +540,7 @@ class PaddleMovementAdaptiveMixin:
         emergency_enabled = True
         if hasattr(self, '_get_setting'):
             emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
-        if emergency_loop_exit and emergency_enabled:
+        if emergency_loop_exit and emergency_enabled and anti_stuck_cd == 0:
             return self._process_emergency_exit(current_x)
 
         if not self.target_tracker.is_target_set():
@@ -583,6 +588,24 @@ class PaddleMovementAdaptiveMixin:
                 if ball_vel_y > 0 and distance_to_paddle_y > 0
                 else float("inf")
             )
+            # ✅ ANTI-STUCK: если мяч прошёл мимо цели — сбрасываем.
+            if (
+                self.target_tracker.is_target_set()
+                and ball_vel_y > 0
+                and distance_to_paddle_y > 50
+                and time_to_paddle > 2
+            ):
+                _tgt = self.target_tracker.get_target_position()
+                if _tgt is not None:
+                    ball_past = (current_vel_x > 0 and ball_x > _tgt + 30) or \
+                                (current_vel_x < 0 and ball_x < _tgt - 30)
+                    if ball_past:
+                        self._logger.warning(
+                            f"[ANTI-STUCK] ball_x={ball_x:.0f} vel_x={current_vel_x:.1f} target={_tgt:.0f}. Сброс."
+                        )
+                        self.target_tracker.reset_target_position()
+                        self.loop_prevention_system["_anti_stuck_cooldown"] = 5
+
             # ✅ Запись #20: ЗАМОРОЗКА ЦЕЛИ при time_to_paddle < 5.
             # Когда мяч за 3-5 кадров от платформы, любая смена цели (vel_x flip,
             # wall bounce, brick bounce) гарантированно приводит к пролёту:
