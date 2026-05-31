@@ -7,7 +7,7 @@ Modules:
 - game_state_loss: Ball loss handling
 - game_state_restart: Game restart logic
 - game_state_collision: Paddle side collision handling
-- game_state_victory: Victory check
+- *victory check встроена в game_state_restart*
 - main_physics: Main processing function
 """
 

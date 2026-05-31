@@ -66,20 +66,20 @@ pip install pytest pytest-cov
 ### Вариант 1: С абсолютным путём
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests
+.venv\Scripts\python.exe -m pytest <project_root>\tests
 ```
 
 ### Вариант 2: Перейдя в директорию проекта
 
 ```cmd
-cd C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid
+cd <project_root>
 .venv\Scripts\python.exe -m pytest tests
 ```
 
 ### Вариант 3: С активацией venv
 
 ```cmd
-cd C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid
+cd <project_root>
 .venv\Scripts\activate.bat
 python -m pytest tests
 ```
@@ -87,32 +87,32 @@ python -m pytest tests
 ### Запуск всех тестов
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests
+.venv\Scripts\python.exe -m pytest <project_root>\tests
 ```
 
 ### Запуск тестов для конкретного модуля
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests\ai\
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests\game\
+.venv\Scripts\python.exe -m pytest <project_root>\tests\ai\
+.venv\Scripts\python.exe -m pytest <project_root>\tests\game\
 ```
 
 ### Запуск конкретного тестового файла
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests\ai\test_game_state.py
+.venv\Scripts\python.exe -m pytest <project_root>\tests\ai\test_game_state.py
 ```
 
 ### Запуск с подробным выводом
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests -v
+.venv\Scripts\python.exe -m pytest <project_root>\tests -v
 ```
 
 ### Запуск с покрытием кода
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests --cov=ai --cov=game --cov-report=html
+.venv\Scripts\python.exe -m pytest <project_root>\tests --cov=ai --cov=game --cov-report=html
 ```
 
 Это создаст HTML отчет в `htmlcov/index.html`.
@@ -120,7 +120,7 @@ python -m pytest tests
 ### Запуск только быстрых тестов
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests -m "not slow"
+.venv\Scripts\python.exe -m pytest <project_root>\tests -m "not slow"
 ```
 
 ## Структура тестов
@@ -182,7 +182,7 @@ class TestClassName:
 Проверить текущее покрытие:
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests --cov=ai --cov=game --cov-report=term-missing
+.venv\Scripts\python.exe -m pytest <project_root>\tests --cov=ai --cov=game --cov-report=term-missing
 ```
 
 ## Отладка тестов
@@ -190,19 +190,19 @@ class TestClassName:
 ### Запуск с выводом print
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests -s
+.venv\Scripts\python.exe -m pytest <project_root>\tests -s
 ```
 
 ### Запуск конкретного теста
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests\ai\test_game_state.py::TestGameState::test_game_state_creation -v
+.venv\Scripts\python.exe -m pytest <project_root>\tests\ai\test_game_state.py::TestGameState::test_game_state_creation -v
 ```
 
 ### Использование отладчика
 
 ```bash
-.venv\Scripts\python.exe -m pytest C:\Users\adm\PycharmProjects\new2\AI_plays_Arkanoid\tests --pdb
+.venv\Scripts\python.exe -m pytest <project_root>\tests --pdb
 ```
 
 Это запустит отладчик при падении теста.

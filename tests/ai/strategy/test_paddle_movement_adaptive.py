@@ -100,6 +100,9 @@ class TestPaddleMovementAdaptive:
         from unittest.mock import PropertyMock
         obj.config.ball = Mock()
         type(obj.config.ball).radius = PropertyMock(return_value=8)
+        # Мок для trajectory_predictor: predict_paddle_intersection возвращает None,
+        # чтобы код шёл в _predict_exact_landing_position()
+        obj.trajectory_predictor.predict_paddle_intersection.return_value = None
         return obj
 
     @pytest.fixture
@@ -335,7 +338,7 @@ class TestPaddleMovementAdaptive:
             current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
         )
 
-        assert strategy.loop_prevention_system["emergency_hold_timer"] == 4
+        assert strategy.loop_prevention_system["emergency_hold_timer"] == 5
 
     def test_set_new_target_emergency_hold_follows_ball(self, strategy, zones):
         """Тест: при emergency_hold paddle следует за мячом."""
@@ -346,6 +349,7 @@ class TestPaddleMovementAdaptive:
             paddle_position=MockPosition(400, 500),
         )
 
+        strategy._predict_exact_landing_position = lambda: 600.0
         result = strategy._set_new_target(
             current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
         )

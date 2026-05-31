@@ -94,8 +94,7 @@
   - [`debug_logger.py`](ai/debug_logger.py) — отладочное логирование
 
 - **Анализ:**
-  - [`ai/analysis/`](ai/analysis/) — инструменты анализа
-  - [`ai/models/`](ai/models/) — обученные модели
+  - *инструменты анализа находятся в ai/analyze_ball_loss.py*
 
 ### Игровой движок (`game/`)
 
@@ -105,7 +104,7 @@
     - [`brick_collisions.py`](game/physics/brick_collisions.py) — столкновения с кирпичами
     - [`game_state_loss.py`](game/physics/game_state_loss.py) — состояние потери
     - [`game_state_restart.py`](game/physics/game_state_restart.py) — рестарт
-    - [`game_state_victory.py`](game/physics/game_state_victory.py) — победа
+    - *victory check — победа
     - [`__init__.py`](game/physics/__init__.py) — фасад физики
 - [`game_loop_ai.py`](game/game_loop_ai.py) — AI интеграция
 - [`game_loop_events.py`](game/game_loop_events.py) — обработка событий
@@ -131,7 +130,7 @@ pytest tests/ -v --tb=short
 
 ### Утилиты (`utils/`)
 
-- `find_unused_imports.py` — поиск неиспользуемых импортов
+- *поиск неиспользуемых импортов — планируется*
 - `reset_learning.py` — сброс обучения
 - `build_exe.bat` — сборка в исполняемый файл
 - Скрипты для многопоточности: `run_with_multithreading.bat`, `run_with_multithreading.sh`

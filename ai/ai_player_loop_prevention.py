@@ -10,54 +10,12 @@ import time
 
 from .ai_player_protocol import AIPlayerProtocol
 
-# Константы для системы предотвращения зацикливания
-LOOP_DETECTION_MIN_HISTORY: int = 3
-LOOP_VERTICAL_TOLERANCE: int = 20
-LOOP_VERTICAL_VELOCITY_THRESHOLD: int = 8
-# Не детектировать вертикальные траектории в первые N кадров после старта/сброса мяча
-LOOP_VERTICAL_GRACE_FRAMES: int = 20
-LOOP_MIN_CEILING_BOUNCES: int = 3
-LOOP_Y_POSITION_MIN_HISTORY: int = 8
-LOOP_Y_VARIANCE_THRESHOLD: int = 100
-LOOP_DISTANCE_THRESHOLD: int = 80
-LOOP_STRATEGY_CHANGE_COOLDOWN: int = 8
-LOOP_MOVEMENT_HISTORY_SIZE: int = 40
-LOOP_POSITION_HISTORY_SIZE: int = 30
-LOOP_TRAJECTORY_HISTORY_SIZE: int = 20
-LOOP_PADDLE_EDGE_OFFSET: int = 70
-LOOP_BRICK_WIDTH_DEFAULT: int = 60
-LOOP_OFFSET_MAGNITUDE: int = 50
+from .loop_prevention_constants import *
 
-# ✅ Детектор мелких высокочастотных осцилляций
-LOOP_SMALL_OSC_MIN_HISTORY: int = 12
-LOOP_SMALL_OSC_AMPLITUDE_MIN: int = 5
-LOOP_SMALL_OSC_AMPLITUDE_MAX: int = 35
-LOOP_SMALL_OSC_DIRECTION_CHANGES: int = 6
-LOOP_SMALL_OSC_COOLDOWN: int = 20
-LOOP_SMALL_OSC_OFFSET: int = 25
+from typing import Any, Optional
+import time
 
-# ✅ Детектор "Угловой осциллятор" - прецизионные осцилляции периодом 2 кадра
-LOOP_CORNER_OSC_MIN_HISTORY: int = 6
-LOOP_CORNER_OSC_AMPLITUDE_MIN: int = 2
-LOOP_CORNER_OSC_AMPLITUDE_MAX: int = 9
-LOOP_CORNER_OSC_MIN_REPEATS: int = 4
-
-# ✅ Детектор "Осцилляция платформы" — A↔B с амплитудой >10px на 3+ циклах
-# Лог-паттерн: 162↔220 (amp=58px) и 377↔394 (amp=17px)
-LOOP_PADDLE_OSC_MIN_HISTORY: int = 10
-LOOP_PADDLE_OSC_AMPLITUDE_MIN: int = 10
-LOOP_PADDLE_OSC_AMPLITUDE_MAX: int = 200
-LOOP_PADDLE_OSC_MIN_CYCLES: int = 3
-
-# ✅ Таймер безопасности последнего сбитого блока - последняя линия защиты
-# УВЕЛИЧЕНО с 3.0 до 8.0: на скорости 29px/кадр мяч делает ~10 циклов
-# платформа-потолок за 3 секунды. Между сбитиями блоков возможна пауза >3с
-# при полёте мяча по траектории без задевания блоков (ложное срабатывание).
-# 8 секунд = ~24 цикла на ball_speed=29 — достаточно для уверенного
-# обнаружения реального зацикливания.
-LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC: float = 8.0
-LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC: float = 20.0
-
+from .ai_player_protocol import AIPlayerProtocol
 
 class AIPlayerLoopPreventionMixin(AIPlayerProtocol):
     """Миксин для методов предотвращения зацикливания AIPlayer."""
