@@ -326,11 +326,9 @@ class TrajectoryPredictor:
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 0
         min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(new_vel_x) < min_horizontal_speed:
-            # Идентично game: ball.rect.centerx < SCREEN_WIDTH // 2
-            if bounce_x < self.screen_width // 2:
-                new_vel_x = min_horizontal_speed
-            else:
-                new_vel_x = -min_horizontal_speed
+            # Идентично game: direction = 1 if offset >= 0 else -1
+            should_go_right = relative_offset >= 0
+            new_vel_x = min_horizontal_speed if should_go_right else -min_horizontal_speed
 
         # clamp: max(-ball_speed, min(ball_speed, vel_x)) — идентично game
         new_vel_x = max(-ball_speed, min(ball_speed, new_vel_x))

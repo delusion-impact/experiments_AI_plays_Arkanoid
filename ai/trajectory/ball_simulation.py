@@ -298,11 +298,9 @@ def _handle_paddle_collision(
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 0
         min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(sim_vel.x) < min_horizontal_speed:
-            # Идентично game: направление от центра экрана
-            if next_x < screen_width // 2:
-                sim_vel.x = min_horizontal_speed
-            else:
-                sim_vel.x = -min_horizontal_speed
+            # Идентично game: direction = 1 if offset >= 0 else -1
+            should_go_right = relative_offset >= 0
+            sim_vel.x = min_horizontal_speed if should_go_right else -min_horizontal_speed
 
         # Этап 3: clamp vel_x = max(-ball_speed, min(ball_speed, vel_x))
         # Идентично game: max_horizontal = ball.get_speed()

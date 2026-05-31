@@ -168,6 +168,9 @@ def update_ai_paddle_movement(
         if landing_x is None:
             landing_x = ball.rect.centerx
 
+        # ДИАГНОСТИКА: предсказанная траектория ДО отскока
+        _log_pre_bounce_trajectory(ai_player, ball, paddle, landing_x, frame_counter)
+
         # Адаптивный offset: больше дрейфа при малом количестве блоков
         bricks_count = _get_bricks_count(ai_player)
         offset_px = min(35, max(15, 15 + (50 - bricks_count) * 0.4))
@@ -247,6 +250,48 @@ def _get_bricks_count(ai_player: AIPlayer) -> int:
     except Exception:
         pass
     return 50
+
+
+def _log_pre_bounce_trajectory(
+    ai_player: AIPlayer,
+    ball: Ball,
+    paddle: Paddle,
+    landing_x: float,
+    frame_counter: int,
+) -> None:
+    """Логирует предсказанную траекторию ДО отскока (для диагностики)."""
+    try:
+        if not hasattr(ai_player, "trajectory_predictor") or ai_player.trajectory_predictor is None:
+            return
+        if not hasattr(ai_player, "current_game_state") or ai_player.current_game_state is None:
+            return
+        gs = ai_player.current_game_state
+        trajectory = ai_player.trajectory_predictor.get_optimized_trajectory(gs, 500)
+        if not trajectory:
+            return
+        paddle_top = paddle.rect.top
+        post_count = 0
+        fifth_above = None
+        for pt in trajectory:
+            if pt.y < paddle_top:
+                post_count += 1
+                if post_count == 5:
+                    fifth_above = pt
+                    break
+        import logging as _lg
+        if fifth_above is not None:
+            _lg.getLogger("trajectory_debug").warning(
+                f"[TRAJECTORY DEBUG] ДО отскока кадр={frame_counter} | "
+                f"мяч=({ball.rect.centerx},{ball.rect.centery}) vel=({ball.vel_x},{ball.vel_y}) | "
+                f"landing_x={landing_x:.0f} | "
+                f"5-я точка после отскока: ({fifth_above.x:.0f},{fifth_above.y:.0f})"
+            )
+        else:
+            _lg.getLogger("trajectory_debug").warning(
+                f"[TRAJECTORY DEBUG] ДО отскока кадр={frame_counter} | НЕТ 5-й точки выше платформы"
+            )
+    except Exception:
+        pass
 
 
 def initialize_ai_before_game_loop(

@@ -424,6 +424,44 @@ def handle_paddle_top_bounce(
     ball.last_bounce_y = paddle.rect.top
     ball.last_bounce_frame = frame_counter
 
+    # ДИАГНОСТИКА: сравнение predicted vs actual траектории после отскока
+    if (
+        ai_player is not None
+        and hasattr(ai_player, "trajectory_predictor")
+        and ai_player.trajectory_predictor is not None
+        and hasattr(ai_player, "current_game_state")
+        and ai_player.current_game_state is not None
+    ):
+        try:
+            from ai.game_state import Point as GSPoint
+            gs = ai_player.current_game_state
+            gs.paddle_position.x = paddle.rect.centerx
+            gs.ball_position = GSPoint(ball.rect.centerx, ball.rect.centery)
+            trajectory = ai_player.trajectory_predictor.get_optimized_trajectory(gs, 500)
+            if trajectory:
+                post_count = 0
+                fifth_above = None
+                for pt in trajectory:
+                    if pt.y < paddle.rect.top - BALL_SIZE:
+                        post_count += 1
+                        if post_count == 5:
+                            fifth_above = pt
+                            break
+                if fifth_above is not None:
+                    import logging as _lg
+                    _lg.getLogger("trajectory_debug").warning(
+                        f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | "
+                        f"факт: мяч=({ball.rect.centerx},{ball.rect.centery}) vel=({ball.vel_x},{ball.vel_y}) | "
+                        f"5-я точка траектории: ({fifth_above.x:.0f},{fifth_above.y:.0f})"
+                    )
+                else:
+                    import logging as _lg
+                    _lg.getLogger("trajectory_debug").warning(
+                        f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | НЕТ 5-й точки выше платформы"
+                    )
+        except Exception:
+            pass
+
     if ai_player is not None:
         ai_result = {
             "action_type": "paddle_bounce",
