@@ -255,26 +255,22 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 paddle_top_draw = (self.current_game_state.paddle_position.y
                                    if self.current_game_state else 0) - 38
 
-            # Рисуем ВСЮ траекторию от мяча (подход + отскок + полёт вверх/вниз),
-            # НО не рисуем точки ниже уровня платформы (фантом).
-            # V-образная форма в точке отскока — корректная физика.
-            # Чтобы убрать "зеркальное отражение" (второй подход к платформе после
-            # отскока от потолка), останавливаем отрисовку когда мяч снова опускается
-            # до уровня платформы (y >= paddle_top_draw).
+            # Рисуем траекторию ТОЛЬКО до точки пересечения с платформой.
+            # После отскока траектория скачет каждый кадр из-за движения платформы —
+            # post-bounce часть создаёт мерцание. Останавливаемся при первом
+            # переходе через paddle_top_draw.
             drawn_points = 0
-            post_bounce = False
+            crossed_paddle = False
             for point in trajectory[::TRAJECTORY_STEP]:
                 if not (hasattr(point, "x") and hasattr(point, "y")):
                     continue
-                # Пропускаем фантомные точки ниже платформы
                 if point.y >= paddle_top_draw:
-                    if not post_bounce:
-                        continue  # Ещё не было отскока — просто пропускаем точку
-                    else:
-                        break  # Было отскок, идём обратно вниз — останавливаем отрисовку
-                # Определяем момент отскока: y начинает уменьшаться после подхода
-                if not post_bounce:
-                    post_bounce = True  # Первая точка выше paddle_top = отскок
+                    crossed_paddle = True
+                    continue
+                if crossed_paddle:
+                    # Post-bounce точки выше платформы — останавливаем
+                    break
+                # Pre-bounce подход: мяч выше платформы, двигается к ней
                 color = COLOR_GREEN
                 if pygame is not None:
                     pygame.draw.circle(

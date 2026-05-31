@@ -424,7 +424,8 @@ def handle_paddle_top_bounce(
     ball.last_bounce_y = paddle.rect.top
     ball.last_bounce_frame = frame_counter
 
-    # ДИАГНОСТИКА: сравнение predicted vs actual траектории после отскока
+    # ДИАГНОСТИКА: фактический offset vs предсказанный trajectory predictor
+    actual_offset = offset_px / (paddle.rect.width / 2)
     if (
         ai_player is not None
         and hasattr(ai_player, "trajectory_predictor")
@@ -447,18 +448,14 @@ def handle_paddle_top_bounce(
                         if post_count == 5:
                             fifth_above = pt
                             break
-                if fifth_above is not None:
-                    import logging as _lg
-                    _lg.getLogger("trajectory_debug").warning(
-                        f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | "
-                        f"факт: мяч=({ball.rect.centerx},{ball.rect.centery}) vel=({ball.vel_x},{ball.vel_y}) | "
-                        f"5-я точка траектории: ({fifth_above.x:.0f},{fifth_above.y:.0f})"
-                    )
-                else:
-                    import logging as _lg
-                    _lg.getLogger("trajectory_debug").warning(
-                        f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | НЕТ 5-й точки выше платформы"
-                    )
+                import logging as _lg
+                _lg.getLogger("trajectory_debug").warning(
+                    f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | "
+                    f"факт: offset={actual_offset:.3f} vel=({ball.vel_x},{ball.vel_y}) | "
+                    f"5-я: ({fifth_above.x:.0f},{fifth_above.y:.0f})" if fifth_above else
+                    f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | "
+                    f"факт: offset={actual_offset:.3f} vel=({ball.vel_x},{ball.vel_y}) | НЕТ 5-й точки"
+                )
         except Exception:
             pass
 
