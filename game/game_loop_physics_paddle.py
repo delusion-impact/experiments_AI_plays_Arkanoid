@@ -460,10 +460,6 @@ def handle_paddle_top_bounce(
             pass
 
     if ai_player is not None:
-        # Сбрасываем замороженную траекторию — мяч отскочил, нужно обновить предсказание
-        for attr in ("_frozen_traj", "_frozen_inter"):
-            if hasattr(ai_player, attr):
-                delattr(ai_player, attr)
         ai_result = {
             "action_type": "paddle_bounce",
             "success": True,

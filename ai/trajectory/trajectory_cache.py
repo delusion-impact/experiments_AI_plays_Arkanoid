@@ -74,8 +74,8 @@ class TrajectoryCache:
     @staticmethod
     def create_trajectory_key(game_state: GameState, max_points: int) -> str:
         """Создать ключ кэша для расчёта траектории"""
-        ball_x = round(game_state.ball_position.x / 5) * 5
-        ball_y = round(game_state.ball_position.y / 5) * 5
+        ball_x = round(game_state.ball_position.x / 50) * 50
+        ball_y = round(game_state.ball_position.y / 50) * 50
         vel_x = round(game_state.ball_velocity.x)
         vel_y = round(game_state.ball_velocity.y)
         brick_count = (
@@ -86,8 +86,8 @@ class TrajectoryCache:
     @staticmethod
     def create_intersection_key(game_state: GameState, paddle_y: float) -> str:
         """Создать ключ кэша для расчёта пересечения с платформой"""
-        ball_x = round(game_state.ball_position.x / 5) * 5
-        ball_y = round(game_state.ball_position.y / 5) * 5
+        ball_x = round(game_state.ball_position.x / 50) * 50
+        ball_y = round(game_state.ball_position.y / 50) * 50
         vel_x = round(game_state.ball_velocity.x)
         vel_y = round(game_state.ball_velocity.y)
         brick_count = (
