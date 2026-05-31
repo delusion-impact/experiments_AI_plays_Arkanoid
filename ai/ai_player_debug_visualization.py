@@ -255,22 +255,24 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 paddle_top_draw = (self.current_game_state.paddle_position.y
                                    if self.current_game_state else 0) - 38
 
-            # Рисуем траекторию ТОЛЬКО до точки пересечения с платформой.
-            # После отскока траектория скачет каждый кадр из-за движения платформы —
-            # post-bounce часть создаёт мерцание. Останавливаемся при первом
-            # переходе через paddle_top_draw.
+            # Рисуем траекторию от мяча (подход + отскок + полёт вверх).
+            # Останавливаемся когда мяч после отскока возвращается к платформе
+            # (y >= paddle_top_draw после post_bounce) — это предотвращает
+            # рисование «хвоста» (повторный цикл платформа→потолок→платформа).
             drawn_points = 0
-            crossed_paddle = False
+            post_bounce = False
             for point in trajectory[::TRAJECTORY_STEP]:
                 if not (hasattr(point, "x") and hasattr(point, "y")):
                     continue
+                # Точки ниже платформы — фантом (мяч прошёл сквозь платформу)
                 if point.y >= paddle_top_draw:
-                    crossed_paddle = True
-                    continue
-                if crossed_paddle:
-                    # Post-bounce точки выше платформы — останавливаем
-                    break
-                # Pre-bounce подход: мяч выше платформы, двигается к ней
+                    if not post_bounce:
+                        continue  # Ещё не было отскока — пропускаем
+                    else:
+                        break  # Было отскок, возвращаемся вниз — останавливаем
+                # Первая точка выше paddle_top_draw = момент отскока
+                if not post_bounce:
+                    post_bounce = True
                 color = COLOR_GREEN
                 if pygame is not None:
                     pygame.draw.circle(
