@@ -10,9 +10,6 @@ import pygame  # pyright: ignore[reportMissingImports]
 if TYPE_CHECKING:
     from ai.ai_player import AIPlayer
 
-# ✅ Глобальный счётчик для отладочного вывода раз в 5 секунд
-_HUD_DEBUG_LAST_OUTPUT = 0.0
-
 try:
     from .game_config import (
         BRICK_COLS,
@@ -70,73 +67,14 @@ def draw_hud(
         training_mode: Режим обучения
         ai_player: Опциональный объект AI игрока
     """
-    # ✅ ГАРАНТИРОВАННЫЙ ВЫВОД ВСЕХ МЕТРИК
     game_value = 0
-
-    import time
-
-    global _HUD_DEBUG_LAST_OUTPUT
-
-    current_time = time.time()
-
-    if ai_player is not None:
-        # learning убран по запросу пользователя — learning_progress не даёт
-        # полезной информации о реальном качестве игры. Исторические данные
-        # обучения сохраняются в sklearn-модели независимо от этого счетчика.
-        # learning_value = 0.0
-        # try:
-        #     if hasattr(ai_player, "performance_metrics") and isinstance(
-        #         ai_player.performance_metrics, dict
-        #     ):
-        #         learning_value = ai_player.performance_metrics.get(
-        #             "learning_progress", 0.0
-        #         )
-        #     else:
-        #         learning_value = 0.0
-        # except Exception:
-        #     learning_value = 0.0
-
-        # ✅ GAME метрика
-        try:
-            if hasattr(ai_player, "performance_metrics") and isinstance(
-                ai_player.performance_metrics, dict
-            ):
-                game_session = ai_player.performance_metrics.get(
-                    "game_session_counter", 1
-                )
-                game_value = game_session
-        except Exception:
-            game_value = 1
-
-        # ✅ Отладочный вывод для диагностики
-        # ✅ Храним предыдущее значение отдельно чтобы избежать ошибки глобального объявления
-        if not hasattr(draw_hud, "_last_logged_game"):
-            draw_hud._last_logged_game = -1
-            draw_hud._last_log_time = 0.0
-
-        # ✅ Лог всегда выводится при изменении номера игры + каждые 5 секунд
-        force_output = draw_hud._last_logged_game != game_value
-
-        if force_output or current_time - draw_hud._last_log_time > 5.0:
-            # ✅ Отладочный вывод отключен по запросу пользователя
-            # print(
-            #     f"[HUD DEBUG] LEARNING: {learning_value} VS LEARNING HUD: {learning_value}   GAME SESSION: {game_session} VS GAME HUD: {game_value}",
-            #     flush=True,
-            # )
-            draw_hud._last_log_time = current_time
-            draw_hud._last_logged_game = game_value
-
-    # ✅ ЕДИНАЯ СТРОКА HUD
     speed_display = ball.get_speed()
 
-    # ✅ ИСПРАВЛЕНО: Если есть AI - берем актуальную скорость из него
-    if ai_player is not None:
-        if hasattr(ai_player, "performance_metrics") and isinstance(
-            ai_player.performance_metrics, dict
-        ):
-            ai_speed = ai_player.performance_metrics.get("current_ball_speed")
-            if ai_speed is not None and ai_speed > 0:
-                speed_display = ai_speed
+    if ai_player is not None and isinstance(ai_player.performance_metrics, dict):
+        game_value = ai_player.performance_metrics.get("game_session_counter", 1)
+        ai_speed = ai_player.performance_metrics.get("current_ball_speed")
+        if ai_speed is not None and ai_speed > 0:
+            speed_display = ai_speed
 
     hud_parts = []
 
@@ -160,7 +98,7 @@ def draw_hud(
             if hasattr(ai_player, "performance_metrics") and isinstance(ai_player.performance_metrics, dict):
                 best_eff = ai_player.performance_metrics.get("best_efficiency", 0.0)
         except Exception:
-            pass
+            best_eff = 0.0
         best_display = f"{best_eff:.0f}/100"
 
         hud_parts.extend(
@@ -168,7 +106,6 @@ def draw_hud(
                 f"games: {game_value}",
                 f"best: {best_display}",
                 f"intercept: {intercept_value:.0%}",
-                # learning убран по запросу пользователя — польза от этого счетчика неочевидна
             ]
         )
 

@@ -98,12 +98,14 @@ class Ball:
             self.last_bounce_type = "wall"
             self.last_bounce_x = new_center_x
             self.last_bounce_y = self.rect.centery
+            self.last_bounce_frame = self._debug_update_count
         elif new_center_x > max_center_x:
             new_center_x = max_center_x
             self.vel_x *= -1
             self.last_bounce_type = "wall"
             self.last_bounce_x = new_center_x
             self.last_bounce_y = self.rect.centery
+            self.last_bounce_frame = self._debug_update_count
 
         self.rect.centerx = new_center_x
 
@@ -140,39 +142,13 @@ class Ball:
     def reset(self, paddle_rect: pygame.Rect) -> None:
         """Сбрасывает мяч на платформу с текущей скоростью."""
         from .game_config import RANDOM_BALL_START_DIRECTION
+        from .game_utils import set_random_ball_angle
 
         ball_radius: int = BALL_SIZE // 2
         self.rect.centerx = paddle_rect.centerx
         self.rect.centery = paddle_rect.top - ball_radius - 5
-        # ✅ Рандомизация направления мяча (если включена)
         if RANDOM_BALL_START_DIRECTION:
-            # ✅ ИСПРАВЛЕНО: Используем секторы 30-60° влево или вправо, исключая почти вертикальные углы
-            # Сектор 1: от -60° до -30° (влево)
-            # Сектор 2: от +30° до +60° (вправо)
-            # Исключен: от -30° до +30° (почти вертикально)
-
-            # Выбираем случайно левый или правый сектор
-            use_left_sector = random.choice([True, False])
-
-            if use_left_sector:
-                # Левый сектор: от -60° до -30°
-                angle_degrees = random.uniform(-60, -30)
-            else:
-                # Правый сектор: от +30° до +60°
-                angle_degrees = random.uniform(30, 60)
-
-            angle_radians = math.radians(angle_degrees)
-            speed = self.current_speed
-            # Вычисляем компоненты скорости
-            self.vel_x = round(speed * math.sin(angle_radians))
-            self.vel_y = round(-speed * math.cos(angle_radians))
-            # Убеждаемся, что vel_y всегда отрицательный (мяч движется вверх)
-            if self.vel_y > 0:
-                self.vel_y = -self.vel_y
-            # Убеждаемся, что скорость не равна нулю
-            if self.vel_x == 0 and self.vel_y == 0:
-                self.vel_x = speed if random.choice([True, False]) else -speed
-                self.vel_y = -speed
+            self.vel_x, self.vel_y = set_random_ball_angle(self)
         else:
             self.vel_x = self.current_speed  # Направление вправо (по умолчанию)
             self.vel_y = -self.current_speed

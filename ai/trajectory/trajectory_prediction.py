@@ -32,12 +32,14 @@ DEFAULT_MAX_POINTS: int = 500
 MAX_POINTS_FAST_BALL: int = 40
 MAX_POINTS_MEDIUM_BALL: int = 60
 MAX_POINTS_SLOW_BALL: int = 80
-MAX_POINTS_AFTER_BOUNCE: int = 80
+MAX_POINTS_AFTER_BOUNCE: int = 2000
 MAX_RELEVANT_POINTS_DEFAULT: int = 40
 
 # Минимальное количество точек симуляции, чтобы траектория гарантированно
-# достигала уровня платформы при любой скорости мяча
-MIN_SIMULATION_POINTS: int = 500
+# достигала уровня платформы И потолка после отскока при любой скорости мяча.
+# Для speed=1 нужно ~298 шагов до платформы + ~517 до потолка = 815.
+# 2000 покрывает даже speed=0.5 с запасом на стенки.
+MIN_SIMULATION_POINTS: int = 2000
 
 # Пороги скорости мяча
 BALL_SPEED_FAST_THRESHOLD: float = 50.0
@@ -142,13 +144,27 @@ class TrajectoryPredictor:
         return self._full_trajectory_simulation(game_state, paddle_top_y)
 
     def predict_after_bounce_trajectory(
-        self, game_state: GameState, bounce_point: Point, bounce_x: float
+        self, game_state: GameState, bounce_point: Point, bounce_x: float,
+        paddle_center_x: Optional[float] = None
     ) -> List[Point]:
         """
         Предсказывает траекторию мяча после отскока от платформы.
+        paddle_center_x — опциональное смещение ракетки (для учёта движения AI
+        между кадром предсказания и фактическим ударом). Если None — используется
+        текущая позиция ракетки из game_state.
         ✅ ДОЛЖНО СОВПАДАТЬ С game_loop_physics_paddle.py handle_paddle_top_bounce:
            ball.vel_y = -ball.get_speed()  (всегда полная скорость вверх, НЕ -abs(vel_y))
         """
+        from dataclasses import replace as _dc_replace
+
+        if paddle_center_x is not None:
+            game_state = _dc_replace(
+                game_state,
+                paddle_position=Point(
+                    paddle_center_x, game_state.paddle_position.y
+                ),
+            )
+
         cache_key = TrajectoryCache.create_after_bounce_key(
             game_state, bounce_point, bounce_x
         )
@@ -170,7 +186,7 @@ class TrajectoryPredictor:
             ball_speed=game_state.ball_speed,
         )
 
-        trajectory = self.predict_trajectory(after_bounce_state, max_points=80)
+        trajectory = self.predict_trajectory(after_bounce_state, max_points=MAX_POINTS_AFTER_BOUNCE)
         self._cache.store_after_bounce(cache_key, trajectory)
         return trajectory
 
@@ -257,7 +273,7 @@ class TrajectoryPredictor:
 
         # Симулируем полную траекторию с кирпичами и стенами
         trajectory = simulate_ball_trajectory(
-            game_state, max_points=500,
+            game_state, max_points=MIN_SIMULATION_POINTS,
             screen_width=self.screen_width,
             screen_height=self.screen_height,
         )

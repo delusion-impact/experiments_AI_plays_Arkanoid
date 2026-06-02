@@ -1,14 +1,12 @@
 """
-Physics module for game ball and collision handling.
+Physics module for game ball and collision handling (facade).
 
-Modules:
-- ball_physics: Basic ball movement and paddle collisions
-- brick_collisions: Brick collision detection
-- game_state_loss: Ball loss handling
-- game_state_restart: Game restart logic
-- game_state_collision: Paddle side collision handling
-- *victory check встроена в game_state_restart*
-- main_physics: Main processing function
+Re-exports physics functions from their canonical locations for
+convenience. All actual implementations live in:
+- game/game_loop_physics_*.py (primary)
+- game/physics/brick_collisions.py
+- game/physics/game_state_loss.py
+- game/physics/game_state_restart*.py
 """
 
 from game.game_loop_physics_ball import (

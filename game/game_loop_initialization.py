@@ -9,8 +9,6 @@ from __future__ import annotations
 import os
 import sys
 import time
-import random
-import math
 import pygame  # pyright: ignore[reportMissingImports]
 from typing import Tuple, Optional, Any, TYPE_CHECKING
 
@@ -29,21 +27,21 @@ try:
         BRICK_COLS,
     )
     from .game_models import Paddle, Ball
-    from .game_utils import build_bricks, create_ai_player, resource_path
+    from .game_utils import (
+        build_bricks,
+        create_ai_player,
+        resource_path,
+        set_random_ball_angle,
+    )
     from .settings import SettingsManager
 except ImportError:
-    from game.game_config import (
-        SCREEN_WIDTH,
-        SCREEN_HEIGHT,
-        MAX_LIVES,
-        BALL_SPEED_MAX,
-        BALL_SPEED_DEFAULT,
-        RANDOM_BALL_START_DIRECTION,
-        BRICK_ROWS,
-        BRICK_COLS,
-    )
     from game.game_models import Paddle, Ball
-    from game.game_utils import build_bricks, create_ai_player, resource_path
+    from game.game_utils import (
+        build_bricks,
+        create_ai_player,
+        resource_path,
+        set_random_ball_angle,
+    )
     from game.settings import SettingsManager
 
 
@@ -99,7 +97,8 @@ def render_loading_message(
         pygame.display.flip()
     except Exception:
         # Если что-то пошло не так с отрисовкой — не блокируем загрузку
-        pass
+        if not getattr(sys, "frozen", False):
+            print("[WARNING] render_loading_message failed (non-critical)")
 
 
 def initialize_managers() -> SettingsManager:
@@ -220,7 +219,7 @@ def create_ai_player_system(logger: Any) -> Optional[AIPlayer]:
         try:
             ai_player = create_ai_player(SCREEN_WIDTH, SCREEN_HEIGHT, debug_mode=True)
             return ai_player
-        except:
+        except Exception:
             # Если и это не работает, создаем минимальный AI
             if not getattr(sys, "frozen", False):
                 print(f"[ERROR] Критическая ошибка: не удалось создать AIPlayer")
@@ -326,55 +325,6 @@ def save_training_data_on_exit(
         except Exception as e:
             if not getattr(sys, "frozen", False):
                 print(f"[AI] Предупреждение: не удалось сохранить данные обучения: {e}")
-
-
-def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
-    """
-    Устанавливает рандомный угол для мяча.
-
-    ✅ ИСПРАВЛЕНО: Использует секторы 30-60° влево или вправо, исключая почти вертикальные углы (-30° до +30°).
-    Это предотвращает вертикальное движение мяча и дает платформе больше времени на реакцию.
-
-    Args:
-        ball: Объект мяча
-
-    Returns:
-        Tuple[int, int]: (vel_x, vel_y) - компоненты скорости
-    """
-    # ✅ НОВАЯ ЛОГИКА: Секторы от 30° до 60° влево или вправо, исключая -30° до +30°
-    # Сектор 1: от -60° до -30° (влево)
-    # Сектор 2: от +30° до +60° (вправо)
-    # Исключен: от -30° до +30° (почти вертикально)
-
-    # Выбираем случайно левый или правый сектор
-    use_left_sector = random.choice([True, False])
-
-    if use_left_sector:
-        # Левый сектор: от -60° до -30°
-        angle_degrees = random.uniform(-60, -30)
-    else:
-        # Правый сектор: от +30° до +60°
-        angle_degrees = random.uniform(30, 60)
-
-    # Конвертируем в радианы
-    angle_radians = math.radians(angle_degrees)
-    # Получаем скорость мяча
-    speed = ball.get_speed()
-    # Вычисляем компоненты скорости
-    # vel_x = speed * sin(angle), vel_y = -speed * cos(angle) (отрицательный, т.к. мяч движется вверх)
-    vel_x = int(speed * math.sin(angle_radians))
-    vel_y = int(-speed * math.cos(angle_radians))
-
-    # Убеждаемся, что vel_y всегда отрицательный (мяч движется вверх)
-    if vel_y > 0:
-        vel_y = -vel_y
-
-    # Убеждаемся, что скорость не равна нулю
-    if vel_x == 0 and vel_y == 0:
-        vel_x = speed if random.choice([True, False]) else -speed
-        vel_y = -speed
-
-    return vel_x, vel_y
 
 
 def finalize_game_setup(

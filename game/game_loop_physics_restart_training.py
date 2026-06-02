@@ -3,8 +3,6 @@ Training/restart logic extracted from game_loop_physics_restart.
 """
 
 
-import math
-import random
 import sys
 import threading
 import time
@@ -22,7 +20,7 @@ from game.game_config import (
     BALL_SIZE,
 )
 from game.game_models import Ball, Paddle
-from game.game_utils import build_bricks
+from game.game_utils import build_bricks, set_random_ball_angle
 from ai.ai_player import AIPlayer
 from game import game_state
 
@@ -66,55 +64,8 @@ def _run_restart_ai_processing(
             actual_bricks = next_bricks
         print(f"[GAME RESTART] Скорость: {next_speed}  Кирпичей: {actual_bricks}")
         print()
-def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
-    """
-    Устанавливает рандомный угол для мяча.
 
-    ✅ ИСПРАВЛЕНО: Использует секторы 30-60° влево или вправо, исключая почти вертикальные углы (-30° до +30°).
-    Это предотвращает вертикальное движение мяча и дает платформе больше времени на реакцию.
 
-    Args:
-        ball: Объект мяча
-
-    Returns:
-        Tuple[int, int]: (vel_x, vel_y) - компоненты скорости
-    """
-    # ✅ НОВАЯ ЛОГИКА: Секторы от 30° до 60° влево или вправо, исключая -30° до +30°
-    # Сектор 1: от -60° до -30° (влево)
-    # Сектор 2: от +30° до +60° (вправо)
-    # Исключен: от -30° до +30° (почти вертикально)
-
-    # Выбираем случайно левый или правый сектор
-    use_left_sector = random.choice([True, False])
-
-    # ✅ ИСПРАВЛЕНО: Диапазон углов 35°-55°, исключены граничные 30° и 60°
-    # Это убирает слишком горизонтальные полеты при которых платформа не успевает
-    if use_left_sector:
-        # Левый сектор: от -55° до -35°
-        angle_degrees = random.uniform(-55, -35)
-    else:
-        # Правый сектор: от +35° до +55°
-        angle_degrees = random.uniform(35, 55)
-
-    # Конвертируем в радианы
-    angle_radians = math.radians(angle_degrees)
-    # Получаем скорость мяча
-    speed = ball.get_speed()
-    # Вычисляем компоненты скорости
-    # vel_x = speed * sin(angle), vel_y = -speed * cos(angle) (отрицательный, т.к. мяч движется вверх)
-    vel_x = round(speed * math.sin(angle_radians))
-    vel_y = round(-speed * math.cos(angle_radians))
-
-    # Убеждаемся, что vel_y всегда отрицательный (мяч движется вверх)
-    if vel_y > 0:
-        vel_y = -vel_y
-
-    # Убеждаемся, что скорость не равна нулю
-    if vel_x == 0 and vel_y == 0:
-        vel_x = speed if random.choice([True, False]) else -speed
-        vel_y = -speed
-
-    return vel_x, vel_y
 def handle_game_restart_training(
     ball: Ball,
     paddle: Paddle,

@@ -5,8 +5,6 @@ Module: game_state_restart_helpers
 
 import sys
 import time
-import math
-import random
 from typing import Tuple, Any, Optional
 
 try:
@@ -15,40 +13,14 @@ try:
         MAX_LIVES,
         RANDOM_BALL_START_DIRECTION,
     )
-    from ..game_utils import build_bricks
+    from ..game_utils import build_bricks, set_random_ball_angle
 except ImportError:
     from game.game_models import Ball, Paddle
     from game.game_config import (
         MAX_LIVES,
         RANDOM_BALL_START_DIRECTION,
     )
-    from game.game_utils import build_bricks
-
-
-def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:
-    """Устанавливает рандомный угол для мяча (исключая почти вертикальные углы)."""
-    import math as math_module
-
-    use_left_sector = random.choice([True, False])
-    if use_left_sector:
-        angle_degrees = random.uniform(-60, -30)
-    else:
-        angle_degrees = random.uniform(30, 60)
-
-    angle_radians = math_module.radians(angle_degrees)
-    speed = ball.get_speed()
-
-    vel_x = int(speed * math_module.sin(angle_radians))
-    vel_y = int(-speed * math_module.cos(angle_radians))
-
-    if vel_y > 0:
-        vel_y = -vel_y
-
-    if vel_x == 0 and vel_y == 0:
-        vel_x = speed if random.choice([True, False]) else -speed
-        vel_y = -speed
-
-    return vel_x, vel_y
+    from game.game_utils import build_bricks, set_random_ball_angle
 
 
 def create_new_game_objects(

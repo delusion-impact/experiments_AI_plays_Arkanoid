@@ -83,9 +83,9 @@ def handle_ball_loss(
                                             ball_x - predicted_landing_x
                                         )
                                 except Exception:
-                                    pass
+                                    logger.debug("[BALL LOST] Fallback landing prediction also failed")
                 except Exception:
-                    pass
+                    logger.debug("[BALL LOST] Trajectory prediction failed during ball loss diagnosis")
 
                 separation_zone_start = (
                     ai_player.separation_zone_tracker.separation_zone_start

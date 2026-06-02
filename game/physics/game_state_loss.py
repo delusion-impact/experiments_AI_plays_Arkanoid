@@ -5,7 +5,7 @@ Module: game_state_loss
 import sys
 import threading
 import time
-from typing import Tuple, Optional, Any
+from typing import Any, Dict, Optional, Tuple
 
 from ..game_models import Ball, Paddle
 from ..game_config import (
@@ -14,6 +14,8 @@ from ..game_config import (
     BRICK_COLS,
     PADDLE_SPEED,
     PADDLE_WIDTH,
+    SEPARATION_ZONE_TOP,
+    SEPARATION_ZONE_BOTTOM,
 )
 from game.physics.game_state_restart import handle_game_restart_training
 from ai.ai_player import AIPlayer
@@ -56,20 +58,20 @@ def _collect_loss_diagnostic_data(
                     if intersection_point:
                         predicted_landing_x = intersection_point.x
                         prediction_error = abs(ball_x - predicted_landing_x)
-                except:
+                except Exception:
                     try:
                         if hasattr(ai_player, "_predict_exact_landing_position"):
                             predicted_landing_x = (
                                 ai_player._predict_exact_landing_position()
                             )
                             prediction_error = abs(ball_x - predicted_landing_x)
-                    except:
-                        pass
-    except:
-        pass
+                    except Exception:
+                        pass  # Both prediction methods failed — optional diagnostic
+    except Exception:
+        pass  # Diagnostic data collection failed — non-critical
 
-    separation_zone_start = 226
-    paddle_zone_start = 540
+    separation_zone_start = SEPARATION_ZONE_TOP
+    paddle_zone_start = SEPARATION_ZONE_BOTTOM
     if hasattr(ai_player, "separation_zone_tracker"):
         separation_zone_start = ai_player.separation_zone_tracker.separation_zone_start
         paddle_zone_start = ai_player.separation_zone_tracker.paddle_zone_start

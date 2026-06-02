@@ -6,11 +6,15 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from typing import Tuple, Optional, Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ai.ai_player import AIPlayer
+
+_ai_loop_logger = logging.getLogger(__name__)
+_trajectory_debug_logger = logging.getLogger("trajectory_debug")
 
 try:
     from .game_config import (
@@ -220,13 +224,13 @@ def _predict_landing_x(ai_player: AIPlayer, paddle: Paddle) -> Optional[float]:
         if intersection is not None:
             return intersection.x
     except Exception:
-        pass
+        _ai_loop_logger.debug("predict_paddle_intersection failed, trying fallback")
     try:
         fallback = ai_player._predict_exact_landing_position()
         if fallback is not None:
             return fallback
     except Exception:
-        pass
+        _ai_loop_logger.debug("_predict_exact_landing_position also failed")
     return None
 
 
@@ -248,7 +252,7 @@ def _get_bricks_count(ai_player: AIPlayer) -> int:
         ):
             return len(ai_player.current_game_state.remaining_bricks)
     except Exception:
-        pass
+        _ai_loop_logger.debug("Failed to get bricks count from game state")
     return 50
 
 
@@ -278,20 +282,19 @@ def _log_pre_bounce_trajectory(
                 if post_count == 5:
                     fifth_above = pt
                     break
-        import logging as _lg
         if fifth_above is not None:
-            _lg.getLogger("trajectory_debug").warning(
+            _trajectory_debug_logger.warning(
                 f"[TRAJECTORY DEBUG] ДО отскока кадр={frame_counter} | "
                 f"мяч=({ball.rect.centerx},{ball.rect.centery}) vel=({ball.vel_x},{ball.vel_y}) | "
                 f"landing_x={landing_x:.0f} | "
                 f"5-я точка после отскока: ({fifth_above.x:.0f},{fifth_above.y:.0f})"
             )
         else:
-            _lg.getLogger("trajectory_debug").warning(
+            _trajectory_debug_logger.warning(
                 f"[TRAJECTORY DEBUG] ДО отскока кадр={frame_counter} | НЕТ 5-й точки выше платформы"
             )
     except Exception:
-        pass
+        _ai_loop_logger.exception("Unexpected error in _log_pre_bounce_trajectory")
 
 
 def initialize_ai_before_game_loop(

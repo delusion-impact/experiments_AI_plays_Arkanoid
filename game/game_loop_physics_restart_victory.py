@@ -78,29 +78,22 @@ def apply_restart_result(
         Tuple: (paddle, ball, bricks, score, lives_left, game_over, game_started, game_start_time, ai_player)
     """
     if new_paddle is not None:
-        # Type narrowing: if new_paddle is not None, all other new_* values should also be not None
-        # This is guaranteed by the calling code (handle_game_restart_training returns all values together)
-        assert (
-            new_ball is not None
-        ), "new_ball must not be None when new_paddle is not None"
-        assert (
-            new_bricks is not None
-        ), "new_bricks must not be None when new_paddle is not None"
-        assert (
-            new_score is not None
-        ), "new_score must not be None when new_paddle is not None"
-        assert (
-            new_lives_left is not None
-        ), "new_lives_left must not be None when new_paddle is not None"
-        assert (
-            new_game_over is not None
-        ), "new_game_over must not be None when new_paddle is not None"
-        assert (
-            new_game_started is not None
-        ), "new_game_started must not be None when new_paddle is not None"
-        assert (
-            new_game_start_time is not None
-        ), "new_game_start_time must not be None when new_paddle is not None"
+        # Type narrowing: if new_paddle is not None, all other new_* values
+        # should also be not None (guaranteed by calling code).
+        if new_ball is None:
+            raise RuntimeError("new_ball must not be None when new_paddle is not None")
+        if new_bricks is None:
+            raise RuntimeError("new_bricks must not be None when new_paddle is not None")
+        if new_score is None:
+            raise RuntimeError("new_score must not be None when new_paddle is not None")
+        if new_lives_left is None:
+            raise RuntimeError("new_lives_left must not be None when new_paddle is not None")
+        if new_game_over is None:
+            raise RuntimeError("new_game_over must not be None when new_paddle is not None")
+        if new_game_started is None:
+            raise RuntimeError("new_game_started must not be None when new_paddle is not None")
+        if new_game_start_time is None:
+            raise RuntimeError("new_game_start_time must not be None when new_paddle is not None")
         # Защитная проверка: если new_ai_player None - используем существующий
         if new_ai_player is None:
             new_ai_player = ai_player

@@ -2,11 +2,13 @@
 Утилиты для игры Арканоид.
 """
 
+import math
 import os
+import random
 import sys
 import warnings
 from contextlib import contextmanager
-from typing import Generator, List
+from typing import Generator, List, Tuple
 import pygame  # type: ignore[reportMissingImports]
 
 
@@ -54,6 +56,41 @@ def resource_path(relative_path: str) -> str:
     # и нормализуем путь для корректной работы на всех ОС
     full_path = os.path.join(resources_path, relative_path)
     return os.path.normpath(full_path)
+
+
+def set_random_ball_angle(ball: "Ball") -> Tuple[int, int]:
+    """
+    Устанавливает рандомный угол для мяча при старте.
+
+    Использует секторы 35-55° влево или вправо, исключая почти
+    вертикальные углы (-35° до +35°). Это предотвращает вертикальное
+    движение мяча и даёт платформе больше времени на реакцию.
+
+    Args:
+        ball: Объект мяча.
+
+    Returns:
+        Tuple[int, int]: (vel_x, vel_y) — компоненты скорости.
+    """
+    use_left_sector = random.choice([True, False])
+    if use_left_sector:
+        angle_degrees = random.uniform(-55, -35)
+    else:
+        angle_degrees = random.uniform(35, 55)
+
+    angle_radians = math.radians(angle_degrees)
+    speed = ball.get_speed()
+    vel_x = round(speed * math.sin(angle_radians))
+    vel_y = round(-speed * math.cos(angle_radians))
+
+    if vel_y > 0:
+        vel_y = -vel_y
+
+    if vel_x == 0 and vel_y == 0:
+        vel_x = speed if random.choice([True, False]) else -speed
+        vel_y = -speed
+
+    return vel_x, vel_y
 
 
 def build_bricks() -> List[pygame.Rect]:
