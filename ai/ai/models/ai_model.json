@@ -11975,7 +11975,7 @@
     "2_26_2_27_2_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 22
+      "pattern_frequency": 23
     },
     "31_5_31_5_30_5": {
       "accuracy_scores": [],
@@ -12200,7 +12200,7 @@
     "33_26_33_27_33_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 23
+      "pattern_frequency": 24
     },
     "31_10_31_10_30_10": {
       "accuracy_scores": [],
@@ -13385,7 +13385,7 @@
     "36_26_36_27_36_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 12
+      "pattern_frequency": 13
     },
     "39_27_40_27_40_27": {
       "accuracy_scores": [],
@@ -29840,8 +29840,8 @@
   },
   "success_factors": {
     "ball_speed": {
-      "total_cases": 49267,
-      "successful_cases": 44544,
+      "total_cases": 49272,
+      "successful_cases": 44546,
       "factor_values": [
         3,
         3,
@@ -29918,6 +29918,11 @@
         10,
         10,
         10,
+        1,
+        1,
+        1,
+        1,
+        1,
         1,
         1,
         1,
@@ -30027,8 +30032,8 @@
       ]
     },
     "bricks_remaining": {
-      "total_cases": 49267,
-      "successful_cases": 44544,
+      "total_cases": 49272,
+      "successful_cases": 44546,
       "factor_values": [
         3,
         2,
@@ -30210,12 +30215,17 @@
         3,
         3,
         2,
-        2
+        2,
+        5,
+        4,
+        4,
+        3,
+        3
       ]
     },
     "paddle_distance": {
-      "total_cases": 49267,
-      "successful_cases": 44544,
+      "total_cases": 49272,
+      "successful_cases": 44546,
       "factor_values": [
         64.0,
         0,
@@ -30397,12 +30407,17 @@
         0,
         38.0,
         0,
-        66.0
+        66.0,
+        64.0,
+        0,
+        64.0,
+        0,
+        38.0
       ]
     },
     "prediction_confidence": {
-      "total_cases": 49267,
-      "successful_cases": 44544,
+      "total_cases": 49272,
+      "successful_cases": 44546,
       "factor_values": [
         0.5,
         1.0,
@@ -30584,16 +30599,21 @@
         1.0,
         0.5,
         1.0,
+        0.5,
+        0.5,
+        1.0,
+        0.5,
+        1.0,
         0.5
       ]
     }
   },
   "historical_performance": [],
   "learning_stats": {
-    "total_learning_iterations": 49267,
-    "successful_adaptations": 44544,
-    "failed_adaptations": 4723,
-    "average_improvement": 0.9042263375437022
+    "total_learning_iterations": 49272,
+    "successful_adaptations": 44546,
+    "failed_adaptations": 4726,
+    "average_improvement": 0.9041754917793364
   },
   "success_prediction_model": null,
   "paddle_speed_factors": {
@@ -30632,10 +30652,12 @@
         1.0,
         1.0,
         1.0,
+        1.0,
+        1.0,
         1.0
       ],
-      "success_cases": 4,
-      "total_cases": 4
+      "success_cases": 6,
+      "total_cases": 6
     },
     "30": {
       "speed_multipliers": [
@@ -30778,12 +30800,10 @@
         1.0,
         1.0,
         1.0,
-        1.0,
-        1.0,
         1.0
       ],
-      "success_cases": 6,
-      "total_cases": 6
+      "success_cases": 4,
+      "total_cases": 4
     }
   },
   "user_prompt_destruction_control": ""
