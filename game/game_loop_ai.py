@@ -17,22 +17,24 @@ _ai_loop_logger = logging.getLogger(__name__)
 _trajectory_debug_logger = logging.getLogger("trajectory_debug")
 
 try:
-    from .game_config import (
-        BRICK_ROWS,
-        BRICK_COLS,
-        MAX_LIVES,
-        PADDLE_WIDTH,
-        SCREEN_WIDTH,
-        SEPARATION_ZONE_BOTTOM,
-        SEPARATION_ZONE_TOP,
-    )
-    from .game_models import Ball, Paddle
+from .game_config import (
+    BRICK_ROWS,
+    BRICK_COLS,
+    MAX_LIVES,
+    PADDLE_HEIGHT,
+    PADDLE_WIDTH,
+    SCREEN_WIDTH,
+    SEPARATION_ZONE_BOTTOM,
+    SEPARATION_ZONE_TOP,
+)
+from .game_models import Ball, Paddle
     from ai.reaction_time_metrics import integrate_with_game_state
 except ImportError:
     from game.game_config import (
         BRICK_ROWS,
         BRICK_COLS,
         MAX_LIVES,
+        PADDLE_HEIGHT,
         PADDLE_WIDTH,
         SCREEN_WIDTH,
         SEPARATION_ZONE_BOTTOM,
@@ -175,16 +177,33 @@ def update_ai_paddle_movement(
         # ДИАГНОСТИКА: предсказанная траектория ДО отскока
         _log_pre_bounce_trajectory(ai_player, ball, paddle, landing_x, frame_counter)
 
-        # Адаптивный offset: больше дрейфа при малом количестве блоков
-        bricks_count = _get_bricks_count(ai_player)
-        offset_px = min(35, max(15, 15 + (50 - bricks_count) * 0.4))
-        offset_px = int(offset_px)
+        # ОПТИМИЗАЦИЯ: перебор позиций платформы для попадания в блоки
+        from ai.game_state import Point as GSPoint
+        from ai.trajectory.trajectory_evaluation import TrajectoryEvaluator
+        from ai.trajectory.ball_simulation import BALL_RADIUS
 
         half = PADDLE_WIDTH // 2
-        if ball.vel_x >= 0:
-            target_x = landing_x - offset_px
+        paddle_top_y = paddle.rect.centery - PADDLE_HEIGHT // 2 - BALL_RADIUS
+        inter_pt = GSPoint(landing_x, paddle_top_y)
+
+        evaluator = TrajectoryEvaluator(
+            screen_width=SCREEN_WIDTH, paddle_half=half
+        )
+        optimized_x = evaluator.find_optimal_bounce_position(
+            inter_pt, ai_player.current_game_state,
+            ai_player.trajectory_predictor,
+        )
+        if optimized_x is not None:
+            target_x = optimized_x
         else:
-            target_x = landing_x + offset_px
+            # Fallback: статическая формула
+            bricks_count = _get_bricks_count(ai_player)
+            offset_px = min(35, max(15, int(15 + (50 - bricks_count) * 0.4)))
+            if ball.vel_x >= 0:
+                target_x = landing_x - offset_px
+            else:
+                target_x = landing_x + offset_px
+
         target_x = max(half, min(SCREEN_WIDTH - half, target_x))
 
         current_x = paddle.rect.centerx

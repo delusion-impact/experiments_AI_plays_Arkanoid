@@ -12,9 +12,10 @@ from ai.game_state import Point
 class TrajectoryEvaluator:
     """Класс для оценки эффективности траектории"""
 
-    def __init__(self, screen_width: int = 800):
+    def __init__(self, screen_width: int = 800, paddle_half: int = 60):
         self.screen_width = screen_width
         self.ball_radius = 8
+        self._paddle_half = paddle_half
 
     def evaluate_trajectory_effectiveness(
         self, trajectory: List[Point], bricks: List
@@ -86,20 +87,14 @@ class TrajectoryEvaluator:
 
         for offset in range(-50, 51, 10):
             test_x = intersection_point.x + offset
-            from ai.config import PaddleConfig
-
-            boundary_offset = (
-                self.config.paddle.boundary_offset
-                if hasattr(self, "config")
-                else PaddleConfig.boundary_offset
-            )
             test_x = max(
-                boundary_offset, min(self.screen_width - boundary_offset, test_x)
+                self._paddle_half, min(self.screen_width - self._paddle_half, test_x)
             )
 
             after_bounce_trajectory = (
                 trajectory_predictor.predict_after_bounce_trajectory(
-                    game_state, intersection_point, test_x
+                    game_state, intersection_point, intersection_point.x,
+                    paddle_center_x=test_x,
                 )
             )
 
