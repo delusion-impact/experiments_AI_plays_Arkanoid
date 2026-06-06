@@ -327,11 +327,14 @@ def _process_user_flag_diagnostic(
                         else gs.paddle_position.y - 15
                     )
                     if inter is not None and hasattr(inter, "x"):
+                        predicted_cx = predictor.predict_paddle_center(
+                            gs, inter.x
+                        )
                         from ai.game_state import Point as GSPt
                         bp = GSPt(inter.x, paddle_top_y)
                         post_traj = predictor.predict_after_bounce_trajectory(
                             gs, bp, inter.x,
-                            paddle_center_x=inter.x,
+                            paddle_center_x=predicted_cx,
                         )
                         if post_traj:
                             mi = min(range(len(post_traj)), key=lambda j: post_traj[j].y)

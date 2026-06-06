@@ -144,6 +144,31 @@ class TrajectoryPredictor:
 
         return self._full_trajectory_simulation(game_state, paddle_top_y)
 
+    def predict_paddle_center(
+        self, game_state: GameState, landing_x: float
+    ) -> float:
+        """Предсказывает позицию платформы, используя логику AI из game_loop_ai.py.
+
+        AI не центрует платформу на точке падения — он добавляет адаптивный
+        offset чтобы направить мяч на оставшиеся блоки:
+          offset_px = clamp(15 + (50 - bricks) * 0.4, 15, 35)
+          if vel_x >= 0: target = landing_x - offset_px  (отскок вправо)
+          else:          target = landing_x + offset_px  (отскок влево)
+        """
+        bricks_count = (
+            len(game_state.remaining_bricks)
+            if game_state.remaining_bricks
+            else 50
+        )
+        offset_px = min(35, max(15, int(15 + (50 - bricks_count) * 0.4)))
+        ball_vel_x = game_state.ball_velocity.x
+        if ball_vel_x >= 0:
+            target = landing_x - offset_px
+        else:
+            target = landing_x + offset_px
+        half = game_state.paddle_width // 2
+        return max(half, min(self.screen_width - half, target))
+
     def predict_after_bounce_trajectory(
         self, game_state: GameState, bounce_point: Point, bounce_x: float,
         paddle_center_x: Optional[float] = None

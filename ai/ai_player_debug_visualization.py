@@ -251,9 +251,12 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             if intersection is not None and hasattr(intersection, "x") and hasattr(intersection, "y") and paddle_at_landing:
                 from ai.game_state import Point as GSPoint
                 bounce_pt = GSPoint(intersection.x, paddle_top_y)
+                predicted_cx = self.trajectory_predictor.predict_paddle_center(
+                    gs, intersection.x
+                )
                 post_traj = self.trajectory_predictor.predict_after_bounce_trajectory(
                     self.current_game_state, bounce_pt, intersection.x,
-                    paddle_center_x=intersection.x,
+                    paddle_center_x=predicted_cx,
                 )
                 if post_traj:
                     apex = min(range(len(post_traj)), key=lambda i: post_traj[i].y)
