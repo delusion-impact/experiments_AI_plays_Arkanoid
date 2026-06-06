@@ -71,8 +71,6 @@ class TrajectoryPredictor:
         self.screen_height: int = screen_height
         self.gravity: float = DEFAULT_GRAVITY
         self._cache = TrajectoryCache(max_size=DEFAULT_CACHE_MAX_SIZE)
-        self._prev_paddle_cx: float = -1
-        self._paddle_vx: float = 0.0
 
     def predict_trajectory(
         self, game_state: GameState, max_points: int = DEFAULT_MAX_POINTS
@@ -145,51 +143,6 @@ class TrajectoryPredictor:
             )
 
         return self._full_trajectory_simulation(game_state, paddle_top_y)
-
-    def update_paddle_velocity(self, paddle_cx: float) -> float:
-        """Обновляет оценку скорости платформы и возвращает проекцию её позиции.
-
-        Проекция учитывает движение платформы: если платформа двигалась
-        в последние кадры, экстраполируем её позицию вперёд.
-        """
-        if self._prev_paddle_cx < 0:
-            self._prev_paddle_cx = paddle_cx
-            self._paddle_vx = 0.0
-            return paddle_cx
-
-        raw_vx = paddle_cx - self._prev_paddle_cx
-        alpha = 0.3
-        self._paddle_vx = self._paddle_vx * (1 - alpha) + raw_vx * alpha
-        self._prev_paddle_cx = paddle_cx
-        return paddle_cx
-
-    def project_paddle_position(
-        self, game_state: GameState, paddle_center_x: float
-    ) -> float:
-        """Проецирует позицию платформы на момент прибытия мяча.
-
-        Если мяч падает (vel_y > 0), экстраполируем движение платформы
-        на N кадров вперёд (где N — время до пересечения уровня платформы).
-        """
-        vel_y = game_state.ball_velocity.y
-        if vel_y <= 0:
-            return paddle_center_x
-
-        ball_y = game_state.ball_position.y
-        paddle_top_y = game_state.paddle_position.y
-        distance_y = paddle_top_y - ball_y - 15
-        if distance_y <= 0:
-            return paddle_center_x
-
-        frames_to_paddle = max(1, int(distance_y / abs(vel_y)))
-        frames_to_paddle = min(frames_to_paddle, 120)
-
-        projected = paddle_center_x + self._paddle_vx * frames_to_paddle
-        half = game_state.paddle_width // 2
-        min_x = half
-        max_x = self.screen_width - half
-        projected = max(min_x, min(max_x, projected))
-        return projected
 
     def predict_after_bounce_trajectory(
         self, game_state: GameState, bounce_point: Point, bounce_x: float,

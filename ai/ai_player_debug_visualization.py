@@ -249,16 +249,11 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 paddle_at_landing = abs(intersection.x - px) <= pw // 2
 
             if intersection is not None and hasattr(intersection, "x") and hasattr(intersection, "y") and paddle_at_landing:
-                current_paddle_cx = gs.paddle_position.x
-                self.trajectory_predictor.update_paddle_velocity(current_paddle_cx)
-                projected_paddle_cx = self.trajectory_predictor.project_paddle_position(
-                    gs, current_paddle_cx
-                )
                 from ai.game_state import Point as GSPoint
                 bounce_pt = GSPoint(intersection.x, paddle_top_y)
                 post_traj = self.trajectory_predictor.predict_after_bounce_trajectory(
                     self.current_game_state, bounce_pt, intersection.x,
-                    paddle_center_x=projected_paddle_cx,
+                    paddle_center_x=intersection.x,
                 )
                 if post_traj:
                     apex = min(range(len(post_traj)), key=lambda i: post_traj[i].y)
