@@ -4,7 +4,7 @@
 
 import math
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 import pygame
@@ -52,6 +52,8 @@ class GameState:
 
     # Дополнительная информация
     ball_speed: int
+    # Матрица координат центров блоков (обновляется при разрушении)
+    brick_coordinates: List[Tuple[int, int]] = field(default_factory=list)
     last_action_result: Optional[Dict[str, Any]] = None
     predicted_trajectory: Optional[List[Point]] = None
     optimal_paddle_position: Optional[int] = None
@@ -76,6 +78,7 @@ class GameState:
             paddle_position=paddle_point,
             paddle_width=paddle.rect.width,
             remaining_bricks=bricks.copy(),
+            brick_coordinates=[(b.centerx, b.centery) for b in bricks],
             game_score=score,
             game_time=int(time.time()) - start_time,
             ball_speed=ball.get_speed(),
@@ -171,6 +174,11 @@ class GameState:
             hit_bricks = action_result["hit_bricks"]
             self.remaining_bricks = [
                 b for b in self.remaining_bricks if b not in hit_bricks
+            ]
+            # Синхронизируем матрицу координат
+            hit_centers = set((b.centerx, b.centery) for b in hit_bricks)
+            self.brick_coordinates = [
+                c for c in self.brick_coordinates if c not in hit_centers
             ]
 
     def clone(self) -> "GameState":

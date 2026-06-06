@@ -70,6 +70,39 @@ class TrajectoryEvaluator:
 
         return hit_count
 
+    def _bounce_angle_for_position(
+        self, landing_x: float, paddle_cx: float,
+        paddle_width: int, ball_speed: int
+    ) -> float:
+        """Вычисляет угол отскока (от вертикали) для заданной paddle_cx.
+
+        Args:
+            landing_x: X точки падения мяча
+            paddle_cx: X центра платформы
+            paddle_width: Ширина платформы
+            ball_speed: Скорость мяча
+
+        Returns:
+            float: Угол отскока от вертикали в радианах (положительный = вправо)
+        """
+        offset_raw = (landing_x - paddle_cx) / (paddle_width / 2)
+        offset_raw = max(-0.92, min(0.92, offset_raw))
+        zone_half = paddle_width / 6
+
+        if offset_raw < -zone_half:
+            vel_x = -int(ball_speed * 0.70)
+        elif offset_raw > zone_half:
+            vel_x = int(ball_speed * 0.70)
+        else:
+            direction = 1 if offset_raw >= 0 else -1
+            vel_x = direction * int(ball_speed * 0.20)
+
+        if abs(vel_x) < 2:
+            vel_x = 2 if offset_raw >= 0 else -2
+
+        vel_y = -ball_speed
+        return math.atan2(vel_x, -vel_y)
+
     def find_optimal_bounce_position(
         self,
         intersection_point: Point,
@@ -81,32 +114,22 @@ class TrajectoryEvaluator:
     ) -> Optional[float]:
         """Находит оптимальную позицию на платформе для отскока.
 
-        Args:
-            intersection_point: Точка пересечения с платформой (red dot)
-            game_state: Текущее состояние игры
-            trajectory_predictor: Предсказатель траекторий
-            learning_system: LearningSystem для KMeans-кластеризации и ML
-            ball_vel_x: Направление мяча по X (для фильтрации блоков)
-            paddle_top_y: Y-уровень платформы (для расчёта векторов)
-        """
-        if not game_state.remaining_bricks:
-            return intersection_point.x
+        Использует МАТРИЦУ КООРДИНАТ БЛОКОВ из game_state.brick_coordinates.
+        Для каждого блока: вычисляет целевой угол (вектор landing→brick),
+        подбирает paddle_cx, минимизирующий расхождение между целевым
+        углом и углом отскока. Фильтрует блоки по направлению отскока.
 
-        # Фильтрация блоков: ТОЛЬКО в направлении отскока
-        bricks_to_target = list(game_state.remaining_bricks)
-        if ball_vel_x != 0 and paddle_top_y > 0:
-            direction = 1 if ball_vel_x < 0 else -1
-            bricks_to_target = [
-                b for b in bricks_to_target
-                if (b.centerx - intersection_point.x) * direction > 0
-            ]
-        if not bricks_to_target:
-            bricks_to_target = list(game_state.remaining_bricks)
+        Если матрица пуста: fallback на перебор 11 кандидатов.
+        """
+        # Используем brick_coordinates (матрица центров блоков)
+        coords = getattr(game_state, "brick_coordinates", None)
+        if not coords and not game_state.remaining_bricks:
+            return intersection_point.x
 
         best_position = intersection_point.x
         best_score = -1.0
 
-        # Bias из KMeans-кластеризации (какой offset исторически успешен)
+        # ML-прогноз и KMeans bias
         cluster_offset = None
         ml_probas: Dict[float, float] = {}
         if learning_system is not None:
@@ -114,6 +137,90 @@ class TrajectoryEvaluator:
                 cluster_offset = learning_system.get_most_common_cluster_offset()
             except Exception:
                 pass
+
+        ball_speed = getattr(game_state, "ball_speed", 5)
+        paddle_width = getattr(game_state, "paddle_width", 120)
+
+        # Определяем, какие блоки достижимы (в направлении отскока)
+        if ball_vel_x != 0 and paddle_top_y > 0 and coords:
+            direction = 1 if ball_vel_x < 0 else -1
+            target_bricks = [
+                (cx, cy) for (cx, cy) in coords
+                if (cx - intersection_point.x) * direction > 0
+                and cy < intersection_point.y
+            ]
+        else:
+            target_bricks = list(coords) if coords else []
+
+        if not target_bricks and coords:
+            target_bricks = list(coords)
+
+        if not target_bricks:
+            # Fallback: перебор 11 кандидатов через симуляцию
+            return self._fallback_brute_force(
+                intersection_point, game_state, trajectory_predictor,
+                learning_system, cluster_offset, ml_probas,
+            )
+
+        # ВЕКТОРНЫЙ ПОДХОД: для каждого блока — угол, минимальное расхождение
+        for (brick_cx, brick_cy) in target_bricks:
+            dx = brick_cx - intersection_point.x
+            dy = brick_cy - paddle_top_y
+            target_angle = math.atan2(dx, -dy) if dy != 0 else 0.0
+
+            best_for_brick = intersection_point.x
+            best_delta = float("inf")
+
+            for offset in range(-50, 51, 10):
+                test_x = intersection_point.x + offset
+                test_x = max(
+                    self._paddle_half,
+                    min(self.screen_width - self._paddle_half, test_x),
+                )
+                bounce_angle = self._bounce_angle_for_position(
+                    intersection_point.x, test_x, paddle_width, ball_speed
+                )
+                delta = abs(target_angle - bounce_angle)
+                if delta < best_delta:
+                    best_delta = delta
+                    best_for_brick = test_x
+
+            # Оценка: чем меньше delta, тем выше score
+            score = 1.0 / (1.0 + best_delta * 5)
+
+            # ML-предсказание вероятности успеха
+            if learning_system is not None:
+                features = {
+                    "ball_speed": ball_speed,
+                    "paddle_distance": abs(best_for_brick - intersection_point.x),
+                    "reaction_time": 0.5,
+                }
+                ml_prob = learning_system.predict_success_probability(features)
+                if ml_prob is not None:
+                    ml_probas[best_for_brick] = ml_prob
+                    score += ml_prob * 2
+
+            # KMeans cluster bias
+            if cluster_offset is not None and cluster_offset != 0:
+                distance_to_cluster = abs(best_for_brick - cluster_offset)
+                cluster_bonus = max(0, 1.0 - distance_to_cluster / 100)
+                score += cluster_bonus
+
+            if score > best_score:
+                best_score = score
+                best_position = best_for_brick
+
+        return best_position
+
+    def _fallback_brute_force(
+        self, intersection_point, game_state, trajectory_predictor,
+        learning_system, cluster_offset, ml_probas,
+    ) -> float:
+        """Fallback: перебор 11 кандидатов с полной симуляцией траектории."""
+        best_position = intersection_point.x
+        best_score = -1.0
+
+        bricks_to_target = list(game_state.remaining_bricks)
 
         for offset in range(-50, 51, 10):
             test_x = intersection_point.x + offset
@@ -127,12 +234,10 @@ class TrajectoryEvaluator:
                     paddle_center_x=test_x,
                 )
             )
-
             score = self.evaluate_trajectory_effectiveness(
                 after_bounce_trajectory, bricks_to_target
             )
 
-            # ML-предсказание вероятности успеха для этой позиции
             if learning_system is not None:
                 features = {
                     "ball_speed": getattr(game_state, "ball_speed", 5),
@@ -142,9 +247,8 @@ class TrajectoryEvaluator:
                 ml_prob = learning_system.predict_success_probability(features)
                 if ml_prob is not None:
                     ml_probas[test_x] = ml_prob
-                    score += ml_prob * 2  # ML bias
+                    score += ml_prob * 2
 
-            # KMeans cluster bias: предпочтение исторически успешным offset
             if cluster_offset is not None and cluster_offset != 0:
                 distance_to_cluster = abs(test_x - cluster_offset)
                 cluster_bonus = max(0, 1.0 - distance_to_cluster / 100)
