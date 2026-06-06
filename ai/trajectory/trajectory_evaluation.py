@@ -255,38 +255,3 @@ class TrajectoryEvaluator:
                 best_position = test_x
 
         return best_position
-
-
-class AdaptiveTrajectoryGetter:
-    """Класс для получения адаптивной траектории"""
-
-    @staticmethod
-    def get_optimized_trajectory(
-        trajectory_predictor, game_state: any, max_relevant_points: int = 40
-    ) -> List[Point]:
-        """Получает оптимизированную траекторию"""
-        full_trajectory = trajectory_predictor.predict_trajectory(game_state)
-
-        if len(full_trajectory) <= max_relevant_points:
-            return full_trajectory
-
-        return full_trajectory[:max_relevant_points]
-
-    @staticmethod
-    def get_adaptive_trajectory(
-        trajectory_predictor, game_state: any, ball_y: float, paddle_y: float
-    ) -> List[Point]:
-        """Получает адаптивную траекторию в зависимости от расстояния до платформы"""
-        distance_to_paddle = paddle_y - ball_y if ball_y < paddle_y else 0
-
-        if distance_to_paddle < 50:
-            max_points = 100
-        elif distance_to_paddle < 150:
-            max_points = 80
-        elif distance_to_paddle < 300:
-            max_points = 60
-        else:
-            max_points = 40
-
-        full_trajectory = trajectory_predictor.predict_trajectory(game_state)
-        return full_trajectory[:max_points]
