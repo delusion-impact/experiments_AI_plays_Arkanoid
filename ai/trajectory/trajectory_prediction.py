@@ -144,31 +144,8 @@ class TrajectoryPredictor:
 
         return self._full_trajectory_simulation(game_state, paddle_top_y)
 
-    def compute_approach_vel_x(
-        self, trajectory: List[Point], landing_x: float, paddle_top_y: float
-    ) -> float:
-        """Вычисляет направление подлёта мяча к платформе по траектории.
-
-        Использует последние точки траектории ДО пересечения paddle_top_y,
-        чтобы определить фактическое направление мяча в момент удара
-        (с учётом всех отскоков от стен/кирпичей).
-        """
-        landing_idx = None
-        for i, pt in enumerate(trajectory):
-            if pt.y >= paddle_top_y:
-                landing_idx = i
-                break
-        if landing_idx is None or landing_idx < 2:
-            return 0
-        p_prev = trajectory[landing_idx - 1]
-        approach_vx = landing_x - p_prev.x
-        if abs(approach_vx) < 0.001:
-            return 0
-        return approach_vx
-
     def predict_paddle_center(
-        self, game_state: GameState, landing_x: float,
-        approach_vel_x: float = 0
+        self, game_state: GameState, landing_x: float
     ) -> float:
         """Предсказывает позицию платформы, используя логику AI из game_loop_ai.py.
 
@@ -177,10 +154,8 @@ class TrajectoryPredictor:
           offset_px = clamp(15 + (50 - bricks) * 0.4, 15, 35)
           if vel_x >= 0: target = landing_x - offset_px  (отскок вправо)
           else:          target = landing_x + offset_px  (отскок влево)
-
-        approach_vel_x — направление подлёта мяча к платформе (из траектории
-        с учётом отскоков от стен/кирпичей). Если 0 — используется текущая
-        скорость мяча (менее точный fallback).
+        Используется ТЕКУЩАЯ скорость мяча (gs.ball_velocity.x) — траектория
+        обновляется каждый кадр, когда мяч меняет направление (отскок от стены).
         """
         bricks_count = (
             len(game_state.remaining_bricks)
@@ -188,10 +163,7 @@ class TrajectoryPredictor:
             else 50
         )
         offset_px = min(35, max(15, int(15 + (50 - bricks_count) * 0.4)))
-        if abs(approach_vel_x) > 0.001:
-            vel_x = approach_vel_x
-        else:
-            vel_x = game_state.ball_velocity.x
+        vel_x = game_state.ball_velocity.x
         if vel_x >= 0:
             target = landing_x - offset_px
         else:

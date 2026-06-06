@@ -327,11 +327,8 @@ def _process_user_flag_diagnostic(
                         else gs.paddle_position.y - 15
                     )
                     if inter is not None and hasattr(inter, "x"):
-                        approach_vx = predictor.compute_approach_vel_x(
-                            traj, inter.x, paddle_top_y
-                        )
                         predicted_cx = predictor.predict_paddle_center(
-                            gs, inter.x, approach_vx
+                            gs, inter.x
                         )
                         from ai.game_state import Point as GSPt
                         bp = GSPt(inter.x, paddle_top_y)
