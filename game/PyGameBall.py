@@ -304,6 +304,8 @@ def _process_user_flag_diagnostic(
     """Обрабатывает флаг нежелательного поведения (Space) — диагностика траектории."""
     post_last_x = post_last_y = -1
     gs_ball_x = gs_ball_y = gs_paddle_x = -1
+    projected_cx = -1
+    paddle_vx = 0.0
     if ai_player is not None:
         try:
             has_traj = (
@@ -327,10 +329,17 @@ def _process_user_flag_diagnostic(
                         else gs.paddle_position.y - 15
                     )
                     if inter is not None and hasattr(inter, "x"):
+                        current_paddle_cx = gs.paddle_position.x
+                        predictor.update_paddle_velocity(current_paddle_cx)
+                        projected_cx = int(
+                            predictor.project_paddle_position(gs, current_paddle_cx)
+                        )
+                        paddle_vx = predictor._paddle_vx
                         from ai.game_state import Point as GSPt
                         bp = GSPt(inter.x, paddle_top_y)
                         post_traj = predictor.predict_after_bounce_trajectory(
-                            gs, bp, inter.x, paddle_center_x=inter.x,
+                            gs, bp, inter.x,
+                            paddle_center_x=projected_cx,
                         )
                         if post_traj:
                             mi = min(range(len(post_traj)), key=lambda j: post_traj[j].y)
@@ -341,6 +350,12 @@ def _process_user_flag_diagnostic(
         except Exception:
             logger.debug("[FREEZE] Trajectory diagnostic failed in user flag handler")
 
+    int_x_val = inter.x if inter is not None and hasattr(inter, "x") else -1
+    offset_ratio = (
+        (inter.x - gs_paddle_x) / 60
+        if inter is not None and hasattr(inter, "x") and gs_paddle_x > 0
+        else 0
+    )
     msg = (
         f"[USER FLAG] НЕЖЕЛАТЕЛЬНОЕ ПОВЕДЕНИЕ (Space) кадр={frame_counter} | "
         f"Ракетка: real.x={paddle.rect.x} y={paddle.rect.y} cx={paddle.rect.centerx} | "
@@ -350,7 +365,10 @@ def _process_user_flag_diagnostic(
         f"Отскок: type={ball.last_bounce_type} "
         f"pos=({ball.last_bounce_x},{ball.last_bounce_y}) f={ball.last_bounce_frame} | "
         f"score={score} lives={lives_left} bricks={len(bricks)} | "
-        f"post_last=({post_last_x},{post_last_y})"
+        f"post_last=({post_last_x},{post_last_y}) | "
+        f"paddle_cx={gs_paddle_x} int_x={int_x_val} "
+        f"offset_ratio={offset_ratio:.2f} "
+        f"proj_cx={projected_cx} pad_vx={paddle_vx:.2f}"
     )
     print(msg)
     if ai_player is not None:

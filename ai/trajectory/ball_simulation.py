@@ -5,6 +5,7 @@ Module: ball_simulation
 """
 
 import math
+import random
 from typing import Any, Dict, List, Optional, Tuple
 
 from ai.game_state import GameState, Point
@@ -297,12 +298,13 @@ def _handle_paddle_collision(
         sim_vel.x = int(relative_offset * ball_speed)
 
         # Этап 2: min_horizontal_speed — адаптивный: увеличивается при малом кол-ве блоков
-        brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 0
+        brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
         min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(sim_vel.x) < min_horizontal_speed:
             # Идентично game: direction = 1 if offset >= 0 else -1
             should_go_right = relative_offset >= 0
             sim_vel.x = min_horizontal_speed if should_go_right else -min_horizontal_speed
+            sim_vel.x += random.choice([-1, 0, 1])
 
         # Этап 3: clamp vel_x = max(-ball_speed, min(ball_speed, vel_x))
         # Идентично game: max_horizontal = ball.get_speed()

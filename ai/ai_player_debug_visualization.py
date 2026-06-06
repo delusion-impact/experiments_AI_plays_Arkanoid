@@ -1,8 +1,4 @@
-"""
-Модуль для визуализации отладочной информации в AIPlayer.
-
-Содержит методы для отображения отладочной информации и предсказанной траектории.
-"""
+"""Модуль визуализации отладочной информации AIPlayer."""
 
 from __future__ import annotations
 
@@ -48,10 +44,7 @@ COLOR_WARNING: tuple = (255, 100, 100)
 
 
 class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
-    """
-    Миксин для методов визуализации отладочной информации.
-    Добавляет методы для отображения отладочной информации на экране.
-    """
+    """Миксин для визуализации отладочной информации AI."""
 
     # Аннотации типов для статического анализатора
     performance_metrics: Dict[str, Any]
@@ -173,12 +166,7 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             y_offset += DEBUG_LINE_HEIGHT
 
     def visualize_debug_info(self, screen: Any) -> None:
-        """
-        Отображает отладочную информацию AI системы на экране.
-
-        Args:
-            screen: Объект поверхности pygame для отрисовки.
-        """
+        """Отображает отладочную информацию AI системы на экране."""
         try:
             self._logger.debug(
                 f"[DEBUG STATS] performance_metrics = {self.performance_metrics}"
@@ -194,12 +182,6 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 f"Games: {game_session}",
             ]
 
-            # ✅ Старый блок HUD полностью отключен по требованию задачи
-            # Все метрики перенесены в верхнюю строку интерфейса
-            # self._add_warning_metrics(info_lines)
-            # self._add_best_time_metric(info_lines)
-            # self._render_debug_panel(screen, info_lines)
-
             if (
                 self.is_active
                 and self.current_game_state
@@ -213,61 +195,71 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             self._logger.debug(f"Ошибка импорта при визуализации: {e}", exc_info=True)
 
     def _draw_predicted_trajectory(self, screen: Any) -> None:
-        """
-        Рисует предсказанную траекторию мяча для отладки.
-        Зелёный — падение мяча до платформы.
-        Бирюзовый — полёт после отскока (до пика у потолка).
-        """
+        """Рисует предсказанную траекторию мяча для отладки."""
         try:
             if not self.current_game_state:
+                self._logger.warning(
+                    "[TRAJ] _draw_predicted_trajectory: current_game_state is None"
+                )
                 return
             if not hasattr(self, "trajectory_predictor") or self.trajectory_predictor is None:
+                self._logger.warning(
+                    "[TRAJ] _draw_predicted_trajectory: trajectory_predictor is None"
+                )
                 return
 
+            gs = self.current_game_state
+            bx, by = gs.ball_position.x, gs.ball_position.y
+            bvx, bvy = gs.ball_velocity.x, gs.ball_velocity.y
+
             trajectory = self.trajectory_predictor.get_optimized_trajectory(
-                self.current_game_state, max_relevant_points=TRAJECTORY_MAX_POINTS
+                gs, max_relevant_points=TRAJECTORY_MAX_POINTS
             )
             if not trajectory:
+                self._logger.warning(
+                    f"[TRAJ] get_optimized_trajectory empty | "
+                    f"ball=({bx:.0f},{by:.0f}) vel=({bvx},{bvy}) "
+                    f"paddle_cx={gs.paddle_position.x:.0f} bricks={len(gs.remaining_bricks)}"
+                )
                 return
 
             intersection = self.trajectory_predictor.predict_paddle_intersection(
-                self.current_game_state,
-                self.current_game_state.paddle_position.y,
+                gs, gs.paddle_position.y,
             )
 
-            paddle_top_y = intersection.y if intersection is not None and hasattr(intersection, "y") else self.current_game_state.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
+            paddle_top_y = intersection.y if intersection is not None and hasattr(intersection, "y") else gs.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
 
-            # Первый и второй переход через paddle_top_y (вход в зону платформы
-            # и возврат к платформе после потолка).
             cross_idx = None
-            second_cross_idx = None
             for i, pt in enumerate(trajectory):
                 if pt.y >= paddle_top_y:
-                    if cross_idx is None:
-                        cross_idx = i
-                    else:
-                        second_cross_idx = i
-                        break
+                    cross_idx = i
+                    break
 
-            # Pre-bounce (зелёный): от мяча до первого пересечения
-            draw_end = cross_idx if cross_idx is not None else len(trajectory)
-            for i in range(0, draw_end, TRAJECTORY_STEP):
-                pt = trajectory[i]
-                if hasattr(pt, "x") and hasattr(pt, "y") and pygame is not None:
-                    pygame.draw.circle(screen, COLOR_GREEN, (int(pt.x), int(pt.y)), TRAJECTORY_POINT_RADIUS)
+            if intersection is not None:
+                draw_end = cross_idx if cross_idx is not None else len(trajectory)
+                for i in range(0, draw_end, TRAJECTORY_STEP):
+                    pt = trajectory[i]
+                    if hasattr(pt, "x") and hasattr(pt, "y") and pygame is not None:
+                        pygame.draw.circle(screen, COLOR_GREEN, (int(pt.x), int(pt.y)), TRAJECTORY_POINT_RADIUS)
 
-            # Post-bounce (бирюзовый): пересчитываем отдельно с ракеткой,
-            # отцентрованной на точку приземления (intersection.x), а не на
-            # текущую позицию. Иначе предсказание использует статичную ракетку,
-            # а реальный AI сместит её — направление отскока не совпадёт.
-            if intersection is not None and hasattr(intersection, "x") and hasattr(intersection, "y"):
+            paddle_at_landing = False
+            if intersection is not None and hasattr(intersection, "x"):
+                px = gs.paddle_position.x
+                pw = gs.paddle_width
+                paddle_at_landing = abs(intersection.x - px) <= pw // 2
+
+            if intersection is not None and hasattr(intersection, "x") and hasattr(intersection, "y") and paddle_at_landing:
+                current_paddle_cx = gs.paddle_position.x
+                self.trajectory_predictor.update_paddle_velocity(current_paddle_cx)
+                projected_paddle_cx = self.trajectory_predictor.project_paddle_position(
+                    gs, current_paddle_cx
+                )
                 from ai.game_state import Point as GSPoint
                 bounce_pt = GSPoint(intersection.x, paddle_top_y)
                 post_traj = self.trajectory_predictor.predict_after_bounce_trajectory(
                     self.current_game_state, bounce_pt, intersection.x,
-                    paddle_center_x=intersection.x,
+                    paddle_center_x=projected_paddle_cx,
                 )
-                # Обрезаем «хвост» — возврат к платформе после потолка
                 if post_traj:
                     apex = min(range(len(post_traj)), key=lambda i: post_traj[i].y)
                     post_traj = post_traj[:apex + 1]
@@ -275,24 +267,26 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                         if hasattr(pt, "x") and hasattr(pt, "y") and pygame is not None:
                             pygame.draw.circle(screen, COLOR_CYAN, (int(pt.x), int(pt.y)), TRAJECTORY_POINT_RADIUS)
 
-            # Красная точка пересечения — только когда мяч летит вниз
-            ball_falling = self.current_game_state.ball_velocity.y > 0
-            if ball_falling and intersection and hasattr(intersection, "x") and hasattr(intersection, "y") and pygame is not None:
+            has_int = intersection is not None
+            int_x = intersection.x if has_int else -1
+            self._logger.warning(
+                f"[TRAJ] ball=({bx:.0f},{by:.0f}) vel=({bvx},{bvy}) "
+                f"traj_len={len(trajectory)} cross={cross_idx} "
+                f"int={has_int} int_x={int_x:.0f} "
+                f"paddle_at={paddle_at_landing} | "
+                f"green={has_int} "
+                f"cyan={has_int and paddle_at_landing} "
+                f"red={has_int}"
+            )
+
+            # Красная точка пересечения — всегда, когда есть валидное предсказание пересечения
+            if intersection is not None and hasattr(intersection, "x") and hasattr(intersection, "y") and pygame is not None:
                 pygame.draw.circle(screen, COLOR_RED, (int(intersection.x), int(intersection.y)), INTERSECTION_POINT_RADIUS)
 
         except (AttributeError, TypeError) as e:
-            # Игнорируем ошибки типов при визуализации
-            self._logger.debug(
-                f"Ошибка типов при отрисовке траектории: {e}", exc_info=True
-            )
+            self._logger.debug(f"Ошибка типов: {e}")
         except (ImportError, NameError) as e:
-            # Игнорируем ошибки импорта pygame
-            self._logger.debug(
-                f"Ошибка импорта при отрисовке траектории: {e}", exc_info=True
-            )
+            self._logger.debug(f"Ошибка импорта: {e}")
         except Exception as e:
-            # Игнорируем ошибки предсказания при отрисовке
             if hasattr(self, "_logger"):
-                self._logger.debug(
-                    f"Ошибка предсказания при отрисовке: {e}", exc_info=True
-                )
+                self._logger.debug(f"Ошибка: {e}")

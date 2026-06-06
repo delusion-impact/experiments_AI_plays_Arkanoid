@@ -104,8 +104,16 @@ class TrajectoryCache:
         bounce_y_rounded = round(bounce_point.y / 5) * 5
         bounce_x_pos = round(bounce_x / 5) * 5
         vel_y = round(game_state.ball_velocity.y)
+        paddle_cx = round(game_state.paddle_position.x / 5) * 5
+        paddle_w = game_state.paddle_width
+        ball_speed = game_state.ball_speed
+        brick_count = (
+            len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
+        )
         return (
-            f"after_bounce_{bounce_x_rounded}_{bounce_y_rounded}_{bounce_x_pos}_{vel_y}"
+            f"after_bounce_{bounce_x_rounded}_{bounce_y_rounded}_"
+            f"{bounce_x_pos}_{vel_y}_{paddle_cx}_{paddle_w}_"
+            f"{ball_speed}_{brick_count}"
         )
 
     def _update_access_order(self, cache_type: str, key: str) -> None:
