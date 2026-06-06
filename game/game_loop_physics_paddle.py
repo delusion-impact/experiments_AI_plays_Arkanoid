@@ -9,11 +9,17 @@ import sys
 from typing import Tuple, Optional, Any
 
 try:
-    from .game_config import BALL_SIZE, SCREEN_WIDTH
+    from .game_config import (
+        BALL_SIZE, SCREEN_WIDTH,
+        PADDLE_ZONE_CENTER_K, PADDLE_ZONE_OUTER_K,
+    )
     from .game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
 except ImportError:
-    from game.game_config import BALL_SIZE, SCREEN_WIDTH
+    from game.game_config import (
+        BALL_SIZE, SCREEN_WIDTH,
+        PADDLE_ZONE_CENTER_K, PADDLE_ZONE_OUTER_K,
+    )
     from game.game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
 
@@ -336,17 +342,18 @@ def handle_paddle_top_bounce(
     if ball.vel_y >= 0:
         ball.vel_y = -ball.get_speed()
     
-    # ✅ ИСПРАВЛЕНИЕ: Запрет идеального угла 45° который вызывает неуловимый мяч
-    max_offset = 0.92
-    if abs(offset) > max_offset:
-        # Ограничиваем максимальный offset чтобы никогда не получать идеальный угол
-        offset = max_offset if offset > 0 else -max_offset
-        _magic_offset_logger.warning(
-            f"✅ Ограничен крайний offset с {offset_px:.1f}px до {(offset * paddle.rect.width/2):.1f}px, "
-            f"предотвращён идеальный угол 45°"
-        )
+    # ✅ ЗОНЫ ПЛАТФОРМЫ: дискретные углы отскока
+    zone_half = paddle.rect.width / 6
+    if offset < -zone_half:
+        ball.vel_x = -int(ball.get_speed() * PADDLE_ZONE_OUTER_K)
+    elif offset > zone_half:
+        ball.vel_x = int(ball.get_speed() * PADDLE_ZONE_OUTER_K)
+    else:
+        direction = 1 if offset >= 0 else -1
+        ball.vel_x = direction * int(ball.get_speed() * PADDLE_ZONE_CENTER_K)
     
-    ball.vel_x = int(offset * ball.get_speed())
+    # ✅ ИСПРАВЛЕНИЕ: Запрет идеального угла 45° который вызывает неуловимый мяч
+    # max_offset больше не нужен — углы фиксированы зонами
 
     # ✅ ИСПРАВЛЕНИЕ: ПРИНУДИТЕЛЬНЫЙ ОТКАТ УДАЛЁН!
     # Мяч уже стоит ТОЧНО на верхней границе платформы в точке столкновения

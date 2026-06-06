@@ -7,6 +7,7 @@ import math
 from typing import List, Optional
 
 from ai.game_state import Point
+from ai.trajectory.ball_simulation import PADDLE_ZONE_CENTER_K, PADDLE_ZONE_OUTER_K
 
 
 class TrajectoryEvaluator:
@@ -90,12 +91,12 @@ class TrajectoryEvaluator:
         zone_half = paddle_width / 6
 
         if offset_raw < -zone_half:
-            vel_x = -int(ball_speed * 0.70)
+            vel_x = -int(ball_speed * PADDLE_ZONE_OUTER_K)
         elif offset_raw > zone_half:
-            vel_x = int(ball_speed * 0.70)
+            vel_x = int(ball_speed * PADDLE_ZONE_OUTER_K)
         else:
             direction = 1 if offset_raw >= 0 else -1
-            vel_x = direction * int(ball_speed * 0.20)
+            vel_x = direction * int(ball_speed * PADDLE_ZONE_CENTER_K)
 
         if abs(vel_x) < 2:
             vel_x = 2 if offset_raw >= 0 else -2

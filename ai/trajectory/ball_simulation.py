@@ -13,6 +13,8 @@ from ai.game_state import GameState, Point
 BALL_RADIUS = 8
 PADDLE_HEIGHT = 15
 MIN_VELOCITY_THRESHOLD: float = 0.1
+PADDLE_ZONE_CENTER_K: float = 0.20
+PADDLE_ZONE_OUTER_K: float = 0.70
 VELOCITY_ZERO_THRESHOLD: float = 0.001
 DEFAULT_BRICK_WIDTH: int = 60
 DEFAULT_BRICK_HEIGHT: int = 20
@@ -294,8 +296,15 @@ def _handle_paddle_collision(
         relative_offset = (next_x - paddle_center) / (paddle_width / 2)
         relative_offset = max(-0.88, min(0.88, relative_offset))
 
-        # Этап 1: базовый vel_x — идентично game: int(offset * ball.get_speed())
-        sim_vel.x = int(relative_offset * ball_speed)
+        # Этап 1: базовый vel_x — зоны платформы (RED/CENTER/BLUE)
+        zone_half = paddle_width / 6
+        if relative_offset < -zone_half:
+            sim_vel.x = -int(ball_speed * PADDLE_ZONE_OUTER_K)
+        elif relative_offset > zone_half:
+            sim_vel.x = int(ball_speed * PADDLE_ZONE_OUTER_K)
+        else:
+            direction = 1 if relative_offset >= 0 else -1
+            sim_vel.x = direction * int(ball_speed * PADDLE_ZONE_CENTER_K)
 
         # Этап 2: min_horizontal_speed — адаптивный: увеличивается при малом кол-ве блоков
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
