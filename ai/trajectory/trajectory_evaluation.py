@@ -121,46 +121,42 @@ class TrajectoryEvaluator:
 
         Если матрица пуста: fallback на перебор 11 кандидатов.
         """
-        # Используем brick_coordinates (матрица центров блоков)
+        # Используем ВСЕ блоки из матрицы координат.
+        # Векторы считаются от точки падения до центра каждого блока.
+        # Выбирается paddle_cx, дающая наименьшее расхождение между
+        # углом отскока и углом вектора landing→brick.
         coords = getattr(game_state, "brick_coordinates", None)
-        if not coords and not game_state.remaining_bricks:
-            return intersection_point.x
 
         best_position = intersection_point.x
         best_score = -1.0
-
-        # ML-прогноз и KMeans bias
         cluster_offset = None
         ml_probas: Dict[float, float] = {}
+
         if learning_system is not None:
             try:
                 cluster_offset = learning_system.get_most_common_cluster_offset()
             except Exception:
                 pass
 
-        ball_speed = getattr(game_state, "ball_speed", 5)
-        paddle_width = getattr(game_state, "paddle_width", 120)
-
-        # Определяем, какие блоки достижимы (в направлении отскока)
-        if ball_vel_x != 0 and paddle_top_y > 0 and coords:
-            direction = 1 if ball_vel_x < 0 else -1
-            target_bricks = [
-                (cx, cy) for (cx, cy) in coords
-                if (cx - intersection_point.x) * direction > 0
-                and cy < intersection_point.y
-            ]
-        else:
-            target_bricks = list(coords) if coords else []
-
-        if not target_bricks and coords:
-            target_bricks = list(coords)
-
-        if not target_bricks:
+        if not coords:
+            if not game_state.remaining_bricks:
+                return intersection_point.x
             # Fallback: перебор 11 кандидатов через симуляцию
             return self._fallback_brute_force(
                 intersection_point, game_state, trajectory_predictor,
                 learning_system, cluster_offset, ml_probas,
             )
+
+        ball_speed = getattr(game_state, "ball_speed", 5)
+        paddle_width = getattr(game_state, "paddle_width", 120)
+
+        # Все блоки выше точки падения — целевые (вектор вверх)
+        target_bricks = [
+            (cx, cy) for (cx, cy) in coords
+            if cy < intersection_point.y
+        ]
+        if not target_bricks:
+            target_bricks = list(coords)
 
         # ВЕКТОРНЫЙ ПОДХОД: для каждого блока — угол, минимальное расхождение
         for (brick_cx, brick_cy) in target_bricks:
