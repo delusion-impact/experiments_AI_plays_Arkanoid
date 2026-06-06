@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "ball_speed": 5,
-  "max_blocks": 5,
-  "delete_ai_logs_on_start": false,
+  "ball_speed": 30,
+  "max_blocks": 50,
+  "delete_ai_logs_on_start": true,
   "music_on_start": false,
   "loop_detection_enabled": true,
   "loop_detector_big_swing": true,

@@ -75,6 +75,7 @@ class GameState:
         paddle_point = Point(paddle.rect.centerx, paddle.rect.centery)
 
         ball_last_vel_x = getattr(ball, "_last_vel_x", 0)
+        paddle_velocity_x = getattr(paddle, "_velocity_x", 0.0)
         return cls(
             ball_position=ball_point,
             ball_velocity=ball_vel,
@@ -86,6 +87,7 @@ class GameState:
             game_time=int(time.time()) - start_time,
             ball_speed=ball.get_speed(),
             ball_last_vel_x=ball_last_vel_x,
+            paddle_velocity_x=paddle_velocity_x,
         )
 
     def is_ball_falling(self) -> bool:

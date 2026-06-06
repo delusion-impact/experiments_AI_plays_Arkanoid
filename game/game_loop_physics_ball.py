@@ -2,6 +2,7 @@
 Физика мяча (обновление) в отдельном модуле, выделенном из game_loop_physics.py.
 """
 
+import logging
 import sys
 from typing import Tuple, Optional, Any
 
@@ -21,6 +22,8 @@ except ImportError:
     )
     from game.game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
+
+_traj_compare_logger = logging.getLogger("trajectory_compare")
 
 
 def update_ball_physics(
@@ -153,5 +156,32 @@ def update_ball_physics(
     if ball_was_at_top and ball.vel_y > 0:
         if training_mode and ai_player is not None:
             ai_player.empty_bounce_tracker["ceiling_bounces"] += 1
+
+    # 🔍 СОСТОЯНИЕ МЯЧА: каждые 30 кадров логируем реальную позицию и скорость
+    if training_mode and frame_counter % 30 == 0 and ai_player is not None:
+        try:
+            gs = getattr(ai_player, "current_game_state", None)
+            if gs is not None:
+                pred_intersection = getattr(ai_player, "_cached_intersection", None)
+                pred_x_str = f"{pred_intersection.x:.0f}" if pred_intersection else "N/A"
+                # Формульная цель (predict_paddle_center) vs реальная позиция
+                formula_target = ""
+                if pred_intersection is not None:
+                    ft = ai_player.trajectory_predictor.predict_paddle_center(
+                        gs, pred_intersection.x
+                    ) if hasattr(ai_player, "trajectory_predictor") and ai_player.trajectory_predictor is not None else None
+                    if ft is not None:
+                        formula_target = f" formula=%3d" % ft
+                _traj_compare_logger.info(
+                    "frame=%-4d real=(%3d,%3d) vel=(%3d,%3d) "
+                    "paddle_cx=%3d pred_land_x=%s%s",
+                    frame_counter,
+                    ball.rect.centerx, ball.rect.centery,
+                    ball.vel_x, ball.vel_y,
+                    paddle.rect.centerx, pred_x_str,
+                    formula_target,
+                )
+        except Exception:
+            pass
 
     return ball_was_at_top, True

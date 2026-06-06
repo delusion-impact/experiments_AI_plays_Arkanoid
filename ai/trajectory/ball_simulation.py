@@ -6,7 +6,6 @@ Module: ball_simulation
 
 import logging
 import math
-import random
 from typing import Any, Dict, List, Optional, Tuple
 
 from ai.game_state import GameState, Point
@@ -17,7 +16,7 @@ BALL_RADIUS = 8
 PADDLE_HEIGHT = 15
 MIN_VELOCITY_THRESHOLD: float = 0.1
 PADDLE_ZONE_CENTER_K: float = 0.20
-PADDLE_ZONE_OUTER_K: float = 0.70
+PADDLE_ZONE_OUTER_K: float = 1.00
 VELOCITY_ZERO_THRESHOLD: float = 0.001
 DEFAULT_BRICK_WIDTH: int = 60
 DEFAULT_BRICK_HEIGHT: int = 20
@@ -40,9 +39,10 @@ def simulate_ball_trajectory(
     paddle_vel_x = getattr(game_state, "paddle_velocity_x", 0.0)
 
     _sim_logger.debug(
-        "[SIM START] ball=(%.0f,%.0f) vel=(%.0f,%.0f) paddle=(%.0f,%.0f) bricks=%d",
+        "[SIM START] ball=(%.0f,%.0f) vel=(%.0f,%.0f) paddle=(%.0f,%.0f) "
+        "paddle_vel_x=%.1f bricks=%d ball_speed=%d",
         sim_ball.x, sim_ball.y, sim_vel.x, sim_vel.y,
-        paddle_x, paddle_y, len(sim_bricks),
+        paddle_x, paddle_y, paddle_vel_x, len(sim_bricks), ball_speed,
     )
 
     for step_idx in range(max_points):
@@ -202,7 +202,7 @@ def calculate_ultra_fast_intersection(
             else:
                 final_x = reflected_x
 
-    final_x = max(BALL_RADIUS, min(max_x - BALL_RADIUS, final_x))
+    final_x = max(BALL_RADIUS, min(max_x, final_x))
     return Point(int(final_x), int(paddle_y))
 
 
@@ -243,7 +243,7 @@ def _handle_wall_bounce_x(
     """Обработать отскок от боковых стен (с учётом радиуса мяча)"""
     min_x = BALL_RADIUS
     max_x = screen_width - BALL_RADIUS
-    if pos_x <= min_x or pos_x >= max_x:
+    if pos_x < min_x or pos_x > max_x:
         vel_x *= -1
         pos_x = max(min_x, min(max_x, pos_x))
     return pos_x, vel_x
@@ -251,7 +251,7 @@ def _handle_wall_bounce_x(
 
 def _handle_wall_bounce_y(pos_y: float, vel_y: float) -> Tuple[float, float]:
     """Обработать отскок от верхней стены (с учётом радиуса мяча)"""
-    if pos_y <= BALL_RADIUS:
+    if pos_y < BALL_RADIUS:
         vel_y *= -1
         pos_y = max(BALL_RADIUS, pos_y)
     return pos_y, vel_y
@@ -285,6 +285,10 @@ def _handle_brick_collisions(
             )
 
             if center_in_brick or distance_to_brick <= BALL_RADIUS:
+                _sim_logger.debug(
+                    "[SIM BRICK HIT] pos=(%.0f,%.0f) vel_y=%.0f->%.0f bricks_left=%d",
+                    next_x, next_y, vel_y, -vel_y, len(sim_bricks) - 1,
+                )
                 vel_y *= -1
                 sim_bricks.remove(brick_data)
                 break
@@ -324,28 +328,29 @@ def _handle_paddle_collision(
 
         zone_half = paddle_width / 6
         if relative_offset < -zone_half:
-            sim_vel.x = -int(ball_speed * PADDLE_ZONE_OUTER_K)
+            sim_vel.x = -max(1, int(ball_speed * PADDLE_ZONE_OUTER_K))
         elif relative_offset > zone_half:
-            sim_vel.x = int(ball_speed * PADDLE_ZONE_OUTER_K)
+            sim_vel.x = max(1, int(ball_speed * PADDLE_ZONE_OUTER_K))
         else:
             direction = 1 if relative_offset >= 0 else -1
-            sim_vel.x = direction * int(ball_speed * PADDLE_ZONE_CENTER_K)
+            sim_vel.x = direction * max(1, int(ball_speed * PADDLE_ZONE_CENTER_K))
 
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
-        min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
+        min_horizontal_speed = max(1, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(sim_vel.x) < min_horizontal_speed:
             should_go_right = relative_offset >= 0
             sim_vel.x = min_horizontal_speed if should_go_right else -min_horizontal_speed
-            sim_vel.x += random.choice([-1, 0, 1])
 
         if abs(last_vel_x) <= 1 and abs(sim_vel.x) <= 1:
             should_go_right = relative_offset >= 0
             sim_vel.x = min_horizontal_speed if should_go_right else -min_horizontal_speed
-            sim_vel.x += random.choice([-1, 0, 1])
 
         sim_vel.x = max(-ball_speed, min(ball_speed, sim_vel.x))
 
-        sim_vel.y = -ball_speed
+        # Используем фактическую скорость мяча при отскоке
+        sim_vel.y = -abs(sim_vel.y)
+        if abs(sim_vel.y) < ball_speed:
+            sim_vel.y = -ball_speed
 
         next_y = paddle_rect_top - BALL_RADIUS
 

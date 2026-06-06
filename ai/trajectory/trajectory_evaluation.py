@@ -81,20 +81,20 @@ class TrajectoryEvaluator:
         zone_half = paddle_width / 6
 
         if offset_raw < -zone_half:
-            vel_x = -int(ball_speed * PADDLE_ZONE_OUTER_K)
+            vel_x = -max(1, int(ball_speed * PADDLE_ZONE_OUTER_K))
         elif offset_raw > zone_half:
-            vel_x = int(ball_speed * PADDLE_ZONE_OUTER_K)
+            vel_x = max(1, int(ball_speed * PADDLE_ZONE_OUTER_K))
         else:
             direction = 1 if offset_raw >= 0 else -1
-            vel_x = direction * int(ball_speed * PADDLE_ZONE_CENTER_K)
+            vel_x = direction * max(1, int(ball_speed * PADDLE_ZONE_CENTER_K))
 
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
-        min_h = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
+        min_h = max(1, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(vel_x) < min_h:
             vel_x = min_h if offset_raw >= 0 else -min_h
 
         vel_y = -ball_speed
-        return math.atan2(vel_x, -vel_y)
+        return math.atan2(vel_y, vel_x)
 
     def find_optimal_bounce_position(
         self,
@@ -155,7 +155,7 @@ class TrajectoryEvaluator:
         for (brick_cx, brick_cy) in target_bricks:
             dx = brick_cx - intersection_point.x
             dy = brick_cy - paddle_top_y
-            target_angle = math.atan2(dx, -dy) if dy != 0 else 0.0
+            target_angle = math.atan2(dy, dx) if dy != 0 else 0.0
 
             best_for_brick = intersection_point.x
             best_delta = float("inf")

@@ -103,7 +103,9 @@ def calculate_precise_position_for_few_bricks(
         paddle_position = max(min_position, min(max_position, bounce_x))
 
         after_bounce_trajectory = trajectory_predictor.predict_after_bounce_trajectory(
-            game_state, intersection_point, bounce_x
+            game_state, intersection_point,
+            intersection_point.x,
+            paddle_center_x=paddle_position,
         )
 
         will_hit = False

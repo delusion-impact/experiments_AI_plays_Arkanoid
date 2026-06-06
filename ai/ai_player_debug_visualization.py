@@ -251,12 +251,14 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             if intersection is not None and hasattr(intersection, "x") and hasattr(intersection, "y") and paddle_at_landing:
                 from ai.game_state import Point as GSPoint
                 bounce_pt = GSPoint(intersection.x, paddle_top_y)
-                predicted_cx = self.trajectory_predictor.predict_paddle_center(
-                    gs, intersection.x
-                )
+                # ✅ ИСПРАВЛЕНИЕ: используем РЕАЛЬНУЮ позицию платформы (gs.paddle_position.x),
+                # а не предсказанную predict_paddle_center. Раньше бирюзовая линия
+                # рисовала траекторию с позиции landing_x - offset, но AI двигает
+                # платформу на позицию TrajectoryEvaluator — они разные.
+                # Теперь пост-отскок считается от точки, где платформа реально стоит.
                 post_traj = self.trajectory_predictor.predict_after_bounce_trajectory(
                     self.current_game_state, bounce_pt, intersection.x,
-                    paddle_center_x=predicted_cx,
+                    paddle_center_x=gs.paddle_position.x,
                 )
                 if post_traj:
                     apex = min(range(len(post_traj)), key=lambda i: post_traj[i].y)
@@ -280,6 +282,35 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             # Красная точка пересечения — всегда, когда есть валидное предсказание пересечения
             if intersection is not None and hasattr(intersection, "x") and hasattr(intersection, "y") and pygame is not None:
                 pygame.draw.circle(screen, COLOR_RED, (int(intersection.x), int(intersection.y)), INTERSECTION_POINT_RADIUS)
+
+            # Векторы прицеливания от точки падения до блоков
+            try:
+                from ai.targeting.targeting_visualization import draw_targeting_vectors
+                from ai.trajectory.trajectory_evaluation import TrajectoryEvaluator
+                half = gs.paddle_width // 2
+                paddle_top_y = gs.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
+                if intersection is not None and hasattr(intersection, "x"):
+                    bricks_list = gs.remaining_bricks if hasattr(gs, "remaining_bricks") else []
+                    target_brick = None
+                    if hasattr(self, "targeting_system"):
+                        target_brick = getattr(self.targeting_system, "target_brick", None)
+
+                    evaluator = TrajectoryEvaluator(
+                        screen_width=self.screen_width if hasattr(self, 'screen_width') else 800,
+                        paddle_half=half,
+                    )
+                    bounce_angle = evaluator._bounce_angle_for_position(
+                        intersection.x, gs.paddle_position.x,
+                        gs.paddle_width, gs.ball_speed,
+                        bricks_count=len(bricks_list),
+                    )
+                    draw_targeting_vectors(
+                        screen, intersection.x, paddle_top_y,
+                        bricks_list, target_brick, bounce_angle,
+                        gs.paddle_width, gs.ball_speed, len(bricks_list),
+                    )
+            except Exception:
+                pass
 
         except (AttributeError, TypeError) as e:
             self._logger.debug(f"Ошибка типов: {e}")

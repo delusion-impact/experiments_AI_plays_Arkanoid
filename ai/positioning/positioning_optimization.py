@@ -96,7 +96,9 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
 
             after_bounce_trajectory = (
                 self.trajectory_predictor.predict_after_bounce_trajectory(
-                    self.current_game_state, intersection_point, bounce_x
+                    self.current_game_state, intersection_point,
+                    intersection_point.x,
+                    paddle_center_x=paddle_position,
                 )
             )
 
@@ -196,7 +198,9 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
 
             after_bounce_trajectory = (
                 self.trajectory_predictor.predict_after_bounce_trajectory(
-                    self.current_game_state, intersection_point, bounce_x
+                    self.current_game_state, intersection_point,
+                    intersection_point.x,
+                    paddle_center_x=bounce_x,
                 )
             )
 

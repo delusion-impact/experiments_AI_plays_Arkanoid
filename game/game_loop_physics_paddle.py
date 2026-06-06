@@ -344,13 +344,14 @@ def handle_paddle_top_bounce(
     
     # ✅ ЗОНЫ ПЛАТФОРМЫ: дискретные углы отскока
     zone_half = paddle.rect.width / 6
+    speed = ball.get_speed()
     if offset < -zone_half:
-        ball.vel_x = -int(ball.get_speed() * PADDLE_ZONE_OUTER_K)
+        ball.vel_x = -max(1, int(speed * PADDLE_ZONE_OUTER_K))
     elif offset > zone_half:
-        ball.vel_x = int(ball.get_speed() * PADDLE_ZONE_OUTER_K)
+        ball.vel_x = max(1, int(speed * PADDLE_ZONE_OUTER_K))
     else:
         direction = 1 if offset >= 0 else -1
-        ball.vel_x = direction * int(ball.get_speed() * PADDLE_ZONE_CENTER_K)
+        ball.vel_x = direction * max(1, int(speed * PADDLE_ZONE_CENTER_K))
     
     # ✅ ИСПРАВЛЕНИЕ: Запрет идеального угла 45° который вызывает неуловимый мяч
     # max_offset больше не нужен — углы фиксированы зонами
@@ -369,17 +370,15 @@ def handle_paddle_top_bounce(
     # speed//2=15 при speed=30 даёт угол 26°, достаточный для выхода из потолка.
     # A: адаптивный min_horizontal — увеличивается при малом количестве блоков
     brick_ratio = 1 - len(bricks) / 50 if bricks else 1
-    min_horizontal_speed = max(2, int(ball.get_speed() * (0.5 + 0.3 * brick_ratio)))
+    min_horizontal_speed = max(1, int(ball.get_speed() * (0.5 + 0.3 * brick_ratio)))
     if abs(ball.vel_x) < min_horizontal_speed:
         direction = 1 if offset >= 0 else -1
         ball.vel_x = direction * min_horizontal_speed
-        ball.vel_x += random.choice([-1, 0, 1])
 
     if not hasattr(ball, "_last_vel_x"):
         ball._last_vel_x = 0
     if abs(ball._last_vel_x) <= 1 and abs(ball.vel_x) <= 1:
         ball.vel_x = min_horizontal_speed * (1 if offset >= 0 else -1)
-        ball.vel_x += random.choice([-1, 0, 1])
     ball._last_vel_x = ball.vel_x
 
     # ✅ FIX #2: Пустые отскоки — принудительно УВЕЛИЧИВАЕМ горизонтальную скорость

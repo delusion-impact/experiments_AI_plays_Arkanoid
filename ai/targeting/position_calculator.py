@@ -196,15 +196,16 @@ class PositionCalculator:
             return None
 
         for offset in test_offsets:
-            bounce_x = landing_x - (offset * paddle_half_width)
+            paddle_cx = landing_x - (offset * paddle_half_width)
 
-            min_bounce_x = paddle_half_width + self.config.paddle.boundary_offset
-            max_bounce_x = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
-            bounce_x = max(min_bounce_x, min(max_bounce_x, bounce_x))
+            min_paddle = paddle_half_width + self.config.paddle.boundary_offset
+            max_paddle = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            paddle_cx = max(min_paddle, min(max_paddle, paddle_cx))
 
             after_bounce_trajectory = (
                 self.trajectory_predictor.predict_after_bounce_trajectory(
-                    game_state, intersection_point, bounce_x
+                    game_state, intersection_point, intersection_point.x,
+                    paddle_center_x=paddle_cx,
                 )
             )
 

@@ -191,7 +191,9 @@ def _find_best_position_by_simulation(
         paddle_position = max(min_position, min(max_position, paddle_position))
 
         after_bounce_trajectory = trajectory_predictor.predict_after_bounce_trajectory(
-            game_state, intersection_point, bounce_x
+            game_state, intersection_point,
+            intersection_point.x,
+            paddle_center_x=paddle_position,
         )
 
         hit_confidence = _calculate_hit_confidence(

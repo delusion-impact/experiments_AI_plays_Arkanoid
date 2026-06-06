@@ -604,4 +604,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        logger.info("[GAME] Игра прервана пользователем (KeyboardInterrupt)")
+        pygame.quit()
+        sys.exit(0)

@@ -177,60 +177,16 @@ class AIPlayerStateMixin(AIPlayerProtocol):
     def _should_skip_calculation(self) -> bool:
         """
         Определяет, следует ли пропустить тяжелые расчеты на этом кадре.
-        Использует адаптивную логику: пропускает расчеты когда мяч далеко от платформы.
+
+        ⛔ ПРОПУСК ОТКЛЮЧЁН: из-за хаотичности системы (порядок разрушения
+        кирпичей чувствителен к <1px) пропуск кадров приводит к diverging chain:
+        симуляция считает траекторию со СТАРЫМ набором кирпичей, а мяч уже
+        разрушил другие → предсказание расходится с реальностью на 50-200px.
 
         Returns:
-            True, если расчеты можно пропустить, False иначе
+            Всегда False — расчёт выполняется каждый кадр.
         """
-        if not self.current_game_state:
-            return False
-
-        # Отключаем адаптивное пропускание при высокой скорости мяча
-        ball_vel_x = (
-            self.current_game_state.ball_velocity.x
-            if hasattr(self.current_game_state, "ball_velocity")
-            else 0
-        )
-        ball_vel_y = (
-            self.current_game_state.ball_velocity.y
-            if hasattr(self.current_game_state, "ball_velocity")
-            else 0
-        )
-        ball_speed = abs(ball_vel_x) + abs(ball_vel_y)
-        if ball_speed > 20:
-            self._calculation_skip_counter = 0
-            return False
-
-        ball_y = self.current_game_state.ball_position.y
-        paddle_y = self.current_game_state.paddle_position.y
-
-        # Всегда выполняем расчеты если мяч движется к платформе и близко
-        if ball_vel_y > 0:  # Мяч движется вниз
-            distance_to_paddle = paddle_y - ball_y if ball_y < paddle_y else 0
-
-            # Если мяч очень близко (< 100px) - всегда рассчитываем
-            if distance_to_paddle < 100:
-                self._calculation_skip_counter = 0
-                return False
-
-            # Если мяч на среднем расстоянии (100-300px) - пропускаем каждый 2-й кадр
-            if distance_to_paddle < 300:
-                self._calculation_skip_counter += 1
-                if self._calculation_skip_counter % 2 == 0:
-                    return False
-                return True
-
-            # Если мяч далеко (> 300px) - пропускаем каждый 3-й кадр
-            self._calculation_skip_counter += 1
-            if self._calculation_skip_counter % 3 == 0:
-                return False
-            return True
-
-        # Если мяч движется вверх - пропускаем чаще (каждый 2-й кадр)
-        self._calculation_skip_counter += 1
-        if self._calculation_skip_counter % 2 == 0:
-            return False
-        return True
+        return False
 
     def get_cached_trajectory(self):
         """

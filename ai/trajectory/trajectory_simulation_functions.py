@@ -4,30 +4,30 @@ Module: trajectory_simulation_functions
 Ответственность: физические расчёты без состояния и побочных эффектов.
 """
 
+import logging
 import math
 from typing import Dict, List, Optional, Tuple
 
 from ai.game_state import GameState, Point
+from game.game_config import PADDLE_HEIGHT
 
 BALL_RADIUS = 8
+
+_sim_logger = logging.getLogger("trajectory_sim_functions")
 
 
 def simulate_trajectory(
     game_state: GameState, max_points: int, screen_width: int, screen_height: int
 ) -> List[Point]:
     """Симулирует траекторию мяча"""
-    # ✅ ПРИНУДИТЕЛЬНЫЙ ВЫВОД ПРИ КАЖДОМ ВЫЗОВЕ ФУНКЦИИ
-    print("\n" + "="*80)
-    print("[TRAJECTORY] 🔥 ФУНКЦИЯ calculate_trajectory() ВЫЗВАНА! Вход в simulate_trajectory()")
-    print("[TRAJECTORY] 🎯 Позиция мяча: (%.2f, %.2f)" % (game_state.ball_position.x, game_state.ball_position.y))
-    print("[TRAJECTORY] 🎮 Позиция платформы: x=%.2f, y=%.2f" % (game_state.paddle_position.x, game_state.paddle_position.y))
-    print("[TRAJECTORY] ⚡ Скорость мяча: (%.2f, %.2f)" % (game_state.ball_velocity.x, game_state.ball_velocity.y))
-    print("="*80 + "\n")
-    
-    print("[TRAJECTORY] ➡️ Вход в simulate_trajectory, начальная позиция: (%.2f, %.2f), скорость: (%.2f, %.2f)" %
-          (game_state.ball_position.x, game_state.ball_position.y,
-           game_state.ball_velocity.x, game_state.ball_velocity.y))
-    
+    _sim_logger.debug(
+        "[SIM START] ball=(%.0f,%.0f) vel=(%.0f,%.0f) paddle=(%.0f,%.0f) bricks=%d",
+        game_state.ball_position.x, game_state.ball_position.y,
+        game_state.ball_velocity.x, game_state.ball_velocity.y,
+        game_state.paddle_position.x, game_state.paddle_position.y,
+        len(game_state.remaining_bricks) if game_state.remaining_bricks else 0,
+    )
+
     trajectory = []
     sim_ball = Point(game_state.ball_position.x, game_state.ball_position.y)
     sim_vel = Point(game_state.ball_velocity.x, game_state.ball_velocity.y)
@@ -36,68 +36,49 @@ def simulate_trajectory(
     paddle_y = game_state.paddle_position.y
 
     for step_idx in range(max_points):
-        print("[TRAJECTORY] 📌 Шаг %d: позиция мяча (%.2f, %.2f), скорость (%.2f, %.2f)" %
-              (step_idx, sim_ball.x, sim_ball.y, sim_vel.x, sim_vel.y))
-        
-        # Рассчитываем следующую позицию
         next_x = sim_ball.x + sim_vel.x
         next_y = sim_ball.y + sim_vel.y
-        
-        # ✅ ПРЕДВАРИТЕЛЬНАЯ ПРОВЕРКА: пересекет ли мяч платформу на этом шаге
+
+        # ПРЕДВАРИТЕЛЬНАЯ ПРОВЕРКА: пересечёт ли мяч платформу на этом шаге
         if sim_vel.y > 0:
             current_bottom = sim_ball.y + BALL_RADIUS
             next_bottom = next_y + BALL_RADIUS
-            
-            # ✅ ИСПРАВЛЕНИЕ ДЛЯ СКОРОСТИ >=5: Детектируем проход СКВОЗЬ всю платформу
-            # Случай когда мяч пролетает всю высоту платформы за один кадр
-            paddle_bottom = paddle_y + game_state.paddle_height
-            
-            print("[TRAJECTORY] 🔍 Проверка столкновения с платформой: current_bottom=%.2f, paddle_y=%.2f, paddle_bottom=%.2f, next_bottom=%.2f" %
-                  (current_bottom, paddle_y, paddle_bottom, next_bottom))
-            
-            # Проверяем любое пересечение интервала [current_bottom, next_bottom] с интервалом [paddle_y, paddle_bottom]
+
+            paddle_bottom = paddle_y + PADDLE_HEIGHT
+
             if (current_bottom < paddle_bottom) and (next_bottom > paddle_y):
-                # ✅ ЛИНЕЙНАЯ ИНТЕРПОЛЯЦИЯ для точного расчета точки соприкосновения
-                # Находим долю шага до столкновения
                 distance_to_paddle = paddle_y - current_bottom
                 step_distance_y = next_bottom - current_bottom
-                t = distance_to_paddle / step_distance_y  # 0.0 ... 1.0
-                
-                # Точная позиция точки касания
+                t = distance_to_paddle / step_distance_y
+
                 exact_x = sim_ball.x + sim_vel.x * t
                 exact_y = paddle_y - BALL_RADIUS
-                
-                # ✅ ИСПРАВЛЕНИЕ: Проверка горизонтального попадания в платформу
-                # Используется edge_tolerance = 8 (половина радиуса мяча)
-                # как в реальной физике игры (game_loop_physics_paddle.py:102)
-                paddle_left = game_state.paddle_position.x
-                paddle_right = game_state.paddle_position.x + game_state.paddle_width
-                
+
+                # paddle_position.x = paddle.rect.centerx (ЦЕНТР!)
+                paddle_center_x = game_state.paddle_position.x
+                paddle_left = paddle_center_x - game_state.paddle_width // 2
+                paddle_right = paddle_center_x + game_state.paddle_width // 2
+
                 edge_tolerance = 8
-                
-                # Проверяем попадание точки в границы платформы с допуском
-                paddle_hit = (paddle_left - edge_tolerance <= exact_x <= paddle_right + edge_tolerance)
-                
+                paddle_hit = (
+                    paddle_left - edge_tolerance <= exact_x <= paddle_right + edge_tolerance
+                )
+
                 if paddle_hit:
-                    print("[TRAJECTORY] 💥 Столкновение с платформой! t=%.4f, точка касания (%.2f, %.2f)" %
-                          (t, exact_x, exact_y))
-                    
-                    # Добавляем текущую позицию (если еще не добавлена)
-                    point1 = Point(sim_ball.x, sim_ball.y)
-                    trajectory.append(point1)
-                    print("[TRAJECTORY] ➕ Добавлена точка: (%.2f, %.2f)" % (point1.x, point1.y))
-                    
-                    # Добавляем ТОЧНОЕ место касания платформы
-                    point2 = Point(exact_x, exact_y)
-                    trajectory.append(point2)
-                    print("[TRAJECTORY] ➕ Добавлена точка касания: (%.2f, %.2f)" % (point2.x, point2.y))
-                    
-                    # Расчет отскока от платформы — идентично game_loop_physics_paddle.py
+                    _sim_logger.debug(
+                        "[SIM PADDLE] step=%d hit x=%.0f paddle=[%.0f..%.0f]",
+                        step_idx, exact_x, paddle_left, paddle_right,
+                    )
+
+                    sim_ball = Point(exact_x, exact_y)
+
+                    # Отскок — идентично game_loop_physics_paddle.py
                     gs_ball_speed = game_state.ball_speed
                     sim_vel.y = -gs_ball_speed
-                    
-                    paddle_cx = game_state.paddle_position.x + game_state.paddle_width / 2
-                    relative_offset = (exact_x - paddle_cx) / (game_state.paddle_width / 2)
+
+                    relative_offset = (
+                        (exact_x - paddle_center_x) / (game_state.paddle_width / 2)
+                    )
                     relative_offset = max(-0.88, min(0.88, relative_offset))
                     
                     zone_half = game_state.paddle_width / 6
@@ -110,38 +91,40 @@ def simulate_trajectory(
                     else:
                         direction = 1 if relative_offset >= 0 else -1
                         sim_vel.x = direction * int(gs_ball_speed * PZ_CENTER_K)
-                    
-                    # Устанавливаем мяч в точку касания и пропускаем оставшуюся часть шага
-                    sim_ball = Point(exact_x, exact_y)
-                    
-                    # ✅ ИСПРАВЛЕНО: Обновляем позицию мяча напрямую перед переходом на следующий шаг
-                    # Это исключает дублирование точек и удаляет артефакт траектории под платформой
+
                     next_x = exact_x + sim_vel.x
                     next_y = exact_y + sim_vel.y
-                    
-                    # ✅ Продолжаем симуляцию вместо выхода
-                    print("[TRAJECTORY] ✅ Отскок от платформы выполнен, продолжаем симуляцию. Новая скорость: (%.2f, %.2f)" % (sim_vel.x, sim_vel.y))
+
+                    _sim_logger.debug(
+                        "[SIM PADDLE BOUNCE] step=%d pos=(%.0f,%.0f) vel=(%.0f,%.0f)",
+                        step_idx, exact_x, exact_y, sim_vel.x, sim_vel.y,
+                    )
                     continue
                 else:
-                    print("[TRAJECTORY] ➡️  Мяч пролетает мимо платформы! x=%.2f, границы [%.2f - %.2f] (edge_tolerance=%d) - продолжаем симуляцию" %
-                          (exact_x, paddle_left, paddle_right, edge_tolerance))
-        # Если столкновения не произошло - всегда добавляем текущую точку
-        point = Point(sim_ball.x, sim_ball.y)
-        trajectory.append(point)
-        print("[TRAJECTORY] ➕ Добавлена точка: (%.2f, %.2f)" % (point.x, point.y))
+                    _sim_logger.debug(
+                        "[SIM PADDLE MISS] step=%d x=%.0f paddle=[%.0f..%.0f]",
+                        step_idx, exact_x, paddle_left, paddle_right,
+                    )
 
+        # Добавляем текущую точку (кроме шага с отскоком от платформы)
+        trajectory.append(Point(sim_ball.x, sim_ball.y))
 
-        # Обрабатываем отскоки и столкновения
-        # Отскок от стен
-        if next_x <= 0 or next_x >= screen_width:
+        # Обработка отскока от боковых стен — с учётом BALL_RADIUS (как в PyGameBall.update)
+        min_x = BALL_RADIUS
+        max_x = screen_width - BALL_RADIUS
+        if next_x <= min_x:
+            next_x = min_x
             sim_vel.x *= -1
-            next_x = max(0, min(screen_width, next_x))
+        elif next_x >= max_x:
+            next_x = max_x
+            sim_vel.x *= -1
 
-        if next_y <= 0:
+        # Обработка отскока от потолка — с учётом BALL_RADIUS
+        if next_y <= BALL_RADIUS:
+            next_y = BALL_RADIUS
             sim_vel.y *= -1
-            next_y = max(0, next_y)
 
-        # Столкновение с блоками
+        # Столкновение с блоками (как в игре — только flip vel_y, без коррекции позиции)
         if sim_bricks:
             next_x, next_y, sim_vel = _handle_brick_collision(
                 sim_bricks, next_x, next_y, sim_vel
@@ -150,13 +133,16 @@ def simulate_trajectory(
         sim_ball = Point(next_x, next_y)
 
         if next_y >= screen_height:
-            print("[TRAJECTORY] ❌ Выход из цикла: мяч вышел за нижнюю границу экрана, итого точек: %d" % len(trajectory))
+            _sim_logger.debug(
+                "[SIM LOST] step=%d pos=(%.0f,%.0f) traj_len=%d",
+                step_idx, next_x, next_y, len(trajectory),
+            )
             break
-
     else:
-        print("[TRAJECTORY] ❌ Выход из цикла: достигнуто максимальное количество шагов %d, итого точек: %d" % (max_points, len(trajectory)))
+        _sim_logger.debug(
+            "[SIM END] max_points=%d reached, traj_len=%d", max_points, len(trajectory)
+        )
 
-    print("[TRAJECTORY] ⬅️ Выход из simulate_trajectory, всего точек в траектории: %d" % len(trajectory))
     return trajectory
 
 
@@ -251,7 +237,12 @@ def _create_bricks_copy(game_state: GameState) -> List[Dict]:
 def _handle_brick_collision(
     sim_bricks: List[Dict], next_x: float, next_y: float, sim_vel: Point
 ) -> Tuple[float, float, Point]:
-    """Обрабатывает столкновение с блоками"""
+    """Обрабатывает столкновение с блоками.
+
+    Поведение соответствует реальной игре (game_loop_physics_bricks.py):
+    - Только flip vel_y (ball.bounce_vertical)
+    - Без коррекции позиции мяча
+    """
     for brick_data in sim_bricks[:]:
         brick_left = brick_data["left"]
         brick_right = brick_data["right"]
@@ -271,33 +262,11 @@ def _handle_brick_collision(
             distance = math.sqrt((next_x - closest_x) ** 2 + (next_y - closest_y) ** 2)
 
             if center_in_brick or distance <= BALL_RADIUS:
-                # Определяем сторону столкновения
-                overlap_left = next_x - brick_left
-                overlap_right = brick_right - next_x
-                overlap_top = next_y - brick_top
-                overlap_bottom = brick_bottom - next_y
-                
-                min_overlap = min(overlap_left, overlap_right, overlap_top, overlap_bottom)
-                
-                # Коррекция позиции мяча и инверсия соответствующей оси
-                if min_overlap == overlap_top:
-                    # Столкновение сверху блока
-                    next_y = brick_top - BALL_RADIUS
-                    sim_vel.y = -abs(sim_vel.y)
-                elif min_overlap == overlap_bottom:
-                    # Столкновение снизу блока
-                    next_y = brick_bottom + BALL_RADIUS
-                    sim_vel.y = abs(sim_vel.y)
-                elif min_overlap == overlap_left:
-                    # Столкновение слева блока
-                    next_x = brick_left - BALL_RADIUS
-                    sim_vel.x = -abs(sim_vel.x)
-                elif min_overlap == overlap_right:
-                    # Столкновение справа блока
-                    next_x = brick_right + BALL_RADIUS
-                    sim_vel.x = abs(sim_vel.x)
-                
-                # Удаляем блок из симуляции после столкновения
+                _sim_logger.debug(
+                    "[SIM BRICK] pos=(%.0f,%.0f) vel=(%.0f,%.0f)",
+                    next_x, next_y, sim_vel.x, sim_vel.y,
+                )
+                sim_vel.y *= -1
                 sim_bricks.remove(brick_data)
                 break
 

@@ -10,7 +10,6 @@ Module: trajectory_prediction
 """
 
 import math
-import random
 from typing import List, Optional, Tuple
 
 import pygame
@@ -195,7 +194,10 @@ class TrajectoryPredictor:
             game_state, bounce_x,
             last_vel_x=getattr(game_state, "ball_last_vel_x", 0),
         )
-        new_vel_y = -game_state.ball_speed
+        incoming_vy = game_state.ball_velocity.y
+        new_vel_y = -abs(incoming_vy)
+        if abs(new_vel_y) < game_state.ball_speed:
+            new_vel_y = -game_state.ball_speed
 
         after_bounce_state = GameState(
             ball_position=bounce_point,
@@ -360,27 +362,25 @@ class TrajectoryPredictor:
 
         zone_half = paddle_width / 6
         PZ_CENTER_K = 0.20
-        PZ_OUTER_K = 0.70
+        PZ_OUTER_K = 1.00
         if relative_offset < -zone_half:
-            new_vel_x = -int(ball_speed * PZ_OUTER_K)
+            new_vel_x = -max(1, int(ball_speed * PZ_OUTER_K))
         elif relative_offset > zone_half:
-            new_vel_x = int(ball_speed * PZ_OUTER_K)
+            new_vel_x = max(1, int(ball_speed * PZ_OUTER_K))
         else:
             direction = 1 if relative_offset >= 0 else -1
-            new_vel_x = direction * int(ball_speed * PZ_CENTER_K)
+            new_vel_x = direction * max(1, int(ball_speed * PZ_CENTER_K))
 
         bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
-        min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
+        min_horizontal_speed = max(1, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(new_vel_x) < min_horizontal_speed:
             should_go_right = relative_offset >= 0
             new_vel_x = min_horizontal_speed if should_go_right else -min_horizontal_speed
-            new_vel_x += random.choice([-1, 0, 1])
 
         if abs(last_vel_x) <= 1 and abs(new_vel_x) <= 1:
             should_go_right = relative_offset >= 0
             new_vel_x = min_horizontal_speed if should_go_right else -min_horizontal_speed
-            new_vel_x += random.choice([-1, 0, 1])
 
         new_vel_x = max(-ball_speed, min(ball_speed, new_vel_x))
 

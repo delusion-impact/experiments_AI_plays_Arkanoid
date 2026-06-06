@@ -293,29 +293,27 @@ class TargetSelector:
         best_destruction_count = 0
         best_target_brick = None
 
+        # Точка пересечения (фиксирована для всех offset)
+        intersection_point = self.trajectory_predictor.predict_paddle_intersection(
+            game_state, paddle_y
+        )
+
+        if intersection_point is None:
+            return None
+
         for offset in test_offsets:
-            # Вычисляем позицию отскока на платформе
-            bounce_x = landing_x - (offset * paddle_half_width)
+            # Вычисляем позицию ПЛАТФОРМЫ для тестируемого угла
+            paddle_cx = landing_x - (offset * paddle_half_width)
 
-            # ⚠️ ИСПРАВЛЕНИЕ: Раньше клиппинг был к ТЕКУЩЕЙ позиции платформы (paddle_center).
-            # Теперь клиппинг к ГРАНИЦАМ ЭКРАНА, что позволяет тестировать
-            # любые достижимые позиции платформы для создания нужного угла отскока.
-            min_bounce_x = paddle_half_width
-            max_bounce_x = self.screen_width - paddle_half_width
-            bounce_x = max(min_bounce_x, min(max_bounce_x, bounce_x))
-
-            # Получаем точку пересечения с платформой
-            intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-                game_state, paddle_y
-            )
-
-            if intersection_point is None:
-                continue
+            min_paddle = paddle_half_width
+            max_paddle = self.screen_width - paddle_half_width
+            paddle_cx = max(min_paddle, min(max_paddle, paddle_cx))
 
             # Симулируем траекторию после отскока
             after_bounce_trajectory = (
                 self.trajectory_predictor.predict_after_bounce_trajectory(
-                    game_state, intersection_point, bounce_x
+                    game_state, intersection_point, intersection_point.x,
+                    paddle_center_x=paddle_cx,
                 )
             )
 
@@ -436,19 +434,26 @@ class TargetSelector:
         """
         if not trajectory or not bricks:
             return 0
-            
+
+        ball_radius = self.config.ball.radius if hasattr(self.config, 'ball') else 8
         count = 0
+        hit_ids = set()
         for point in trajectory:
             for brick in bricks:
+                brick_id = id(brick)
+                if brick_id in hit_ids:
+                    continue
+
                 bx = getattr(brick, 'x', 0)
                 by = getattr(brick, 'y', 0)
                 bw = getattr(brick, 'width', 60)
                 bh = getattr(brick, 'height', 30)
-                
-                if (bx <= point.x <= bx + bw and 
-                    by <= point.y <= by + bh):
+
+                if (bx - ball_radius <= point.x <= bx + bw + ball_radius
+                        and by - ball_radius <= point.y <= by + bh + ball_radius):
+                    hit_ids.add(brick_id)
                     count += 1
-                    
+
         return count
 
     def find_first_brick_in_trajectory(self, trajectory, bricks):
@@ -457,16 +462,17 @@ class TargetSelector:
         """
         if not trajectory or not bricks:
             return None
-            
+
+        ball_radius = self.config.ball.radius if hasattr(self.config, 'ball') else 8
         for point in trajectory:
             for brick in bricks:
                 bx = getattr(brick, 'x', 0)
                 by = getattr(brick, 'y', 0)
                 bw = getattr(brick, 'width', 60)
                 bh = getattr(brick, 'height', 30)
-                
-                if (bx <= point.x <= bx + bw and 
-                    by <= point.y <= by + bh):
+
+                if (bx - ball_radius <= point.x <= bx + bw + ball_radius
+                        and by - ball_radius <= point.y <= by + bh + ball_radius):
                     return brick
-                    
+
         return None

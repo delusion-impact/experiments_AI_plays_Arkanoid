@@ -29,7 +29,7 @@ from typing import Literal
 # Измените это значение, чтобы изменить уровень логирования во всей системе
 # ✅ ВКЛЮЧЕНО ЛОГИРОВАНИЕ ПОТЕРЬ МЯЧА
 # Установлен уровень WARNING для логирования событий [BALL LOST]
-LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "DEBUG"
 
 # ============================================================================
 # ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -142,6 +142,23 @@ def setup_root_logger() -> None:
             # console_handler уже настроен на уровень ERROR, не меняем
             continue
         handler.setLevel(log_level)
+
+    # ============================================================================
+    # НАСТРОЙКА ЛОГГЕРА СРАВНЕНИЯ ТРАЕКТОРИЙ
+    # ============================================================================
+    _traj_compare = logging.getLogger("trajectory_compare")
+    _traj_compare.setLevel(logging.DEBUG)
+    _traj_compare.propagate = False
+    if not any(
+        isinstance(h, logging.StreamHandler) and not isinstance(h, logging.FileHandler)
+        for h in _traj_compare.handlers
+    ):
+        _traj_console = logging.StreamHandler(sys.stderr)
+        _traj_console.setLevel(logging.DEBUG)
+        _traj_console.setFormatter(
+            logging.Formatter("%(asctime)s [TRAJ] %(message)s", datefmt="%H:%M:%S")
+        )
+        _traj_compare.addHandler(_traj_console)
 
 
 # Автоматически настраиваем root logger при импорте модуля

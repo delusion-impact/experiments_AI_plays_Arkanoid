@@ -100,7 +100,7 @@ PADDLE_ZONE_LEFT_RATIO: float = 1/3   # левая треть = RED
 PADDLE_ZONE_CENTER_RATIO: float = 1/3 # центр = WHITE  
 PADDLE_ZONE_RIGHT_RATIO: float = 1/3  # правая треть = BLUE
 PADDLE_ZONE_CENTER_K: float = 0.20    # tan(~11°) для центра
-PADDLE_ZONE_OUTER_K: float = 0.70     # tan(~35°) для внешних зон
+PADDLE_ZONE_OUTER_K: float = 1.00     # tan(~45°) для внешних зон
 ENABLE_LEVEL_GENERATION: bool = True  # Включить генерацию уровней после победы
 MIN_BRICKS_PER_LEVEL: int = 3  # Минимальное количество кирпичей
-MAX_BRICKS_PER_LEVEL: int = 5  # Максимальное количество кирпичей (переопределяется settings.json:max_blocks)
+MAX_BRICKS_PER_LEVEL: int = 50  # Максимальное количество кирпичей (переопределяется settings.json:max_blocks)
