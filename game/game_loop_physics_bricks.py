@@ -83,6 +83,10 @@ def check_brick_collisions(
         ball.bounce_vertical()
         destroyed_brick = bricks.pop(hit_index)
 
+        if ai_player is not None and hasattr(ai_player, "current_game_state") and ai_player.current_game_state is not None:
+            ai_player.current_game_state.remaining_bricks = bricks[:]
+            ai_player.current_game_state.brick_coordinates = [(b.centerx, b.centery) for b in bricks]
+
         if training_mode and ai_player is not None:
             ai_player.empty_bounce_tracker["consecutive_empty_bounces"] = 0
             ai_player.empty_bounce_tracker["ceiling_bounces"] = 0

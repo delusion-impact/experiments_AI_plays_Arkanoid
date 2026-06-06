@@ -52,6 +52,8 @@ class GameState:
 
     # Дополнительная информация
     ball_speed: int
+    ball_last_vel_x: int = 0
+    paddle_velocity_x: float = 0.0
     # Матрица координат центров блоков (обновляется при разрушении)
     brick_coordinates: List[Tuple[int, int]] = field(default_factory=list)
     last_action_result: Optional[Dict[str, Any]] = None
@@ -72,6 +74,7 @@ class GameState:
         ball_vel = Point(ball.vel_x, ball.vel_y)
         paddle_point = Point(paddle.rect.centerx, paddle.rect.centery)
 
+        ball_last_vel_x = getattr(ball, "_last_vel_x", 0)
         return cls(
             ball_position=ball_point,
             ball_velocity=ball_vel,
@@ -82,6 +85,7 @@ class GameState:
             game_score=score,
             game_time=int(time.time()) - start_time,
             ball_speed=ball.get_speed(),
+            ball_last_vel_x=ball_last_vel_x,
         )
 
     def is_ball_falling(self) -> bool:
@@ -192,6 +196,8 @@ class GameState:
             game_score=self.game_score,
             game_time=self.game_time,
             ball_speed=self.ball_speed,
+            ball_last_vel_x=self.ball_last_vel_x,
+            paddle_velocity_x=self.paddle_velocity_x,
             last_action_result=self.last_action_result,
             predicted_trajectory=(
                 self.predicted_trajectory.copy() if self.predicted_trajectory else None

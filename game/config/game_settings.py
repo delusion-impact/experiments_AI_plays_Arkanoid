@@ -90,6 +90,11 @@ class SettingsConstants:
     # Настройки музыки
     DEFAULT_MUSIC_ON_START: bool = True  # Включать музыку при старте по умолчанию
 
+    # Максимальное количество блоков для генерации
+    DEFAULT_MAX_BLOCKS: int = 5
+    MIN_MAX_BLOCKS: int = 1
+    MAX_MAX_BLOCKS: int = 50
+
     # Настройки детекторов зацикливания — defaults НЕ ИСПОЛЬЗУЮТСЯ
     # Все значения ДОЛЖНЫ быть указаны в settings.json
     # Если файла нет или ключ отсутствует — программа аварийно завершается
@@ -158,6 +163,29 @@ class SettingsValidator:
         return speed_int
 
     @staticmethod
+    def validate_max_blocks(value: Any) -> int:
+        if not isinstance(value, (int, float)):
+            logger.warning(
+                f"Некорректный тип max_blocks: {type(value)}, "
+                f"используется значение по умолчанию"
+            )
+            return SettingsConstants.DEFAULT_MAX_BLOCKS
+        val = int(value)
+        if val < SettingsConstants.MIN_MAX_BLOCKS:
+            logger.warning(
+                f"max_blocks={val} меньше минимума {SettingsConstants.MIN_MAX_BLOCKS}, "
+                f"используется {SettingsConstants.MIN_MAX_BLOCKS}"
+            )
+            return SettingsConstants.MIN_MAX_BLOCKS
+        if val > SettingsConstants.MAX_MAX_BLOCKS:
+            logger.warning(
+                f"max_blocks={val} больше максимума {SettingsConstants.MAX_MAX_BLOCKS}, "
+                f"используется {SettingsConstants.MAX_MAX_BLOCKS}"
+            )
+            return SettingsConstants.MAX_MAX_BLOCKS
+        return val
+
+    @staticmethod
     def validate_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
         """
         Валидирует все настройки.
@@ -199,6 +227,7 @@ class SettingsValidator:
             "ball_speed": SettingsValidator.validate_ball_speed(settings["ball_speed"]),
             "delete_ai_logs_on_start": bool(settings["delete_ai_logs_on_start"]),
             "music_on_start": bool(settings["music_on_start"]),
+            "max_blocks": SettingsValidator.validate_max_blocks(settings.get("max_blocks", 5)),
         }
         # Добавляем loop-детекторы строго из файла, без умолчаний
         for key in LOOP_REQUIRED_KEYS:
@@ -710,6 +739,30 @@ class SettingsManager:
 
         self._settings["ball_speed"] = speed
         self._dirty = True  # Отмечаем как измененные
+        self.save_settings()
+
+    def get_max_blocks(self) -> int:
+        """Возвращает максимальное количество блоков для генерации уровня."""
+        if not self._loaded:
+            self.load_settings()
+        val = self._settings.get("max_blocks", SettingsConstants.DEFAULT_MAX_BLOCKS)
+        return SettingsValidator.validate_max_blocks(val)
+
+    def set_max_blocks(self, value: int) -> None:
+        """Устанавливает максимальное количество блоков для генерации уровня.
+
+        Raises:
+            ValueError: Если значение вне допустимого диапазона [1, 50]
+        """
+        if not self._loaded:
+            self.load_settings()
+        if not isinstance(value, int) or value < SettingsConstants.MIN_MAX_BLOCKS or value > SettingsConstants.MAX_MAX_BLOCKS:
+            raise ValueError(
+                f"max_blocks должно быть от {SettingsConstants.MIN_MAX_BLOCKS} "
+                f"до {SettingsConstants.MAX_MAX_BLOCKS}, получено {value}"
+            )
+        self._settings["max_blocks"] = value
+        self._dirty = True
         self.save_settings()
 
     def get_delete_ai_logs_on_start(self) -> bool:

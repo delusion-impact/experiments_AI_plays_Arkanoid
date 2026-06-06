@@ -103,4 +103,4 @@ PADDLE_ZONE_CENTER_K: float = 0.20    # tan(~11°) для центра
 PADDLE_ZONE_OUTER_K: float = 0.70     # tan(~35°) для внешних зон
 ENABLE_LEVEL_GENERATION: bool = True  # Включить генерацию уровней после победы
 MIN_BRICKS_PER_LEVEL: int = 3  # Минимальное количество кирпичей
-MAX_BRICKS_PER_LEVEL: int = 5  # Максимальное количество кирпичей
+MAX_BRICKS_PER_LEVEL: int = 5  # Максимальное количество кирпичей (переопределяется settings.json:max_blocks)

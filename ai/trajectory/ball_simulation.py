@@ -4,11 +4,14 @@ Module: ball_simulation
 Ответственность: чистая физика без зависимостей от кэша и стратегий.
 """
 
+import logging
 import math
 import random
 from typing import Any, Dict, List, Optional, Tuple
 
 from ai.game_state import GameState, Point
+
+_sim_logger = logging.getLogger("trajectory_sim")
 
 BALL_RADIUS = 8
 PADDLE_HEIGHT = 15
@@ -21,9 +24,8 @@ DEFAULT_BRICK_HEIGHT: int = 20
 
 
 def simulate_ball_trajectory(
-    game_state: GameState, max_points: int, screen_width: int, screen_height: int
+    game_state: GameState, max_points: int, screen_width: int, screen_height: int,
 ) -> List[Point]:
-    """Симулировать полную траекторию движения мяча"""
     trajectory = []
     sim_ball = Point(game_state.ball_position.x, game_state.ball_position.y)
     sim_vel = Point(game_state.ball_velocity.x, game_state.ball_velocity.y)
@@ -34,9 +36,16 @@ def simulate_ball_trajectory(
     paddle_y = game_state.paddle_position.y
     paddle_width = game_state.paddle_width
 
-    bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 50
+    last_vel_x = getattr(game_state, "ball_last_vel_x", 0)
+    paddle_vel_x = getattr(game_state, "paddle_velocity_x", 0.0)
 
-    for _ in range(max_points):
+    _sim_logger.debug(
+        "[SIM START] ball=(%.0f,%.0f) vel=(%.0f,%.0f) paddle=(%.0f,%.0f) bricks=%d",
+        sim_ball.x, sim_ball.y, sim_vel.x, sim_vel.y,
+        paddle_x, paddle_y, len(sim_bricks),
+    )
+
+    for step_idx in range(max_points):
         trajectory.append(Point(sim_ball.x, sim_ball.y))
 
         next_x = sim_ball.x + sim_vel.x
@@ -45,18 +54,45 @@ def simulate_ball_trajectory(
         next_x, sim_vel.x = _handle_wall_bounce_x(next_x, sim_vel.x, screen_width)
         next_y, sim_vel.y = _handle_wall_bounce_y(next_y, sim_vel.y)
 
-        hit, next_x, next_y, sim_vel = _handle_paddle_collision(
-            next_x, next_y, sim_vel, paddle_x, paddle_y, paddle_width, screen_width, ball_speed, bricks_count
-        )
+        paddle_x_est = paddle_x + paddle_vel_x * step_idx / 60
 
+        current_bricks_count = len(sim_bricks)
+
+        hit, next_x, next_y, sim_vel = _handle_paddle_collision(
+            next_x, next_y, sim_vel, paddle_x_est, paddle_y, paddle_width,
+            screen_width, ball_speed, current_bricks_count,
+            last_vel_x=last_vel_x,
+        )
+        if hit:
+            _sim_logger.debug(
+                "[SIM BOUNCE] step=%d pos=(%.0f,%.0f) vel=(%.0f,%.0f) "
+                "paddle_x_est=%.0f bricks_left=%d",
+                step_idx, next_x, next_y, sim_vel.x, sim_vel.y,
+                paddle_x_est, current_bricks_count,
+            )
+
+        bricks_before = len(sim_bricks)
         sim_bricks, sim_vel.y = _handle_brick_collisions(
             next_x, next_y, sim_bricks, sim_vel.y
         )
+        if len(sim_bricks) < bricks_before:
+            _sim_logger.debug(
+                "[SIM BRICK HIT] step=%d pos=(%.0f,%.0f) vel=(%.0f,%.0f) bricks_left=%d",
+                step_idx, next_x, next_y, sim_vel.x, sim_vel.y,
+                len(sim_bricks),
+            )
 
         sim_ball = Point(next_x, next_y)
 
         if next_y >= screen_height:
+            _sim_logger.debug(
+                "[SIM LOST] step=%d pos=(%.0f,%.0f) vel=(%.0f,%.0f) traj_len=%d",
+                step_idx, next_x, next_y, sim_vel.x, sim_vel.y,
+                len(trajectory),
+            )
             break
+
+        last_vel_x = sim_vel.x
 
     return trajectory
 
@@ -259,25 +295,12 @@ def _handle_brick_collisions(
 def _handle_paddle_collision(
     next_x: float, next_y: float, sim_vel: Point,
     paddle_x: float, paddle_y: float, paddle_width: int, screen_width: int,
-    ball_speed: int = 5, bricks_count: int = 50
+    ball_speed: int = 5, bricks_count: int = 50,
+    last_vel_x: int = 0,
 ) -> Tuple[bool, float, float, Point]:
-    """
-    Обработать столкновение мяча с платформой в симуляции траектории.
-    ✅ ПОЛНОСТЬЮ СОВПАДАЕТ С game_loop_physics_paddle.py handle_paddle_top_bounce.
-    
-    Все этапы расчёта vel_x/vel_y повторяют игровую физику:
-    1. vel_x = int(offset * ball_speed)
-    2. min_horizontal_speed — если vel_x слишком мал, форсируем
-    3. clamp vel_x = max(-ball_speed, min(ball_speed, vel_x))
-    4. vel_y = -ball_speed (всегда полная скорость вверх)
-    
-    Returns: (hit, next_x, next_y, sim_vel)
-    """
     if sim_vel.y <= 0:
         return False, next_x, next_y, sim_vel
 
-    # game_state.paddle_position = (paddle.rect.centerx, paddle.rect.centery)
-    # Convert center coords to rect edges to match actual game collision physics
     paddle_rect_left = paddle_x - paddle_width // 2
     paddle_rect_top = paddle_y - PADDLE_HEIGHT // 2
     paddle_rect_right = paddle_x + paddle_width // 2
@@ -286,7 +309,10 @@ def _handle_paddle_collision(
     ball_bottom = next_y + BALL_RADIUS
     ball_top = next_y - BALL_RADIUS
 
-    if ball_bottom < paddle_rect_top or ball_top > paddle_rect_bottom:
+    tunnel_tolerance = abs(sim_vel.y)
+    if ball_bottom < paddle_rect_top - tunnel_tolerance:
+        return False, next_x, next_y, sim_vel
+    if ball_top > paddle_rect_bottom:
         return False, next_x, next_y, sim_vel
 
     edge_tolerance = 8
@@ -296,7 +322,6 @@ def _handle_paddle_collision(
         relative_offset = (next_x - paddle_center) / (paddle_width / 2)
         relative_offset = max(-0.88, min(0.88, relative_offset))
 
-        # Этап 1: базовый vel_x — зоны платформы (RED/CENTER/BLUE)
         zone_half = paddle_width / 6
         if relative_offset < -zone_half:
             sim_vel.x = -int(ball_speed * PADDLE_ZONE_OUTER_K)
@@ -306,20 +331,20 @@ def _handle_paddle_collision(
             direction = 1 if relative_offset >= 0 else -1
             sim_vel.x = direction * int(ball_speed * PADDLE_ZONE_CENTER_K)
 
-        # Этап 2: min_horizontal_speed — адаптивный: увеличивается при малом кол-ве блоков
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
         min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(sim_vel.x) < min_horizontal_speed:
-            # Идентично game: direction = 1 if offset >= 0 else -1
             should_go_right = relative_offset >= 0
             sim_vel.x = min_horizontal_speed if should_go_right else -min_horizontal_speed
             sim_vel.x += random.choice([-1, 0, 1])
 
-        # Этап 3: clamp vel_x = max(-ball_speed, min(ball_speed, vel_x))
-        # Идентично game: max_horizontal = ball.get_speed()
+        if abs(last_vel_x) <= 1 and abs(sim_vel.x) <= 1:
+            should_go_right = relative_offset >= 0
+            sim_vel.x = min_horizontal_speed if should_go_right else -min_horizontal_speed
+            sim_vel.x += random.choice([-1, 0, 1])
+
         sim_vel.x = max(-ball_speed, min(ball_speed, sim_vel.x))
 
-        # Этап 4: vel_y = -ball_speed — идентично game: ball.vel_y = -ball.get_speed()
         sim_vel.y = -ball_speed
 
         next_y = paddle_rect_top - BALL_RADIUS

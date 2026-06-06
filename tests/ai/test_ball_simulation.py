@@ -145,21 +145,18 @@ class TestWallBounce:
     """Тесты для отскоков от стен."""
 
     def test_wall_bounce_x_left(self):
-        """Тест: отскок от левой стены."""
         new_x, new_vx = _handle_wall_bounce_x(-5, -10, 800)
-        assert new_x == 0
+        assert new_x == 8
         assert new_vx > 0
 
     def test_wall_bounce_x_right(self):
-        """Тест: отскок от правой стены."""
         new_x, new_vx = _handle_wall_bounce_x(805, 10, 800)
-        assert new_x == 800
+        assert new_x == 792
         assert new_vx < 0
 
     def test_wall_bounce_y_ceiling(self):
-        """Тест: отскок от потолка."""
         new_y, new_vy = _handle_wall_bounce_y(-5, -10)
-        assert new_y == 0
+        assert new_y == 8
         assert new_vy > 0
 
     def test_no_bounce_in_bounds(self):

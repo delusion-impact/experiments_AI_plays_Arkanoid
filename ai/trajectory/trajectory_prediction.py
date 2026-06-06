@@ -60,7 +60,6 @@ FAST_BALL_HEIGHT: int = 300
 
 # Константы физики отскока
 BOUNCE_VELOCITY_REDUCTION: float = 1.0
-BRICKS_FALLBACK_COUNT: int = 50
 
 
 class TrajectoryPredictor:
@@ -116,7 +115,7 @@ class TrajectoryPredictor:
         bricks_count = (
             len(game_state.remaining_bricks)
             if game_state.remaining_bricks
-            else BRICKS_FALLBACK_COUNT
+            else 0
         )
         ball_y = game_state.ball_position.y
 
@@ -160,7 +159,7 @@ class TrajectoryPredictor:
         bricks_count = (
             len(game_state.remaining_bricks)
             if game_state.remaining_bricks
-            else 50
+            else 0
         )
         offset_px = min(35, max(15, int(15 + (50 - bricks_count) * 0.4)))
         vel_x = game_state.ball_velocity.x
@@ -175,14 +174,6 @@ class TrajectoryPredictor:
         self, game_state: GameState, bounce_point: Point, bounce_x: float,
         paddle_center_x: Optional[float] = None
     ) -> List[Point]:
-        """
-        Предсказывает траекторию мяча после отскока от платформы.
-        paddle_center_x — опциональное смещение ракетки (для учёта движения AI
-        между кадром предсказания и фактическим ударом). Если None — используется
-        текущая позиция ракетки из game_state.
-        ✅ ДОЛЖНО СОВПАДАТЬ С game_loop_physics_paddle.py handle_paddle_top_bounce:
-           ball.vel_y = -ball.get_speed()  (всегда полная скорость вверх, НЕ -abs(vel_y))
-        """
         from dataclasses import replace as _dc_replace
 
         if paddle_center_x is not None:
@@ -200,7 +191,10 @@ class TrajectoryPredictor:
         if cached is not None:
             return cached
 
-        new_vel_x = self._calculate_bounce_velocity_x(game_state, bounce_x)
+        new_vel_x = self._calculate_bounce_velocity_x(
+            game_state, bounce_x,
+            last_vel_x=getattr(game_state, "ball_last_vel_x", 0),
+        )
         new_vel_y = -game_state.ball_speed
 
         after_bounce_state = GameState(
@@ -353,11 +347,10 @@ class TrajectoryPredictor:
         self._cache.store_intersection(cache_key, result)
         return result
 
-    def _calculate_bounce_velocity_x(self, game_state: GameState, bounce_x: float) -> float:
-        """
-        Рассчитывает горизонтальную скорость после отскока от платформы.
-        ✅ ПОЛНОСТЬЮ СОВПАДАЕТ С game_loop_physics_paddle.py handle_paddle_top_bounce.
-        """
+    def _calculate_bounce_velocity_x(
+        self, game_state: GameState, bounce_x: float,
+        last_vel_x: int = 0,
+    ) -> float:
         paddle_center = game_state.paddle_position.x
         relative_offset = (bounce_x - paddle_center) / (game_state.paddle_width / 2)
         relative_offset = max(-0.88, min(0.88, relative_offset))
@@ -365,7 +358,6 @@ class TrajectoryPredictor:
         ball_speed = game_state.ball_speed
         paddle_width = game_state.paddle_width
 
-        # ЗОНЫ ПЛАТФОРМЫ: дискретные углы отскока
         zone_half = paddle_width / 6
         PZ_CENTER_K = 0.20
         PZ_OUTER_K = 0.70
@@ -377,17 +369,19 @@ class TrajectoryPredictor:
             direction = 1 if relative_offset >= 0 else -1
             new_vel_x = direction * int(ball_speed * PZ_CENTER_K)
 
-        # min_horizontal_speed — адаптивный: увеличивается при малом кол-ве блоков
-        bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 50
+        bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
         min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
         if abs(new_vel_x) < min_horizontal_speed:
-            # Идентично game: direction = 1 if offset >= 0 else -1
             should_go_right = relative_offset >= 0
             new_vel_x = min_horizontal_speed if should_go_right else -min_horizontal_speed
             new_vel_x += random.choice([-1, 0, 1])
 
-        # clamp: max(-ball_speed, min(ball_speed, vel_x)) — идентично game
+        if abs(last_vel_x) <= 1 and abs(new_vel_x) <= 1:
+            should_go_right = relative_offset >= 0
+            new_vel_x = min_horizontal_speed if should_go_right else -min_horizontal_speed
+            new_vel_x += random.choice([-1, 0, 1])
+
         new_vel_x = max(-ball_speed, min(ball_speed, new_vel_x))
 
         return new_vel_x

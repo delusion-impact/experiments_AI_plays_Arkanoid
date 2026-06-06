@@ -92,7 +92,10 @@ def render_game_frame(
             and ai_player.current_game_state is not None
             and hasattr(ai_player.current_game_state, "paddle_position")
         ):
-            ai_player.current_game_state.paddle_position.x = paddle.rect.centerx
+            gs = ai_player.current_game_state
+            gs.paddle_position.x = paddle.rect.centerx
+            gs.ball_last_vel_x = getattr(ball, "_last_vel_x", 0)
+            gs.paddle_velocity_x = getattr(paddle, "_velocity_x", 0.0)
         ai_player.visualize_debug_info(screen)
 
     draw_hud(

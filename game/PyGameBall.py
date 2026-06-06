@@ -585,7 +585,9 @@ def main() -> None:
                 return
 
             # Обрабатываем управление платформой всегда, независимо от game_started
+            prev_paddle_cx = paddle.rect.centerx
             process_paddle_control(paddle, training_mode, ai_player, ball, frame_counter, logger)
+            paddle._velocity_x = paddle.rect.centerx - prev_paddle_cx
 
         # Отрисовка игры
         render_game_frame(

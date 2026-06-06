@@ -73,21 +73,11 @@ class TrajectoryEvaluator:
 
     def _bounce_angle_for_position(
         self, landing_x: float, paddle_cx: float,
-        paddle_width: int, ball_speed: int
+        paddle_width: int, ball_speed: int,
+        bricks_count: int = 0,
     ) -> float:
-        """Вычисляет угол отскока (от вертикали) для заданной paddle_cx.
-
-        Args:
-            landing_x: X точки падения мяча
-            paddle_cx: X центра платформы
-            paddle_width: Ширина платформы
-            ball_speed: Скорость мяча
-
-        Returns:
-            float: Угол отскока от вертикали в радианах (положительный = вправо)
-        """
         offset_raw = (landing_x - paddle_cx) / (paddle_width / 2)
-        offset_raw = max(-0.92, min(0.92, offset_raw))
+        offset_raw = max(-0.88, min(0.88, offset_raw))
         zone_half = paddle_width / 6
 
         if offset_raw < -zone_half:
@@ -98,8 +88,10 @@ class TrajectoryEvaluator:
             direction = 1 if offset_raw >= 0 else -1
             vel_x = direction * int(ball_speed * PADDLE_ZONE_CENTER_K)
 
-        if abs(vel_x) < 2:
-            vel_x = 2 if offset_raw >= 0 else -2
+        brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
+        min_h = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
+        if abs(vel_x) < min_h:
+            vel_x = min_h if offset_raw >= 0 else -min_h
 
         vel_y = -ball_speed
         return math.atan2(vel_x, -vel_y)
@@ -174,8 +166,10 @@ class TrajectoryEvaluator:
                     self._paddle_half,
                     min(self.screen_width - self._paddle_half, test_x),
                 )
+                bricks_count = len(coords) if coords else 0
                 bounce_angle = self._bounce_angle_for_position(
-                    intersection_point.x, test_x, paddle_width, ball_speed
+                    intersection_point.x, test_x, paddle_width, ball_speed,
+                    bricks_count=bricks_count,
                 )
                 delta = abs(target_angle - bounce_angle)
                 if delta < best_delta:

@@ -29,7 +29,7 @@ from typing import Literal
 # Измените это значение, чтобы изменить уровень логирования во всей системе
 # ✅ ВКЛЮЧЕНО ЛОГИРОВАНИЕ ПОТЕРЬ МЯЧА
 # Установлен уровень WARNING для логирования событий [BALL LOST]
-LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "WARNING"
+LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
 # ============================================================================
 # ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ

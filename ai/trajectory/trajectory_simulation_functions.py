@@ -68,22 +68,15 @@ def simulate_trajectory(
                 exact_y = paddle_y - BALL_RADIUS
                 
                 # ✅ ИСПРАВЛЕНИЕ: Проверка горизонтального попадания в платформу
-                # Используется точно такая же логика как в реальной физике игры
+                # Используется edge_tolerance = 8 (половина радиуса мяча)
+                # как в реальной физике игры (game_loop_physics_paddle.py:102)
                 paddle_left = game_state.paddle_position.x
                 paddle_right = game_state.paddle_position.x + game_state.paddle_width
                 
-                # Динамический допуск как в реальной физике
-                left_tolerance = 75
-                right_tolerance = 75
+                edge_tolerance = 8
                 
-                # Увеличиваем допуск если платформа у края экрана
-                if paddle_left <= 15:
-                    left_tolerance = 200
-                if paddle_right >= screen_width - 15:
-                    right_tolerance = 200
-                
-                # Проверяем попадание точки в границы платформы с допусками
-                paddle_hit = (paddle_left - left_tolerance <= exact_x <= paddle_right + right_tolerance)
+                # Проверяем попадание точки в границы платформы с допуском
+                paddle_hit = (paddle_left - edge_tolerance <= exact_x <= paddle_right + edge_tolerance)
                 
                 if paddle_hit:
                     print("[TRAJECTORY] 💥 Столкновение с платформой! t=%.4f, точка касания (%.2f, %.2f)" %
@@ -99,17 +92,24 @@ def simulate_trajectory(
                     trajectory.append(point2)
                     print("[TRAJECTORY] ➕ Добавлена точка касания: (%.2f, %.2f)" % (point2.x, point2.y))
                     
-                    # ✅ ИСПРАВЛЕНО: Расчет отскока от платформы
-                    # Инвертируем вертикальную скорость
-                    sim_vel.y = -abs(sim_vel.y)
+                    # Расчет отскока от платформы — идентично game_loop_physics_paddle.py
+                    gs_ball_speed = game_state.ball_speed
+                    sim_vel.y = -gs_ball_speed
                     
-                    # Рассчитываем горизонтальную скорость по точке попадания
-                    paddle_center = game_state.paddle_position.x + game_state.paddle_width / 2
-                    relative_offset = (exact_x - paddle_center) / (game_state.paddle_width / 2)
-                    relative_offset = max(-1.0, min(1.0, relative_offset))
+                    paddle_cx = game_state.paddle_position.x + game_state.paddle_width / 2
+                    relative_offset = (exact_x - paddle_cx) / (game_state.paddle_width / 2)
+                    relative_offset = max(-0.88, min(0.88, relative_offset))
                     
-                    max_horizontal_speed = math.hypot(sim_vel.x, sim_vel.y) - 1
-                    sim_vel.x = relative_offset * max_horizontal_speed
+                    zone_half = game_state.paddle_width / 6
+                    PZ_CENTER_K = 0.20
+                    PZ_OUTER_K = 0.70
+                    if relative_offset < -zone_half:
+                        sim_vel.x = -int(gs_ball_speed * PZ_OUTER_K)
+                    elif relative_offset > zone_half:
+                        sim_vel.x = int(gs_ball_speed * PZ_OUTER_K)
+                    else:
+                        direction = 1 if relative_offset >= 0 else -1
+                        sim_vel.x = direction * int(gs_ball_speed * PZ_CENTER_K)
                     
                     # Устанавливаем мяч в точку касания и пропускаем оставшуюся часть шага
                     sim_ball = Point(exact_x, exact_y)
@@ -123,9 +123,8 @@ def simulate_trajectory(
                     print("[TRAJECTORY] ✅ Отскок от платформы выполнен, продолжаем симуляцию. Новая скорость: (%.2f, %.2f)" % (sim_vel.x, sim_vel.y))
                     continue
                 else:
-                    # ❌ Мяч летит мимо платформы - продолжаем симуляцию дальше
-                    print("[TRAJECTORY] ➡️  Мяч пролетает мимо платформы! x=%.2f, границы [%.2f - %.2f] (допуски: -%d/+%d) - продолжаем симуляцию" %
-                          (exact_x, paddle_left, paddle_right, left_tolerance, right_tolerance))
+                    print("[TRAJECTORY] ➡️  Мяч пролетает мимо платформы! x=%.2f, границы [%.2f - %.2f] (edge_tolerance=%d) - продолжаем симуляцию" %
+                          (exact_x, paddle_left, paddle_right, edge_tolerance))
         # Если столкновения не произошло - всегда добавляем текущую точку
         point = Point(sim_ball.x, sim_ball.y)
         trajectory.append(point)

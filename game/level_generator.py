@@ -326,6 +326,16 @@ def get_level_generator(seed: Optional[int] = None) -> LevelGenerator:
     return LevelGenerator(seed)
 
 
+def _load_settings_max_blocks() -> int:
+    """Загружает max_blocks из settings.json."""
+    try:
+        from .config.game_settings import SettingsManager
+        manager = SettingsManager(lazy_load=True)
+        return manager.get_max_blocks()
+    except Exception:
+        return MAX_BRICKS_PER_LEVEL
+
+
 def generate_new_level(
     target_brick_count: Optional[int] = None,
     min_distance_to_paddle: int = 325,
@@ -343,6 +353,11 @@ def generate_new_level(
         Список кирпичей (pygame.Rect).
     """
     generator = get_level_generator()
+    if target_brick_count is None:
+        max_blocks = _load_settings_max_blocks()
+        target_brick_count = generator._rng.randint(
+            MIN_BRICKS_PER_LEVEL, max_blocks
+        )
     return generator.generate_level(target_brick_count, min_distance_to_paddle)
 
 
