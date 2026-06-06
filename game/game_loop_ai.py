@@ -189,9 +189,18 @@ def update_ai_paddle_movement(
         evaluator = TrajectoryEvaluator(
             screen_width=SCREEN_WIDTH, paddle_half=half
         )
+        learning_system = getattr(ai_player, "learning_system", None)
+        if learning_system is not None:
+            try:
+                learning_system = learning_system.learning_system
+            except Exception:
+                learning_system = None
         optimized_x = evaluator.find_optimal_bounce_position(
             inter_pt, ai_player.current_game_state,
             ai_player.trajectory_predictor,
+            learning_system=learning_system,
+            ball_vel_x=ball.vel_x,
+            paddle_top_y=paddle_top_y,
         )
         if optimized_x is not None:
             target_x = optimized_x

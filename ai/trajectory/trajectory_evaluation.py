@@ -75,15 +75,45 @@ class TrajectoryEvaluator:
         intersection_point: Point,
         game_state,
         trajectory_predictor,
+        learning_system=None,
+        ball_vel_x: float = 0,
+        paddle_top_y: float = 0,
     ) -> Optional[float]:
-        """
-        Находит оптимальную позицию на платформе для отскока.
+        """Находит оптимальную позицию на платформе для отскока.
+
+        Args:
+            intersection_point: Точка пересечения с платформой (red dot)
+            game_state: Текущее состояние игры
+            trajectory_predictor: Предсказатель траекторий
+            learning_system: LearningSystem для KMeans-кластеризации и ML
+            ball_vel_x: Направление мяча по X (для фильтрации блоков)
+            paddle_top_y: Y-уровень платформы (для расчёта векторов)
         """
         if not game_state.remaining_bricks:
             return intersection_point.x
 
+        # Фильтрация блоков: ТОЛЬКО в направлении отскока
+        bricks_to_target = list(game_state.remaining_bricks)
+        if ball_vel_x != 0 and paddle_top_y > 0:
+            direction = 1 if ball_vel_x < 0 else -1
+            bricks_to_target = [
+                b for b in bricks_to_target
+                if (b.centerx - intersection_point.x) * direction > 0
+            ]
+        if not bricks_to_target:
+            bricks_to_target = list(game_state.remaining_bricks)
+
         best_position = intersection_point.x
         best_score = -1.0
+
+        # Bias из KMeans-кластеризации (какой offset исторически успешен)
+        cluster_offset = None
+        ml_probas: Dict[float, float] = {}
+        if learning_system is not None:
+            try:
+                cluster_offset = learning_system.get_most_common_cluster_offset()
+            except Exception:
+                pass
 
         for offset in range(-50, 51, 10):
             test_x = intersection_point.x + offset
@@ -99,8 +129,26 @@ class TrajectoryEvaluator:
             )
 
             score = self.evaluate_trajectory_effectiveness(
-                after_bounce_trajectory, game_state.remaining_bricks
+                after_bounce_trajectory, bricks_to_target
             )
+
+            # ML-предсказание вероятности успеха для этой позиции
+            if learning_system is not None:
+                features = {
+                    "ball_speed": getattr(game_state, "ball_speed", 5),
+                    "paddle_distance": abs(test_x - intersection_point.x),
+                    "reaction_time": 0.5,
+                }
+                ml_prob = learning_system.predict_success_probability(features)
+                if ml_prob is not None:
+                    ml_probas[test_x] = ml_prob
+                    score += ml_prob * 2  # ML bias
+
+            # KMeans cluster bias: предпочтение исторически успешным offset
+            if cluster_offset is not None and cluster_offset != 0:
+                distance_to_cluster = abs(test_x - cluster_offset)
+                cluster_bonus = max(0, 1.0 - distance_to_cluster / 100)
+                score += cluster_bonus
 
             if score > best_score:
                 best_score = score

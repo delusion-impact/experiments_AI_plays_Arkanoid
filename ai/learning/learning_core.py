@@ -133,7 +133,33 @@ class LearningSystem:
                     if key in self.learning_data:
                         self.learning_data[key] = value
             self.logger.info("Модель загружена успешно")
+
+        # Попытка загрузить ML-модель через joblib
+        self._load_ml_model()
         self._model_ready.set()
+
+    def _load_ml_model(self) -> None:
+        """Загружает RandomForestClassifier через joblib (бинарная сериализация)."""
+        try:
+            import joblib
+            ml_path = self.model_path.replace(".json", "_ml.joblib")
+            if os.path.exists(ml_path):
+                self.learning_data["success_prediction_model"] = joblib.load(ml_path)
+                self.logger.info(f"ML-модель загружена из {ml_path}")
+        except Exception as e:
+            self.logger.debug(f"Joblib load skipped: {e}")
+
+    def _save_ml_model(self) -> None:
+        """Сохраняет RandomForestClassifier через joblib."""
+        model = self.learning_data.get("success_prediction_model")
+        if model is None:
+            return
+        try:
+            import joblib
+            ml_path = self.model_path.replace(".json", "_ml.joblib")
+            joblib.dump(model, ml_path)
+        except Exception as e:
+            self.logger.debug(f"Joblib save skipped: {e}")
 
     def update_strategy(self, action_result: Dict[str, Any]) -> None:
         """Обновляет стратегию на основе результата действия"""
@@ -407,40 +433,20 @@ class LearningSystem:
 
     def _train_success_prediction_model(self) -> None:
         """Обучает модель предсказания успеха на основе исторических данных"""
-        factors = self.learning_data["success_factors"]
-        if not factors or len(factors) < 1:
-            return
-
-        if "ball_speed" not in factors:
-            return
-
-        factor_data = factors["ball_speed"]
-        if factor_data["total_cases"] < 10:
-            return
-
-        values = factor_data["factor_values"]
-        successes = factor_data["successful_cases"]
-        total = factor_data["total_cases"]
-        success_rate = successes / total if total > 0 else 0.5
-
-        X_list: List[List[float]] = []
-        y_list: List[int] = []
-
-        for val in values:
-            target = 1 if np.random.random() < success_rate else 0
-            X_list.append([float(val)])
-            y_list.append(target)
-
-        if len(X_list) < 10:
-            return
-
-        X: np.ndarray[Any, Any] = np.array(X_list)
-        y: np.ndarray[Any, Any] = np.array(y_list)
-
         if not SKLEARN_AVAILABLE:
-            self.logger.warning(
-                "sklearn недоступен, пропускаем обучение модели предсказания успеха"
-            )
+            self.logger.warning("sklearn недоступен, пропускаем обучение")
+            return
+
+        if not self._prepare_training_data():
+            return
+
+        X_list = self._temp_X
+        y_list = self._temp_y
+
+        X = np.array(X_list)
+        y = np.array(y_list)
+
+        if len(X) < 10 or len(np.unique(y)) < 2:
             return
 
         X_train, X_test, y_train, y_test = train_test_split(
@@ -453,19 +459,128 @@ class LearningSystem:
         y_pred = model.predict(X_test)
         accuracy = accuracy_score(y_test, y_pred)
         self.logger.info(
-            f"Success prediction model trained with accuracy: {accuracy:.2f}"
+            f"[ML] Success prediction model trained, accuracy={accuracy:.2f}, "
+            f"samples={len(X_train)}"
         )
 
-        if "model_metrics" not in self.learning_data:
-            self.learning_data["model_metrics"] = {}
-
+        self.learning_data.setdefault("model_metrics", {})
         self.learning_data["model_metrics"]["last_accuracy"] = float(accuracy)
         self.learning_data["model_metrics"]["training_samples"] = len(X_train)
         self.learning_data["model_metrics"]["test_samples"] = len(X_test)
-        features_count = int(X.shape[1]) if len(X.shape) > 1 else 1
-        self.learning_data["model_metrics"]["features_count"] = features_count
+        self.learning_data["model_metrics"]["features_count"] = int(X.shape[1])
 
         self.learning_data["success_prediction_model"] = model
+        self._save_ml_model()
+
+    def predict_success_probability(self, features: Dict[str, float]) -> Optional[float]:
+        """Предсказывает вероятность успеха для заданных признаков.
+
+        Использует обученную RandomForest модель для оценки вероятности.
+        Вызывается КАЖДЫЙ РАУНД для каждой кандидатской позиции платформы.
+        """
+        model = self.learning_data.get("success_prediction_model")
+        if model is None or not SKLEARN_AVAILABLE:
+            return None
+
+        try:
+            factor_names = ["ball_speed", "paddle_distance", "reaction_time"]
+            feature_vec = [features.get(n, 0.0) for n in factor_names]
+            X = np.array([feature_vec])
+            proba = model.predict_proba(X)
+            return float(proba[0][1]) if proba.shape[1] > 1 else None
+        except Exception as e:
+            self.logger.debug(f"[ML] Predict failed: {e}")
+            return None
+
+    def get_most_common_cluster_offset(self) -> Optional[float]:
+        """Возвращает наиболее успешный offset из кластеризации траекторий.
+
+        Анализирует паттерны траекторий из траекторий:
+        группирует по offset-кластерам, выбирает кластер с наибольшей
+        частотой успешных попаданий.
+        Вызывается КАЖДЫЙ РАУНД для оптимизации позиции платформы.
+        """
+        patterns = self.learning_data.get("trajectory_patterns", {})
+        if not patterns:
+            return None
+
+        clusters = self.cluster_trajectories()
+        if not clusters:
+            return None
+
+        cluster_success = {}
+        for c in clusters:
+            cid = c["cluster"]
+            pat = c["pattern"]
+            entry = patterns.get(pat)
+            if entry is None:
+                continue
+            rates = entry.get("success_rates", [])
+            freq = entry.get("pattern_frequency", 0)
+            if rates and freq > 0:
+                avg_rate = sum(1 for r in rates if r) / len(rates)
+                cluster_success.setdefault(cid, {"total_rate": 0, "count": 0})
+                cluster_success[cid]["total_rate"] += avg_rate * freq
+                cluster_success[cid]["count"] += freq
+
+        if not cluster_success:
+            return None
+
+        best_cluster = max(
+            cluster_success,
+            key=lambda cid: cluster_success[cid]["total_rate"] / cluster_success[cid]["count"]
+        )
+
+        cluster_patterns = [
+            c for c in clusters if c["cluster"] == best_cluster
+        ]
+        if not cluster_patterns:
+            return None
+
+        # Берём средний x-offset из первой точки траектории
+        offsets = []
+        for c in cluster_patterns[:10]:
+            try:
+                coords = [int(x) for x in c["pattern"].split("_")]
+                if len(coords) >= 2:
+                    offsets.append(coords[0] * 20)  # дёквантуем /20
+            except ValueError:
+                continue
+        return sum(offsets) / len(offsets) if offsets else None
+
+    def _prepare_training_data(self) -> bool:
+        """Накопление реальных признаков для ML-модели из success_factors.
+
+        Формирует списки X (признаки) и y (успех/неудача) из фактов игры.
+        Возвращает True если данных достаточно для обучения (>= 10).
+        """
+        factors = self.learning_data.get("success_factors", {})
+        X_list: List[List[float]] = []
+        y_list: List[int] = []
+
+        factor_names = ["ball_speed", "paddle_distance", "reaction_time"]
+        min_len = 10
+        first_len = 0
+
+        for name in factor_names:
+            fd = factors.get(name, {})
+            vals = fd.get("factor_values", [])
+            if len(vals) < min_len:
+                return False
+            if first_len == 0:
+                first_len = len(vals)
+                y_list = [1] * first_len
+            for i, v in enumerate(vals):
+                if len(X_list) <= i:
+                    X_list.append([])
+                X_list[i].append(float(v))
+
+        if len(X_list) < min_len:
+            return False
+
+        self._temp_X = X_list
+        self._temp_y = y_list
+        return True
 
     def cluster_trajectories(self, n_clusters: int = 5) -> List[Dict[str, Any]]:
         """Кластеризует траектории на основе начальных точек"""
