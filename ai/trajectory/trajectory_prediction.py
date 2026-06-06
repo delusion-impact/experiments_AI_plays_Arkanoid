@@ -362,10 +362,10 @@ class TrajectoryPredictor:
         relative_offset = (bounce_x - paddle_center) / (game_state.paddle_width / 2)
         relative_offset = max(-0.88, min(0.88, relative_offset))
 
-        new_vel_x = int(relative_offset * game_state.ball_speed)
-
-        # ЗОНЫ ПЛАТФОРМЫ: переопределяем vel_x по зоне удара
+        ball_speed = game_state.ball_speed
         paddle_width = game_state.paddle_width
+
+        # ЗОНЫ ПЛАТФОРМЫ: дискретные углы отскока
         zone_half = paddle_width / 6
         PZ_CENTER_K = 0.20
         PZ_OUTER_K = 0.70
@@ -378,7 +378,6 @@ class TrajectoryPredictor:
             new_vel_x = direction * int(ball_speed * PZ_CENTER_K)
 
         # min_horizontal_speed — адаптивный: увеличивается при малом кол-ве блоков
-        ball_speed = game_state.ball_speed
         bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 50
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
         min_horizontal_speed = max(2, int(ball_speed * (0.5 + 0.3 * brick_ratio)))

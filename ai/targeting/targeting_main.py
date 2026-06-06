@@ -186,7 +186,8 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
                     self.trajectory_predictor.predict_after_bounce_trajectory(
                         temp_game_state,
                         intersection_point,
-                        test_x,
+                        intersection_point.x,
+                        paddle_center_x=test_x,
                     )
                 )
 
