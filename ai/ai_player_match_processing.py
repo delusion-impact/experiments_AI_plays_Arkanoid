@@ -177,91 +177,6 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
         self.training_parameters["total_time"] = time_elapsed
         self.training_parameters["lives_lost"] = lives_lost
 
-    def _print_ml_system_metrics(
-        self, success: bool, final_score: int
-    ) -> None:
-        """Выводит метрики оценки работы системы scikit-learn в лог."""
-        try:
-            self._logger.info("\n" + "=" * 70)
-            self._logger.info(
-                "МЕТРИКИ ОЦЕНКИ РАБОТЫ СИСТЕМЫ AI (scikit-learn)"
-            )
-            self._logger.info("=" * 70)
-
-            self._logger.info(f"\n[РЕЗУЛЬТАТЫ] Результаты игры:")
-            result_text = "[+] ПОБЕДА" if success else "[-] ПОРАЖЕНИЕ"
-            self._logger.info(f"   Результат: {result_text}")
-            self._logger.info(f"   Финальный счёт: {final_score}")
-            self._logger.info(
-                f"   Всего игр: {self.performance_metrics['games_played']}"
-            )
-            self._logger.info(
-                f"   Побед: {self.performance_metrics['games_won']}"
-            )
-            if self.performance_metrics["games_played"] > 0:
-                win_rate = (
-                    self.performance_metrics["games_won"]
-                    / self.performance_metrics["games_played"]
-                ) * 100
-                self._logger.info(f"   Процент побед: {win_rate:.1f}%")
-
-            self._logger.info(f"\n[МЕТРИКИ] Метрики текущей игры:")
-            self._logger.info(
-                f"   Уничтожено кубиков: {self.current_game_stats['bricks_destroyed']}"
-            )
-            self._logger.info(
-                f"   Всего предсказаний: {self.current_game_stats['total_predictions']}"
-            )
-            if self.current_game_stats["total_predictions"] > 0:
-                prediction_accuracy = (
-                    self.current_game_stats["successful_predictions"]
-                    / self.current_game_stats["total_predictions"]
-                ) * 100
-                self._logger.info(
-                    f"   Точность предсказаний: {prediction_accuracy:.1f}%"
-                )
-
-            learning_progress = self.learning_system.get_learning_progress()
-
-            if (
-                isinstance(learning_progress, dict)
-                and learning_progress.get("total_iterations", 0) > 0
-            ):
-                self._logger.info(
-                    f"\n[ОБУЧЕНИЕ] Система обучения (scikit-learn):"
-                )
-                self._logger.info(
-                    f"   Всего итераций обучения: {learning_progress.get('total_iterations', 0)}"
-                )
-                self._logger.info(
-                    f"   Успешность адаптаций: {learning_progress.get('success_rate', 0.0):.2%}"
-                )
-
-            self._logger.info("=" * 70 + "\n")
-        except Exception as e:
-            self._logger.error(
-                f"\n[ОШИБКА] Ошибка при выводе метрик: {e}\n", exc_info=True
-            )
-
-    def _save_session_metrics(self, success: bool, final_score: int) -> None:
-        """Сохраняет агрегированные метрики по завершённой игре в список сессий."""
-        session_data = {
-            "session_id": self.session_counter,
-            "success": success,
-            "final_score": final_score,
-            "bricks_destroyed": self.current_game_stats.get(
-                "bricks_destroyed", 0
-            ),
-            "accuracy": (
-                self.current_game_stats["successful_predictions"]
-                / self.current_game_stats["total_predictions"]
-                if self.current_game_stats["total_predictions"] > 0
-                else 0.0
-            ),
-        }
-        self.session_metrics.append(session_data)
-        self.session_counter += 1
-
     def _print_training_parameters(self) -> None:
         """Выводит средние значения параметров обучения в лог."""
         if not self.training_parameters["match_history"]:
@@ -352,3 +267,4 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
 
         except Exception:
             pass
+
