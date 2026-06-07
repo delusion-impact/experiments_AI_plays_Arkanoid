@@ -78,18 +78,12 @@ class TrajectoryEvaluator:
     ) -> float:
         offset_raw = (landing_x - paddle_cx) / (paddle_width / 2)
         offset_raw = max(-0.88, min(0.88, offset_raw))
-        zone_half = paddle_width / 6
+        abs_offset = abs(offset_raw)
+        k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K)
+        direction = 1 if offset_raw >= 0 else -1
+        vel_x = direction * max(1, int(ball_speed * k))
 
-        if offset_raw < -zone_half:
-            vel_x = -max(1, int(ball_speed * PADDLE_ZONE_OUTER_K))
-        elif offset_raw > zone_half:
-            vel_x = max(1, int(ball_speed * PADDLE_ZONE_OUTER_K))
-        else:
-            direction = 1 if offset_raw >= 0 else -1
-            vel_x = direction * max(1, int(ball_speed * PADDLE_ZONE_CENTER_K))
-
-        brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
-        min_h = max(1, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
+        min_h = max(1, int(ball_speed * 0.08))
         if abs(vel_x) < min_h:
             vel_x = min_h if offset_raw >= 0 else -min_h
 

@@ -66,14 +66,16 @@ class PositionCalculator:
     def _ensure_safe_paddle_position(
         self, paddle_center_x: float, landing_x: float, paddle_half_width: float
     ) -> float:
-        """Метод сохранён для обратной совместимости."""
-        return ensure_safe_paddle_position(
-            paddle_center_x,
-            landing_x,
-            paddle_half_width,
-            self.screen_width,
-            self.config.paddle.boundary_offset,
+        """Ограничивает позицию платформы границами экрана."""
+        safe_margin = 15
+        min_position = paddle_half_width + safe_margin
+        max_position = (
+            self.screen_width
+            - paddle_half_width
+            - safe_margin
+            - self.config.paddle.boundary_offset
         )
+        return max(min_position, min(max_position, paddle_center_x))
 
     def calculate_optimal_offset(
         self, landing_x: float, target_brick: Any, game_state: GameState

@@ -70,24 +70,24 @@ class TestPositionCalculator:
         assert result == 400
 
     def test_ensure_safe_paddle_position_adjust_left_edge(self, calculator):
-        """Тест: мяч слишком близко к левому краю - сдвиг платформы вправо"""
+        """Тест: позиция платформы не корректируется (edge safety удалён)"""
         result = calculator._ensure_safe_paddle_position(
             paddle_center_x=400,
-            landing_x=350,  # 10px от левого края (меньше 25px)
+            landing_x=350,
             paddle_half_width=60,
         )
 
-        assert result > 400
+        assert result == 400
 
     def test_ensure_safe_paddle_position_adjust_right_edge(self, calculator):
-        """Тест: мяч слишком близко к правому краю - сдвиг платформы влево"""
+        """Тест: позиция платформы не корректируется (edge safety удалён)"""
         result = calculator._ensure_safe_paddle_position(
             paddle_center_x=400,
-            landing_x=450,  # 10px от правого края (меньше 25px)
+            landing_x=450,
             paddle_half_width=60,
         )
 
-        assert result < 400
+        assert result == 400
 
     def test_ensure_safe_paddle_position_limits_screen_boundaries(self, calculator):
         """Тест: позиция ограничена границами экрана"""

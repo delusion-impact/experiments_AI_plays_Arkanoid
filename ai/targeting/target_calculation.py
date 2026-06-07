@@ -567,54 +567,12 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         self, paddle_center_x: float, landing_x: float
     ) -> float:
         """
-        Обеспечивает безопасную позицию платформы, предотвращая попадание мяча в углы.
-
-        Если предсказанная точка приземления (landing_x) слишком близко к краю платформы,
-        смещает позицию платформы так, чтобы мяч попадал в безопасную зону (минимум 25px от края).
-
-        Args:
-            paddle_center_x: Текущая позиция центра платформы
-            landing_x: Предсказанная X-координата приземления мяча
-
-        Returns:
-            Скорректированная позиция центра платформы
+        Обеспечивает позицию платформы в пределах экрана.
+        Больше НЕ ограничивает расстояние до краёв платформы —
+        AI должен иметь доступ ко всей ширине для прицеливания.
         """
         paddle_half_width = self.paddle_width / 2
-        ball_radius = 8  # Радиус мяча
-        safe_edge_distance = (
-            25  # Минимальное расстояние от края платформы до точки попадания мяча
-        )
-
-        # Вычисляем края платформы при текущей позиции
-        paddle_left_edge = paddle_center_x - paddle_half_width
-        paddle_right_edge = paddle_center_x + paddle_half_width
-
-        # Вычисляем расстояние от точки приземления до краев платформы
-        distance_to_left_edge = landing_x - paddle_left_edge
-        distance_to_right_edge = paddle_right_edge - landing_x
-
-        # Если мяч попадает слишком близко к левому краю
-        if distance_to_left_edge < safe_edge_distance:
-            # Смещаем платформу вправо, чтобы мяч попадал в безопасную зону
-            adjustment = safe_edge_distance - distance_to_left_edge
-            paddle_center_x += adjustment
-            self._logger.debug(
-                f"[SAFE POSITION] Мяч слишком близко к левому краю (distance={distance_to_left_edge:.1f}px), "
-                f"смещаем платформу вправо на {adjustment:.1f}px"
-            )
-
-        # Если мяч попадает слишком близко к правому краю
-        elif distance_to_right_edge < safe_edge_distance:
-            # Смещаем платформу влево, чтобы мяч попадал в безопасную зону
-            adjustment = safe_edge_distance - distance_to_right_edge
-            paddle_center_x -= adjustment
-            self._logger.debug(
-                f"[SAFE POSITION] Мяч слишком близко к правому краю (distance={distance_to_right_edge:.1f}px), "
-                f"смещаем платформу влево на {adjustment:.1f}px"
-            )
-
-        # Ограничиваем границами экрана
-        safe_margin = 30
+        safe_margin = 15
         min_position = paddle_half_width + safe_margin
         max_position = (
             self.screen_width
@@ -623,5 +581,4 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
             - self.config.paddle.boundary_offset
         )
         paddle_center_x = max(min_position, min(max_position, paddle_center_x))
-
         return paddle_center_x

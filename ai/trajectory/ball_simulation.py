@@ -16,7 +16,7 @@ BALL_RADIUS = 8
 PADDLE_HEIGHT = 15
 MIN_VELOCITY_THRESHOLD: float = 0.1
 PADDLE_ZONE_CENTER_K: float = 0.20
-PADDLE_ZONE_OUTER_K: float = 1.00
+PADDLE_ZONE_OUTER_K: float = 0.60
 VELOCITY_ZERO_THRESHOLD: float = 0.001
 DEFAULT_BRICK_WIDTH: int = 60
 DEFAULT_BRICK_HEIGHT: int = 20
@@ -326,17 +326,13 @@ def _handle_paddle_collision(
         relative_offset = (next_x - paddle_center) / (paddle_width / 2)
         relative_offset = max(-0.88, min(0.88, relative_offset))
 
-        zone_half = paddle_width / 6
-        if relative_offset < -zone_half:
-            sim_vel.x = -max(1, int(ball_speed * PADDLE_ZONE_OUTER_K))
-        elif relative_offset > zone_half:
-            sim_vel.x = max(1, int(ball_speed * PADDLE_ZONE_OUTER_K))
-        else:
-            direction = 1 if relative_offset >= 0 else -1
-            sim_vel.x = direction * max(1, int(ball_speed * PADDLE_ZONE_CENTER_K))
+        abs_offset = abs(relative_offset)
+        k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K)
+        direction = 1 if relative_offset >= 0 else -1
+        sim_vel.x = direction * max(1, int(ball_speed * k))
 
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
-        min_horizontal_speed = max(1, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
+        min_horizontal_speed = max(1, int(ball_speed * 0.08))
         if abs(sim_vel.x) < min_horizontal_speed:
             should_go_right = relative_offset >= 0
             sim_vel.x = min_horizontal_speed if should_go_right else -min_horizontal_speed

@@ -313,6 +313,7 @@ def handle_paddle_top_bounce(
             if predicted_landing_x is not None:
                 speed = ball.get_speed()
                 new_vel_x = int(offset * speed)
+                prediction_error = abs(actual_ball_x - predicted_landing_x)
                 logger.info(
                     f"[BALL BOUNCE SUCCESS] [OK] Мяч успешно отскочил от платформы! "
                     f"Позиция мяча: {actual_ball_x:.1f}px, "
@@ -342,16 +343,15 @@ def handle_paddle_top_bounce(
     if ball.vel_y >= 0:
         ball.vel_y = -ball.get_speed()
     
-    # ✅ ЗОНЫ ПЛАТФОРМЫ: дискретные углы отскока
-    zone_half = paddle.rect.width / 6
+    # ✅ НЕПРЕРЫВНЫЙ УГОЛ ОТСКОКА: вместо 3 дискретных зон.
+    # offset в [-0.88, 0.88] — позиция удара относительно центра платформы.
+    # Коэффициент K линейно растёт от CENTER_K (центр) до OUTER_K (края),
+    # давая AI плавный контроль угла отскока через позиционирование платформы.
     speed = ball.get_speed()
-    if offset < -zone_half:
-        ball.vel_x = -max(1, int(speed * PADDLE_ZONE_OUTER_K))
-    elif offset > zone_half:
-        ball.vel_x = max(1, int(speed * PADDLE_ZONE_OUTER_K))
-    else:
-        direction = 1 if offset >= 0 else -1
-        ball.vel_x = direction * max(1, int(speed * PADDLE_ZONE_CENTER_K))
+    abs_offset = abs(offset)
+    k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K)
+    direction = 1 if offset >= 0 else -1
+    ball.vel_x = direction * max(1, int(speed * k))
     
     # ✅ ИСПРАВЛЕНИЕ: Запрет идеального угла 45° который вызывает неуловимый мяч
     # max_offset больше не нужен — углы фиксированы зонами
@@ -366,11 +366,9 @@ def handle_paddle_top_bounce(
     ball._bounce_frame = frame_counter
 
     # Минимальный horizontal velocity чтобы мяч не летел строго вертикально.
-    # Порог speed//10 недостаточен — при offset=0.033 vel_x=1 (почти вертикально).
-    # speed//2=15 при speed=30 даёт угол 26°, достаточный для выхода из потолка.
-    # A: адаптивный min_horizontal — увеличивается при малом количестве блоков
-    brick_ratio = 1 - len(bricks) / 50 if bricks else 1
-    min_horizontal_speed = max(1, int(ball.get_speed() * (0.5 + 0.3 * brick_ratio)))
+    # Фиксированный низкий порог: не перезаписывает угол прицеливания,
+    # только предотвращает vel_x=0 (чисто вертикальный отскок).
+    min_horizontal_speed = max(1, int(ball.get_speed() * 0.08))
     if abs(ball.vel_x) < min_horizontal_speed:
         direction = 1 if offset >= 0 else -1
         ball.vel_x = direction * min_horizontal_speed

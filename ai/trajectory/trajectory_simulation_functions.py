@@ -81,16 +81,12 @@ def simulate_trajectory(
                     )
                     relative_offset = max(-0.88, min(0.88, relative_offset))
                     
-                    zone_half = game_state.paddle_width / 6
                     PZ_CENTER_K = 0.20
-                    PZ_OUTER_K = 0.70
-                    if relative_offset < -zone_half:
-                        sim_vel.x = -int(gs_ball_speed * PZ_OUTER_K)
-                    elif relative_offset > zone_half:
-                        sim_vel.x = int(gs_ball_speed * PZ_OUTER_K)
-                    else:
-                        direction = 1 if relative_offset >= 0 else -1
-                        sim_vel.x = direction * int(gs_ball_speed * PZ_CENTER_K)
+                    PZ_OUTER_K = 0.60
+                    abs_offset = abs(relative_offset)
+                    k = PZ_CENTER_K + (abs_offset / 0.88) * (PZ_OUTER_K - PZ_CENTER_K)
+                    direction = 1 if relative_offset >= 0 else -1
+                    sim_vel.x = direction * int(gs_ball_speed * k)
 
                     next_x = exact_x + sim_vel.x
                     next_y = exact_y + sim_vel.y

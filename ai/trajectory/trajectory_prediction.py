@@ -360,20 +360,16 @@ class TrajectoryPredictor:
         ball_speed = game_state.ball_speed
         paddle_width = game_state.paddle_width
 
-        zone_half = paddle_width / 6
         PZ_CENTER_K = 0.20
-        PZ_OUTER_K = 1.00
-        if relative_offset < -zone_half:
-            new_vel_x = -max(1, int(ball_speed * PZ_OUTER_K))
-        elif relative_offset > zone_half:
-            new_vel_x = max(1, int(ball_speed * PZ_OUTER_K))
-        else:
-            direction = 1 if relative_offset >= 0 else -1
-            new_vel_x = direction * max(1, int(ball_speed * PZ_CENTER_K))
+        PZ_OUTER_K = 0.60
+        abs_offset = abs(relative_offset)
+        k = PZ_CENTER_K + (abs_offset / 0.88) * (PZ_OUTER_K - PZ_CENTER_K)
+        direction = 1 if relative_offset >= 0 else -1
+        new_vel_x = direction * max(1, int(ball_speed * k))
 
         bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
-        min_horizontal_speed = max(1, int(ball_speed * (0.5 + 0.3 * brick_ratio)))
+        min_horizontal_speed = max(1, int(ball_speed * 0.08))
         if abs(new_vel_x) < min_horizontal_speed:
             should_go_right = relative_offset >= 0
             new_vel_x = min_horizontal_speed if should_go_right else -min_horizontal_speed
