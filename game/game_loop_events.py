@@ -7,13 +7,16 @@
 import pygame  # pyright: ignore[reportMissingImports]
 from typing import Tuple
 
+from game.game_state_container import game_state
+
 
 def process_keyboard_events(
     events: list,
 ) -> Tuple[bool, bool, bool, bool]:
     """
     Обрабатывает события клавиатуры в игровом цикле.
-    В авторежиме обрабатываются ESC, QUIT и M (музыка) для выхода и управления звуком.
+    В авторежиме обрабатываются ESC, QUIT, M (музыка),
+    CTRL (векторы/траектория) и Space (диагностика).
 
     Args:
         events: Список событий pygame.
@@ -32,21 +35,24 @@ def process_keyboard_events(
 
     for event in events:
         if event.type == pygame.QUIT:
-            # QUIT всегда закрывает приложение немедленно
             running = False
             exit_game = True
-            break  # Выходим из игрового цикла
+            break
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
-                # ESC всегда закрывает приложение немедленно
                 running = False
                 exit_game = True
-                break  # Выходим из игрового цикла
+                break
             elif event.key == pygame.K_m:
-                # M переключает музыку (временное переключение, не меняет настройки)
                 toggle_music = True
             elif event.key == pygame.K_SPACE:
-                # Space — флаг от пользователя: "сейчас происходит нежелательное поведение"
                 user_flag_undesirable = True
+            elif event.key in (pygame.K_LCTRL, pygame.K_RCTRL):
+                game_state.game.show_vectors = not game_state.game.show_vectors
+                import logging
+                logging.getLogger(__name__).info(
+                    f"[VECTORS] Показ векторов и траектории: "
+                    f"{'ВКЛ' if game_state.game.show_vectors else 'ВЫКЛ'}"
+                )
 
     return running, exit_game, toggle_music, user_flag_undesirable

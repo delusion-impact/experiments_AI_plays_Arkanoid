@@ -181,4 +181,26 @@ def draw_start_hint(screen: pygame.Surface, font: pygame.font.Font) -> None:
     screen.blit(surf, rect)
 
 
+def draw_vector_legend(screen: pygame.Surface, font: pygame.font.Font) -> None:
+    """
+    Отображает легенду векторов траектории и прицеливания.
+
+    Args:
+        screen: Поверхность pygame для отрисовки
+        font: Шрифт для отрисовки текста
+    """
+    legend_lines = [
+        ("Траектория (зелёный)", "предсказанный путь мяча до платформы"),
+        ("Пост-отскок (бирюзовый)", "путь после отскока от платформы"),
+        ("Точка пересечения (красная)", "место падения мяча на платформу"),
+        ("Стрелки к блокам", "векторы прицеливания от точки падения"),
+        ("Жёлтая стрелка (бирюзовая)", "угол отскока при текущей позиции"),
+    ]
+    y = SCREEN_HEIGHT - len(legend_lines) * 16 - 10
+    for color_name, desc in legend_lines:
+        surf = font.render(f"  {color_name} — {desc}", True, (200, 200, 200))
+        screen.blit(surf, (15, y))
+        y += 16
+
+
 

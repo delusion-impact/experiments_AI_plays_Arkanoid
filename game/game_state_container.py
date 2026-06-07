@@ -70,6 +70,7 @@ class GameState(GameStateDomain):
     frame_counter: int = 0
     game_start_time: float = 0.0
     perfect_win_counter: int = 0
+    show_vectors: bool = True
 
 
 @dataclass

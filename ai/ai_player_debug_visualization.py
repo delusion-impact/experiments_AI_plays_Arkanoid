@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 from .ai_player_protocol import AIPlayerProtocol
 from .trajectory.ball_simulation import BALL_RADIUS
 from game.game_config import PADDLE_HEIGHT
+from game.game_state_container import game_state as gs_container
 
 # Константы визуализации отладочной панели
 DEBUG_FONT_SIZE: int = 16
@@ -177,15 +178,18 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 f"[DEBUG STATS] FINAL VALUES: accuracy={accuracy:.2%}, learning={learning_progress:.2%}, games={game_session}"
             )
 
+            show_vec = gs_container.game.show_vectors
             info_lines = [
                 f"Learning: {learning_progress:.2%}",
                 f"Games: {game_session}",
+                f"Vectors: {'ON' if show_vec else 'OFF'} [CTRL]",
             ]
 
             if (
                 self.is_active
                 and self.current_game_state
                 and self.debug_mode
+                and show_vec
             ):
                 self._draw_predicted_trajectory(screen)
 

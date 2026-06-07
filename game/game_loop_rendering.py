@@ -15,11 +15,13 @@ if TYPE_CHECKING:
 try:
     from .game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, BALL_SIZE
     from .game_models import Ball, Paddle
-    from .game_rendering import draw_bricks, draw_hud
+    from .game_rendering import draw_bricks, draw_hud, draw_vector_legend
+    from .game_state_container import game_state
 except ImportError:
     from game.game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
     from game.game_models import Ball, Paddle
-    from game.game_rendering import draw_bricks, draw_hud
+    from game.game_rendering import draw_bricks, draw_hud, draw_vector_legend
+    from game.game_state_container import game_state
 
 
 def render_game_frame(
@@ -107,6 +109,9 @@ def render_game_frame(
         training_mode,
         ai_player,
     )
+
+    if game_state.game.show_vectors and ai_player is not None:
+        draw_vector_legend(screen, font)
 
     if not game_started:
         start_hint = big_font.render(
