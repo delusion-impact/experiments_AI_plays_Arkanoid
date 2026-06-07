@@ -14,6 +14,7 @@ from ai.trajectory.trajectory_simulation import TrajectorySimulator
 def mock_game_state() -> Any:
     """Create a minimal GameState with real values for testing."""
     from types import SimpleNamespace
+
     gs = SimpleNamespace()
     gs.ball_position = SimpleNamespace(x=400.0, y=300.0)
     gs.ball_velocity = SimpleNamespace(x=3.0, y=-5.0)
@@ -123,12 +124,10 @@ class TestTrajectorySimulatorSimulateIntersection:
         self, simulator: TrajectorySimulator, mock_game_state: MagicMock
     ) -> None:
         """May return None if ball never reaches paddle_y."""
-        result = simulator.simulate_intersection(
-            mock_game_state, paddle_y=0.0
-        )
+        result = simulator.simulate_intersection(mock_game_state, paddle_y=0.0)
         # vy is -5 (going up), so it may not hit paddle at y=0
         # Either None or a point is acceptable
-        assert result is None or hasattr(result, 'x')
+        assert result is None or hasattr(result, "x")
 
 
 class TestTrajectorySimulatorEdgeCases:
@@ -138,11 +137,10 @@ class TestTrajectorySimulatorEdgeCases:
     def simulator(self) -> TrajectorySimulator:
         return TrajectorySimulator(screen_width=800, screen_height=600)
 
-    def test_zero_velocity_ball(
-        self, simulator: TrajectorySimulator
-    ) -> None:
+    def test_zero_velocity_ball(self, simulator: TrajectorySimulator) -> None:
         """Ball with zero velocity should produce minimal trajectory."""
         from types import SimpleNamespace
+
         gs = SimpleNamespace()
         gs.ball_position = SimpleNamespace(x=400.0, y=300.0)
         gs.ball_velocity = SimpleNamespace(x=0.0, y=0.0)
@@ -164,8 +162,5 @@ class TestTrajectorySimulatorEdgeCases:
         self, simulator: TrajectorySimulator, mock_game_state: MagicMock
     ) -> None:
         """max_points=1 should return only the first frame."""
-        result = simulator.simulate_trajectory(
-            mock_game_state, max_points=1
-        )
+        result = simulator.simulate_trajectory(mock_game_state, max_points=1)
         assert len(result) == 1
-

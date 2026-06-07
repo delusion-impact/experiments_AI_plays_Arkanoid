@@ -71,7 +71,7 @@ def _collect_loss_diagnostic_data(
                                 ball_x - predicted_landing_x
                             )
                     except Exception:
-        pass  # Secondary prediction fallback also failed — non-critical
+                        pass  # Secondary prediction fallback also failed — non-critical
     except Exception:
         pass  # Secondary prediction fallback also failed — non-critical
 
@@ -351,19 +351,19 @@ def handle_ball_loss(
 
 
 def _run_loss_ai_processing(
-    ai_player: Any,
-    ai_result: dict,
-    score: int,
-    game_time_seconds: int,
+    ai_player: Any, ai_result: dict, score: int, game_time_seconds: int
+):
     try:
         # learn_from_result is NOT called here -- duplicates _run_training_result_ai
         # (process_ai_training_result -> handle_game_restart_training -> handle_training_result
         # -> daemon thread _run_training_result_ai already calls learn_from_result)
         if not getattr(sys, "frozen", False):
-            print("[GAME END] Loss processed, learn_from_result skipped (handled by restart)")
+            print(
+                "[GAME END] Loss processed, learn_from_result skipped (handled by restart)"
+            )
     except Exception:
         pass
-    # ⛔ on_game_end НЕ вызывается здесь — дублирует вызов из _run_training_result_ai
+    # on_game_end НЕ вызывается здесь — дублирует вызов из _run_training_result_ai
     # (process_ai_training_result → handle_game_restart_training → handle_training_result
     # запускает второй daemon-поток _run_training_result_ai, который тоже вызывает on_game_end).
 

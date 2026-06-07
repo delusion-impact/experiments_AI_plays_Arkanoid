@@ -111,9 +111,13 @@ class TestTrajectoryCacheEviction:
         cache.store_intersection("i1", MagicMock())
         cache.store_trajectory("t2", [MagicMock()])
         cache.store_trajectory("t3", [MagicMock()])
-        cache.store_trajectory("t4", [MagicMock()])  # triggers eviction (4//4=1)
+        cache.store_trajectory(
+            "t4", [MagicMock()]
+        )  # triggers eviction (4//4=1)
         assert cache.get_trajectory("t1") is None  # evicted
-        assert cache.get_intersection("i1") is not None  # still present (separate cache)
+        assert (
+            cache.get_intersection("i1") is not None
+        )  # still present (separate cache)
 
     def test_no_eviction_at_max_size(self) -> None:
         """Should keep all entries when at exactly max_size."""
@@ -156,20 +160,26 @@ class TestTrajectoryCacheKeyCreation:
         gs.ball_velocity.vy = -5.0
         return gs
 
-    def test_create_trajectory_key_format(self, mock_game_state: MagicMock) -> None:
+    def test_create_trajectory_key_format(
+        self, mock_game_state: MagicMock
+    ) -> None:
         """Should create a deterministic string key for trajectory."""
         key = TrajectoryCache.create_trajectory_key(mock_game_state, 100)
         assert isinstance(key, str)
         assert len(key) > 0
         assert "100" in key or "200" in key or "3.0" in key or "-5.0" in key
 
-    def test_create_intersection_key_format(self, mock_game_state: MagicMock) -> None:
+    def test_create_intersection_key_format(
+        self, mock_game_state: MagicMock
+    ) -> None:
         """Should create a string key for intersection lookup."""
         key = TrajectoryCache.create_intersection_key(mock_game_state, 550.0)
         assert isinstance(key, str)
         assert len(key) > 0
 
-    def test_create_after_bounce_key_format(self, mock_game_state: MagicMock) -> None:
+    def test_create_after_bounce_key_format(
+        self, mock_game_state: MagicMock
+    ) -> None:
         """Should create a string key for after-bounce lookup."""
         bounce_point = MagicMock()
         bounce_point.x = 300.0
@@ -221,14 +231,26 @@ class TestTrajectoryCacheEdgeCases:
         result = cache.get_trajectory("empty")
         assert result == []
 
-    @pytest.mark.parametrize("cache_type,store,get", [
-        ("trajectory", lambda c, k, v: c.store_trajectory(k, v),
-         lambda c, k: c.get_trajectory(k)),
-        ("intersection", lambda c, k, v: c.store_intersection(k, v),
-         lambda c, k: c.get_intersection(k)),
-        ("after_bounce", lambda c, k, v: c.store_after_bounce(k, v),
-         lambda c, k: c.get_after_bounce(k)),
-    ])
+    @pytest.mark.parametrize(
+        "cache_type,store,get",
+        [
+            (
+                "trajectory",
+                lambda c, k, v: c.store_trajectory(k, v),
+                lambda c, k: c.get_trajectory(k),
+            ),
+            (
+                "intersection",
+                lambda c, k, v: c.store_intersection(k, v),
+                lambda c, k: c.get_intersection(k),
+            ),
+            (
+                "after_bounce",
+                lambda c, k, v: c.store_after_bounce(k, v),
+                lambda c, k: c.get_after_bounce(k),
+            ),
+        ],
+    )
     def test_all_cache_types(
         self, cache_type: str, store: Any, get: Any
     ) -> None:
@@ -238,5 +260,3 @@ class TestTrajectoryCacheEdgeCases:
         store(cache, "test_key", value)
         result = get(cache, "test_key")
         assert result is value
-
-

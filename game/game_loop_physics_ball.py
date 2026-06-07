@@ -206,5 +206,3 @@ def update_ball_physics(
             pass  # Trajectory comparison diagnostic failed — non-critical
 
     return ball_was_at_top, True
-
-

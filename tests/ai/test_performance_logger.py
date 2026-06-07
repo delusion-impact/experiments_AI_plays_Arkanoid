@@ -155,5 +155,3 @@ class TestPerformanceLogger:
 
             # Проверяем, что файл был создан (может быть в подпапке)
             assert os.path.exists(tmpdir) or os.path.exists(log_path)
-
-

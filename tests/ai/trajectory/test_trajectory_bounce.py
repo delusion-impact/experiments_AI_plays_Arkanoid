@@ -13,6 +13,7 @@ from ai.trajectory.trajectory_bounce import BounceCalculator, WallBounceHandler
 # WallBounceHandler tests
 # ---------------------------------------------------------------------------
 
+
 class TestWallBounceHandlerInit:
     """Tests for WallBounceHandler initialization."""
 
@@ -58,7 +59,9 @@ class TestWallBounceHandlerReflectX:
         x, vel_x = handler.reflect_x(790.0, -3.0)
         assert vel_x == -3.0
 
-    def test_reflect_at_exact_boundary(self, handler: WallBounceHandler) -> None:
+    def test_reflect_at_exact_boundary(
+        self, handler: WallBounceHandler
+    ) -> None:
         """Should reflect when at exact wall boundary."""
         x, vel_x = handler.reflect_x(8.0, -5.0)
         assert vel_x == 5.0
@@ -81,7 +84,9 @@ class TestWallBounceHandlerTimeToWall:
         dt = handler.time_to_wall(400.0, -5.0)
         assert dt > 0
 
-    def test_infinity_for_no_movement(self, handler: WallBounceHandler) -> None:
+    def test_infinity_for_no_movement(
+        self, handler: WallBounceHandler
+    ) -> None:
         """Should return infinity for stationary ball (vel_x=0)."""
         dt = handler.time_to_wall(400.0, 0.0)
         assert dt == float("inf")
@@ -114,6 +119,7 @@ class TestWallBounceHandlerApplyReflection:
 # BounceCalculator tests
 # ---------------------------------------------------------------------------
 
+
 class TestBounceCalculatorInit:
     """Tests for BounceCalculator initialization."""
 
@@ -133,6 +139,7 @@ class TestBounceCalculatorCalculateBounceVelocityX:
     def mock_game_state(self) -> Any:
         """Create a game state with real numeric attributes."""
         from types import SimpleNamespace
+
         gs = SimpleNamespace()
         gs.ball_velocity = SimpleNamespace(x=3.0, y=-5.0)
         gs.ball_position = SimpleNamespace(x=400.0, y=300.0)
@@ -178,6 +185,7 @@ class TestBounceCalculatorCreateAfterBounceState:
     def mock_game_state(self) -> Any:
         """Create a game state with real numeric attributes."""
         from types import SimpleNamespace
+
         gs = SimpleNamespace()
         gs.ball_velocity = SimpleNamespace(x=3.0, y=-5.0)
         gs.ball_position = SimpleNamespace(x=400.0, y=300.0)
@@ -199,9 +207,7 @@ class TestBounceCalculatorCreateAfterBounceState:
         gs.screen_height = 600
         return gs
 
-    def test_returns_new_game_state(
-        self, mock_game_state: MagicMock
-    ) -> None:
+    def test_returns_new_game_state(self, mock_game_state: MagicMock) -> None:
         """Should return a new GameState object."""
         calc = BounceCalculator(screen_width=800)
         bounce_point = MagicMock()
@@ -213,9 +219,7 @@ class TestBounceCalculatorCreateAfterBounceState:
         assert result is not None
         assert result is not mock_game_state
 
-    def test_bounce_y_flipped(
-        self, mock_game_state: MagicMock
-    ) -> None:
+    def test_bounce_y_flipped(self, mock_game_state: MagicMock) -> None:
         """After bounce, vel_y should be positive (going up)."""
         calc = BounceCalculator(screen_width=800)
         bounce_point = MagicMock()

@@ -338,6 +338,7 @@ def _load_settings_max_blocks() -> int:
         # Settings load failed — fallback to default
         return MAX_BRICKS_PER_LEVEL
 
+
 def generate_new_level(
     target_brick_count: Optional[int] = None,
     min_distance_to_paddle: int = 325,

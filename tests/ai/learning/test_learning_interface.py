@@ -117,7 +117,9 @@ class TestGetStrategyRecommendation:
         result = get_strategy_recommendation(
             current_situation={"bricks_left": 15, "ball_speed": 3},
             strategy_weights={
-                "aggressive": 0.5, "conservative": 0.3, "precision": 0.7,
+                "aggressive": 0.5,
+                "conservative": 0.3,
+                "precision": 0.7,
             },
         )
         assert isinstance(result, dict)
@@ -139,7 +141,8 @@ class TestAnalyzeSituation:
             current_situation={"bricks_left": 20, "ball_speed": 4},
             learning_data={
                 "strategy_weights": {
-                    "aggressive": 0.5, "conservative": 0.5,
+                    "aggressive": 0.5,
+                    "conservative": 0.5,
                 }
             },
         )
@@ -160,7 +163,8 @@ class TestGenerateStrategyExplanation:
         """Should return a non-empty string."""
         result = generate_strategy_explanation(
             strategy_weights={
-                "aggressive": 0.6, "conservative": 0.4,
+                "aggressive": 0.6,
+                "conservative": 0.4,
             },
             current_situation={"bricks_left": 8},
         )
@@ -186,4 +190,3 @@ class TestCreateUserFeedbackSummary:
         """Should handle empty learning data."""
         result = create_user_feedback_summary(learning_data={})
         assert isinstance(result, dict)
-

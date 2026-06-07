@@ -238,4 +238,3 @@ class TestTrajectoryPredictor:
                 ball_speed=5,
             )
             predictor.predict_trajectory(state, max_points=10)
-

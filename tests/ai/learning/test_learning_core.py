@@ -66,14 +66,14 @@ class TestLearningSystemUpdateStrategy:
         # Should not raise
         system.update_strategy(result)
 
-    def test_update_with_empty_dict_raises(self, system: LearningSystem) -> None:
+    def test_update_with_empty_dict_raises(
+        self, system: LearningSystem
+    ) -> None:
         """Should raise ValueError for empty dict (expected behavior)."""
         with pytest.raises(ValueError, match="action_result"):
             system.update_strategy({})
 
-    def test_update_with_failure_result(
-        self, system: LearningSystem
-    ) -> None:
+    def test_update_with_failure_result(self, system: LearningSystem) -> None:
         """Should handle failure result gracefully."""
         result = {"success": False, "action_type": "miss"}
         system.update_strategy(result)
@@ -96,18 +96,14 @@ class TestLearningSystemPredictSuccessProbability:
     def system(self) -> LearningSystem:
         return LearningSystem()
 
-    def test_predict_with_features(
-        self, system: LearningSystem
-    ) -> None:
+    def test_predict_with_features(self, system: LearningSystem) -> None:
         """Should return a float or None for feature dict."""
         features = {"distance": 100.0, "angle": 0.5, "speed": 3.0}
         result = system.predict_success_probability(features)
         # May be None if no model trained yet, or a float
         assert result is None or isinstance(result, (int, float))
 
-    def test_predict_with_action_plan(
-        self, system: LearningSystem
-    ) -> None:
+    def test_predict_with_action_plan(self, system: LearningSystem) -> None:
         """Should accept action_plan dict."""
         plan = {"target_x": 400, "target_y": 100, "ball_speed": 5}
         result = system.predict_success_probability(plan)
@@ -138,9 +134,7 @@ class TestLearningSystemSaveLoad:
 
     def test_load_from_nonexistent_file(self) -> None:
         """Loading from non-existent file should not raise."""
-        system = LearningSystem(
-            model_path="/tmp/nonexistent_model_xyz.json"
-        )
+        system = LearningSystem(model_path="/tmp/nonexistent_model_xyz.json")
         system.load_model()  # should not raise
 
 
@@ -201,10 +195,12 @@ class TestLearningSystemEdgeCases:
         """Many rapid updates should not degrade performance."""
         system = LearningSystem()
         for i in range(100):
-            system.update_strategy({
-                "success": i % 2 == 0,
-                "action_type": "brick_hit" if i % 3 == 0 else "miss",
-            })
+            system.update_strategy(
+                {
+                    "success": i % 2 == 0,
+                    "action_type": "brick_hit" if i % 3 == 0 else "miss",
+                }
+            )
         progress = system.get_learning_progress()
         assert progress is not None
 
@@ -213,4 +209,3 @@ class TestLearningSystemEdgeCases:
         system = LearningSystem()
         with pytest.raises(ValueError, match="action_result"):
             system.update_strategy(None)  # type: ignore
-

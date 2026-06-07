@@ -64,6 +64,7 @@ class TestTrajectoryEvaluatorEvaluateEffectiveness:
             self.create_mock_point(400.0, 500.0),
         ]
         from types import SimpleNamespace
+
         mock_brick = SimpleNamespace()
         mock_brick.rect = SimpleNamespace()
         mock_brick.rect.centerx = 400
@@ -94,6 +95,7 @@ class TestTrajectoryEvaluatorEvaluateEffectiveness:
             self.create_mock_point(10.0, 500.0),
         ]
         from types import SimpleNamespace
+
         mock_brick = SimpleNamespace()
         mock_brick.rect = SimpleNamespace()
         mock_brick.rect.centerx = 400
@@ -123,9 +125,7 @@ class TestTrajectoryEvaluatorFindOptimalBounce:
     def evaluator(self) -> TrajectoryEvaluator:
         return TrajectoryEvaluator(screen_width=800, paddle_half=60)
 
-    def test_with_minimal_args(
-        self, evaluator: TrajectoryEvaluator
-    ) -> None:
+    def test_with_minimal_args(self, evaluator: TrajectoryEvaluator) -> None:
         """Should handle call with only required args."""
         intersection_point = MagicMock()
         intersection_point.x = 400.0
@@ -141,9 +141,7 @@ class TestTrajectoryEvaluatorFindOptimalBounce:
         # Result may be None if no optimal found, or a float
         assert result is None or isinstance(result, (int, float))
 
-    def test_with_all_args(
-        self, evaluator: TrajectoryEvaluator
-    ) -> None:
+    def test_with_all_args(self, evaluator: TrajectoryEvaluator) -> None:
         """Should handle call with all optional args."""
         intersection_point = MagicMock()
         intersection_point.x = 400.0
@@ -155,8 +153,12 @@ class TestTrajectoryEvaluatorFindOptimalBounce:
         mock_learning = MagicMock()
 
         result = evaluator.find_optimal_bounce_position(
-            intersection_point, mock_game_state, mock_predictor,
-            learning_system=mock_learning, ball_vel_x=3.0, paddle_top_y=560.0
+            intersection_point,
+            mock_game_state,
+            mock_predictor,
+            learning_system=mock_learning,
+            ball_vel_x=3.0,
+            paddle_top_y=560.0,
         )
         assert result is None or isinstance(result, (int, float))
 
@@ -172,6 +174,7 @@ class TestTrajectoryEvaluatorEdgeCases:
     def test_none_bricks_list_returns_score(self) -> None:
         """Evaluator with no bricks should return a score."""
         from types import SimpleNamespace
+
         ev = TrajectoryEvaluator()
         pt = SimpleNamespace()
         pt.x = 400.0

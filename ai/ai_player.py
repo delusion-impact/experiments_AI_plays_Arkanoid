@@ -703,4 +703,3 @@ class AIPlayer(
     # _reset_game_state_trackers, learn_from_result, get_optimal_ball_speed,
     # update_training_stats, get_optimal_paddle_speed_multiplier — унаследованы
     # от AIPlayerLearningMixin (ai_player_learning.py)
-

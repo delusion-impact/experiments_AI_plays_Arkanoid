@@ -842,4 +842,3 @@ if __name__ == "__main__":
         logger.info("[GAME] Игра прервана пользователем (KeyboardInterrupt)")
         pygame.quit()
         sys.exit(0)
-
