@@ -28,7 +28,7 @@ def get_ai_directory() -> str:
     return os.path.join(os.path.dirname(sys.executable), "ai")
 
 
-CustomJSONEncoder = json.JSONEncoder
+from ai.performance.logging_core_utils import CustomJSONEncoder
 
 DEFAULT_FPS = 60
 

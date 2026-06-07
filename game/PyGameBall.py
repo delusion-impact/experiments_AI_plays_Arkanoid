@@ -100,7 +100,7 @@ logger = setup_logging()
 with suppress_pkg_resources_warnings():
     import pygame  # type: ignore[reportMissingImports]
 
-from .game_config import MAX_LIVES
+from game.game_config import MAX_LIVES
 
 
 def _initialize_game_environment(

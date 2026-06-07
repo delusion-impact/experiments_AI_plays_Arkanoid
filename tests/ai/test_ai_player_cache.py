@@ -3,24 +3,21 @@
 """
 
 from ai.ai_player_cache import AIPlayerCacheMixin
-from game.game_state_container import GameStateContainer
+from ai.targeting.targeting_main import AIPlayerTargetingMixin
 
 
 class TestAIPlayerCacheMixin:
     """Тесты для миксина AIPlayerCacheMixin."""
 
-    def setup_method(self):
-        """Подготовка перед каждым тестом: изоляция синглтона."""
-        GameStateContainer._instance = None
+    def _make_player(self):
+        class TestPlayer(AIPlayerCacheMixin, AIPlayerTargetingMixin):
+            def __init__(self):
+                self._brick_cache_stats = {"hits": 0, "misses": 0}
+
+        return TestPlayer()
 
     def test_get_brick_cache_stats_no_cache(self):
-        """Тест получения статистики кэша без использования."""
-
-        class TestPlayer(AIPlayerCacheMixin):
-            def __init__(self):
-                pass
-
-        player = TestPlayer()
+        player = self._make_player()
         stats = player.get_brick_cache_stats()
 
         assert stats["hits"] == 0
@@ -29,17 +26,10 @@ class TestAIPlayerCacheMixin:
         assert stats["hit_rate"] == 0.0
 
     def test_get_brick_cache_stats_with_hits(self):
-        """Тест получения статистики кэша с попаданиями."""
+        player = self._make_player()
+        player._brick_cache_stats["hits"] = 10
+        player._brick_cache_stats["misses"] = 5
 
-        state = GameStateContainer()
-        state.ai.brick_cache_hits = 10
-        state.ai.brick_cache_misses = 5
-
-        class TestPlayer(AIPlayerCacheMixin):
-            def __init__(self):
-                pass
-
-        player = TestPlayer()
         stats = player.get_brick_cache_stats()
 
         assert stats["hits"] == 10
@@ -48,17 +38,10 @@ class TestAIPlayerCacheMixin:
         assert stats["hit_rate"] == 10 / 15
 
     def test_get_brick_cache_stats_perfect_hit_rate(self):
-        """Тест статистики с идеальным hit rate."""
+        player = self._make_player()
+        player._brick_cache_stats["hits"] = 20
+        player._brick_cache_stats["misses"] = 0
 
-        state = GameStateContainer()
-        state.ai.brick_cache_hits = 20
-        state.ai.brick_cache_misses = 0
-
-        class TestPlayer(AIPlayerCacheMixin):
-            def __init__(self):
-                pass
-
-        player = TestPlayer()
         stats = player.get_brick_cache_stats()
 
         assert stats["hit_rate"] == 1.0

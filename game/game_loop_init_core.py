@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any, Optional, Tuple
 
 import pygame  # pyright: ignore[reportMissingImports]
 
+from .game_loop_init_helpers import load_background_music
+
 if TYPE_CHECKING:
     from ai.ai_player import AIPlayer
 
@@ -35,6 +37,16 @@ try:
     )
     from .settings import SettingsManager
 except ImportError:
+    from game.game_config import (
+        BALL_SPEED_DEFAULT,
+        BALL_SPEED_MAX,
+        BRICK_COLS,
+        BRICK_ROWS,
+        MAX_LIVES,
+        RANDOM_BALL_START_DIRECTION,
+        SCREEN_HEIGHT,
+        SCREEN_WIDTH,
+    )
     from game.game_models import Ball, Paddle
     from game.game_utils import (
         build_bricks,

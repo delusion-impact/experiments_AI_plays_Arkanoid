@@ -147,15 +147,11 @@ class TestPerformanceLogger:
         logger.log_paddle_movement(100, 150, "test", 0.8)
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            log_path = os.path.join(tmpdir, "test_log.json")
+            logger.logs_dir = tmpdir
+            logger.enable_session_logging = True
+            logger.session_log_file = os.path.join(tmpdir, "test_log.json")
+            logger.save_session_log()
 
-            with patch(
-                "ai.utils.loggers_async._get_ai_directory",
-                return_value=tmpdir,
-            ):
-                logger.save_session_log()
-
-            # Проверяем, что файл лога был создан в tmpdir или подпапке
             found = False
             for root, dirs, files in os.walk(tmpdir):
                 if any(f.endswith(".json") for f in files):

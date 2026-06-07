@@ -15,6 +15,8 @@ from .ai_player_movement import AIPlayerMovementMixin
 from .ai_player_movement_helpers import AIPlayerMovementHelpersMixin
 from .ai_player_reset import AIPlayerResetMixin
 from .ai_player_state import AIPlayerStateMixin
+from .positioning.positioning_main import PositioningMainMixin
+from .positioning.positioning_optimization import PositioningOptimizationMixin
 from .ai_player_target_calculation import AIPlayerTargetCalculationMixin
 from .ai_player_utils import AIPlayerUtilsMixin
 from .targeting.target_fallback import AIPlayerTargetFallbackMixin
@@ -38,6 +40,8 @@ class AIPlayer(
     AIPlayerTargetingCalculationMixin,
     AIPlayerMainInitMixin,
     AIPlayerMainLoopMixin,
+    PositioningMainMixin,
+    PositioningOptimizationMixin,
     AIPlayerMovementMixin,
     AIPlayerDebugVisualizationMixin,
     AIPlayerResetMixin,

@@ -19,7 +19,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
     Добавляет методы для сброса состояния AI и работы с данными обучения.
     """
 
-    def __init__(self):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         # ✅ Инициализация метрик ТОЛЬКО ОДИН РАЗ при создании объекта
         self.performance_metrics = {
             "game_session_counter": 1,

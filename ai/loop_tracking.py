@@ -12,7 +12,8 @@ from .loop_prevention_constants import LOOP_TRAJECTORY_HISTORY_SIZE
 class AIPlayerLoopTrackingMixin(AIPlayerProtocol):
     """Миксин для базового трекинга и настроек системы зацикливания."""
 
-    def __init__(self):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         self.settings_manager = None
 
     def set_settings_manager(self, settings_manager) -> None:

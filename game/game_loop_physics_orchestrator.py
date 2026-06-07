@@ -14,6 +14,16 @@ from .game_loop_physics import (
 )
 from .level_generator import handle_level_generation
 
+# Re-export helper functions from orchestrator_helpers for
+# game_loop_physics.py which imports them from this module
+from .game_loop_physics_orchestrator_helpers import (  # noqa: F401
+    _check_game_not_started,
+    _handle_ball_stuck_phase,
+    _handle_paddle_side_collision_phase,
+    _handle_top_bounce_and_loss_detection,
+    _process_ball_movement_phase,
+)
+
 
 def process_physics_and_ai(
     ball: Any,
