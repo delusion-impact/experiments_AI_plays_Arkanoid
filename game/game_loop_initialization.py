@@ -60,7 +60,10 @@ def initialize_pygame() -> (
     startup_start_time = time.time()
 
     pygame.init()
-    pygame.mixer.init()  # Инициализация аудио микшера
+    try:
+        pygame.mixer.init()  # Инициализация аудио микшера
+    except pygame.error:
+        pass  # Нет аудиоустройства — не критично
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     pygame.display.set_caption("Арканоид")
 

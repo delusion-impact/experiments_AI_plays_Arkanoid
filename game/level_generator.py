@@ -335,8 +335,8 @@ def _load_settings_max_blocks() -> int:
         manager = SettingsManager(lazy_load=True)
         return manager.get_max_blocks()
     except Exception:
+        # Settings load failed — fallback to default
         return MAX_BRICKS_PER_LEVEL
-
 
 def generate_new_level(
     target_brick_count: Optional[int] = None,

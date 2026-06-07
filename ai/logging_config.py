@@ -157,7 +157,7 @@ def setup_root_logger() -> None:
         for h in _traj_compare.handlers
     ):
         _traj_console = logging.StreamHandler(sys.stderr)
-        _traj_console.setLevel(logging.DEBUG)
+        _traj_console.setLevel(logging.ERROR)
         _traj_console.setFormatter(
             logging.Formatter(
                 "%(asctime)s [TRAJ] %(message)s", datefmt="%H:%M:%S"

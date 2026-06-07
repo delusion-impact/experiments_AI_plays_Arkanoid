@@ -190,7 +190,7 @@ def update_ball_physics(
                     )
                     if ft is not None:
                         formula_target = f" formula=%3d" % ft
-                _traj_compare_logger.info(
+                _traj_compare_logger.debug(
                     "frame=%-4d real=(%3d,%3d) vel=(%3d,%3d) "
                     "paddle_cx=%3d pred_land_x=%s%s",
                     frame_counter,
@@ -203,6 +203,8 @@ def update_ball_physics(
                     formula_target,
                 )
         except Exception:
-            pass
+            pass  # Trajectory comparison diagnostic failed — non-critical
 
     return ball_was_at_top, True
+
+

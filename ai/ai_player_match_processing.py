@@ -82,7 +82,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             if efficiency > current_best_eff:
                 self.performance_metrics["best_efficiency"] = efficiency
         except Exception:
-            pass
+            pass  # MetricB calculation failed — non-critical
 
         current_ball_speed = self.training_parameters["ball_speed"]
         current_paddle_mult = self.training_parameters[
