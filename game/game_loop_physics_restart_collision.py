@@ -4,11 +4,6 @@ Collision/loss handling extracted from game_loop_physics_restart.py.
 
 from .game_loop_physics_restart_training import handle_game_restart_training
 
-"""
-Логика перезапуска игры, обработки потери жизней и победы
-в отдельном модуле, выделенном из game_loop_physics.py.
-"""
-
 import math
 import random
 import sys
