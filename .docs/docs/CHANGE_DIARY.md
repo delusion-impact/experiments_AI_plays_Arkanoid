@@ -38,6 +38,9 @@
 | 32 | Резюме: 2 проблемы + рекомендация | 📝 ANALYSIS | — |
 | 33 | **Адаптивный brick offset (пропорционально кол-ву блоков)** | 🟢 IMPLEMENTED | текущий |
 | 34 | **A: адаптивный min_horizontal_speed (bricks→vel_x)** | 🟢 IMPLEMENTED | текущий |
+| 35 | **CTRL toggle векторов траектории/прицеливания** | 🟢 IMPLEMENTED | `5e65432` |
+| 36 | **Фикс счёта: используем реальное кол-во блоков вместо BRICK_ROWS*BRICK_COLS** | 🟢 IMPLEMENTED | `5fa08e8` |
+| 37 | **Легенда векторов в HUD (зелёные точки, бирюзовые, красные стрелки и т.д.)** | 🟢 IMPLEMENTED | `5e65432` |
 
 ## Главная цель проекта
 **Стабильность игры = регулярное сбивание блоков.**
@@ -1218,3 +1221,17 @@ min_horizontal_speed = max(2, int(speed * (0.5 + 0.3 * brick_ratio)))
 
 - При speed=30 и 1 блоке: min_h=24 → угол atan(24/30)=38.7° от горизонтали. Не слишком полого — ball не застревает в углах экрана.
 - При speed=1: min_h=1 (floor 2 → 2) → 2px/кадр горизонтально. Screen покрывается за 400 кадров — достаточно.
+
+## Запись #36 — CTRL toggle + векторная легенда HUD
+
+- **Дата**: 2026-06-07
+- **Хеш коммита**: `5e65432`, `b024c7c`, `5fa08e8`
+- **Изменения**:
+
+  1. **`game/game_state_container.py`** — `show_vectors: bool = True` в `GameState`
+  2. **`game/game_loop_events.py`** — обработка `K_LCTRL`/`K_RCTRL`: переключение `show_vectors`
+  3. **`ai/ai_player_debug_visualization.py`** — проверка `show_vectors` перед отрисовкой; строка `Vectors: ON/OFF [CTRL]`
+  4. **`game/game_rendering.py`** — `draw_vector_legend()` с описанием всех цветов векторов
+  5. **`game/game_loop_rendering.py`** — вызов `draw_vector_legend()` при активных векторах
+  6. **`ai/ai_player_match_processing.py`** — фикс счёта: `total_bricks = final_score + remaining_bricks`
+  7. **`game/physics/game_state_restart_training.py`** — сохранение `_console_total_bricks_in_level` до запуска треда (fix race condition)
