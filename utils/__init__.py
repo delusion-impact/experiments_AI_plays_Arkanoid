@@ -5,9 +5,6 @@ Utils module for AI Arkanoid.
 """
 
 import json
-
-# Заглушки для обратной совместимости
-import logging
 import os
 import sys
 
@@ -20,8 +17,6 @@ from ai.metrics.reaction_metrics import (
     ReactionTimeTracker,
     create_reaction_time_tracker,
 )
-
-# Импорт рабочих классов из актуальных модулей
 from ai.utils.loggers import AsyncLogger, PerformanceLogger
 
 
