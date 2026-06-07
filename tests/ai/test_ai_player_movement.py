@@ -11,15 +11,13 @@ def _make_part1_player():
     from ai.strategy.ai_player_movement_core_part1 import (
         AIPlayerMovementCorePart1Mixin,
     )
+    from tests.ai.conftest import create_base_mock_player
 
-    player = type("TestPlayer", (AIPlayerMovementCorePart1Mixin,), {})()
-    player.screen_width = 800
-    player.screen_height = 600
-    player.paddle_width = 120
-    player.current_game_state = None
-    player.performance_monitor = None
-    player._logger = Mock()
-    player._log_paddle_movement = Mock()
+    player = create_base_mock_player(
+        AIPlayerMovementCorePart1Mixin,
+        performance_monitor=None,
+        _log_paddle_movement=Mock(),
+    )
     player._fallback_movement = Mock(return_value=0)
     player._update_loop_tracking = Mock()
     player._update_smoothness_tracking = Mock()
@@ -111,14 +109,4 @@ class TestAIPlayerMovementCorePart1:
         assert result == 0
 
 
-class TestBallZoneDetection:
-    """Тесты детекции зоны разделения."""
 
-    def test_ball_in_zone(self):
-        assert 400 >= 250.0
-
-    def test_ball_out_of_zone(self):
-        assert not (200 >= 250.0)
-
-    def test_ball_at_paddle_zone(self):
-        assert 540 >= 250.0

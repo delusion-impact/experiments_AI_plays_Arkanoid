@@ -1,9 +1,9 @@
 """
 Фасадный модуль физики/столкновений.
 
-Ранее `game_loop_physics.py` содержал слишком много кода и был разбит на небольшие
-модули (примерно по ~200 строк), но этот файл оставлен как совместимый фасад:
-старые импорты продолжают работать.
+Ранее содержал слишком много кода и был разбит на небольшие
+модули. Этот файл оставлен как совместимый фасад: старые
+импорты продолжают работать.
 """
 
 from typing import Any, Optional, Tuple
@@ -35,24 +35,20 @@ from .game_loop_physics_restart import (
     set_random_ball_angle,
 )
 
-# Импорты для callback реакции времени
 try:
     from ai.reaction_time_metrics import on_ball_intercepted
 except ImportError:
     on_ball_intercepted = None
 
 __all__ = [
-    # Фасадные функции
     "process_ball_physics_and_collisions",
     "position_ball_on_paddle",
-    # Низкоуровневые функции, которые исторически импортировались из этого модуля
     "update_ball_physics",
     "check_paddle_collisions",
     "handle_paddle_top_bounce",
     "handle_ball_stuck",
     "check_brick_collisions",
     "handle_ball_loss",
-    # Рестарты/победа/жизни
     "set_random_ball_angle",
     "handle_game_restart_training",
     "handle_paddle_side_collision",
@@ -90,353 +86,76 @@ def process_ball_physics_and_collisions(
     Optional[AIPlayer],
     Optional[int],
 ]:
-    """
-    Обрабатывает физику мяча и столкновения для одного кадра.
-    В авторежиме не показывает экраны результатов - сразу перезапускает игру.
-    """
-    if not game_started:
-        return (
-            False,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-        )
-
-    _, should_continue = update_ball_physics(
-        ball,
-        paddle,
-        frame_counter,
-        game_started,
-        training_mode,
-        ai_player,
-        logger,
+    from .game_loop_physics_orchestrator import (
+        _check_game_not_started,
+        _process_ball_movement_phase,
+        _handle_paddle_side_collision_phase,
+        _handle_ball_stuck_phase,
+        _handle_top_bounce_and_loss_detection,
+        _decrease_ball_speed_on_loss,
+        _handle_ball_loss_outcome,
+        _handle_bricks_and_victory_phase,
     )
-    if not should_continue:
-        return (
-            False,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-        )
+
+    result = _check_game_not_started(game_started)
+    if result is not None:
+        return result
+
+    result = _process_ball_movement_phase(
+        ball, paddle, frame_counter, game_started, training_mode,
+        ai_player, logger,
+    )
+    if result is not None:
+        return result
 
     ball_hits_paddle_top, ball_hits_paddle_side, ball_stuck = (
         check_paddle_collisions(
-            ball,
-            paddle,
-            frame_counter,
-            game_started,
-            ai_player,
+            ball, paddle, frame_counter, game_started, ai_player,
             logger,
         )
     )
-
-    # DEBUG: Log paddle collision results
     logger.debug(
-        f"[PHYSICS] ball_hits_paddle_top={ball_hits_paddle_top}, ball_hits_paddle_side={ball_hits_paddle_side}, ball_stuck={ball_stuck}, ball_vel_y={ball.vel_y}"
+        f"[PHYSICS] ball_hits_paddle_top={ball_hits_paddle_top}, "
+        f"ball_hits_paddle_side={ball_hits_paddle_side}, "
+        f"ball_stuck={ball_stuck}, ball_vel_y={ball.vel_y}"
     )
 
-    if ball_hits_paddle_side:
-        (
-            should_continue,
-            lives_left,
-            game_over,
-            new_paddle,
-            new_ball,
-            new_bricks,
-            new_score,
-            new_ai_player,
-            new_game_start_time,
-        ) = handle_paddle_side_collision(
-            ball,
-            paddle,
-            lives_left,
-            game_over,
-            frame_counter,
-            training_mode,
-            ai_player,
-            logger,
-            bricks,
-            score,
-            game_start_time,
-            settings_manager,
-        )
-        if new_paddle is not None:
-            return (
-                False,
-                new_paddle,
-                new_ball,
-                new_bricks,
-                new_score,
-                lives_left,
-                game_over,
-                None,
-                new_game_start_time,
-                new_ai_player,
-                None,
-            )
-        if not should_continue:
-            return (
-                False,
-                None,
-                None,
-                None,
-                None,
-                lives_left,
-                game_over,
-                None,
-                None,
-                None,
-                None,
-            )
+    result = _handle_paddle_side_collision_phase(
+        ball, paddle, lives_left, game_over, frame_counter,
+        training_mode, ai_player, logger, bricks, score,
+        game_start_time, settings_manager, ball_hits_paddle_side,
+    )
+    if result is not None:
+        return result
 
-    if ball_stuck:
-        handle_ball_stuck(
-            ball,
-            paddle,
-            frame_counter,
-            game_started,
-            ai_player,
-            logger,
-        )
-        return (
-            False,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-        )
+    result = _handle_ball_stuck_phase(
+        ball, paddle, frame_counter, game_started, ai_player,
+        logger, ball_stuck,
+    )
+    if result is not None:
+        return result
 
-    if ball_hits_paddle_top:
-        handle_paddle_top_bounce(
-            ball,
-            paddle,
-            frame_counter,
-            ai_player,
-            logger,
-            bricks,
-        )
-        # Вызываем callback для обновления метрик реакции
-        if on_ball_intercepted:
-            on_ball_intercepted(
-                ball_x=ball.rect.centerx,
-                ball_y=ball.rect.centery,
-                paddle_x=paddle.rect.centerx,
-                paddle_y=paddle.rect.top,
-            )
-
-    ball_lost, should_reset_ball = handle_ball_loss(
-        ball,
-        paddle,
-        ball_hits_paddle_top,
-        frame_counter,
-        training_mode,
-        ai_player,
-        logger,
-        bricks,
+    ball_lost, should_reset_ball = _handle_top_bounce_and_loss_detection(
+        ball, paddle, frame_counter, ai_player, logger, bricks,
+        ball_hits_paddle_top, training_mode,
     )
 
     if ball_lost:
         lives_left -= 1
         if ai_player is not None:
             ai_player.on_ball_lost()
-        if ball.current_speed > BALL_SPEED_MIN:
-            speed_before = ball.current_speed
-            ball.decrease_speed()
-            if ai_player is not None:
-                if hasattr(ai_player, "training_parameters"):
-                    ai_player.training_parameters["ball_speed"] = (
-                        ball.current_speed
-                    )
-                if hasattr(ai_player, "performance_metrics"):
-                    ai_player.performance_metrics["current_ball_speed"] = (
-                        ball.current_speed
-                    )
-            logger.info(
-                f"[SPEED TRACK] Потеря мяча #{4 - lives_left}! "
-                f"Скорость: {speed_before} -> {ball.current_speed} "
-                f"(lives_left={lives_left})"
-            )
-        if training_mode:
-            logger.info(
-                f"[LIFE LOSS] Жизни уменьшены! lives_left={lives_left}, game_over={game_over}"
-            )
-        if should_reset_ball and lives_left > 0:
-            ball.reset(paddle.rect)
-            ball.vel_y = 0
-            return (
-                False,
-                None,
-                None,
-                None,
-                None,
-                lives_left,
-                False,
-                None,
-                None,
-                None,
-                None,
-            )
-
-        (
-            should_continue,
-            new_paddle,
-            new_ball,
-            new_bricks,
-            new_score,
-            new_lives_left,
-            new_game_over,
-            new_game_started,
-            new_game_start_time,
-            new_ai_player,
-        ) = handle_all_lives_lost_after_ball_loss(
-            ball,
-            paddle,
-            bricks,
-            score,
-            lives_left,
-            game_start_time,
-            frame_counter,
-            training_mode,
-            ai_player,
+        _decrease_ball_speed_on_loss(
+            ball, ai_player, lives_left, game_over, training_mode,
             logger,
-            settings_manager,
         )
-        if new_paddle is not None:
-            return (
-                False,
-                new_paddle,
-                new_ball,
-                new_bricks,
-                new_score,
-                new_lives_left,
-                new_game_over,
-                new_game_started,
-                new_game_start_time,
-                new_ai_player,
-                None,
-            )
-        if not should_continue:
-            return (
-                False,
-                None,
-                None,
-                None,
-                None,
-                new_lives_left,
-                new_game_over,
-                None,
-                None,
-                None,
-                None,
-            )
-        return (
-            False,
-            None,
-            None,
-            None,
-            None,
-            new_lives_left,
-            new_game_over,
-            None,
-            None,
-            None,
-            None,
+        return _handle_ball_loss_outcome(
+            ball, paddle, bricks, score, lives_left, game_over,
+            game_start_time, frame_counter, training_mode, ai_player,
+            logger, settings_manager, should_reset_ball,
         )
 
-    score_increase, _ = check_brick_collisions(
-        ball,
-        bricks,
-        frame_counter,
-        training_mode,
-        ai_player,
-        logger,
-    )
-    score += score_increase
-
-    # DEBUG: Логируем параметры перед вызовом handle_victory_check
-    logger.debug(
-        f"[VICTORY_CHECK CALL] training_rounds={training_rounds} (type={type(training_rounds)}), "
-        f"ai_player={ai_player} (type={type(ai_player) if ai_player else None})"
-    )
-    (
-        should_exit,
-        new_paddle,
-        new_ball,
-        new_bricks,
-        new_score,
-        new_lives_left,
-        new_game_over,
-        new_game_started,
-        new_game_start_time,
-        new_ai_player,
-        new_training_rounds,
-    ) = handle_victory_check(
-        bricks,
-        ball,
-        paddle,
-        score,
-        lives_left,
-        game_start_time,
-        frame_counter,
-        training_mode,
-        ai_player,
-        logger,
-        training_rounds,
-        settings_manager,
-    )
-    # DEBUG: Логируем результат handle_victory_check
-    logger.debug(
-        f"[HANDLE_VICTORY_CHECK] RESULT - should_exit={should_exit}, "
-        f"new_paddle={new_paddle is not None}, new_ai_player type={type(new_ai_player) if new_ai_player else None}, "
-        f"new_training_rounds type={type(new_training_rounds) if new_training_rounds is not None else None}, value={new_training_rounds}"
-    )
-    if should_exit:
-        return True, None, None, None, None, None, None, None, None, None, None
-    if new_paddle is not None:
-        return (
-            False,
-            new_paddle,
-            new_ball,
-            new_bricks,
-            new_score,
-            new_lives_left,
-            new_game_over,
-            new_game_started,
-            new_game_start_time,
-            new_ai_player,
-            new_training_rounds,
-        )
-
-    return (
-        False,
-        None,
-        None,
-        None,
-        score,
-        lives_left,
-        game_over,
-        game_started,
-        None,
-        None,
-        None,
+    return _handle_bricks_and_victory_phase(
+        ball, paddle, bricks, score, lives_left, game_over,
+        game_started, game_start_time, frame_counter, training_mode,
+        ai_player, logger, training_rounds, settings_manager,
     )

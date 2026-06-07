@@ -6,7 +6,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from ai.config import AIConfig
 from ai.game_state import GameState, Point
 from ai.strategy.zone_handler import ZoneHandler
 

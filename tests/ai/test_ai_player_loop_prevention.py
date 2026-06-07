@@ -13,14 +13,13 @@ class TestAIPlayerLoopPreventionMixin:
 
     def _create_mock_player(self):
         """Создает мок AIPlayer с необходимыми атрибутами."""
-        player = type("TestPlayer", (AIPlayerLoopPreventionMixin,), {})()
-        player.screen_width = 800
-        player.screen_height = 600
-        player.paddle_width = 120
-        player.current_game_state = None
-        player._logger = Mock()
-        player._predict_exact_landing_position = Mock(return_value=400.0)
-        player._find_most_distant_brick = Mock(return_value=None)
+        from tests.ai.conftest import create_base_mock_player
+
+        player = create_base_mock_player(
+            AIPlayerLoopPreventionMixin,
+            _predict_exact_landing_position=Mock(return_value=400.0),
+            _find_most_distant_brick=Mock(return_value=None),
+        )
 
         # Empty bounce tracker (новый атрибут)
         player.empty_bounce_tracker = {

@@ -10,8 +10,8 @@ class TestAIPlayerCacheMixin:
     """Тесты для миксина AIPlayerCacheMixin."""
 
     def setup_method(self):
-        """Подготовка перед каждым тестом: сброс глобального состояния."""
-        GameStateContainer().reset_all()
+        """Подготовка перед каждым тестом: изоляция синглтона."""
+        GameStateContainer._instance = None
 
     def test_get_brick_cache_stats_no_cache(self):
         """Тест получения статистики кэша без использования."""

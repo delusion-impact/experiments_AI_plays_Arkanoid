@@ -21,9 +21,9 @@ class TestSuppressPkgResourcesWarnings:
     def test_suppress_warnings_context_manager(self):
         """Тест контекстного менеджера для подавления предупреждений."""
         with suppress_pkg_resources_warnings():
-            # Внутри контекста предупреждения должны подавляться
             pass
-        # После выхода из контекста все должно работать нормально
+        # Контекстный менеджер отработал без исключений
+        assert True
 
 
 class TestResourcePath:

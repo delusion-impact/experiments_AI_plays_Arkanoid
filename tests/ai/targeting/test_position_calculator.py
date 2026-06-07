@@ -11,12 +11,7 @@ from unittest.mock import Mock
 import pytest
 
 from ai.targeting.position_calculator import PositionCalculator
-
-
-@dataclass
-class MockPosition:
-    x: float
-    y: float
+from tests.ai.conftest import MockPosition
 
 
 @dataclass

@@ -102,7 +102,8 @@ class TestPerformanceLogger:
         # Проверяем, что результат сохранен (метод не вызывает исключений)
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch(
-                "ai.performance_logger.get_ai_directory", return_value=tmpdir
+                "ai.utils.loggers_async._get_ai_directory",
+                return_value=tmpdir,
             ):
                 # Метод должен выполниться без ошибок
                 logger.save_game_result(result)
@@ -149,9 +150,15 @@ class TestPerformanceLogger:
             log_path = os.path.join(tmpdir, "test_log.json")
 
             with patch(
-                "ai.performance_logger.get_ai_directory", return_value=tmpdir
+                "ai.utils.loggers_async._get_ai_directory",
+                return_value=tmpdir,
             ):
                 logger.save_session_log()
 
-            # Проверяем, что файл был создан (может быть в подпапке)
-            assert os.path.exists(tmpdir) or os.path.exists(log_path)
+            # Проверяем, что файл лога был создан в tmpdir или подпапке
+            found = False
+            for root, dirs, files in os.walk(tmpdir):
+                if any(f.endswith(".json") for f in files):
+                    found = True
+                    break
+            assert found, f"Файл лога не найден в {tmpdir}"

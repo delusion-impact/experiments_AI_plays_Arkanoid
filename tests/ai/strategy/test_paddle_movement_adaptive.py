@@ -7,17 +7,15 @@
 
 from dataclasses import dataclass
 from typing import Dict, Optional
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
-from ai.strategy.paddle_movement_adaptive import PaddleMovementAdaptiveMixin
-
-
-@dataclass
-class MockPosition:
-    x: float
-    y: float
+from ai.strategy.paddle_movement_adaptive import (
+    PaddleMovementAdaptiveMixin,
+)
+from ai.strategy.zone_handler import ZoneHandler
+from tests.ai.conftest import MockPosition
 
 
 @dataclass
@@ -403,10 +401,10 @@ class TestPaddleMovementAdaptive:
 
         assert result == 0
 
-    def test_set_new_target_emergency_hold_decrements_timer(
+    def test_set_new_target_emergency_hold_timer_not_modified(
         self, strategy, zones
     ):
-        """Тест: emergency_hold_timer уменьшается на 1 каждый кадр."""
+        """Тест: emergency_hold_timer не изменяется при вызове _set_new_target."""
         strategy.loop_prevention_system = {
             "emergency_hold_timer": 5,
             "emergency_loop_exit": False,

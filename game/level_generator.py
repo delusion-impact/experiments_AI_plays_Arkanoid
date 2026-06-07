@@ -374,3 +374,28 @@ def generate_default_bricks() -> List[pygame.Rect]:
     generator = LevelGenerator()
     return generator._generate_default_grid()
 
+
+def handle_level_generation(new_bricks):
+    """Обработка генерации нового уровня при победе"""
+    if new_bricks is not None and len(new_bricks) == 0:
+        try:
+            from .game_config import ENABLE_LEVEL_GENERATION
+        except ImportError:
+            try:
+                from game.game_config import ENABLE_LEVEL_GENERATION
+            except ImportError:
+                ENABLE_LEVEL_GENERATION = False
+
+        if ENABLE_LEVEL_GENERATION and generate_new_level is not None:
+            print(
+                f"[DEBUG] Генерация уровня: "
+                f"ENABLE={ENABLE_LEVEL_GENERATION}, "
+                f"func={generate_new_level}"
+            )
+            new_bricks = generate_new_level()
+            print(
+                f"[DEBUG] Сгенерировано кирпичей: "
+                f"{len(new_bricks) if new_bricks else 0}"
+            )
+    return new_bricks
+

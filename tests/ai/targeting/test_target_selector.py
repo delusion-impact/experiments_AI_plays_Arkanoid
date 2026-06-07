@@ -13,12 +13,7 @@ import pytest
 
 from ai.game_state import Point
 from ai.targeting.target_selector import TargetSelector
-
-
-@dataclass
-class MockPosition:
-    x: float
-    y: float
+from tests.ai.conftest import MockPosition
 
 
 @dataclass

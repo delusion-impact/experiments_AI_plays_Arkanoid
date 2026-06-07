@@ -13,13 +13,12 @@ class TestAIPlayerTargetCalculationMixin:
 
     def _create_mock_player(self):
         """Создает мок AIPlayer с необходимыми атрибутами."""
-        player = type("TestPlayer", (AIPlayerTargetCalculationMixin,), {})()
-        player.screen_width = 800
-        player.screen_height = 600
-        player.paddle_width = 120
-        player.current_game_state = None
-        player._logger = Mock()
-        player._log_paddle_movement = Mock()
+        from tests.ai.conftest import create_base_mock_player
+
+        player = create_base_mock_player(
+            AIPlayerTargetCalculationMixin,
+            _log_paddle_movement=Mock(),
+        )
         player._is_time_pressure = Mock(return_value=False)
         player._force_target_brick_from_coordinates = Mock(return_value=None)
         player._predict_exact_landing_position = Mock(return_value=400.0)
