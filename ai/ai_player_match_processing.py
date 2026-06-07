@@ -306,11 +306,10 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                 last_match = self.training_parameters["match_history"][-1]
                 game_time = int(last_match.get("time", 0))
 
-            # Вычисляем общее количество блоков в уровне
-            remaining_bricks = len(
-                self.current_game_state.remaining_bricks
-            ) if self.current_game_state is not None else 0
-            total_bricks_in_level = final_score + remaining_bricks
+            # Используем сохранённое количество блоков (установлено ДО запуска трейда)
+            total_bricks_in_level = getattr(
+                self, "_console_total_bricks_in_level", final_score
+            )
 
             print("\n" + "=" * 60)
             print(f"{result_icon} {result_text} | Счет: {final_score}/{total_bricks_in_level}")

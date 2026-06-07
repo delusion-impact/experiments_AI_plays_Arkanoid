@@ -9,11 +9,9 @@ import time
 from typing import Any, Optional
 
 try:
-    from ..game_config import MAX_LIVES, BRICK_ROWS, BRICK_COLS
-    from ..game_models import Ball, Paddle
+    from ..game_config import MAX_LIVES
 except ImportError:
-    from game.game_config import MAX_LIVES, BRICK_ROWS, BRICK_COLS
-    from game.game_models import Ball, Paddle
+    from game.game_config import MAX_LIVES
 
 
 def _run_training_result_ai(ai_player: Any, ai_result: dict, is_victory: bool, score: int, game_time_seconds: int, training_mode: bool) -> None:
@@ -67,12 +65,16 @@ def process_ai_training_result(
 ) -> None:
     """Обрабатывает результат игры для обучения AI."""
     game_time_seconds = int(time.time() - game_start_time)
-    total_bricks_destroyed = (BRICK_ROWS * BRICK_COLS) - len(bricks)
+    total_bricks_in_level = score + len(bricks)
+    total_bricks_destroyed = total_bricks_in_level - len(bricks)
     lives_lost = MAX_LIVES - lives_left if not is_victory else MAX_LIVES - lives_left
 
     ai_player.update_training_stats(
         total_bricks_destroyed, game_time_seconds, MAX_LIVES if not is_victory else lives_lost
     )
+
+    # Сохраняем реальное количество блоков ДО запуска треда (избегаем race condition)
+    ai_player._console_total_bricks_in_level = total_bricks_in_level
 
     ai_result = {
         "action_type": "game_end",
