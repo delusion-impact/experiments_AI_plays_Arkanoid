@@ -110,7 +110,9 @@ class TargetSelector:
                 brick = target["brick"]
                 brick_x = getattr(brick, "x", 0)
                 brick_y = getattr(brick, "y", 0)
-                brick_width = getattr(brick, "width", self.config.brick.default_width)
+                brick_width = getattr(
+                    brick, "width", self.config.brick.default_width
+                )
                 brick_center_x = brick_x + brick_width / 2
 
                 score = 1000.0  # базовый бонус за видимость
@@ -158,13 +160,17 @@ class TargetSelector:
                 selected_brick_x = (
                     getattr(best_visible_brick, "x", 0)
                     + getattr(
-                        best_visible_brick, "width", self.config.brick.default_width
+                        best_visible_brick,
+                        "width",
+                        self.config.brick.default_width,
                     )
                     / 2
                 )
                 if not self.targeting_system.recent_target_positions:
                     self.targeting_system.recent_target_positions = []
-                self.targeting_system.recent_target_positions.append(selected_brick_x)
+                self.targeting_system.recent_target_positions.append(
+                    selected_brick_x
+                )
                 if (
                     len(self.targeting_system.recent_target_positions)
                     > self.config.recent_targets_max
@@ -203,7 +209,9 @@ class TargetSelector:
             if distance_to_paddle > 0:
                 score += (1.0 / distance_to_paddle) * 1000.0
 
-            brick_center_x = getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+            brick_center_x = (
+                getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+            )
 
             # Проверка на симметричные паттерны
             if recent_targets:
@@ -227,7 +235,9 @@ class TargetSelector:
             if is_ceiling_bounce:
                 center_distance = abs(brick_center_x - screen_center)
                 score -= center_distance * 0.3
-                edge_distance = min(brick_center_x, self.screen_width - brick_center_x)
+                edge_distance = min(
+                    brick_center_x, self.screen_width - brick_center_x
+                )
                 score += edge_distance * 0.2
             else:
                 horizontal_distance = abs(brick_center_x - ball_x)
@@ -246,11 +256,14 @@ class TargetSelector:
         if best_brick:
             # Сохраняем позицию выбранной цели
             selected_brick_x = (
-                getattr(best_brick, "x", 0) + getattr(best_brick, "width", 60) / 2
+                getattr(best_brick, "x", 0)
+                + getattr(best_brick, "width", 60) / 2
             )
             if not self.targeting_system.recent_target_positions:
                 self.targeting_system.recent_target_positions = []
-            self.targeting_system.recent_target_positions.append(selected_brick_x)
+            self.targeting_system.recent_target_positions.append(
+                selected_brick_x
+            )
             if (
                 len(self.targeting_system.recent_target_positions)
                 > self.config.recent_targets_max
@@ -282,10 +295,16 @@ class TargetSelector:
             return None
 
         # Предсказываем точку приземления
-        intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-            game_state, paddle_y
+        intersection_point = (
+            self.trajectory_predictor.predict_paddle_intersection(
+                game_state, paddle_y
+            )
         )
-        landing_x = intersection_point.x if intersection_point is not None else game_state.paddle_position.x
+        landing_x = (
+            intersection_point.x
+            if intersection_point is not None
+            else game_state.paddle_position.x
+        )
         paddle_half_width = self.config.paddle.width / 2
 
         # Тестируем различные углы удара (смещения на платформе)
@@ -294,8 +313,10 @@ class TargetSelector:
         best_target_brick = None
 
         # Точка пересечения (фиксирована для всех offset)
-        intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-            game_state, paddle_y
+        intersection_point = (
+            self.trajectory_predictor.predict_paddle_intersection(
+                game_state, paddle_y
+            )
         )
 
         if intersection_point is None:
@@ -312,7 +333,9 @@ class TargetSelector:
             # Симулируем траекторию после отскока
             after_bounce_trajectory = (
                 self.trajectory_predictor.predict_after_bounce_trajectory(
-                    game_state, intersection_point, intersection_point.x,
+                    game_state,
+                    intersection_point,
+                    intersection_point.x,
                     paddle_center_x=paddle_cx,
                 )
             )
@@ -384,7 +407,9 @@ class TargetSelector:
             )
 
             for brick in bricks:
-                brick_x = getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+                brick_x = (
+                    getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+                )
                 brick_y = getattr(brick, "y", 0)
 
                 if (
@@ -410,7 +435,9 @@ class TargetSelector:
             if distance_to_paddle > 0:
                 score += (1.0 / distance_to_paddle) * 2000.0
 
-            brick_center_x = getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+            brick_center_x = (
+                getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+            )
 
             center_distance = abs(brick_center_x - self.screen_width // 2)
             score -= center_distance * 0.3
@@ -428,6 +455,7 @@ class TargetSelector:
                 best_brick = brick
 
         return best_brick
+
     def count_bricks_in_trajectory(self, trajectory, bricks):
         """
         Подсчитывает количество кирпичей, которые пересекаются с траекторией мяча.
@@ -435,7 +463,9 @@ class TargetSelector:
         if not trajectory or not bricks:
             return 0
 
-        ball_radius = self.config.ball.radius if hasattr(self.config, 'ball') else 8
+        ball_radius = (
+            self.config.ball.radius if hasattr(self.config, "ball") else 8
+        )
         count = 0
         hit_ids = set()
         for point in trajectory:
@@ -444,13 +474,15 @@ class TargetSelector:
                 if brick_id in hit_ids:
                     continue
 
-                bx = getattr(brick, 'x', 0)
-                by = getattr(brick, 'y', 0)
-                bw = getattr(brick, 'width', 60)
-                bh = getattr(brick, 'height', 30)
+                bx = getattr(brick, "x", 0)
+                by = getattr(brick, "y", 0)
+                bw = getattr(brick, "width", 60)
+                bh = getattr(brick, "height", 30)
 
-                if (bx - ball_radius <= point.x <= bx + bw + ball_radius
-                        and by - ball_radius <= point.y <= by + bh + ball_radius):
+                if (
+                    bx - ball_radius <= point.x <= bx + bw + ball_radius
+                    and by - ball_radius <= point.y <= by + bh + ball_radius
+                ):
                     hit_ids.add(brick_id)
                     count += 1
 
@@ -463,16 +495,20 @@ class TargetSelector:
         if not trajectory or not bricks:
             return None
 
-        ball_radius = self.config.ball.radius if hasattr(self.config, 'ball') else 8
+        ball_radius = (
+            self.config.ball.radius if hasattr(self.config, "ball") else 8
+        )
         for point in trajectory:
             for brick in bricks:
-                bx = getattr(brick, 'x', 0)
-                by = getattr(brick, 'y', 0)
-                bw = getattr(brick, 'width', 60)
-                bh = getattr(brick, 'height', 30)
+                bx = getattr(brick, "x", 0)
+                by = getattr(brick, "y", 0)
+                bw = getattr(brick, "width", 60)
+                bh = getattr(brick, "height", 30)
 
-                if (bx - ball_radius <= point.x <= bx + bw + ball_radius
-                        and by - ball_radius <= point.y <= by + bh + ball_radius):
+                if (
+                    bx - ball_radius <= point.x <= bx + bw + ball_radius
+                    and by - ball_radius <= point.y <= by + bh + ball_radius
+                ):
                     return brick
 
         return None

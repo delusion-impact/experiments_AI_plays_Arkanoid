@@ -3,6 +3,7 @@
 """
 
 import pygame
+
 from ai.game_state import GameState, Point
 
 
@@ -119,7 +120,9 @@ class TestGameState:
         )
         nearest = state.get_nearest_bricks(count=3)
         assert len(nearest) == 3
-        assert all(isinstance(item, tuple) and len(item) == 2 for item in nearest)
+        assert all(
+            isinstance(item, tuple) and len(item) == 2 for item in nearest
+        )
 
     def test_get_paddle_intersection_point(self):
         """Тест вычисления точки пересечения с платформой."""
@@ -155,7 +158,10 @@ class TestGameState:
             ball_speed=5,
         )
 
-        result = {"success": True, "hit_bricks": [pygame.Rect(100, 100, 60, 20)]}
+        result = {
+            "success": True,
+            "hit_bricks": [pygame.Rect(100, 100, 60, 20)],
+        }
         state.update_from_result(result)
 
         assert state.game_score == 1

@@ -23,7 +23,10 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
         Returns:
             Строковый ключ, уникальный для текущего набора кирпичей
         """
-        if not self.current_game_state or not self.current_game_state.remaining_bricks:
+        if (
+            not self.current_game_state
+            or not self.current_game_state.remaining_bricks
+        ):
             return ""
 
         bricks = self.current_game_state.remaining_bricks
@@ -35,7 +38,9 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
         ):
             brick_x = getattr(brick, "x", 0)
             brick_y = getattr(brick, "y", 0)
-            brick_width = getattr(brick, "width", self.config.brick.default_width)
+            brick_width = getattr(
+                brick, "width", self.config.brick.default_width
+            )
             brick_height = getattr(brick, "height", 20)
             # Используем целочисленные координаты для стабильности
             key_parts.append(
@@ -54,7 +59,10 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
         Args:
             changed_brick_indices: Опциональный список индексов измененных блоков в списке remaining_bricks
         """
-        if not self.current_game_state or not self.current_game_state.remaining_bricks:
+        if (
+            not self.current_game_state
+            or not self.current_game_state.remaining_bricks
+        ):
             self.targeting_system.brick_map = {}
             self.targeting_system.brick_coordinates = []
             self._brick_map_cache = None
@@ -70,7 +78,9 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
         # Проверяем кэш
         if self._brick_map_cache and self._brick_map_cache[0] == cache_key:
             # Кэш попадание - используем закэшированные данные
-            _, cached_brick_map, cached_brick_coordinates = self._brick_map_cache
+            _, cached_brick_map, cached_brick_coordinates = (
+                self._brick_map_cache
+            )
             self.targeting_system.brick_map = cached_brick_map
             self.targeting_system.brick_coordinates = cached_brick_coordinates
             self._brick_cache_stats["hits"] += 1
@@ -87,7 +97,9 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
         for brick in self.current_game_state.remaining_bricks:
             brick_x = getattr(brick, "x", 0)
             brick_y = getattr(brick, "y", 0)
-            brick_width = getattr(brick, "width", self.config.brick.default_width)
+            brick_width = getattr(
+                brick, "width", self.config.brick.default_width
+            )
             brick_height = getattr(brick, "height", 20)
 
             # Ключ для карты кирпичей
@@ -130,8 +142,12 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
         Returns:
             Словарь со статистикой: hits, misses, hit_rate
         """
-        total = self._brick_cache_stats["hits"] + self._brick_cache_stats["misses"]
-        hit_rate = self._brick_cache_stats["hits"] / total if total > 0 else 0.0
+        total = (
+            self._brick_cache_stats["hits"] + self._brick_cache_stats["misses"]
+        )
+        hit_rate = (
+            self._brick_cache_stats["hits"] / total if total > 0 else 0.0
+        )
         return {
             "hits": self._brick_cache_stats["hits"],
             "misses": self._brick_cache_stats["misses"],
@@ -144,7 +160,10 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
         Обновляет список видимых целей (кубиков), в которые можно прицельно ударить
         с учётом текущей траектории мяча и возможных смещений по платформе.
         """
-        if not self.current_game_state or not self.is_ball_moving_towards_paddle():
+        if (
+            not self.current_game_state
+            or not self.is_ball_moving_towards_paddle()
+        ):
             self.targeting_system.visible_targets = []
             return
 
@@ -234,8 +253,13 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
                                 brick_left <= point.x <= brick_right
                                 or brick_top <= point.y <= brick_bottom
                                 or math.sqrt(
-                                    (point.x - (brick_left + brick_right) / 2) ** 2
-                                    + (point.y - (brick_top + brick_bottom) / 2) ** 2
+                                    (point.x - (brick_left + brick_right) / 2)
+                                    ** 2
+                                    + (
+                                        point.y
+                                        - (brick_top + brick_bottom) / 2
+                                    )
+                                    ** 2
                                 )
                                 < (brick_width / 2 + ball_radius)
                             ):
@@ -251,7 +275,8 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
             self.targeting_system.visible_targets = []
         except PredictionError as e:
             self._logger.error(
-                f"Ошибка предсказания при обновлении видимых целей: {e}", exc_info=True
+                f"Ошибка предсказания при обновлении видимых целей: {e}",
+                exc_info=True,
             )
             self.targeting_system.visible_targets = []
 
@@ -291,7 +316,9 @@ class AIPlayerTargetingMixin(AIPlayerProtocol):
             pattern["successful_offsets"].append(paddle_offset)
             # Ограничиваем историю
             if len(pattern["successful_offsets"]) > 20:
-                pattern["successful_offsets"] = pattern["successful_offsets"][-10:]
+                pattern["successful_offsets"] = pattern["successful_offsets"][
+                    -10:
+                ]
 
         pattern["success_rate"] = (
             pattern["successful_hits"] / pattern["total_attempts"]

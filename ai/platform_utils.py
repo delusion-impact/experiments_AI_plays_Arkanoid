@@ -90,7 +90,9 @@ def get_ai_directory() -> str:
     """
     # Для разработки (запуск из IDE) всегда используем ai в корне проекта
     if not is_frozen():
-        current_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        current_dir = os.path.dirname(
+            os.path.dirname(os.path.abspath(__file__))
+        )
         ai_dir = os.path.join(current_dir, "ai")
         return ai_dir
 

@@ -3,11 +3,14 @@
 """
 
 from unittest.mock import Mock
+
 from ai.game_state import GameState, Point
 
 
 def _make_part1_player():
-    from ai.strategy.ai_player_movement_core_part1 import AIPlayerMovementCorePart1Mixin
+    from ai.strategy.ai_player_movement_core_part1 import (
+        AIPlayerMovementCorePart1Mixin,
+    )
 
     player = type("TestPlayer", (AIPlayerMovementCorePart1Mixin,), {})()
     player.screen_width = 800

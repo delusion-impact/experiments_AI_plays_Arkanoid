@@ -7,18 +7,19 @@ import threading
 import time
 from typing import Any, Dict, Optional, Tuple
 
-from ..game_models import Ball, Paddle
+from ai.ai_player import AIPlayer
+
 from ..game_config import (
-    MAX_LIVES,
-    BRICK_ROWS,
     BRICK_COLS,
+    BRICK_ROWS,
+    MAX_LIVES,
     PADDLE_SPEED,
     PADDLE_WIDTH,
-    SEPARATION_ZONE_TOP,
     SEPARATION_ZONE_BOTTOM,
+    SEPARATION_ZONE_TOP,
 )
-from game.physics.game_state_restart import handle_game_restart_training
-from ai.ai_player import AIPlayer
+from ..game_models import Ball, Paddle
+from .game_state_restart import handle_game_restart_training
 
 
 def _collect_loss_diagnostic_data(
@@ -39,7 +40,9 @@ def _collect_loss_diagnostic_data(
     optimal_x = paddle_x
     if hasattr(ai_player, "get_optimal_paddle_position"):
         optimal_x = ai_player.get_optimal_paddle_position()
-    distance_to_optimal = abs(paddle_x - optimal_x) if optimal_x is not None else 0
+    distance_to_optimal = (
+        abs(paddle_x - optimal_x) if optimal_x is not None else 0
+    )
 
     predicted_landing_x = None
     prediction_error = None
@@ -50,21 +53,23 @@ def _collect_loss_diagnostic_data(
             current_state = ai_player.current_game_state
             if current_state is not None:
                 try:
-                    intersection_point = (
-                        ai_player.trajectory_predictor.predict_paddle_intersection(
-                            current_state, paddle.rect.centery
-                        )
+                    intersection_point = ai_player.trajectory_predictor.predict_paddle_intersection(
+                        current_state, paddle.rect.centery
                     )
                     if intersection_point:
                         predicted_landing_x = intersection_point.x
                         prediction_error = abs(ball_x - predicted_landing_x)
                 except Exception:
                     try:
-                        if hasattr(ai_player, "_predict_exact_landing_position"):
+                        if hasattr(
+                            ai_player, "_predict_exact_landing_position"
+                        ):
                             predicted_landing_x = (
                                 ai_player._predict_exact_landing_position()
                             )
-                            prediction_error = abs(ball_x - predicted_landing_x)
+                            prediction_error = abs(
+                                ball_x - predicted_landing_x
+                            )
                     except Exception:
                         pass  # Both prediction methods failed — optional diagnostic
     except Exception:
@@ -73,7 +78,9 @@ def _collect_loss_diagnostic_data(
     separation_zone_start = SEPARATION_ZONE_TOP
     paddle_zone_start = SEPARATION_ZONE_BOTTOM
     if hasattr(ai_player, "separation_zone_tracker"):
-        separation_zone_start = ai_player.separation_zone_tracker.separation_zone_start
+        separation_zone_start = (
+            ai_player.separation_zone_tracker.separation_zone_start
+        )
         paddle_zone_start = ai_player.separation_zone_tracker.paddle_zone_start
 
     base_speed = PADDLE_SPEED
@@ -81,7 +88,9 @@ def _collect_loss_diagnostic_data(
     if hasattr(ai_player, "get_adjusted_paddle_speed"):
         adjusted_speed = ai_player.get_adjusted_paddle_speed(base_speed)
 
-    ball_was_in_separation_zone = separation_zone_start <= ball_y < paddle_zone_start
+    ball_was_in_separation_zone = (
+        separation_zone_start <= ball_y < paddle_zone_start
+    )
     horizontal_distance = abs(ball_x - paddle_x)
 
     paddle_zone_size = PADDLE_WIDTH / 3
@@ -321,7 +330,9 @@ def handle_ball_loss(
 
         if training_mode and ai_player is not None:
             if not getattr(sys, "frozen", False):
-                diagnostic_data = _collect_loss_diagnostic_data(ball, paddle, ai_player)
+                diagnostic_data = _collect_loss_diagnostic_data(
+                    ball, paddle, ai_player
+                )
                 _print_loss_diagnostic_report(diagnostic_data, ai_player)
                 _log_loss_to_file(
                     diagnostic_data["ball_x"],
@@ -339,13 +350,20 @@ def handle_ball_loss(
     return False, False  # Мяч не потерян
 
 
-def _run_loss_ai_processing(ai_player: Any, ai_result: dict, score: int, game_time_seconds: int, training_mode: bool) -> None:
+def _run_loss_ai_processing(
+    ai_player: Any,
+    ai_result: dict,
+    score: int,
+    game_time_seconds: int,
+    training_mode: bool,
+) -> None:
     try:
         ai_player.learn_from_result(ai_result)
     except Exception as e:
         if not getattr(sys, "frozen", False):
             print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
             import traceback
+
             traceback.print_exc()
     # ⛔ on_game_end НЕ вызывается здесь — дублирует вызов из _run_training_result_ai
     # (process_ai_training_result → handle_game_restart_training → handle_training_result
@@ -500,9 +518,7 @@ def handle_all_lives_lost_after_ball_loss(
 
         if not getattr(sys, "frozen", False):
 
-            print(
-                f"[GAME END] Все жизни потрачены. Игра перезапускается."
-            )
+            print(f"[GAME END] Все жизни потрачены. Игра перезапускается.")
 
     new_game_over = True
 
@@ -538,7 +554,13 @@ def handle_all_lives_lost_after_ball_loss(
 
         threading.Thread(
             target=_run_loss_ai_processing,
-            args=(ai_player, ai_result, score, game_time_seconds, training_mode),
+            args=(
+                ai_player,
+                ai_result,
+                score,
+                game_time_seconds,
+                training_mode,
+            ),
             daemon=True,
         ).start()
 

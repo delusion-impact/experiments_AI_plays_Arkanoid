@@ -58,12 +58,14 @@ class PaddleMovementStrategyBase:
         self._log_paddle_movement = log_paddle_movement_func
         self._should_log_debug = should_log_debug_func
         self.trajectory_predictor = trajectory_predictor
-        self._predict_exact_landing_position = predict_exact_landing_position_func
+        self._predict_exact_landing_position = (
+            predict_exact_landing_position_func
+        )
         self.current_game_state = current_game_state
 
         self._last_ball_position = None
         self._last_ball_velocity = None
-        
+
         # Инициализация для миксина предотвращения зацикливания
         self.settings_manager = None
 
@@ -112,14 +114,24 @@ class PaddleMovementStrategyBase:
 
         x_change = abs(ball_x - last_ball_x)
         y_change = ball_y - last_ball_y
-        if x_change > 15 and y_change < -3 and last_vel_y > 0 and ball_vel_y < 0:
+        if (
+            x_change > 15
+            and y_change < -3
+            and last_vel_y > 0
+            and ball_vel_y < 0
+        ):
             self._logger.debug(
                 f"[BOUNCE DETECT] Условие 3: x_change={x_change:.1f}, "
                 f"y_change={y_change:.1f}, direction reverse"
             )
             return True
 
-        if x_change > 12 and abs(y_change) > 8 and last_vel_y > 1 and ball_vel_y < -1:
+        if (
+            x_change > 12
+            and abs(y_change) > 8
+            and last_vel_y > 1
+            and ball_vel_y < -1
+        ):
             self._logger.debug(
                 f"[BOUNCE DETECT] Условие 4: combined x_change={x_change:.1f}, "
                 f"y_change={y_change:.1f}"

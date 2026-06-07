@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from typing import List, Tuple, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, List, Optional, Tuple
+
 import pygame  # pyright: ignore[reportMissingImports]
 
 if TYPE_CHECKING:
@@ -12,22 +13,22 @@ if TYPE_CHECKING:
 
 try:
     from .game_config import (
-        BRICK_COLS,
-        BRICK_COLORS,
-        BRICK_BORDER_COLOR,
-        SCREEN_WIDTH,
-        SCREEN_HEIGHT,
         BALL_SIZE,
+        BRICK_BORDER_COLOR,
+        BRICK_COLORS,
+        BRICK_COLS,
+        SCREEN_HEIGHT,
+        SCREEN_WIDTH,
     )
     from .game_models import Ball
 except ImportError:
     from game.game_config import (
-        BRICK_COLS,
-        BRICK_COLORS,
-        BRICK_BORDER_COLOR,
-        SCREEN_WIDTH,
-        SCREEN_HEIGHT,
         BALL_SIZE,
+        BRICK_BORDER_COLOR,
+        BRICK_COLORS,
+        BRICK_COLS,
+        SCREEN_HEIGHT,
+        SCREEN_WIDTH,
     )
     from game.game_models import Ball
 
@@ -70,8 +71,12 @@ def draw_hud(
     game_value = 0
     speed_display = ball.get_speed()
 
-    if ai_player is not None and isinstance(ai_player.performance_metrics, dict):
-        game_value = ai_player.performance_metrics.get("game_session_counter", 1)
+    if ai_player is not None and isinstance(
+        ai_player.performance_metrics, dict
+    ):
+        game_value = ai_player.performance_metrics.get(
+            "game_session_counter", 1
+        )
         ai_speed = ai_player.performance_metrics.get("current_ball_speed")
         if ai_speed is not None and ai_speed > 0:
             speed_display = ai_speed
@@ -95,8 +100,12 @@ def draw_hud(
         # BEST: лучшая метрика эффективности MetricB (0-100) с момента запуска
         best_eff = 0.0
         try:
-            if hasattr(ai_player, "performance_metrics") and isinstance(ai_player.performance_metrics, dict):
-                best_eff = ai_player.performance_metrics.get("best_efficiency", 0.0)
+            if hasattr(ai_player, "performance_metrics") and isinstance(
+                ai_player.performance_metrics, dict
+            ):
+                best_eff = ai_player.performance_metrics.get(
+                    "best_efficiency", 0.0
+                )
         except Exception:
             best_eff = 0.0
         best_display = f"{best_eff:.0f}/100"
@@ -192,7 +201,10 @@ def draw_vector_legend(screen: pygame.Surface, font: pygame.font.Font) -> None:
     legend_lines = [
         ("Траектория (зелёный)", "предсказанный путь мяча до платформы"),
         ("Пост-отскок (бирюзовый)", "путь после отскока от платформы"),
-        ("Точка пересечения (красная точка)", "место падения мяча на платформу"),
+        (
+            "Точка пересечения (красная точка)",
+            "место падения мяча на платформу",
+        ),
         ("Точка падения (жёлтая точка)", "точка приземления на платформу"),
         ("Вектор отскока (бирюзовый)", "угол отскока при текущей позиции"),
         ("Стрелки к блокам (зелёные)", "векторы прицеливания до всех блоков"),
@@ -203,6 +215,3 @@ def draw_vector_legend(screen: pygame.Surface, font: pygame.font.Font) -> None:
         surf = font.render(f"  {color_name} — {desc}", True, (200, 200, 200))
         screen.blit(surf, (15, y))
         y += 16
-
-
-

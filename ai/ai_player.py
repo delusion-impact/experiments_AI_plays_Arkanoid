@@ -9,7 +9,6 @@ from .ai_player_cache import AIPlayerCacheMixin
 from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
 from .ai_player_fallback import AIPlayerFallbackMixin
 from .ai_player_init import AIPlayerInitMixin
-
 from .ai_player_learning import AIPlayerLearningMixin
 from .ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from .ai_player_metrics import AIPlayerMetricsMixin
@@ -37,7 +36,9 @@ from .reaction_time_metrics import (
     set_tracker_reference,
 )
 from .strategy import PaddleMovementStrategy, TargetTracker, ZoneHandler
-from .strategy.ai_player_movement_core_part1 import AIPlayerMovementCorePart1Mixin
+from .strategy.ai_player_movement_core_part1 import (
+    AIPlayerMovementCorePart1Mixin,
+)
 from .targeting import PositionCalculator, TargetSelector
 from .targeting.target_fallback import AIPlayerTargetFallbackMixin
 from .targeting.targeting_calculation import AIPlayerTargetingCalculationMixin
@@ -176,7 +177,9 @@ class AIPlayer(
         self._last_calculation_time = 0.0
         self._calculation_skip_counter = 0
         self._adaptive_calculation_enabled = True
-        self._trajectory_stability_counter = 0  # Счетчик стабильности траектории
+        self._trajectory_stability_counter = (
+            0  # Счетчик стабильности траектории
+        )
 
         # Общие метрики
         self.performance_metrics: Dict[str, Any] = {
@@ -247,7 +250,9 @@ class AIPlayer(
         self.paddle_width = self.config.paddle.width
 
         # Оптимизированное логирование (счетчик кадров вместо random)
-        self._debug_logger = DebugLogger(log_interval=self.config.debug_log_interval)
+        self._debug_logger = DebugLogger(
+            log_interval=self.config.debug_log_interval
+        )
 
         # Кэш карты кирпичей для оптимизации производительности
         self._brick_map_cache: Optional[tuple] = (
@@ -273,6 +278,7 @@ class AIPlayer(
         initial_ball_speed = 28
         try:
             from game.game_config import BALL_SPEED_DEFAULT
+
             initial_ball_speed = BALL_SPEED_DEFAULT
         except ImportError:
             pass
@@ -297,10 +303,14 @@ class AIPlayer(
         }
 
         # КРИТИЧНО: Отслеживание входа в зону разделения для одноразового движения платформы
-        self.separation_zone_tracker: SeparationZoneTracker = SeparationZoneTracker()
+        self.separation_zone_tracker: SeparationZoneTracker = (
+            SeparationZoneTracker()
+        )
 
         # Трекер времени реакции платформы
-        self.reaction_time_tracker: ReactionTimeTracker = create_reaction_time_tracker()
+        self.reaction_time_tracker: ReactionTimeTracker = (
+            create_reaction_time_tracker()
+        )
         # КРИТИЧНО: Устанавливаем глобальную ссылку для callback функций в game_loop_physics
         set_tracker_reference(self.reaction_time_tracker)
 
@@ -506,7 +516,9 @@ class AIPlayer(
                 )
                 else 0
             )
-            separation_zone_start = self.separation_zone_tracker.separation_zone_start
+            separation_zone_start = (
+                self.separation_zone_tracker.separation_zone_start
+            )
             paddle_zone_start = self.separation_zone_tracker.paddle_zone_start
             paddle_y = (
                 self.current_game_state.paddle_position.y
@@ -537,7 +549,11 @@ class AIPlayer(
 
             # Если вторая часть вернула None, вызываем третью часть (ПРАВИЛО 5)
             return self._apply_movement_strategy_part3(
-                current_x, optimal_x, paddle_speed, ball_lost, start_time_monitor
+                current_x,
+                optimal_x,
+                paddle_speed,
+                ball_lost,
+                start_time_monitor,
             )
 
         except (AttributeError, TypeError) as e:
@@ -547,12 +563,14 @@ class AIPlayer(
             return self._fallback_movement(current_x)
         except InvalidStateError as e:
             self._logger.error(
-                f"Недопустимое состояние при движении платформы: {e}", exc_info=True
+                f"Недопустимое состояние при движении платформы: {e}",
+                exc_info=True,
             )
             return self._fallback_movement(current_x)
         except PredictionError as e:
             self._logger.error(
-                f"Ошибка предсказания при движении платформы: {e}", exc_info=True
+                f"Ошибка предсказания при движении платформы: {e}",
+                exc_info=True,
             )
             return self._fallback_movement(current_x)
 
@@ -588,8 +606,12 @@ class AIPlayer(
         # другой паттерн движения и избежать повторной осцилляции.
         exit_count = self.loop_prevention_system.get("emergency_exit_count", 0)
         if exit_count > 0:
-            strategy_idx = self.loop_prevention_system.get("current_strategy_index", 0)
-            strategies = self.loop_prevention_system.get("alternative_strategies", [])
+            strategy_idx = self.loop_prevention_system.get(
+                "current_strategy_index", 0
+            )
+            strategies = self.loop_prevention_system.get(
+                "alternative_strategies", []
+            )
             if strategies:
                 new_idx = (strategy_idx + 1) % len(strategies)
                 self.loop_prevention_system["current_strategy_index"] = new_idx
@@ -648,7 +670,9 @@ class AIPlayer(
 
         # Специальная логика для отскоков от потолка
         if ball_y < 50 and vel_y > 0:
-            ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0)
+            ceiling_bounces = self.empty_bounce_tracker.get(
+                "ceiling_bounces", 0
+            )
             precision_priority = self.config.precision_priority_threshold
             bricks_count = (
                 len(self.current_game_state.remaining_bricks)

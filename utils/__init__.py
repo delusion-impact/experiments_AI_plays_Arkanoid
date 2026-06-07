@@ -4,35 +4,25 @@ Utils module for AI Arkanoid.
 Все реальные классы находятся в ai.utils.loggers и ai.metrics.reaction_metrics
 """
 
-# Импорт рабочих классов из актуальных модулей
-from ai.utils.loggers import AsyncLogger, PerformanceLogger
+import json
+
+# Заглушки для обратной совместимости
+import logging
+import os
+import sys
+
 from ai.metrics.reaction_metrics import (
+    HUMAN_REACTION_TIME_AVG_MS,
+    HUMAN_REACTION_TIME_MAX_MS,
+    HUMAN_REACTION_TIME_MIN_MS,
     ReactionEvent,
     ReactionMetrics,
     ReactionTimeTracker,
     create_reaction_time_tracker,
-    HUMAN_REACTION_TIME_MIN_MS,
-    HUMAN_REACTION_TIME_AVG_MS,
-    HUMAN_REACTION_TIME_MAX_MS,
 )
 
-# Заглушки для обратной совместимости
-import logging
-import json
-import os
-import sys
-
-
-class BufferedLogger(logging.Logger):
-    """Заглушка для обратной совместимости"""
-
-    pass
-
-
-class BufferedLoggerAdapter(logging.LoggerAdapter):
-    """Заглушка для обратной совместимости"""
-
-    pass
+# Импорт рабочих классов из актуальных модулей
+from ai.utils.loggers import AsyncLogger, PerformanceLogger
 
 
 def get_ai_directory() -> str:
@@ -61,31 +51,8 @@ def stop_async_logging():
     return stop_async_logging()
 
 
-class PerformanceAnalyzer:
-    """Заглушка - используй ReactionMetrics"""
-
-    pass
-
-
-def calculate_performance_score(*args, **kwargs):
-    """Заглушка"""
-    return 100.0
-
-
-def get_performance_grade(*args, **kwargs):
-    """Заглушка"""
-    return "A"
-
-
-def compare_to_human(*args, **kwargs):
-    """Заглушка"""
-    return True
-
-
 __all__ = [
     "AsyncLogger",
-    "BufferedLogger",
-    "BufferedLoggerAdapter",
     "PerformanceLogger",
     "get_async_logging_setup",
     "stop_async_logging",
@@ -95,10 +62,6 @@ __all__ = [
     "ReactionMetrics",
     "ReactionTimeTracker",
     "create_reaction_time_tracker",
-    "PerformanceAnalyzer",
-    "calculate_performance_score",
-    "get_performance_grade",
-    "compare_to_human",
     "HUMAN_REACTION_TIME_MIN_MS",
     "HUMAN_REACTION_TIME_AVG_MS",
     "HUMAN_REACTION_TIME_MAX_MS",

@@ -12,16 +12,15 @@
 
 from typing import Any, Optional
 
-from ai.trajectory.trajectory_prediction import TrajectoryPredictor
-from ai.targeting.safety_helpers import ensure_safe_paddle_position
-from ai.targeting.offset_calculations import (
-    calculate_optimal_offset,
-    adjust_offset_from_history,
-)
-from ai.targeting.few_bricks_calculator import calculate_precise_position_for_few_bricks
-
 from ..config import AIConfig
 from ..game_state import GameState
+from ..trajectory.trajectory_prediction import TrajectoryPredictor
+from .few_bricks_calculator import calculate_precise_position_for_few_bricks
+from .offset_calculations import (
+    adjust_offset_from_history,
+    calculate_optimal_offset,
+)
+from .safety_helpers import ensure_safe_paddle_position
 
 # Константы расчёта позиций
 SAFE_SCREEN_MARGIN: int = 30
@@ -64,7 +63,10 @@ class PositionCalculator:
         self.targeting_system = targeting_system
 
     def _ensure_safe_paddle_position(
-        self, paddle_center_x: float, landing_x: float, paddle_half_width: float
+        self,
+        paddle_center_x: float,
+        landing_x: float,
+        paddle_half_width: float,
     ) -> float:
         """Ограничивает позицию платформы границами экрана."""
         safe_margin = 15
@@ -89,7 +91,9 @@ class PositionCalculator:
             self.targeting_system.hit_patterns,
         )
 
-    def adjust_offset_from_history(self, offset: float, target_brick: Any) -> float:
+    def adjust_offset_from_history(
+        self, offset: float, target_brick: Any
+    ) -> float:
         """Корректирует смещение на основе истории успешных ударов."""
         return adjust_offset_from_history(
             offset, target_brick, self.targeting_system.hit_patterns
@@ -127,7 +131,10 @@ class PositionCalculator:
             zones = {}
 
         # Защита от отсутствия атрибутов в self
-        if not hasattr(self, "targeting_system") or self.targeting_system is None:
+        if (
+            not hasattr(self, "targeting_system")
+            or self.targeting_system is None
+        ):
             return None
         if not hasattr(self, "paddle_width") or self.paddle_width <= 0:
             return None
@@ -144,7 +151,9 @@ class PositionCalculator:
         boundary_offset = self.config.paddle.boundary_offset
         min_position = paddle_half_width + boundary_offset
         max_position = self.screen_width - paddle_half_width - boundary_offset
-        optimal_position = max(min_position, min(max_position, optimal_position))
+        optimal_position = max(
+            min_position, min(max_position, optimal_position)
+        )
 
         paddle_left_edge = optimal_position - paddle_half_width
         paddle_right_edge = optimal_position + paddle_half_width
@@ -190,8 +199,10 @@ class PositionCalculator:
         best_offset = 0.0
         best_destruction_count = 0
 
-        intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-            game_state, paddle_y
+        intersection_point = (
+            self.trajectory_predictor.predict_paddle_intersection(
+                game_state, paddle_y
+            )
         )
 
         if intersection_point is None:
@@ -201,12 +212,18 @@ class PositionCalculator:
             paddle_cx = landing_x - (offset * paddle_half_width)
 
             min_paddle = paddle_half_width + self.config.paddle.boundary_offset
-            max_paddle = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            max_paddle = (
+                self.screen_width
+                - paddle_half_width
+                - self.config.paddle.boundary_offset
+            )
             paddle_cx = max(min_paddle, min(max_paddle, paddle_cx))
 
             after_bounce_trajectory = (
                 self.trajectory_predictor.predict_after_bounce_trajectory(
-                    game_state, intersection_point, intersection_point.x,
+                    game_state,
+                    intersection_point,
+                    intersection_point.x,
                     paddle_center_x=paddle_cx,
                 )
             )
@@ -229,7 +246,9 @@ class PositionCalculator:
                     brick_width = getattr(
                         brick, "width", self.config.brick.default_width
                     )
-                    brick_height = getattr(brick, "height", DEFAULT_BRICK_HEIGHT)
+                    brick_height = getattr(
+                        brick, "height", DEFAULT_BRICK_HEIGHT
+                    )
 
                     if (
                         brick_x - ball_radius
@@ -250,9 +269,13 @@ class PositionCalculator:
 
         min_position = paddle_half_width
         max_position = (
-            self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            self.screen_width
+            - paddle_half_width
+            - self.config.paddle.boundary_offset
         )
-        optimal_position = max(min_position, min(max_position, optimal_position))
+        optimal_position = max(
+            min_position, min(max_position, optimal_position)
+        )
 
         optimal_position = self._ensure_safe_paddle_position(
             optimal_position, landing_x, paddle_half_width

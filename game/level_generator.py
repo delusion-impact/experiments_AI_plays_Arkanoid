@@ -16,12 +16,12 @@ from .game_config import (
     BRICK_HEIGHT,
     BRICK_PADDING,
     BRICK_WIDTH,
+    ENABLE_LEVEL_GENERATION,
     MAX_BRICKS_PER_LEVEL,
     MIN_BRICKS_PER_LEVEL,
     PADDLE_HEIGHT,
     SCREEN_WIDTH,
     SEPARATION_ZONE_BOTTOM,
-    ENABLE_LEVEL_GENERATION,
 )
 
 
@@ -135,7 +135,8 @@ class LevelGenerator:
 
         bricks = []
         start_x = (
-            SCREEN_WIDTH - (BRICK_COLS * BRICK_WIDTH + (BRICK_COLS - 1) * BRICK_PADDING)
+            SCREEN_WIDTH
+            - (BRICK_COLS * BRICK_WIDTH + (BRICK_COLS - 1) * BRICK_PADDING)
         ) // 2
         for row in range(BRICK_ROWS):
             for col in range(BRICK_COLS):
@@ -330,6 +331,7 @@ def _load_settings_max_blocks() -> int:
     """Загружает max_blocks из settings.json."""
     try:
         from .config.game_settings import SettingsManager
+
         manager = SettingsManager(lazy_load=True)
         return manager.get_max_blocks()
     except Exception:

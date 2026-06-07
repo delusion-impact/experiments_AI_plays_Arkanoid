@@ -6,32 +6,33 @@
 старые импорты продолжают работать.
 """
 
-from typing import Tuple, Optional, Any
+from typing import Any, Optional, Tuple
 
 try:
-    from .game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
+
     from .game_config import BALL_SPEED_MIN
+    from .game_models import Ball, Paddle
 except ImportError:
     from game.game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
     from game.game_config import BALL_SPEED_MIN
 
 from .game_loop_physics_ball import update_ball_physics
-from .game_loop_physics_paddle import (
-    check_paddle_collisions,
-    handle_paddle_top_bounce,
-    handle_ball_stuck,
-)
 from .game_loop_physics_bricks import check_brick_collisions
 from .game_loop_physics_loss import handle_ball_loss, position_ball_on_paddle
+from .game_loop_physics_paddle import (
+    check_paddle_collisions,
+    handle_ball_stuck,
+    handle_paddle_top_bounce,
+)
 from .game_loop_physics_restart import (
-    set_random_ball_angle,
+    apply_restart_result,
+    handle_all_lives_lost_after_ball_loss,
     handle_game_restart_training,
     handle_paddle_side_collision,
-    handle_all_lives_lost_after_ball_loss,
-    apply_restart_result,
     handle_victory_check,
+    set_random_ball_angle,
 )
 
 # Импорты для callback реакции времени
@@ -94,7 +95,19 @@ def process_ball_physics_and_collisions(
     В авторежиме не показывает экраны результатов - сразу перезапускает игру.
     """
     if not game_started:
-        return False, None, None, None, None, None, None, None, None, None, None
+        return (
+            False,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
 
     _, should_continue = update_ball_physics(
         ball,
@@ -106,15 +119,29 @@ def process_ball_physics_and_collisions(
         logger,
     )
     if not should_continue:
-        return False, None, None, None, None, None, None, None, None, None, None
+        return (
+            False,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
 
-    ball_hits_paddle_top, ball_hits_paddle_side, ball_stuck = check_paddle_collisions(
-        ball,
-        paddle,
-        frame_counter,
-        game_started,
-        ai_player,
-        logger,
+    ball_hits_paddle_top, ball_hits_paddle_side, ball_stuck = (
+        check_paddle_collisions(
+            ball,
+            paddle,
+            frame_counter,
+            game_started,
+            ai_player,
+            logger,
+        )
     )
 
     # DEBUG: Log paddle collision results
@@ -185,7 +212,19 @@ def process_ball_physics_and_collisions(
             ai_player,
             logger,
         )
-        return False, None, None, None, None, None, None, None, None, None, None
+        return (
+            False,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
 
     if ball_hits_paddle_top:
         handle_paddle_top_bounce(
@@ -225,9 +264,13 @@ def process_ball_physics_and_collisions(
             ball.decrease_speed()
             if ai_player is not None:
                 if hasattr(ai_player, "training_parameters"):
-                    ai_player.training_parameters["ball_speed"] = ball.current_speed
+                    ai_player.training_parameters["ball_speed"] = (
+                        ball.current_speed
+                    )
                 if hasattr(ai_player, "performance_metrics"):
-                    ai_player.performance_metrics["current_ball_speed"] = ball.current_speed
+                    ai_player.performance_metrics["current_ball_speed"] = (
+                        ball.current_speed
+                    )
             logger.info(
                 f"[SPEED TRACK] Потеря мяча #{4 - lives_left}! "
                 f"Скорость: {speed_before} -> {ball.current_speed} "

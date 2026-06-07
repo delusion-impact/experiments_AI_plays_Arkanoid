@@ -2,11 +2,13 @@
 Тесты для модуля ai_player_targeting.py
 """
 
-import pygame
 from unittest.mock import Mock
-from ai.targeting.targeting_main import AIPlayerTargetingMixin
-from ai.game_state import GameState, Point
+
+import pygame
+
 from ai.ai_player_models import TargetingSystem
+from ai.game_state import GameState, Point
+from ai.targeting.targeting_main import AIPlayerTargetingMixin
 
 
 class TestAIPlayerTargetingMixin:

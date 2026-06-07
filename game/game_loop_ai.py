@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Tuple, Optional, Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Optional, Tuple
 
 if TYPE_CHECKING:
     from ai.ai_player import AIPlayer
@@ -17,9 +17,11 @@ _ai_loop_logger = logging.getLogger(__name__)
 _trajectory_debug_logger = logging.getLogger("trajectory_debug")
 
 try:
+    from ai.reaction_time_metrics import integrate_with_game_state
+
     from .game_config import (
-        BRICK_ROWS,
         BRICK_COLS,
+        BRICK_ROWS,
         MAX_LIVES,
         PADDLE_HEIGHT,
         PADDLE_WIDTH,
@@ -28,11 +30,11 @@ try:
         SEPARATION_ZONE_TOP,
     )
     from .game_models import Ball, Paddle
-    from ai.reaction_time_metrics import integrate_with_game_state
 except ImportError:
+    from ai.reaction_time_metrics import integrate_with_game_state
     from game.game_config import (
-        BRICK_ROWS,
         BRICK_COLS,
+        BRICK_ROWS,
         MAX_LIVES,
         PADDLE_HEIGHT,
         PADDLE_WIDTH,
@@ -41,7 +43,6 @@ except ImportError:
         SEPARATION_ZONE_TOP,
     )
     from game.game_models import Ball, Paddle
-    from ai.reaction_time_metrics import integrate_with_game_state
 
 
 def update_ai_logic(
@@ -74,7 +75,9 @@ def update_ai_logic(
     """
     if frame_counter <= 3:
         logger.debug(f"[AI DEBUG] Вызываем update_game_state...")
-    ai_player.update_game_state(ball, paddle, bricks, score, int(game_start_time))
+    ai_player.update_game_state(
+        ball, paddle, bricks, score, int(game_start_time)
+    )
     if frame_counter <= 3:
         logger.debug(f"[AI DEBUG] update_game_state завершен")
 
@@ -175,12 +178,14 @@ def update_ai_paddle_movement(
             landing_x = ball.rect.centerx
 
         # ДИАГНОСТИКА: предсказанная траектория ДО отскока
-        _log_pre_bounce_trajectory(ai_player, ball, paddle, landing_x, frame_counter)
+        _log_pre_bounce_trajectory(
+            ai_player, ball, paddle, landing_x, frame_counter
+        )
 
         # ОПТИМИЗАЦИЯ: перебор позиций платформы для попадания в блоки
         from ai.game_state import Point as GSPoint
-        from ai.trajectory.trajectory_evaluation import TrajectoryEvaluator
         from ai.trajectory.ball_simulation import BALL_RADIUS
+        from ai.trajectory.trajectory_evaluation import TrajectoryEvaluator
 
         half = PADDLE_WIDTH // 2
         paddle_top_y = paddle.rect.centery - PADDLE_HEIGHT // 2 - BALL_RADIUS
@@ -196,7 +201,8 @@ def update_ai_paddle_movement(
             except Exception:
                 learning_system = None
         optimized_x = evaluator.find_optimal_bounce_position(
-            inter_pt, ai_player.current_game_state,
+            inter_pt,
+            ai_player.current_game_state,
             ai_player.trajectory_predictor,
             learning_system=learning_system,
             ball_vel_x=ball.vel_x,
@@ -261,13 +267,17 @@ def _predict_landing_x(ai_player: AIPlayer, paddle: Paddle) -> Optional[float]:
     if game_state is None:
         return None
     try:
-        intersection = ai_player.trajectory_predictor.predict_paddle_intersection(
-            game_state, paddle.rect.centery
+        intersection = (
+            ai_player.trajectory_predictor.predict_paddle_intersection(
+                game_state, paddle.rect.centery
+            )
         )
         if intersection is not None:
             return intersection.x
     except Exception:
-        _ai_loop_logger.debug("predict_paddle_intersection failed, trying fallback")
+        _ai_loop_logger.debug(
+            "predict_paddle_intersection failed, trying fallback"
+        )
     try:
         fallback = ai_player._predict_exact_landing_position()
         if fallback is not None:
@@ -308,12 +318,20 @@ def _log_pre_bounce_trajectory(
 ) -> None:
     """Логирует предсказанную траекторию ДО отскока (для диагностики)."""
     try:
-        if not hasattr(ai_player, "trajectory_predictor") or ai_player.trajectory_predictor is None:
+        if (
+            not hasattr(ai_player, "trajectory_predictor")
+            or ai_player.trajectory_predictor is None
+        ):
             return
-        if not hasattr(ai_player, "current_game_state") or ai_player.current_game_state is None:
+        if (
+            not hasattr(ai_player, "current_game_state")
+            or ai_player.current_game_state is None
+        ):
             return
         gs = ai_player.current_game_state
-        trajectory = ai_player.trajectory_predictor.get_optimized_trajectory(gs, 500)
+        trajectory = ai_player.trajectory_predictor.get_optimized_trajectory(
+            gs, 500
+        )
         if not trajectory:
             return
         paddle_top = paddle.rect.top
@@ -337,7 +355,9 @@ def _log_pre_bounce_trajectory(
                 f"[TRAJECTORY DEBUG] ДО отскока кадр={frame_counter} | НЕТ 5-й точки выше платформы"
             )
     except Exception:
-        _ai_loop_logger.exception("Unexpected error in _log_pre_bounce_trajectory")
+        _ai_loop_logger.exception(
+            "Unexpected error in _log_pre_bounce_trajectory"
+        )
 
 
 def initialize_ai_before_game_loop(
@@ -362,9 +382,13 @@ def initialize_ai_before_game_loop(
         logger: Логгер
     """
     # КРИТИЧНО: Обновляем состояние игры для AI перед входом в основной цикл
-    ai_player.update_game_state(ball, paddle, bricks, score, int(game_start_time))
+    ai_player.update_game_state(
+        ball, paddle, bricks, score, int(game_start_time)
+    )
     # Логируем обновление состояния (только в файл, не в консоль)
-    logger.debug(f"[AI DEBUG] Состояние игры обновлено для AI перед входом в цикл")
+    logger.debug(
+        f"[AI DEBUG] Состояние игры обновлено для AI перед входом в цикл"
+    )
 
 
 def apply_paddle_movement(
@@ -386,7 +410,9 @@ def apply_paddle_movement(
         paddle_half_width = PADDLE_WIDTH // 2
         min_center_x = paddle_half_width
         max_center_x = SCREEN_WIDTH - paddle_half_width
-        paddle.rect.centerx = max(min_center_x, min(max_center_x, new_center_x))
+        paddle.rect.centerx = max(
+            min_center_x, min(max_center_x, new_center_x)
+        )
 
 
 def process_paddle_control(
@@ -428,4 +454,6 @@ def process_paddle_control(
                 "Игра работает только в режиме обучения (training_mode=True)"
             )
         if ai_player is None:
-            raise RuntimeError("ai_player должен быть создан в режиме обучения")
+            raise RuntimeError(
+                "ai_player должен быть создан в режиме обучения"
+            )

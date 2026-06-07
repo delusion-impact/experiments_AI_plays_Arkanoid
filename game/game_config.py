@@ -27,7 +27,9 @@ BALL_SPEED_MIN: int = 1  # Минимальная скорость мяча
 BALL_SPEED_MAX: int = 30  # Максимальная скорость мяча
 
 # Параметры физики мяча
-BALL_SAFETY_DISTANCE_OFFSET: int = 8  # Запас расстояния при коррекции положения мяча
+BALL_SAFETY_DISTANCE_OFFSET: int = (
+    8  # Запас расстояния при коррекции положения мяча
+)
 BOUNCE_FRAME_RESET_THRESHOLD: int = (
     3  # Количество кадров после которого сбрасывается флаг отскока
 )
@@ -48,7 +50,9 @@ MAX_LIVES: int = 3  # Максимальное количество жизней
 # Зона разделения - область между кубиками и платформой
 # Платформа должна двигаться только когда мяч находится в этой зоне и движется вниз
 SEPARATION_ZONE_TOP: int = 226  # Верхняя граница зоны разделения
-SEPARATION_ZONE_BOTTOM: int = 540  # Нижняя граница зоны разделения (высота платформы)
+SEPARATION_ZONE_BOTTOM: int = (
+    540  # Нижняя граница зоны разделения (высота платформы)
+)
 
 # Цвета кирпичей
 BRICK_COLORS: List[Tuple[int, int, int]] = [
@@ -87,7 +91,9 @@ PADDLE_SOUND_DURATION: float = 0.15
 PADDLE_SOUND_VOLUME: float = 0.4
 
 # Настройки оптимизации отрисовки
-USE_DIRTY_RECTS: bool = True  # Использовать оптимизацию "грязных прямоугольников"
+USE_DIRTY_RECTS: bool = (
+    True  # Использовать оптимизацию "грязных прямоугольников"
+)
 DIRTY_RECT_BUFFER: int = 2  # Дополнительные пиксели вокруг измененной области
 
 # Настройки рандомизации
@@ -96,11 +102,15 @@ RANDOM_BALL_START_DIRECTION: bool = (
 )
 
 # Зоны платформы
-PADDLE_ZONE_LEFT_RATIO: float = 1/3   # левая треть = RED
-PADDLE_ZONE_CENTER_RATIO: float = 1/3 # центр = WHITE  
-PADDLE_ZONE_RIGHT_RATIO: float = 1/3  # правая треть = BLUE
-PADDLE_ZONE_CENTER_K: float = 0.20    # tan(~11°) для центра
-PADDLE_ZONE_OUTER_K: float = 0.60     # tan(~31°) для внешних зон (было 1.00 — 45° в углы)
+PADDLE_ZONE_LEFT_RATIO: float = 1 / 3  # левая треть = RED
+PADDLE_ZONE_CENTER_RATIO: float = 1 / 3  # центр = WHITE
+PADDLE_ZONE_RIGHT_RATIO: float = 1 / 3  # правая треть = BLUE
+PADDLE_ZONE_CENTER_K: float = 0.20  # tan(~11°) для центра
+PADDLE_ZONE_OUTER_K: float = (
+    0.60  # tan(~31°) для внешних зон (было 1.00 — 45° в углы)
+)
 ENABLE_LEVEL_GENERATION: bool = True  # Включить генерацию уровней после победы
 MIN_BRICKS_PER_LEVEL: int = 3  # Минимальное количество кирпичей
-MAX_BRICKS_PER_LEVEL: int = 50  # Максимальное количество кирпичей (переопределяется settings.json:max_blocks)
+MAX_BRICKS_PER_LEVEL: int = (
+    50  # Максимальное количество кирпичей (переопределяется settings.json:max_blocks)
+)

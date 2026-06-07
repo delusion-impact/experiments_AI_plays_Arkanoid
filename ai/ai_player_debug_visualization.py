@@ -14,10 +14,11 @@ if TYPE_CHECKING:
     from .game_state import GameState
     from .trajectory.trajectory_predictor import TrajectoryPredictor
 
-from .ai_player_protocol import AIPlayerProtocol
-from .trajectory.ball_simulation import BALL_RADIUS
 from game.game_config import PADDLE_HEIGHT
 from game.game_state_container import game_state as gs_container
+
+from .ai_player_protocol import AIPlayerProtocol
+from .trajectory.ball_simulation import BALL_RADIUS
 
 # Константы визуализации отладочной панели
 DEBUG_FONT_SIZE: int = 16
@@ -64,21 +65,28 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         """Собирает метрики производительности и обучения"""
         try:
             if isinstance(self.performance_metrics, dict):
-                game_session = self.performance_metrics.get("game_session_counter", 1)
+                game_session = self.performance_metrics.get(
+                    "game_session_counter", 1
+                )
                 if game_session == 0:
                     game_session = 1
                 learning_progress = self.performance_metrics.get(
                     "learning_progress", 0.0
                 )
-                accuracy = self.performance_metrics.get("average_accuracy", 0.0)
+                accuracy = self.performance_metrics.get(
+                    "average_accuracy", 0.0
+                )
             else:
-                print(f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}")
+                print(
+                    f"[DEBUG STATS] performance_metrics НЕ СЛОВАРЬ! Тип: {type(self.performance_metrics)}, Значение: {self.performance_metrics}"
+                )
                 game_session = 1
                 learning_progress = 0.01
                 accuracy = 0.9472
         except Exception as e:
             print(f"[DEBUG STATS] ERROR getting stats: {e}")
             import traceback
+
             traceback.print_exc()
             game_session = 1
             learning_progress = 0.0
@@ -106,7 +114,9 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 )
 
                 if metrics.total_events > 0 or events_count > 0:
-                    info_lines.append(f"Reaction: {metrics.avg_reaction_time_ms:.3f}ms")
+                    info_lines.append(
+                        f"Reaction: {metrics.avg_reaction_time_ms:.3f}ms"
+                    )
                     info_lines.append(
                         f"Intercept: {metrics.intercept_success_rate:.1%}"
                     )
@@ -124,7 +134,9 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         """Добавляет предупреждающие метрики в информационные строки"""
         ceiling_bounces = 0
         if isinstance(self.empty_bounce_tracker, dict):
-            ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+            ceiling_bounces = (
+                self.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+            )
         if ceiling_bounces > 0:
             info_lines.append(f"[WARNING] Ceiling bounces: {ceiling_bounces}")
 
@@ -138,7 +150,9 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             if best_time >= 60:
                 minutes = int(best_time // 60)
                 seconds = best_time % 60
-                info_lines.append(f"Best: {minutes}m {seconds:.1f}s (50 blocks)")
+                info_lines.append(
+                    f"Best: {minutes}m {seconds:.1f}s (50 blocks)"
+                )
             else:
                 info_lines.append(f"Best: {best_time:.1f}s (50 blocks)")
         else:
@@ -155,7 +169,9 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
         debug_surface = pygame.Surface((DEBUG_BOX_WIDTH, box_height))
         debug_surface.set_alpha(DEBUG_BOX_ALPHA)
         debug_surface.fill((0, 0, 0))
-        screen.blit(debug_surface, (DEBUG_BOX_POSITION_X, DEBUG_BOX_POSITION_Y))
+        screen.blit(
+            debug_surface, (DEBUG_BOX_POSITION_X, DEBUG_BOX_POSITION_Y)
+        )
 
         y_offset = DEBUG_TEXT_START_Y
         for line in info_lines:
@@ -173,7 +189,9 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 f"[DEBUG STATS] performance_metrics = {self.performance_metrics}"
             )
 
-            accuracy, learning_progress, game_session = self._collect_debug_metrics()
+            accuracy, learning_progress, game_session = (
+                self._collect_debug_metrics()
+            )
             self._logger.debug(
                 f"[DEBUG STATS] FINAL VALUES: accuracy={accuracy:.2%}, learning={learning_progress:.2%}, games={game_session}"
             )
@@ -194,9 +212,13 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 self._draw_predicted_trajectory(screen)
 
         except (AttributeError, TypeError) as e:
-            self._logger.debug(f"Ошибка типов при визуализации: {e}", exc_info=True)
+            self._logger.debug(
+                f"Ошибка типов при визуализации: {e}", exc_info=True
+            )
         except (ImportError, NameError) as e:
-            self._logger.debug(f"Ошибка импорта при визуализации: {e}", exc_info=True)
+            self._logger.debug(
+                f"Ошибка импорта при визуализации: {e}", exc_info=True
+            )
 
     def _draw_predicted_trajectory(self, screen: Any) -> None:
         """Рисует предсказанную траекторию мяча для отладки."""
@@ -206,7 +228,10 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                     "[TRAJ] _draw_predicted_trajectory: current_game_state is None"
                 )
                 return
-            if not hasattr(self, "trajectory_predictor") or self.trajectory_predictor is None:
+            if (
+                not hasattr(self, "trajectory_predictor")
+                or self.trajectory_predictor is None
+            ):
                 self._logger.warning(
                     "[TRAJ] _draw_predicted_trajectory: trajectory_predictor is None"
                 )
@@ -227,11 +252,18 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 )
                 return
 
-            intersection = self.trajectory_predictor.predict_paddle_intersection(
-                gs, gs.paddle_position.y,
+            intersection = (
+                self.trajectory_predictor.predict_paddle_intersection(
+                    gs,
+                    gs.paddle_position.y,
+                )
             )
 
-            paddle_top_y = intersection.y if intersection is not None and hasattr(intersection, "y") else gs.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
+            paddle_top_y = (
+                intersection.y
+                if intersection is not None and hasattr(intersection, "y")
+                else gs.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
+            )
 
             cross_idx = None
             for i, pt in enumerate(trajectory):
@@ -240,11 +272,22 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                     break
 
             if intersection is not None:
-                draw_end = cross_idx if cross_idx is not None else len(trajectory)
+                draw_end = (
+                    cross_idx if cross_idx is not None else len(trajectory)
+                )
                 for i in range(0, draw_end, TRAJECTORY_STEP):
                     pt = trajectory[i]
-                    if hasattr(pt, "x") and hasattr(pt, "y") and pygame is not None:
-                        pygame.draw.circle(screen, COLOR_GREEN, (int(pt.x), int(pt.y)), TRAJECTORY_POINT_RADIUS)
+                    if (
+                        hasattr(pt, "x")
+                        and hasattr(pt, "y")
+                        and pygame is not None
+                    ):
+                        pygame.draw.circle(
+                            screen,
+                            COLOR_GREEN,
+                            (int(pt.x), int(pt.y)),
+                            TRAJECTORY_POINT_RADIUS,
+                        )
 
             paddle_at_landing = False
             if intersection is not None and hasattr(intersection, "x"):
@@ -252,24 +295,45 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 pw = gs.paddle_width
                 paddle_at_landing = abs(intersection.x - px) <= pw // 2
 
-            if intersection is not None and hasattr(intersection, "x") and hasattr(intersection, "y") and paddle_at_landing:
+            if (
+                intersection is not None
+                and hasattr(intersection, "x")
+                and hasattr(intersection, "y")
+                and paddle_at_landing
+            ):
                 from ai.game_state import Point as GSPoint
+
                 bounce_pt = GSPoint(intersection.x, paddle_top_y)
                 # ✅ ИСПРАВЛЕНИЕ: используем РЕАЛЬНУЮ позицию платформы (gs.paddle_position.x),
                 # а не предсказанную predict_paddle_center. Раньше бирюзовая линия
                 # рисовала траекторию с позиции landing_x - offset, но AI двигает
                 # платформу на позицию TrajectoryEvaluator — они разные.
                 # Теперь пост-отскок считается от точки, где платформа реально стоит.
-                post_traj = self.trajectory_predictor.predict_after_bounce_trajectory(
-                    self.current_game_state, bounce_pt, intersection.x,
-                    paddle_center_x=gs.paddle_position.x,
+                post_traj = (
+                    self.trajectory_predictor.predict_after_bounce_trajectory(
+                        self.current_game_state,
+                        bounce_pt,
+                        intersection.x,
+                        paddle_center_x=gs.paddle_position.x,
+                    )
                 )
                 if post_traj:
-                    apex = min(range(len(post_traj)), key=lambda i: post_traj[i].y)
-                    post_traj = post_traj[:apex + 1]
+                    apex = min(
+                        range(len(post_traj)), key=lambda i: post_traj[i].y
+                    )
+                    post_traj = post_traj[: apex + 1]
                     for pt in post_traj[::TRAJECTORY_STEP]:
-                        if hasattr(pt, "x") and hasattr(pt, "y") and pygame is not None:
-                            pygame.draw.circle(screen, COLOR_CYAN, (int(pt.x), int(pt.y)), TRAJECTORY_POINT_RADIUS)
+                        if (
+                            hasattr(pt, "x")
+                            and hasattr(pt, "y")
+                            and pygame is not None
+                        ):
+                            pygame.draw.circle(
+                                screen,
+                                COLOR_CYAN,
+                                (int(pt.x), int(pt.y)),
+                                TRAJECTORY_POINT_RADIUS,
+                            )
 
             has_int = intersection is not None
             int_x = intersection.x if has_int else -1
@@ -284,34 +348,69 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             )
 
             # Красная точка пересечения — всегда, когда есть валидное предсказание пересечения
-            if intersection is not None and hasattr(intersection, "x") and hasattr(intersection, "y") and pygame is not None:
-                pygame.draw.circle(screen, COLOR_RED, (int(intersection.x), int(intersection.y)), INTERSECTION_POINT_RADIUS)
+            if (
+                intersection is not None
+                and hasattr(intersection, "x")
+                and hasattr(intersection, "y")
+                and pygame is not None
+            ):
+                pygame.draw.circle(
+                    screen,
+                    COLOR_RED,
+                    (int(intersection.x), int(intersection.y)),
+                    INTERSECTION_POINT_RADIUS,
+                )
 
             # Векторы прицеливания от точки падения до блоков
             try:
-                from ai.targeting.targeting_visualization import draw_targeting_vectors
-                from ai.trajectory.trajectory_evaluation import TrajectoryEvaluator
+                from ai.targeting.targeting_visualization import (
+                    draw_targeting_vectors,
+                )
+                from ai.trajectory.trajectory_evaluation import (
+                    TrajectoryEvaluator,
+                )
+
                 half = gs.paddle_width // 2
-                paddle_top_y = gs.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
+                paddle_top_y = (
+                    gs.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
+                )
                 if intersection is not None and hasattr(intersection, "x"):
-                    bricks_list = gs.remaining_bricks if hasattr(gs, "remaining_bricks") else []
+                    bricks_list = (
+                        gs.remaining_bricks
+                        if hasattr(gs, "remaining_bricks")
+                        else []
+                    )
                     target_brick = None
                     if hasattr(self, "targeting_system"):
-                        target_brick = getattr(self.targeting_system, "target_brick", None)
+                        target_brick = getattr(
+                            self.targeting_system, "target_brick", None
+                        )
 
                     evaluator = TrajectoryEvaluator(
-                        screen_width=self.screen_width if hasattr(self, 'screen_width') else 800,
+                        screen_width=(
+                            self.screen_width
+                            if hasattr(self, "screen_width")
+                            else 800
+                        ),
                         paddle_half=half,
                     )
                     bounce_angle = evaluator._bounce_angle_for_position(
-                        intersection.x, gs.paddle_position.x,
-                        gs.paddle_width, gs.ball_speed,
+                        intersection.x,
+                        gs.paddle_position.x,
+                        gs.paddle_width,
+                        gs.ball_speed,
                         bricks_count=len(bricks_list),
                     )
                     draw_targeting_vectors(
-                        screen, intersection.x, paddle_top_y,
-                        bricks_list, target_brick, bounce_angle,
-                        gs.paddle_width, gs.ball_speed, len(bricks_list),
+                        screen,
+                        intersection.x,
+                        paddle_top_y,
+                        bricks_list,
+                        target_brick,
+                        bounce_angle,
+                        gs.paddle_width,
+                        gs.ball_speed,
+                        len(bricks_list),
                     )
             except Exception:
                 pass

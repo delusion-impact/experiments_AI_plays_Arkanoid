@@ -3,13 +3,14 @@
 """
 
 import math
+
+from ai.game_state import GameState, Point
 from ai.trajectory.ball_simulation import (
-    simulate_ball_trajectory,
     _handle_paddle_collision,
     _handle_wall_bounce_x,
     _handle_wall_bounce_y,
+    simulate_ball_trajectory,
 )
-from ai.game_state import GameState, Point
 
 
 class TestBallSimulation:
@@ -28,7 +29,9 @@ class TestBallSimulation:
             game_time=0,
             ball_speed=10,
         )
-        trajectory = simulate_ball_trajectory(state, max_points=20, screen_width=800, screen_height=600)
+        trajectory = simulate_ball_trajectory(
+            state, max_points=20, screen_width=800, screen_height=600
+        )
         assert len(trajectory) > 0
         last_y = trajectory[-1].y
         # После отскока мяч должен лететь вверх (y уменьшается) или
@@ -48,7 +51,9 @@ class TestBallSimulation:
             game_time=0,
             ball_speed=10,
         )
-        trajectory = simulate_ball_trajectory(state, max_points=20, screen_width=800, screen_height=600)
+        trajectory = simulate_ball_trajectory(
+            state, max_points=20, screen_width=800, screen_height=600
+        )
         assert len(trajectory) > 0
         last_y = trajectory[-1].y
         # Мяч пролетает мимо и должен выйти за нижнюю границу
@@ -67,10 +72,14 @@ class TestBallSimulation:
             game_time=0,
             ball_speed=10,
         )
-        trajectory = simulate_ball_trajectory(state, max_points=30, screen_width=800, screen_height=600)
+        trajectory = simulate_ball_trajectory(
+            state, max_points=30, screen_width=800, screen_height=600
+        )
         assert len(trajectory) > 0
         last_y = trajectory[-1].y
-        assert last_y < 540, f"Ball passed through paddle edge, last_y={last_y}"
+        assert (
+            last_y < 540
+        ), f"Ball passed through paddle edge, last_y={last_y}"
 
 
 class TestHandlePaddleCollision:
@@ -83,8 +92,13 @@ class TestHandlePaddleCollision:
     def test_paddle_hit_center(self):
         """Тест: мяч попадает в центр платформы — отражается прямо."""
         result = _handle_paddle_collision(
-            next_x=400, next_y=540, sim_vel=Point(0, 10),
-            paddle_x=400, paddle_y=547, paddle_width=120, screen_width=800
+            next_x=400,
+            next_y=540,
+            sim_vel=Point(0, 10),
+            paddle_x=400,
+            paddle_y=547,
+            paddle_width=120,
+            screen_width=800,
         )
         hit, _, new_y, new_vel = result
         assert hit is True
@@ -94,8 +108,13 @@ class TestHandlePaddleCollision:
     def test_paddle_hit_left_side(self):
         """Тест: мяч попадает в левую часть платформы — отражается влево."""
         result = _handle_paddle_collision(
-            next_x=360, next_y=540, sim_vel=Point(0, 10),
-            paddle_x=400, paddle_y=547, paddle_width=120, screen_width=800
+            next_x=360,
+            next_y=540,
+            sim_vel=Point(0, 10),
+            paddle_x=400,
+            paddle_y=547,
+            paddle_width=120,
+            screen_width=800,
         )
         hit, _, new_y, new_vel = result
         assert hit is True
@@ -105,8 +124,13 @@ class TestHandlePaddleCollision:
     def test_paddle_hit_right_side(self):
         """Тест: мяч попадает в правую часть платформы — отражается вправо."""
         result = _handle_paddle_collision(
-            next_x=450, next_y=540, sim_vel=Point(0, 10),
-            paddle_x=400, paddle_y=547, paddle_width=120, screen_width=800
+            next_x=450,
+            next_y=540,
+            sim_vel=Point(0, 10),
+            paddle_x=400,
+            paddle_y=547,
+            paddle_width=120,
+            screen_width=800,
         )
         hit, _, new_y, new_vel = result
         assert hit is True
@@ -116,8 +140,13 @@ class TestHandlePaddleCollision:
     def test_ball_above_paddle_no_collision(self):
         """Тест: мяч выше платформы — столкновения нет."""
         result = _handle_paddle_collision(
-            next_x=400, next_y=200, sim_vel=Point(0, -5),
-            paddle_x=400, paddle_y=547, paddle_width=120, screen_width=800
+            next_x=400,
+            next_y=200,
+            sim_vel=Point(0, -5),
+            paddle_x=400,
+            paddle_y=547,
+            paddle_width=120,
+            screen_width=800,
         )
         hit = result[0]
         assert hit is False
@@ -125,8 +154,13 @@ class TestHandlePaddleCollision:
     def test_ball_moving_up_no_collision(self):
         """Тест: мяч движется вверх — столкновения нет."""
         result = _handle_paddle_collision(
-            next_x=400, next_y=540, sim_vel=Point(0, -5),
-            paddle_x=400, paddle_y=547, paddle_width=120, screen_width=800
+            next_x=400,
+            next_y=540,
+            sim_vel=Point(0, -5),
+            paddle_x=400,
+            paddle_y=547,
+            paddle_width=120,
+            screen_width=800,
         )
         hit = result[0]
         assert hit is False
@@ -134,8 +168,13 @@ class TestHandlePaddleCollision:
     def test_ball_miss_left_of_paddle(self):
         """Тест: мяч пролетает левее платформы — столкновения нет."""
         result = _handle_paddle_collision(
-            next_x=200, next_y=540, sim_vel=Point(0, 10),
-            paddle_x=400, paddle_y=547, paddle_width=120, screen_width=800
+            next_x=200,
+            next_y=540,
+            sim_vel=Point(0, 10),
+            paddle_x=400,
+            paddle_y=547,
+            paddle_width=120,
+            screen_width=800,
         )
         hit = result[0]
         assert hit is False

@@ -4,6 +4,7 @@ _handle_fixed_target mixin extracted from PaddleMovementAdaptiveMixin.
 
 from .paddle_constants import *
 
+
 class PaddleFixedTargetHandlerMixin:
     """Mixin for _handle_fixed_target and _process_emergency_exit."""
 
@@ -50,18 +51,26 @@ class PaddleFixedTargetHandlerMixin:
             return self._validate_movement(movement)
 
         # ✅ ANTI-STUCK cooldown — не даём emergency перебить цель пока cooldown активен
-        anti_stuck_cd = self.loop_prevention_system.get("_anti_stuck_cooldown", 0)
+        anti_stuck_cd = self.loop_prevention_system.get(
+            "_anti_stuck_cooldown", 0
+        )
         if anti_stuck_cd > 0:
-            self.loop_prevention_system["_anti_stuck_cooldown"] = anti_stuck_cd - 1
+            self.loop_prevention_system["_anti_stuck_cooldown"] = (
+                anti_stuck_cd - 1
+            )
 
         # ✅ Emergency loop exit — проверяется ДО is_target_set()!
         # Раньше emergency exit проверялся ПОСЛЕ is_target_set(), из-за чего после
         # reset_target_position() (вызванного wall check) is_target_set() возвращал False,
         # и emergency exit был мёртвым кодом (никогда не достижим).
-        emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
+        emergency_loop_exit = self.loop_prevention_system.get(
+            "emergency_loop_exit", False
+        )
         emergency_enabled = True
-        if hasattr(self, '_get_setting'):
-            emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
+        if hasattr(self, "_get_setting"):
+            emergency_enabled = self._get_setting(
+                "emergency_loop_exit_enabled"
+            )
         if emergency_loop_exit and emergency_enabled and anti_stuck_cd == 0:
             return self._process_emergency_exit(current_x)
 
@@ -80,7 +89,8 @@ class PaddleFixedTargetHandlerMixin:
         separation_zone_start = zones["separation_zone_start"]
         paddle_zone_start = zones["paddle_zone_start"]
         in_separation_zone = (
-            separation_zone_start <= ball_y < paddle_zone_start and ball_vel_y > 0
+            separation_zone_start <= ball_y < paddle_zone_start
+            and ball_vel_y > 0
         )
 
         # Вычисляем time_to_paddle ДО блока проверок, чтобы использовать
@@ -104,7 +114,9 @@ class PaddleFixedTargetHandlerMixin:
                 if ball_radius and hasattr(ball_radius, "radius")
                 else DEFAULT_BALL_RADIUS
             )
-            distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
+            distance_to_paddle_y = (
+                paddle_y - ball_y if ball_y < paddle_y else 0
+            )
             time_to_paddle = (
                 distance_to_paddle_y / ball_vel_y
                 if ball_vel_y > 0 and distance_to_paddle_y > 0
@@ -119,8 +131,9 @@ class PaddleFixedTargetHandlerMixin:
             ):
                 _tgt = self.target_tracker.get_target_position()
                 if _tgt is not None:
-                    ball_past = (current_vel_x > 0 and ball_x > _tgt + 30) or \
-                                (current_vel_x < 0 and ball_x < _tgt - 30)
+                    ball_past = (current_vel_x > 0 and ball_x > _tgt + 30) or (
+                        current_vel_x < 0 and ball_x < _tgt - 30
+                    )
                     if ball_past:
                         self._logger.warning(
                             f"[ANTI-STUCK] ball_x={ball_x:.0f} vel_x={current_vel_x:.1f} target={_tgt:.0f}. Сброс."
@@ -147,14 +160,24 @@ class PaddleFixedTargetHandlerMixin:
                     f"Сброс цели заблокирован до удара мяча."
                 )
 
-            if time_to_paddle != float("inf") and time_to_paddle > 0 and not target_frozen:
+            if (
+                time_to_paddle != float("inf")
+                and time_to_paddle > 0
+                and not target_frozen
+            ):
                 if current_vel_x > 0:
                     wall_debounce_key = "_wall_check_debounce_right"
-                    wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
+                    wall_debounce = self.loop_prevention_system.get(
+                        wall_debounce_key, 0
+                    )
                     if wall_debounce > 0:
-                        self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
+                        self.loop_prevention_system[wall_debounce_key] = (
+                            wall_debounce - 1
+                        )
                     else:
-                        distance_to_right_wall = self.screen_width - ball_radius - ball_x
+                        distance_to_right_wall = (
+                            self.screen_width - ball_radius - ball_x
+                        )
                         if distance_to_right_wall > 0:
                             time_to_right_wall = (
                                 distance_to_right_wall / current_vel_x
@@ -165,22 +188,32 @@ class PaddleFixedTargetHandlerMixin:
                                 0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
                                 and time_to_right_wall < time_to_paddle
                             ):
-                                self.loop_prevention_system[wall_debounce_key] = 5
+                                self.loop_prevention_system[
+                                    wall_debounce_key
+                                ] = 5
                                 self._logger.debug(
                                     f"[FIXED TARGET WALL CHECK] Мяч очень близко к правой стене! "
                                     f"time_to_wall={time_to_right_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
                                     f"сбрасываем цель для пересчета (wall debounce 5)"
                                 )
-                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
+                                self.separation_zone_tracker.last_reset_reason = (
+                                    "wall_proximity"
+                                )
                                 self.target_tracker.reset_target_position()
-                                self.target_tracker.update_saved_velocity(current_vel_x)
+                                self.target_tracker.update_saved_velocity(
+                                    current_vel_x
+                                )
                                 return None
 
                 elif current_vel_x < 0:
                     wall_debounce_key = "_wall_check_debounce_left"
-                    wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
+                    wall_debounce = self.loop_prevention_system.get(
+                        wall_debounce_key, 0
+                    )
                     if wall_debounce > 0:
-                        self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
+                        self.loop_prevention_system[wall_debounce_key] = (
+                            wall_debounce - 1
+                        )
                     else:
                         distance_to_left_wall = ball_x - ball_radius
                         if distance_to_left_wall > 0:
@@ -193,15 +226,21 @@ class PaddleFixedTargetHandlerMixin:
                                 0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
                                 and time_to_left_wall < time_to_paddle
                             ):
-                                self.loop_prevention_system[wall_debounce_key] = 5
+                                self.loop_prevention_system[
+                                    wall_debounce_key
+                                ] = 5
                                 self._logger.debug(
                                     f"[FIXED TARGET WALL CHECK] Мяч очень близко к левой стене! "
                                     f"time_to_left_wall={time_to_left_wall:.1f} < {WALL_BOUNCE_THRESHOLD}, "
                                     f"сбрасываем цель для пересчета (wall debounce 5)"
                                 )
-                                self.separation_zone_tracker.last_reset_reason = "wall_proximity"
+                                self.separation_zone_tracker.last_reset_reason = (
+                                    "wall_proximity"
+                                )
                                 # ⛔ НЕ вызываем reset_target_position() — сохраняем 30px защиту
-                                self.target_tracker.update_saved_velocity(current_vel_x)
+                                self.target_tracker.update_saved_velocity(
+                                    current_vel_x
+                                )
                                 return None
 
             # ✅ ОТСЛЕЖИВАНИЕ ТРАЕКТОРИИ: проверяем изменение vel_x ОТНОСИТЕЛЬНО предыдущего кадра.
@@ -215,7 +254,10 @@ class PaddleFixedTargetHandlerMixin:
             )
             if vel_x_changed and not target_frozen:
                 # ✅ Сброс edge_hit_target после отскока мяча
-                if self.loop_prevention_system.get("edge_hit_target") is not None:
+                if (
+                    self.loop_prevention_system.get("edge_hit_target")
+                    is not None
+                ):
                     self.loop_prevention_system["edge_hit_target"] = None
                     self._logger.debug(
                         f"[EDGE HIT #19] Сброшен edge_hit_target после bounce. "
@@ -247,14 +289,18 @@ class PaddleFixedTargetHandlerMixin:
                         or (position_change > 15 and y_change < -3)
                         or (vel_y_change > 5 and y_change < -3)
                     ):
-                        vel_x_change = abs(current_vel_x - self._last_ball_velocity.x)
+                        vel_x_change = abs(
+                            current_vel_x - self._last_ball_velocity.x
+                        )
                         if vel_x_change < 15 or vel_y_direction_change:
                             brick_bounce_detected_here = True
                             self._logger.debug(
                                 "[FIXED TARGET] Обнаружен отскок от блока! Сбрасываем зафиксированную цель"
                             )
 
-            if not target_frozen and self.target_tracker.check_wall_bounce(current_vel_x):
+            if not target_frozen and self.target_tracker.check_wall_bounce(
+                current_vel_x
+            ):
                 # ✅ [HYPOTHESIS #1] Отскок от стены обнаружен — сбрасываем цель
                 # принудительно (force=True, игнорируя 50ms debounce).
                 # Без этого reset _set_new_target видит is_target_set()=True
@@ -279,13 +325,20 @@ class PaddleFixedTargetHandlerMixin:
                 return None
 
         last_vel_y = self.separation_zone_tracker.last_ball_vel_y
-        if not target_frozen and last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
+        if (
+            not target_frozen
+            and last_vel_y is not None
+            and last_vel_y > 0
+            and ball_vel_y < 0
+        ):
             self._logger.debug(
                 "[FIXED TARGET] [EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы! "
                 "vel_y изменился с {last_vel_y:.1f} (вниз) на {ball_vel_y:.1f} (вверх)"
             )
             self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
-            self.separation_zone_tracker.ball_moving_downward_last_frame = False
+            self.separation_zone_tracker.ball_moving_downward_last_frame = (
+                False
+            )
             return None
 
         if (
@@ -306,7 +359,9 @@ class PaddleFixedTargetHandlerMixin:
         if ball_vel_y > 0:
             self.separation_zone_tracker.ball_moving_downward_last_frame = True
         elif ball_vel_y <= 0:
-            self.separation_zone_tracker.ball_moving_downward_last_frame = False
+            self.separation_zone_tracker.ball_moving_downward_last_frame = (
+                False
+            )
 
         current_target = self.target_tracker.get_target_position()
 
@@ -325,14 +380,16 @@ class PaddleFixedTargetHandlerMixin:
         # Определяем in_final_intercept_zone (используется для диагностики)
         distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
         in_final_intercept_zone = (
-            ball_vel_y > 0 and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
+            ball_vel_y > 0
+            and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
         )
 
         # ЛОГИРОВАНИЕ ПОЛОЖЕНИЯ ПЛАТФОРМЫ ПРИ ДВИЖЕНИИ МЯЧА В ЗОНЕ РАЗДЕЛЕНИЯ
         if in_separation_zone or in_final_intercept_zone:
             import time as _t
+
             _now = _t.time()
-            _last_log = getattr(self, '_paddle_diag_last_log', 0.0)
+            _last_log = getattr(self, "_paddle_diag_last_log", 0.0)
             if _now - _last_log >= 0.2:
                 self._paddle_diag_last_log = _now
                 _ball_vx = current_vel_x if self.current_game_state else 0
@@ -365,9 +422,12 @@ class PaddleFixedTargetHandlerMixin:
 
         # Стабилизация target: если новое значение отличается от предыдущего < STABILITY_THRESHOLD,
         # сохраняем старый target. Это подавляет джиттер из-за флуктуаций trajectory predictor.
-        if hasattr(self, '_prev_fixed_target'):
+        if hasattr(self, "_prev_fixed_target"):
             prev = self._prev_fixed_target
-            if abs(target_pos - prev) < TARGET_STABILITY_THRESHOLD and abs(current_x - prev) < TARGET_STABILITY_THRESHOLD * 3:
+            if (
+                abs(target_pos - prev) < TARGET_STABILITY_THRESHOLD
+                and abs(current_x - prev) < TARGET_STABILITY_THRESHOLD * 3
+            ):
                 target_pos = prev
         self._prev_fixed_target = target_pos
 
@@ -405,19 +465,27 @@ class PaddleFixedTargetHandlerMixin:
         )
 
         def _finalize_and_return(movement_value: int) -> int:
-            self._update_loop_tracking(movement_value, int(current_x), int(target_pos))
+            self._update_loop_tracking(
+                movement_value, int(current_x), int(target_pos)
+            )
             self._update_smoothness_tracking(movement_value, current_x)
             return movement_value
 
         # ✅ ГИСТЕРЕЗИС: после того как платформа достигла tolerance-зоны,
         # она НЕ двигается обратно, пока отклонение не превысит HYSTERESIS_MULT × tolerance.
         # Это подавляет высокочастотные осцилляции 1-3px вокруг цели.
-        hysteresis_threshold = tolerance * (HYSTERESIS_MULT if getattr(self, '_fixed_target_was_settled', False) else 1)
+        hysteresis_threshold = tolerance * (
+            HYSTERESIS_MULT
+            if getattr(self, "_fixed_target_was_settled", False)
+            else 1
+        )
 
         if distance_to_target <= hysteresis_threshold:
             self._fixed_target_was_settled = True
             if ball_y >= paddle_y:
-                self._logger.debug("[FIXED TARGET] Мяч достиг платформы, возвращаем 0")
+                self._logger.debug(
+                    "[FIXED TARGET] Мяч достиг платформы, возвращаем 0"
+                )
                 return _finalize_and_return(0)
 
             # ✅ [HYPOTHESIS #1] Safety net: платформа УЖЕ достигла цели (settled),
@@ -426,7 +494,11 @@ class PaddleFixedTargetHandlerMixin:
             # Если saved_vel_x отличается от current_vel_x — сбрасываем цель
             # принудительно, чтобы _set_new_target пересчитал её.
             saved_vx = self.target_tracker.get_saved_velocity()
-            if saved_vx is not None and current_vel_x is not None and not target_frozen:
+            if (
+                saved_vx is not None
+                and current_vel_x is not None
+                and not target_frozen
+            ):
                 vel_x_divergence = abs(current_vel_x - saved_vx)
                 if vel_x_divergence > 1.0:
                     self._logger.warning(
@@ -434,19 +506,25 @@ class PaddleFixedTargetHandlerMixin:
                         f"saved_vel_x={saved_vx:.1f} -> current_vel_x={current_vel_x:.1f} "
                         f"(divergence={vel_x_divergence:.1f}px). Сбрасываем цель для пересчёта."
                     )
-                    self.separation_zone_tracker.last_reset_reason = "settled_trajectory_change"
+                    self.separation_zone_tracker.last_reset_reason = (
+                        "settled_trajectory_change"
+                    )
                     self.target_tracker.reset_target_position(force=True)
                     self.target_tracker.update_saved_velocity(current_vel_x)
                     return None
 
-            self._logger.debug("[FIXED TARGET] Платформа близко к цели, возвращаем 0")
+            self._logger.debug(
+                "[FIXED TARGET] Платформа близко к цели, возвращаем 0"
+            )
             return _finalize_and_return(0)
 
         self._fixed_target_was_settled = False
 
         # distance_to_target > hysteresis_threshold — двигаемся к цели
         movement = (
-            1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+            1
+            if target_pos > current_x
+            else (-1 if target_pos < current_x else 0)
         )
         if movement != 0:
             self._log_paddle_movement(
@@ -464,68 +542,86 @@ class PaddleFixedTargetHandlerMixin:
 
     def _process_emergency_exit(self, current_x: int) -> int:
         """Обрабатывает аварийный выход из цикла (emergency loop exit).
-        
+
         Уводит платформу в противоположный угол от мяча, чтобы принудительно
         пропустить мяч и выйти из мёртвого цикла платформа-потолок.
-        
+
         ✅ ИСПРАВЛЕНИЕ v5.5: Платформа ОСТАЁТСЯ в emergency-позиции минимум
         120 кадров (2 секунды), чтобы мяч гарантированно пролетел мимо.
         Раньше emergency очищался сразу по достижении цели — paddle возвращался
         к мячу и emergency не успевал сработать (ball never dropped).
-        
+
         ✅ ИСПРАВЛЕНИЕ: Эскалация времени удержания — каждый последующий
         emergency exit держит платформу дольше (120, 180, 240, 300 кадров),
         чтобы разорвать устойчивый цикл осцилляции даже после рестарта игры.
         emergency_exit_count сохраняется между жизнями (сбрасывается только при
         сбитии блока или полной победе).
         """
-        emergency_target = self.loop_prevention_system.get("emergency_target_position")
-        
+        emergency_target = self.loop_prevention_system.get(
+            "emergency_target_position"
+        )
+
         if emergency_target is not None:
             hold_key = "emergency_hold_frames"
             hold_frames = self.loop_prevention_system.get(hold_key, 120)
-            
-            if not getattr(self, '_emergency_log_guard', False):
-                exit_count = self.loop_prevention_system.get("emergency_exit_count", 0)
+
+            if not getattr(self, "_emergency_log_guard", False):
+                exit_count = self.loop_prevention_system.get(
+                    "emergency_exit_count", 0
+                )
                 self._logger.critical(
                     f"[EMERGENCY LOOP EXIT] ПРИНУДИТЕЛЬНЫЙ ПРОМАХ #{exit_count}: "
                     f"{emergency_target}px, hold={hold_frames} frames"
                 )
                 self._emergency_log_guard = True
-            
-            corrected_target = self._clamp_paddle_position(int(emergency_target))
+
+            corrected_target = self._clamp_paddle_position(
+                int(emergency_target)
+            )
             self.target_tracker.set_target_position(
-                corrected_target, "emergency_loop_exit", self._logger, current_x
+                corrected_target,
+                "emergency_loop_exit",
+                self._logger,
+                current_x,
             )
             target_pos = int(corrected_target)
             movement = (
-                1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+                1
+                if target_pos > current_x
+                else (-1 if target_pos < current_x else 0)
             )
             if movement != 0:
-                self._update_loop_tracking(movement, int(current_x), int(target_pos))
+                self._update_loop_tracking(
+                    movement, int(current_x), int(target_pos)
+                )
                 self._update_smoothness_tracking(movement, current_x)
                 return movement
-            
+
             # ✅ Цель достигнута — ДЕРЖИМ позицию пока hold_frames не истечёт
             # ИЛИ мяч не пролетит мимо платформы.
             # Это гарантирует, что emergency exit реально пропустит мяч.
             hold_frames -= 1
             self.loop_prevention_system[hold_key] = hold_frames
-            
+
             ball_passed = False
             if self.current_game_state:
                 ball_y = self.current_game_state.ball_position.y
                 paddle_y = self.current_game_state.paddle_position.y
                 ball_passed = ball_y > paddle_y
-            
+
             if hold_frames <= 0 or ball_passed:
                 self.loop_prevention_system["emergency_loop_exit"] = False
                 self.loop_prevention_system["emergency_target_position"] = None
                 self._emergency_log_guard = False
                 self.loop_prevention_system.pop(hold_key, None)
                 # Эскалируем счётчик и время удержания для следующего emergency
-                exit_count = self.loop_prevention_system.get("emergency_exit_count", 0) + 1
-                self.loop_prevention_system["emergency_exit_count"] = exit_count
+                exit_count = (
+                    self.loop_prevention_system.get("emergency_exit_count", 0)
+                    + 1
+                )
+                self.loop_prevention_system["emergency_exit_count"] = (
+                    exit_count
+                )
                 # Увеличиваем hold на 60 кадров за каждое срабатывание (макс 300 = 5 сек)
                 next_hold = min(120 + exit_count * 60, 300)
                 self.loop_prevention_system[hold_key] = next_hold
@@ -535,9 +631,9 @@ class PaddleFixedTargetHandlerMixin:
                         f"{'Мяч пролетел мимо' if ball_passed else 'Таймаут hold_frames'}. "
                         f"Следующий hold={next_hold} frames"
                     )
-            
+
             return 0
-        
+
         # Если emergency_target не задан - выходим из emergency режима
         self.loop_prevention_system["emergency_loop_exit"] = False
         self.loop_prevention_system["emergency_target_position"] = None

@@ -101,7 +101,9 @@ class AIPlayerStateMixin(AIPlayerProtocol):
 
         # Обновляем current_game_state в стратегии движения
         if self.paddle_movement_strategy is not None:
-            self.paddle_movement_strategy.current_game_state = self.current_game_state
+            self.paddle_movement_strategy.current_game_state = (
+                self.current_game_state
+            )
 
         # Инициализируем статистику игры, если это новая игра
         if self.current_game_stats["start_time"] is None:
@@ -140,8 +142,10 @@ class AIPlayerStateMixin(AIPlayerProtocol):
             # Используем оптимизированную траекторию для логирования
             if self.performance_monitor:
                 start_time = time.time()
-            predicted_trajectory = self.trajectory_predictor.get_optimized_trajectory(
-                self.current_game_state, max_relevant_points=40
+            predicted_trajectory = (
+                self.trajectory_predictor.get_optimized_trajectory(
+                    self.current_game_state, max_relevant_points=40
+                )
             )
             if self.performance_monitor:
                 duration = time.time() - start_time
@@ -158,7 +162,9 @@ class AIPlayerStateMixin(AIPlayerProtocol):
         # Записываем метрику производительности
         if self.performance_monitor and start_time_monitor:
             duration = time.time() - start_time_monitor
-            self.performance_monitor.record_metric("update_game_state", duration)
+            self.performance_monitor.record_metric(
+                "update_game_state", duration
+            )
 
     def _should_skip_heavy_calculations(self) -> bool:
         """
@@ -204,7 +210,10 @@ class AIPlayerStateMixin(AIPlayerProtocol):
 
     def _get_current_trajectory_prediction(self) -> Optional[Dict[str, Any]]:
         """Возвращает текущее предсказание траектории мяча (для логирования/обучения)."""
-        if not self.current_game_state or not self.is_ball_moving_towards_paddle():
+        if (
+            not self.current_game_state
+            or not self.is_ball_moving_towards_paddle()
+        ):
             return None
 
         try:
@@ -235,5 +244,7 @@ class AIPlayerStateMixin(AIPlayerProtocol):
             )
             return None
         except PredictionError as e:
-            self._logger.error(f"Ошибка предсказания траектории: {e}", exc_info=True)
+            self._logger.error(
+                f"Ошибка предсказания траектории: {e}", exc_info=True
+            )
             return None

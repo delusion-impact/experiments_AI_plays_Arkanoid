@@ -4,7 +4,8 @@
 
 import sys
 from unittest.mock import patch
-from ai.platform_utils import is_frozen, get_ai_directory
+
+from ai.platform_utils import get_ai_directory, is_frozen
 
 
 class TestIsFrozen:

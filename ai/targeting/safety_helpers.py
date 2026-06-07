@@ -5,7 +5,7 @@
 
 from typing import Optional
 
-from ai.config import PaddleConfig
+from ..config import PaddleConfig
 
 SAFE_SCREEN_MARGIN: int = 15
 
@@ -34,7 +34,8 @@ def ensure_safe_paddle_position(
 
     min_position = paddle_half_width + SAFE_SCREEN_MARGIN
     if boundary_offset is None:
-        from ai.config import PaddleConfig
+        from ..config import PaddleConfig
+
         boundary_offset = PaddleConfig.boundary_offset
     max_position = screen_width - paddle_half_width - boundary_offset
     return max(min_position, min(max_position, paddle_center_x))

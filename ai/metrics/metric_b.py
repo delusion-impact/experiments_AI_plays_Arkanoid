@@ -50,7 +50,9 @@ class MetricBCalculator:
     DIFFICULTY_FACTOR = 0.3
 
     @classmethod
-    def calculate(cls, game_stats: GameStats, level_settings: LevelSettings) -> float:
+    def calculate(
+        cls, game_stats: GameStats, level_settings: LevelSettings
+    ) -> float:
         """Рассчитать итоговую метрику B"""
 
         # Нормализация компонент
@@ -60,7 +62,9 @@ class MetricBCalculator:
 
         # Взвешенная сумма базовых компонент
         base_score = (
-            cb * cls.WEIGHT_BRICKS + cs * cls.WEIGHT_SPEED + ct * cls.WEIGHT_TIME
+            cb * cls.WEIGHT_BRICKS
+            + cs * cls.WEIGHT_SPEED
+            + ct * cls.WEIGHT_TIME
         )
 
         # Штраф за потерянные мячи
@@ -138,6 +142,8 @@ class MetricBCalculator:
             "loss_penalty": pl,
             "difficulty_factor": dl,
             "base_weighted_score": (
-                cb * cls.WEIGHT_BRICKS + cs * cls.WEIGHT_SPEED + ct * cls.WEIGHT_TIME
+                cb * cls.WEIGHT_BRICKS
+                + cs * cls.WEIGHT_SPEED
+                + ct * cls.WEIGHT_TIME
             ),
         }

@@ -22,7 +22,9 @@ class AIPlayerTargetFallbackMixin(AIPlayerProtocol):
     ) -> int:
         """Рассчитывает резервную позицию, когда нет явной цели."""
         in_separation_zone = (
-            zones["separation_zone_start"] <= ball_y < zones["paddle_zone_start"]
+            zones["separation_zone_start"]
+            <= ball_y
+            < zones["paddle_zone_start"]
         )
 
         if (
@@ -34,11 +36,13 @@ class AIPlayerTargetFallbackMixin(AIPlayerProtocol):
                 if target_pos is not None:
                     return int(target_pos)
 
-            optimal_position = self._force_target_brick_from_coordinates(landing_x)
+            optimal_position = self._force_target_brick_from_coordinates(
+                landing_x
+            )
             if optimal_position is not None:
                 safe_margin = 30
                 paddle_half_width = self.paddle_width / 2
-                from ai.config import PaddleConfig
+                from ..config import PaddleConfig
 
                 boundary_offset = (
                     self.config.paddle.boundary_offset
@@ -46,7 +50,9 @@ class AIPlayerTargetFallbackMixin(AIPlayerProtocol):
                     else PaddleConfig.boundary_offset
                 )
                 min_position = paddle_half_width + boundary_offset
-                max_position = self.screen_width - paddle_half_width - boundary_offset
+                max_position = (
+                    self.screen_width - paddle_half_width - boundary_offset
+                )
                 optimal_position = max(
                     min_position, min(max_position, optimal_position)
                 )
@@ -73,7 +79,10 @@ class AIPlayerTargetFallbackMixin(AIPlayerProtocol):
                     )
                 return int(optimal_position)
 
-        if in_separation_zone and self.separation_zone_tracker.target_position_set:
+        if (
+            in_separation_zone
+            and self.separation_zone_tracker.target_position_set
+        ):
             fixed_position = self.separation_zone_tracker.target_position
             if fixed_position is not None:
                 return int(fixed_position)
@@ -81,7 +90,7 @@ class AIPlayerTargetFallbackMixin(AIPlayerProtocol):
         safe_margin = 30
         paddle_half_width = self.paddle_width / 2
         min_position = paddle_half_width + safe_margin
-        from ai.config import PaddleConfig
+        from ..config import PaddleConfig
 
         boundary_offset = (
             self.config.paddle.boundary_offset
@@ -95,10 +104,14 @@ class AIPlayerTargetFallbackMixin(AIPlayerProtocol):
         base_position = self._ensure_safe_paddle_position(
             float(base_position), landing_x
         )
-        base_position = max(min_position, min(max_position, int(base_position)))
+        base_position = max(
+            min_position, min(max_position, int(base_position))
+        )
 
         if in_separation_zone:
-            self._set_target_position_if_needed(int(base_position), "простое движение")
+            self._set_target_position_if_needed(
+                int(base_position), "простое движение"
+            )
 
         if self.current_game_state is not None:
             self._log_paddle_movement(
@@ -109,19 +122,27 @@ class AIPlayerTargetFallbackMixin(AIPlayerProtocol):
             )
 
         base_position_int = int(base_position)
-        position_preference = self.learning_system.get_optimal_position_preference(
-            base_position_int
+        position_preference = (
+            self.learning_system.get_optimal_position_preference(
+                base_position_int
+            )
         )
         if position_preference < 0.4:
             for offset in range(-40, 41, 10):
                 test_x = base_position_int + offset
                 if min_position <= test_x <= max_position:
-                    pref = self.learning_system.get_optimal_position_preference(test_x)
+                    pref = (
+                        self.learning_system.get_optimal_position_preference(
+                            test_x
+                        )
+                    )
                     if pref > 0.6:
                         return test_x
         return base_position_int
 
-    def _set_target_position_if_needed(self, position: int, reason: str) -> None:
+    def _set_target_position_if_needed(
+        self, position: int, reason: str
+    ) -> None:
         """
         Устанавливает целевую позицию, если она еще не установлена.
 

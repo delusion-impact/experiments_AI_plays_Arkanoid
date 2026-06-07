@@ -8,8 +8,9 @@ import logging
 import math
 from typing import Dict, List, Optional, Tuple
 
-from ai.game_state import GameState, Point
 from game.game_config import PADDLE_HEIGHT
+
+from ..game_state import GameState, Point
 
 BALL_RADIUS = 8
 
@@ -17,14 +18,20 @@ _sim_logger = logging.getLogger("trajectory_sim_functions")
 
 
 def simulate_trajectory(
-    game_state: GameState, max_points: int, screen_width: int, screen_height: int
+    game_state: GameState,
+    max_points: int,
+    screen_width: int,
+    screen_height: int,
 ) -> List[Point]:
     """Симулирует траекторию мяча"""
     _sim_logger.debug(
         "[SIM START] ball=(%.0f,%.0f) vel=(%.0f,%.0f) paddle=(%.0f,%.0f) bricks=%d",
-        game_state.ball_position.x, game_state.ball_position.y,
-        game_state.ball_velocity.x, game_state.ball_velocity.y,
-        game_state.paddle_position.x, game_state.paddle_position.y,
+        game_state.ball_position.x,
+        game_state.ball_position.y,
+        game_state.ball_velocity.x,
+        game_state.ball_velocity.y,
+        game_state.paddle_position.x,
+        game_state.paddle_position.y,
         len(game_state.remaining_bricks) if game_state.remaining_bricks else 0,
     )
 
@@ -61,13 +68,18 @@ def simulate_trajectory(
 
                 edge_tolerance = 8
                 paddle_hit = (
-                    paddle_left - edge_tolerance <= exact_x <= paddle_right + edge_tolerance
+                    paddle_left - edge_tolerance
+                    <= exact_x
+                    <= paddle_right + edge_tolerance
                 )
 
                 if paddle_hit:
                     _sim_logger.debug(
                         "[SIM PADDLE] step=%d hit x=%.0f paddle=[%.0f..%.0f]",
-                        step_idx, exact_x, paddle_left, paddle_right,
+                        step_idx,
+                        exact_x,
+                        paddle_left,
+                        paddle_right,
                     )
 
                     sim_ball = Point(exact_x, exact_y)
@@ -76,15 +88,17 @@ def simulate_trajectory(
                     gs_ball_speed = game_state.ball_speed
                     sim_vel.y = -gs_ball_speed
 
-                    relative_offset = (
-                        (exact_x - paddle_center_x) / (game_state.paddle_width / 2)
+                    relative_offset = (exact_x - paddle_center_x) / (
+                        game_state.paddle_width / 2
                     )
                     relative_offset = max(-0.88, min(0.88, relative_offset))
-                    
+
                     PZ_CENTER_K = 0.20
                     PZ_OUTER_K = 0.60
                     abs_offset = abs(relative_offset)
-                    k = PZ_CENTER_K + (abs_offset / 0.88) * (PZ_OUTER_K - PZ_CENTER_K)
+                    k = PZ_CENTER_K + (abs_offset / 0.88) * (
+                        PZ_OUTER_K - PZ_CENTER_K
+                    )
                     direction = 1 if relative_offset >= 0 else -1
                     sim_vel.x = direction * int(gs_ball_speed * k)
 
@@ -93,13 +107,20 @@ def simulate_trajectory(
 
                     _sim_logger.debug(
                         "[SIM PADDLE BOUNCE] step=%d pos=(%.0f,%.0f) vel=(%.0f,%.0f)",
-                        step_idx, exact_x, exact_y, sim_vel.x, sim_vel.y,
+                        step_idx,
+                        exact_x,
+                        exact_y,
+                        sim_vel.x,
+                        sim_vel.y,
                     )
                     continue
                 else:
                     _sim_logger.debug(
                         "[SIM PADDLE MISS] step=%d x=%.0f paddle=[%.0f..%.0f]",
-                        step_idx, exact_x, paddle_left, paddle_right,
+                        step_idx,
+                        exact_x,
+                        paddle_left,
+                        paddle_right,
                     )
 
         # Добавляем текущую точку (кроме шага с отскоком от платформы)
@@ -131,12 +152,17 @@ def simulate_trajectory(
         if next_y >= screen_height:
             _sim_logger.debug(
                 "[SIM LOST] step=%d pos=(%.0f,%.0f) traj_len=%d",
-                step_idx, next_x, next_y, len(trajectory),
+                step_idx,
+                next_x,
+                next_y,
+                len(trajectory),
             )
             break
     else:
         _sim_logger.debug(
-            "[SIM END] max_points=%d reached, traj_len=%d", max_points, len(trajectory)
+            "[SIM END] max_points=%d reached, traj_len=%d",
+            max_points,
+            len(trajectory),
         )
 
     return trajectory
@@ -167,7 +193,9 @@ def simulate_intersection(
     max_bounces = 3
 
     while (
-        remaining_time > 0 and abs(current_vel_x) > 0.001 and bounce_count < max_bounces
+        remaining_time > 0
+        and abs(current_vel_x) > 0.001
+        and bounce_count < max_bounces
     ):
         new_x = current_x + current_vel_x * remaining_time
 
@@ -255,12 +283,17 @@ def _handle_brick_collision(
             )
             closest_x = max(brick_left, min(next_x, brick_right))
             closest_y = max(brick_top, min(next_y, brick_bottom))
-            distance = math.sqrt((next_x - closest_x) ** 2 + (next_y - closest_y) ** 2)
+            distance = math.sqrt(
+                (next_x - closest_x) ** 2 + (next_y - closest_y) ** 2
+            )
 
             if center_in_brick or distance <= BALL_RADIUS:
                 _sim_logger.debug(
                     "[SIM BRICK] pos=(%.0f,%.0f) vel=(%.0f,%.0f)",
-                    next_x, next_y, sim_vel.x, sim_vel.y,
+                    next_x,
+                    next_y,
+                    sim_vel.x,
+                    sim_vel.y,
                 )
                 sim_vel.y *= -1
                 sim_bricks.remove(brick_data)

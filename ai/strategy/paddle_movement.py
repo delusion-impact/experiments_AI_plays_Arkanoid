@@ -26,13 +26,13 @@ class PositionOptimizer:
 
 # Система обучения удалена
 LearningSystem = Any
+from ..ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from .paddle_movement_adaptive import PaddleMovementAdaptiveMixin
 
 # Импортируем миксины
 from .paddle_movement_core import PaddleMovementStrategyBase
 from .paddle_movement_fallback import PaddleMovementFallbackMixin
 from .paddle_movement_validation import PaddleMovementValidationMixin
-from ..ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from .target_tracker import TargetTracker
 from .zone_handler import ZoneHandler
 
@@ -123,7 +123,7 @@ class PaddleMovementStrategy(
             predict_exact_landing_position_func=predict_exact_landing_position_func,
             current_game_state=current_game_state,
         )
-        
+
         # Инициализируем все миксины
         AIPlayerLoopPreventionMixin.__init__(self)
         PaddleMovementFallbackMixin.__init__(self)
@@ -215,7 +215,9 @@ class PaddleMovementStrategy(
                 )
                 self.target_tracker.on_ball_bounce(self._logger)
                 self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
-                self.separation_zone_tracker.ball_moving_downward_last_frame = False
+                self.separation_zone_tracker.ball_moving_downward_last_frame = (
+                    False
+                )
 
                 zones = self.zone_handler.calculate_zones()
                 emergency_result = self._set_new_target(
@@ -224,7 +226,9 @@ class PaddleMovementStrategy(
                 if emergency_result is not None:
                     return self._validate_movement(emergency_result)
 
-                center_movement = self._proactive_center_movement(current_x, ball_y)
+                center_movement = self._proactive_center_movement(
+                    current_x, ball_y
+                )
                 if center_movement != 0:
                     return self._validate_movement(center_movement)
 
@@ -232,7 +236,9 @@ class PaddleMovementStrategy(
 
             # Проверяем отскоки от блоков
             if brick_bounce_detected:
-                self._logger.debug(f"[BRICK BOUNCE RECOVERY] Мяч отскочил от блока!")
+                self._logger.debug(
+                    f"[BRICK BOUNCE RECOVERY] Мяч отскочил от блока!"
+                )
                 self.target_tracker.on_ball_bounce(self._logger)
                 self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
                 self.separation_zone_tracker.ball_moving_downward_last_frame = (
@@ -246,7 +252,9 @@ class PaddleMovementStrategy(
                 if emergency_result is not None:
                     return self._validate_movement(emergency_result)
 
-                center_movement = self._proactive_center_movement(current_x, ball_y)
+                center_movement = self._proactive_center_movement(
+                    current_x, ball_y
+                )
                 if center_movement != 0:
                     return self._validate_movement(center_movement)
 
@@ -265,7 +273,9 @@ class PaddleMovementStrategy(
                     target_position = self.zone_handler.handle_bricks_zone(
                         ball_y, self.current_game_state
                     )
-                    direction = self.calculate_movement_direction(current_x, target_position)
+                    direction = self.calculate_movement_direction(
+                        current_x, target_position
+                    )
                     return self._validate_movement(direction)
 
             # Обработка потерянного мяча
@@ -278,12 +288,16 @@ class PaddleMovementStrategy(
                 ball_y, ball_vel_y, zones, self.current_game_state
             )
             if separation_target is not None:
-                direction = self.calculate_movement_direction(current_x, separation_target)
+                direction = self.calculate_movement_direction(
+                    current_x, separation_target
+                )
                 return self._validate_movement(direction)
 
             # DEBUG: Логируем информацию о зоне разделения
             in_sep_zone = (
-                zones["separation_zone_start"] <= ball_y < zones["paddle_zone_start"]
+                zones["separation_zone_start"]
+                <= ball_y
+                < zones["paddle_zone_start"]
             )
             self._logger.debug(
                 f"[ZONES DEBUG] ball_y={ball_y:.1f}, ball_vel_y={ball_vel_y:.1f}, "
@@ -318,19 +332,23 @@ class PaddleMovementStrategy(
             )
 
         except Exception as e:
-            self._logger.error(f"Ошибка при движении платформы: {e}", exc_info=True)
+            self._logger.error(
+                f"Ошибка при движении платформы: {e}", exc_info=True
+            )
             return self._validate_movement(
                 self._fallback_movement(current_x, paddle_speed)
             )
 
-    def calculate_movement_direction(self, current_x: int, target_x: int) -> int:
+    def calculate_movement_direction(
+        self, current_x: int, target_x: int
+    ) -> int:
         """
         Рассчитывает направление движения к целевой позиции.
-        
+
         Args:
             current_x: Текущая позиция платформы
             target_x: Целевая позиция
-            
+
         Returns:
             Направление движения: -1 (влево), 0 (остаться), 1 (вправо)
         """
@@ -338,7 +356,9 @@ class PaddleMovementStrategy(
             return 0
         return 1 if target_x > current_x else -1
 
-    def _handle_normal_movement(self, current_x: int, paddle_speed: int) -> int:
+    def _handle_normal_movement(
+        self, current_x: int, paddle_speed: int
+    ) -> int:
         """
         Обычное движение платформы к оптимальной позиции.
 
@@ -350,12 +370,16 @@ class PaddleMovementStrategy(
             Смещение платформы (-1, 0, 1)
         """
         # ✅ Emergency loop exit в _handle_normal_movement — последняя линия защиты
-        emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
+        emergency_loop_exit = self.loop_prevention_system.get(
+            "emergency_loop_exit", False
+        )
         emergency_enabled = True
-        if hasattr(self, '_get_setting'):
-            emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
+        if hasattr(self, "_get_setting"):
+            emergency_enabled = self._get_setting(
+                "emergency_loop_exit_enabled"
+            )
         if emergency_loop_exit and emergency_enabled:
-            if hasattr(self, '_process_emergency_exit'):
+            if hasattr(self, "_process_emergency_exit"):
                 return self._process_emergency_exit(current_x)
 
         optimal_x = self.get_optimal_paddle_position()
@@ -375,7 +399,9 @@ class PaddleMovementStrategy(
 
         # Адаптивный tolerance
         ball_vel_y = (
-            self.current_game_state.ball_velocity.y if self.current_game_state else 5.0
+            self.current_game_state.ball_velocity.y
+            if self.current_game_state
+            else 5.0
         )
         is_critical = True  # Всегда критично для normal movement
         precision_tolerance = self._get_adaptive_tolerance(
@@ -422,7 +448,9 @@ class PaddleMovementStrategy(
                     if distance_to_optimal > 150
                     else (12.0 if distance_to_optimal > 100 else 10.0)
                 )
-                adjusted_paddle_speed = int(paddle_speed * base_speed_multiplier)
+                adjusted_paddle_speed = int(
+                    paddle_speed * base_speed_multiplier
+                )
                 adjusted_paddle_speed = max(
                     int(paddle_speed * 0.8), adjusted_paddle_speed
                 )

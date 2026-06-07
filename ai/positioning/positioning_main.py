@@ -11,13 +11,13 @@
 from typing import Optional
 
 from ..ai_player_protocol import AIPlayerProtocol
-from ai.positioning.position_calculations import (
+from .ceiling_bounce_handler import handle_ceiling_bounce
+from .few_bricks_optimizer import (
+    calculate_precise_position_for_few_bricks,
+)
+from .position_calculations import (
     predict_landing_position,
     track_ball_position,
-)
-from ai.positioning.ceiling_bounce_handler import handle_ceiling_bounce
-from ai.positioning.few_bricks_optimizer import (
-    calculate_precise_position_for_few_bricks,
 )
 
 
@@ -30,10 +30,10 @@ class PositioningMainMixin(AIPlayerProtocol):
     def _predict_exact_landing_position(self) -> float:
         """
         Точное предсказание X-координаты, где мяч встретится с платформой.
-        
+
         ✅ ИСПРАВЛЕНИЕ v5.7: использует trajectory_predictor.predict_paddle_intersection()
         с полной симуляцией кирпичей (simulate_ball_trajectory).
-        
+
         Раньше вызывал predict_landing_position() — линейную проекцию,
         которая ИГНОРИРУЕТ КИРПИЧИ. Результат: предсказанная точка падения
         отличалась от реальной на 85+px → платформа ехала в wrong target.
@@ -42,7 +42,7 @@ class PositioningMainMixin(AIPlayerProtocol):
             return self.screen_width / 2.0
 
         # ✅ ИСПОЛЬЗУЕМ trajectory_predictor с полной симуляцией кирпичей
-        trajectory_predictor = getattr(self, 'trajectory_predictor', None)
+        trajectory_predictor = getattr(self, "trajectory_predictor", None)
         if trajectory_predictor is not None:
             intersection = trajectory_predictor.predict_paddle_intersection(
                 self.current_game_state,
@@ -82,7 +82,9 @@ class PositioningMainMixin(AIPlayerProtocol):
             screen_width=self.screen_width,
             paddle_width=self.paddle_width,
             boundary_offset=boundary_offset,
-            brick_coordinates=getattr(self.targeting_system, "brick_coordinates", None),
+            brick_coordinates=getattr(
+                self.targeting_system, "brick_coordinates", None
+            ),
         )
 
     def _track_ball_position(self) -> float:

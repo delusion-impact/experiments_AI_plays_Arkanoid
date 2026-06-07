@@ -82,7 +82,9 @@ def get_logger(name: str) -> logging.Logger:
         if hasattr(handler, "_is_console_handler"):
             # console_handler уже настроен на уровень ERROR, не меняем
             continue
-        handler.setLevel(logging.DEBUG)  # Файловый handler получает все сообщения
+        handler.setLevel(
+            logging.DEBUG
+        )  # Файловый handler получает все сообщения
 
     # НЕ удаляем StreamHandler - они нужны для онлайн-вывода в консоль
     # Файловые handlers создаются в ai_player.py при инициализации
@@ -150,13 +152,16 @@ def setup_root_logger() -> None:
     _traj_compare.setLevel(logging.DEBUG)
     _traj_compare.propagate = False
     if not any(
-        isinstance(h, logging.StreamHandler) and not isinstance(h, logging.FileHandler)
+        isinstance(h, logging.StreamHandler)
+        and not isinstance(h, logging.FileHandler)
         for h in _traj_compare.handlers
     ):
         _traj_console = logging.StreamHandler(sys.stderr)
         _traj_console.setLevel(logging.DEBUG)
         _traj_console.setFormatter(
-            logging.Formatter("%(asctime)s [TRAJ] %(message)s", datefmt="%H:%M:%S")
+            logging.Formatter(
+                "%(asctime)s [TRAJ] %(message)s", datefmt="%H:%M:%S"
+            )
         )
         _traj_compare.addHandler(_traj_console)
 

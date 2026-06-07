@@ -129,7 +129,9 @@ def _get_ai_directory() -> str:
 
     # Для разработки (запуск из IDE) всегда используем ai в корне проекта
     if not is_frozen():
-        current_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        current_dir = os.path.dirname(
+            os.path.dirname(os.path.abspath(__file__))
+        )
         ai_dir = os.path.join(current_dir, "ai")
         return ai_dir
 
@@ -198,7 +200,9 @@ class PerformanceLogger(AsyncLogger):
     """
 
     def __init__(
-        self, session_id: Optional[str] = None, enable_session_logging: bool = False
+        self,
+        session_id: Optional[str] = None,
+        enable_session_logging: bool = False,
     ):
         # Инициализация базового класса AsyncLogger
         super().__init__()
@@ -295,7 +299,9 @@ class PerformanceLogger(AsyncLogger):
 
         # Ограничение размера буфера для предотвращения утечки памяти
         if len(self.actions_log) > self.MAX_LOG_BUFFER_SIZE:
-            self.actions_log = self.actions_log[-self.MAX_LOG_BUFFER_SIZE // 2 :]
+            self.actions_log = self.actions_log[
+                -self.MAX_LOG_BUFFER_SIZE // 2 :
+            ]
 
         # Автосохранение каждые 100 действий
         if len(self.actions_log) % 100 == 0:
@@ -421,7 +427,9 @@ class PerformanceLogger(AsyncLogger):
         self.log_action(position_data)
 
     def log_trajectory_prediction(
-        self, predicted_trajectory: List[Dict], actual_result: Optional[Dict] = None
+        self,
+        predicted_trajectory: List[Dict],
+        actual_result: Optional[Dict] = None,
     ):
         """Логирует предсказание траектории."""
         trajectory_data = {
@@ -575,14 +583,14 @@ def stop_async_logging() -> None:
 # ============================================================================
 
 # Реэкспорт из оригинальных модулей (после удаления дубликатов)
-from ai.metrics.reaction_metrics import (
+from ..metrics.reaction_metrics import (
+    HUMAN_REACTION_TIME_AVG_MS,
+    HUMAN_REACTION_TIME_MAX_MS,
+    HUMAN_REACTION_TIME_MIN_MS,
     ReactionEvent,
     ReactionMetrics,
     ReactionTimeTracker,
     create_reaction_time_tracker,
-    HUMAN_REACTION_TIME_MIN_MS,
-    HUMAN_REACTION_TIME_AVG_MS,
-    HUMAN_REACTION_TIME_MAX_MS,
 )
 
 # Константы

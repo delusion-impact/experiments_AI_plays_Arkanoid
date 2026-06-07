@@ -2,9 +2,10 @@
 Тесты для модуля rotating_file_handler.py
 """
 
-import tempfile
-import os
 import logging
+import os
+import tempfile
+
 from ai.rotating_file_handler import RotatingLinesFileHandler
 
 

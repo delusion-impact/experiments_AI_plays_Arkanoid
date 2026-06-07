@@ -64,7 +64,9 @@ def draw_targeting_vectors(
     if pygame is None or screen is None:
         return
     landing_point = (int(landing_x), int(paddle_top_y))
-    pygame.draw.circle(screen, COLOR_DOT_LANDING, landing_point, VECTOR_DOT_RADIUS + 2)
+    pygame.draw.circle(
+        screen, COLOR_DOT_LANDING, landing_point, VECTOR_DOT_RADIUS + 2
+    )
 
     for brick in bricks:
         brick_cx = getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
@@ -73,9 +75,12 @@ def draw_targeting_vectors(
 
         is_target = False
         if target_brick is not None:
-            tcx = getattr(target_brick, "x", 0) + getattr(target_brick, "width", 60) / 2
+            tcx = (
+                getattr(target_brick, "x", 0)
+                + getattr(target_brick, "width", 60) / 2
+            )
             tcy = getattr(target_brick, "y", 0)
-            is_target = (abs(brick_cx - tcx) < 1 and abs(brick_cy - tcy) < 1)
+            is_target = abs(brick_cx - tcx) < 1 and abs(brick_cy - tcy) < 1
 
         color = COLOR_TARGET_BRICK if is_target else COLOR_BRICK_VECTOR
         width = 2 if is_target else 1

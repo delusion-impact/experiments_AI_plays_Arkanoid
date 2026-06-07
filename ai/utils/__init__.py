@@ -2,7 +2,7 @@
 AI utilities package.
 """
 
-from ai.utils.loggers import (
+from .loggers import (
     AsyncLogger,
     PerformanceLogger,
     get_async_logging_setup,

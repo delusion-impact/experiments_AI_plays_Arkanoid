@@ -5,7 +5,7 @@
 """
 
 import time
-from typing import Dict, Any
+from typing import Any, Dict
 
 from .ai_player_protocol import AIPlayerProtocol
 
@@ -41,7 +41,9 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
                         "x": self.current_game_state.paddle_position.x,
                         "y": self.current_game_state.paddle_position.y,
                     },
-                    "bricks_remaining": len(self.current_game_state.remaining_bricks),
+                    "bricks_remaining": len(
+                        self.current_game_state.remaining_bricks
+                    ),
                     "ball_speed": self.current_game_state.ball_speed,
                 },
                 "trajectory_prediction": self._get_current_trajectory_prediction(),
@@ -97,7 +99,9 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
                     )
                 # Пустой отскок — штрафуем стратегию: понижаем success и confidence
                 enhanced_result["success"] = False
-                enhanced_result["confidence"] = max(0.1, enhanced_result.get("confidence", 0.8) - 0.3)
+                enhanced_result["confidence"] = max(
+                    0.1, enhanced_result.get("confidence", 0.8) - 0.3
+                )
             else:
                 self.empty_bounce_tracker["consecutive_empty_bounces"] = 0
                 self.empty_bounce_tracker["ceiling_bounces"] = 0
@@ -118,7 +122,10 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
 
         self.learning_system.update_strategy(enhanced_result)
 
-        if hasattr(self, "_last_paddle_speed_multiplier") and self.current_game_state:
+        if (
+            hasattr(self, "_last_paddle_speed_multiplier")
+            and self.current_game_state
+        ):
             success_flag = action_result.get("success", False)
             ball_speed = self.current_game_state.ball_speed
             self.learning_system.update_paddle_speed_feedback(
@@ -130,7 +137,9 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
         self.performance_logger.log_action(enhanced_result)
         self._update_performance_metrics(action_result)
 
-    def _update_performance_metrics(self, action_result: Dict[str, Any]) -> None:
+    def _update_performance_metrics(
+        self, action_result: Dict[str, Any]
+    ) -> None:
         """Обновляет метрики производительности на основе результата действия."""
         success = action_result.get("success", False)
 
@@ -154,7 +163,9 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
                 if isinstance(bricks_value, int):
                     self.current_game_stats["bricks_destroyed"] += bricks_value
                 elif isinstance(bricks_value, list):
-                    self.current_game_stats["bricks_destroyed"] += len(bricks_value)
+                    self.current_game_stats["bricks_destroyed"] += len(
+                        bricks_value
+                    )
 
                 max_bricks = 50
                 if self.current_game_stats["bricks_destroyed"] > max_bricks:
@@ -163,4 +174,6 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
         self.current_game_stats["total_predictions"] += 1
 
         if "final_score" in action_result:
-            self.performance_metrics["total_score"] += action_result["final_score"]
+            self.performance_metrics["total_score"] += action_result[
+                "final_score"
+            ]

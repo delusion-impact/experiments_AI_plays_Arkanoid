@@ -103,7 +103,9 @@ class GameState:
         else:
             return "left"
 
-    def get_nearest_bricks(self, count: int = 5) -> List[Tuple[pygame.Rect, float]]:
+    def get_nearest_bricks(
+        self, count: int = 5
+    ) -> List[Tuple[pygame.Rect, float]]:
         """Возвращает ближайшие к мячу кубики с расстояниями"""
         distances = []
         for brick in self.remaining_bricks:
@@ -151,19 +153,25 @@ class GameState:
 
         return True
 
-    def get_paddle_intersection_point(self, paddle_y: float) -> Optional[Point]:
+    def get_paddle_intersection_point(
+        self, paddle_y: float
+    ) -> Optional[Point]:
         """Вычисляет точку пересечения траектории мяча с платформой"""
         if self.ball_velocity.y <= 0:  # Мяч не падает
             return None
 
         # Рассчитываем время до достижения платформы
-        time_to_paddle = (paddle_y - self.ball_position.y) / self.ball_velocity.y
+        time_to_paddle = (
+            paddle_y - self.ball_position.y
+        ) / self.ball_velocity.y
 
         if time_to_paddle <= 0:
             return None
 
         # Рассчитываем x-координату в точке пересечения
-        x_intersection = self.ball_position.x + self.ball_velocity.x * time_to_paddle
+        x_intersection = (
+            self.ball_position.x + self.ball_velocity.x * time_to_paddle
+        )
 
         return Point(x_intersection, paddle_y)
 
@@ -192,7 +200,9 @@ class GameState:
         return GameState(
             ball_position=Point(self.ball_position.x, self.ball_position.y),
             ball_velocity=Point(self.ball_velocity.x, self.ball_velocity.y),
-            paddle_position=Point(self.paddle_position.x, self.paddle_position.y),
+            paddle_position=Point(
+                self.paddle_position.x, self.paddle_position.y
+            ),
             paddle_width=self.paddle_width,
             remaining_bricks=[pygame.Rect(b) for b in self.remaining_bricks],
             game_score=self.game_score,
@@ -202,7 +212,9 @@ class GameState:
             paddle_velocity_x=self.paddle_velocity_x,
             last_action_result=self.last_action_result,
             predicted_trajectory=(
-                self.predicted_trajectory.copy() if self.predicted_trajectory else None
+                self.predicted_trajectory.copy()
+                if self.predicted_trajectory
+                else None
             ),
             optimal_paddle_position=self.optimal_paddle_position,
         )

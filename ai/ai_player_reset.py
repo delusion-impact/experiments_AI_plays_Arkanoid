@@ -8,8 +8,7 @@ import json
 import os
 import time
 
-from ai.ai_player_protocol import AIPlayerProtocol
-
+from .ai_player_protocol import AIPlayerProtocol
 from .exceptions import DataError, LearningError
 from .platform_utils import get_ai_directory
 
@@ -151,7 +150,9 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self.empty_bounce_tracker["consecutive_empty_bounces"] = 0
         self.empty_bounce_tracker["last_bounce_position"] = None
         self.empty_bounce_tracker["last_bounce_time"] = 0
-        self.empty_bounce_tracker["max_empty_bounces"] = self.config.max_empty_bounces
+        self.empty_bounce_tracker["max_empty_bounces"] = (
+            self.config.max_empty_bounces
+        )
         self.empty_bounce_tracker["bounce_history"] = []
         self.empty_bounce_tracker["ceiling_bounces"] = 0
         self.empty_bounce_tracker["hit_positions_history"] = []
@@ -171,7 +172,9 @@ class AIPlayerResetMixin(AIPlayerProtocol):
 
         # ✅ ИСПРАВЛЕНО: Начальная скорость мяча = 25 (из BALL_SPEED_DEFAULT)
         # При победе: +1, при проигрыше: -1, диапазон 1-30
-        initial_ball_speed = self.performance_metrics.get("current_ball_speed", 5)
+        initial_ball_speed = self.performance_metrics.get(
+            "current_ball_speed", 5
+        )
 
         # ✅ НИКОГДА НЕ СБРАСЫВАЕМ performance_metrics
         # ✅ ПОЛНОСТЬЮ УДАЛЕНО ВСЁ ЧТО ПЕРЕЗАПИСЫВАЕТ ЭТОТ СЛОВАРЬ
@@ -227,7 +230,8 @@ class AIPlayerResetMixin(AIPlayerProtocol):
 
         except (IOError, OSError) as e:
             self._logger.error(
-                f"Ошибка ввода-вывода при загрузке данных обучения: {e}", exc_info=True
+                f"Ошибка ввода-вывода при загрузке данных обучения: {e}",
+                exc_info=True,
             )
         except (TypeError, ValueError) as e:
             self._logger.error(
@@ -247,7 +251,9 @@ class AIPlayerResetMixin(AIPlayerProtocol):
             path = self._get_performance_metrics_path()
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8") as f:
-                json.dump(self.performance_metrics, f, ensure_ascii=False, indent=2)
+                json.dump(
+                    self.performance_metrics, f, ensure_ascii=False, indent=2
+                )
         except Exception as e:
             self._logger.error(f"Ошибка сохранения performance_metrics: {e}")
 
@@ -261,7 +267,9 @@ class AIPlayerResetMixin(AIPlayerProtocol):
                     for k, v in loaded.items():
                         if k in self.performance_metrics:
                             self.performance_metrics[k] = v
-                    self._logger.info(f"performance_metrics загружены: games={self.performance_metrics.get('game_session_counter')}")
+                    self._logger.info(
+                        f"performance_metrics загружены: games={self.performance_metrics.get('game_session_counter')}"
+                    )
         except Exception as e:
             self._logger.error(f"Ошибка загрузки performance_metrics: {e}")
 
@@ -288,9 +296,13 @@ class AIPlayerResetMixin(AIPlayerProtocol):
     ) -> None:
         try:
             if is_victory and game_duration > 0:
-                current_best = self.performance_metrics.get("best_time_50_bricks")
+                current_best = self.performance_metrics.get(
+                    "best_time_50_bricks"
+                )
                 if current_best is None or game_duration < current_best:
-                    self.performance_metrics["best_time_50_bricks"] = game_duration
+                    self.performance_metrics["best_time_50_bricks"] = (
+                        game_duration
+                    )
                     self._logger.info(
                         f"[NEW RECORD] Новое лучшее время: {game_duration:.1f}s"
                     )

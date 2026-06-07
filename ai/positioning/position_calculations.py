@@ -7,7 +7,7 @@ Module: position_calculations
 import math
 from typing import Optional
 
-from ai.game_state import GameState
+from ..game_state import GameState
 
 # Константы расчёта позиций
 PADDLE_HEIGHT: int = 15
@@ -66,7 +66,9 @@ def predict_landing_position(
     # что платформа уходила к левой стене (60px) вместо точки приземления (460px).
     # Теперь симулируем: подъём до потолка → отскок → спуск до платформы.
     if vel_y <= 0:
-        time_to_ceiling = (ball_y - ball_radius) / abs(vel_y) if ball_y > ball_radius else 0
+        time_to_ceiling = (
+            (ball_y - ball_radius) / abs(vel_y) if ball_y > ball_radius else 0
+        )
         ceiling_y = ball_radius
         ceiling_x = ball_x + vel_x * time_to_ceiling
         # Wall bounces during ascent
@@ -76,7 +78,11 @@ def predict_landing_position(
         while temp_remaining > 0.01 and abs(temp_vx) > VELOCITY_ZERO_THRESHOLD:
             temp_new_x = temp_x + temp_vx * temp_remaining
             if temp_new_x < ball_radius:
-                t_wall = (ball_radius - temp_x) / temp_vx if temp_vx < 0 else temp_remaining
+                t_wall = (
+                    (ball_radius - temp_x) / temp_vx
+                    if temp_vx < 0
+                    else temp_remaining
+                )
                 if 0 < t_wall < temp_remaining:
                     temp_x = ball_radius
                     temp_remaining -= t_wall
@@ -85,7 +91,11 @@ def predict_landing_position(
                     temp_x = temp_new_x
                     break
             elif temp_new_x > screen_width - ball_radius:
-                t_wall = (screen_width - ball_radius - temp_x) / temp_vx if temp_vx > 0 else temp_remaining
+                t_wall = (
+                    (screen_width - ball_radius - temp_x) / temp_vx
+                    if temp_vx > 0
+                    else temp_remaining
+                )
                 if 0 < t_wall < temp_remaining:
                     temp_x = screen_width - ball_radius
                     temp_remaining -= t_wall
@@ -132,7 +142,9 @@ def predict_landing_position(
 
         if new_x < min_center_x:
             time_to_wall = (
-                (min_center_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+                (min_center_x - current_x) / current_vel_x
+                if current_vel_x < 0
+                else 0
             )
             if time_to_wall > 0 and time_to_wall < remaining_time:
                 current_x = min_center_x
@@ -143,7 +155,9 @@ def predict_landing_position(
                 break
         elif new_x > max_center_x:
             time_to_wall = (
-                (max_center_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+                (max_center_x - current_x) / current_vel_x
+                if current_vel_x > 0
+                else 0
             )
             if time_to_wall > 0 and time_to_wall < remaining_time:
                 current_x = max_center_x
@@ -165,13 +179,15 @@ def predict_landing_position(
     if ball_speed >= BALL_SPEED_HIGH_THRESHOLD:
         center_x = screen_width / 2
         corrected_x = (
-            predicted_x + (center_x - predicted_x) * HIGH_SPEED_CORRECTION_FACTOR
+            predicted_x
+            + (center_x - predicted_x) * HIGH_SPEED_CORRECTION_FACTOR
         )
         predicted_x = max(min_x, min(max_x, corrected_x))
     elif ball_speed >= BALL_SPEED_MEDIUM_THRESHOLD:
         center_x = screen_width / 2
         corrected_x = (
-            predicted_x + (center_x - predicted_x) * MEDIUM_SPEED_CORRECTION_FACTOR
+            predicted_x
+            + (center_x - predicted_x) * MEDIUM_SPEED_CORRECTION_FACTOR
         )
         predicted_x = max(min_x, min(max_x, corrected_x))
 

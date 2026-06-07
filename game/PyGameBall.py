@@ -31,7 +31,9 @@ def _setup_console_encoding() -> None:
             import io
 
             # Check if stdout has buffer attribute (skip when running unbuffered)
-            if not hasattr(sys.stdout, 'buffer') or not hasattr(sys.stderr, 'buffer'):
+            if not hasattr(sys.stdout, "buffer") or not hasattr(
+                sys.stderr, "buffer"
+            ):
                 # Running in unbuffered mode, cannot wrap with TextIOWrapper
                 return
 
@@ -57,6 +59,7 @@ def _setup_console_encoding() -> None:
             except Exception:
                 pass  # Console encoding fallback failed — non-critical
 
+
 _setup_console_encoding()
 
 # Скрыть сообщение поддержки pygame ДО импорта pygame
@@ -73,38 +76,38 @@ if __name__ == "__main__":
     if project_root not in sys.path:
         sys.path.insert(0, project_root)
 
-from game.game_utils import suppress_pkg_resources_warnings
-from game.game_loop_initialization import (
-    initialize_pygame,
-    initialize_managers,
-    load_background_music,
-    initialize_game_objects,
-    initialize_game_variables,
-    create_ai_player_system,
-    start_background_music,
-    save_training_data_on_exit,
-    finalize_game_setup,
-    render_loading_message,
-)
-from game.game_loop_events import process_keyboard_events
-from game.game_loop_physics import (
-    position_ball_on_paddle,
-    process_ball_physics_and_collisions,
-    apply_restart_result,
-)
-from game.level_generator import generate_new_level
-from game.game_loop_rendering import (
-    render_game_frame,
-)
-from game.game_loop_ai import (
-    update_ai_logic,
+import threading
+import time
+from typing import Any, Dict, Tuple
+
+from .game_loop_ai import (
     initialize_ai_before_game_loop,
     process_paddle_control,
+    update_ai_logic,
 )
-
-import time
-import threading
-from typing import Any, Dict, Tuple
+from .game_loop_events import process_keyboard_events
+from .game_loop_initialization import (
+    create_ai_player_system,
+    finalize_game_setup,
+    initialize_game_objects,
+    initialize_game_variables,
+    initialize_managers,
+    initialize_pygame,
+    load_background_music,
+    render_loading_message,
+    save_training_data_on_exit,
+    start_background_music,
+)
+from .game_loop_physics import (
+    apply_restart_result,
+    position_ball_on_paddle,
+    process_ball_physics_and_collisions,
+)
+from .game_loop_rendering import (
+    render_game_frame,
+)
+from .game_utils import suppress_pkg_resources_warnings
+from .level_generator import generate_new_level
 
 
 class FreezeMonitor:
@@ -117,9 +120,15 @@ class FreezeMonitor:
         critical_threshold_ms: float = 500.0,
     ) -> None:
         self.logger = logger
-        self.freeze_threshold_ms = freeze_threshold_ms  # Порог предупреждения (ms)
-        self.critical_threshold_ms = critical_threshold_ms  # Критический порог (ms)
-        self._last_frame_time: Optional[float] = None  # Инициализируем None - первый кадр не проверяем
+        self.freeze_threshold_ms = (
+            freeze_threshold_ms  # Порог предупреждения (ms)
+        )
+        self.critical_threshold_ms = (
+            critical_threshold_ms  # Критический порог (ms)
+        )
+        self._last_frame_time: Optional[float] = (
+            None  # Инициализируем None - первый кадр не проверяем
+        )
         self._frame_times: list = []
         self._max_frame_times = 60  # Храним последние 60 замеров
         self._freeze_count = 0
@@ -129,16 +138,24 @@ class FreezeMonitor:
     def check_frame_time(self, frame_num: int) -> Dict[str, Any]:
         """Проверяет время кадра и возвращает статус"""
         current_time = time.perf_counter()
-        
+
         # ✅ ИСПРАВЛЕНИЕ: Пропускаем первый кадр — время включает всю инициализацию
         # (pygame, AI, логи), что гарантированно превышает порог, создавая ложный freeze
         if self._last_frame_time is None:
             self._last_frame_time = current_time
-            return {"elapsed_ms": 0.0, "is_freeze": False, "is_critical": False}
-        
+            return {
+                "elapsed_ms": 0.0,
+                "is_freeze": False,
+                "is_critical": False,
+            }
+
         elapsed_ms = (current_time - self._last_frame_time) * 1000.0
 
-        result = {"elapsed_ms": elapsed_ms, "is_freeze": False, "is_critical": False}
+        result = {
+            "elapsed_ms": elapsed_ms,
+            "is_freeze": False,
+            "is_critical": False,
+        }
 
         with self._lock:
             # Добавляем в историю
@@ -189,7 +206,8 @@ class FreezeMonitor:
 # Это гарантирует, что ВСЕ модули используют централизованную конфигурацию
 try:
     import logging
-    from ai.logging_config import setup_root_logger, get_logger
+
+    from ai.logging_config import get_logger, setup_root_logger
 
     setup_root_logger()
     # Создаем logger для PyGameBall
@@ -212,7 +230,7 @@ except (ImportError, ModuleNotFoundError):
 
     logging.basicConfig(
         level=logging.DEBUG,
-        format="%(asctime)s - %(name)s - %(level�vel)s - %(message)s",
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
     logger = logging.getLogger(__name__)
@@ -225,8 +243,7 @@ with suppress_pkg_resources_warnings():
 # as they are created by factory functions (initialize_managers, initialize_game_objects, etc.)
 
 
-from game.game_config import MAX_LIVES
-
+from .game_config import MAX_LIVES
 
 # Note: Rendering functions (draw_bricks, draw_hud, etc.) are not directly imported
 # as they are called through render_game_frame from game_loop_rendering
@@ -297,9 +314,14 @@ def _finalize_game_exit(
 
 
 def _process_user_flag_diagnostic(
-    ai_player: Any, ball: Any, paddle: Any,
-    score: int, lives_left: int, bricks: list,
-    frame_counter: int, logger: Any,
+    ai_player: Any,
+    ball: Any,
+    paddle: Any,
+    score: int,
+    lives_left: int,
+    bricks: list,
+    frame_counter: int,
+    logger: Any,
 ) -> None:
     """Обрабатывает флаг нежелательного поведения (Space) — диагностика траектории."""
     post_last_x = post_last_y = -1
@@ -307,9 +329,9 @@ def _process_user_flag_diagnostic(
     if ai_player is not None:
         try:
             has_traj = (
-                hasattr(ai_player, 'trajectory_predictor')
+                hasattr(ai_player, "trajectory_predictor")
                 and ai_player.trajectory_predictor is not None
-                and hasattr(ai_player, 'current_game_state')
+                and hasattr(ai_player, "current_game_state")
                 and ai_player.current_game_state is not None
             )
             if has_traj:
@@ -318,9 +340,13 @@ def _process_user_flag_diagnostic(
                 gs_ball_y = int(gs.ball_position.y)
                 gs_paddle_x = int(gs.paddle_position.x)
                 predictor = ai_player.trajectory_predictor
-                traj = predictor.get_optimized_trajectory(gs, max_relevant_points=2000)
+                traj = predictor.get_optimized_trajectory(
+                    gs, max_relevant_points=2000
+                )
                 if traj:
-                    inter = predictor.predict_paddle_intersection(gs, gs.paddle_position.y)
+                    inter = predictor.predict_paddle_intersection(
+                        gs, gs.paddle_position.y
+                    )
                     paddle_top_y = (
                         inter.y
                         if inter is not None and hasattr(inter, "y")
@@ -331,19 +357,27 @@ def _process_user_flag_diagnostic(
                             gs, inter.x
                         )
                         from ai.game_state import Point as GSPt
+
                         bp = GSPt(inter.x, paddle_top_y)
                         post_traj = predictor.predict_after_bounce_trajectory(
-                            gs, bp, inter.x,
+                            gs,
+                            bp,
+                            inter.x,
                             paddle_center_x=predicted_cx,
                         )
                         if post_traj:
-                            mi = min(range(len(post_traj)), key=lambda j: post_traj[j].y)
-                            post_traj = post_traj[:mi + 1]
+                            mi = min(
+                                range(len(post_traj)),
+                                key=lambda j: post_traj[j].y,
+                            )
+                            post_traj = post_traj[: mi + 1]
                             last = post_traj[-1]
                             post_last_x = int(last.x)
                             post_last_y = int(last.y)
         except Exception:
-            logger.debug("[FREEZE] Trajectory diagnostic failed in user flag handler")
+            logger.debug(
+                "[FREEZE] Trajectory diagnostic failed in user flag handler"
+            )
 
     int_x_val = inter.x if inter is not None and hasattr(inter, "x") else -1
     offset_ratio = (
@@ -370,24 +404,46 @@ def _process_user_flag_diagnostic(
             ai_player._logger.warning(msg)
         if hasattr(ai_player, "performance_logger"):
             ai_player.performance_logger.log_ball_paddle_positions(
-                ball.rect.centerx, ball.rect.centery,
-                ball.vel_x, ball.vel_y,
-                paddle.rect.x, paddle.rect.y,
-                paddle.rect.width, paddle.rect.height,
+                ball.rect.centerx,
+                ball.rect.centery,
+                ball.vel_x,
+                ball.vel_y,
+                paddle.rect.x,
+                paddle.rect.y,
+                paddle.rect.width,
+                paddle.rect.height,
                 "USER_FLAG_UNDESIRABLE_BEHAVIOR",
             )
 
 
 def _process_physics_and_ai(
-    ball: Any, paddle: Any, bricks: list,
-    score: int, lives_left: int, game_over: bool, game_started: bool,
-    game_start_time: float, frame_counter: int,
-    training_mode: bool, ai_player: Any,
-    logger: Any, settings_manager: Any, training_rounds: int,
+    ball: Any,
+    paddle: Any,
+    bricks: list,
+    score: int,
+    lives_left: int,
+    game_over: bool,
+    game_started: bool,
+    game_start_time: float,
+    frame_counter: int,
+    training_mode: bool,
+    ai_player: Any,
+    logger: Any,
+    settings_manager: Any,
+    training_rounds: int,
 ) -> Tuple[
-    bool,        # is_restart — True when restart (victory/loss) happened this frame
-    bool,        # should_exit
-    Any, Any, list, int, int, bool, bool, float, Any, int,  # new state
+    bool,  # is_restart — True when restart (victory/loss) happened this frame
+    bool,  # should_exit
+    Any,
+    Any,
+    list,
+    int,
+    int,
+    bool,
+    bool,
+    float,
+    Any,
+    int,  # new state
 ]:
     """Обрабатывает физику мяча, столкновения, рестарты и AI.
 
@@ -396,22 +452,57 @@ def _process_physics_and_ai(
          game_over, game_started, game_start_time, ai_player, training_rounds)
     """
     if not game_started:
-        return (False, False, paddle, ball, bricks, score, lives_left,
-                game_over, game_started, game_start_time, ai_player, training_rounds)
+        return (
+            False,
+            False,
+            paddle,
+            ball,
+            bricks,
+            score,
+            lives_left,
+            game_over,
+            game_started,
+            game_start_time,
+            ai_player,
+            training_rounds,
+        )
 
     logger.debug(
         f"[MAIN LOOP] Перед process_ball_physics_and_collisions: "
         f"training_rounds={training_rounds} (type={type(training_rounds)})"
     )
     physics_result = process_ball_physics_and_collisions(
-        ball, paddle, bricks, score, lives_left, game_over, game_started,
-        game_start_time, frame_counter, training_mode, ai_player,
-        logger, settings_manager, training_rounds,
+        ball,
+        paddle,
+        bricks,
+        score,
+        lives_left,
+        game_over,
+        game_started,
+        game_start_time,
+        frame_counter,
+        training_mode,
+        ai_player,
+        logger,
+        settings_manager,
+        training_rounds,
     )
 
     if physics_result[0]:  # should_exit
-        return (False, True, paddle, ball, bricks, score, lives_left,
-                game_over, game_started, game_start_time, ai_player, training_rounds)
+        return (
+            False,
+            True,
+            paddle,
+            ball,
+            bricks,
+            score,
+            lives_left,
+            game_over,
+            game_started,
+            game_start_time,
+            ai_player,
+            training_rounds,
+        )
 
     new_paddle = physics_result[1]
     if new_paddle is not None:
@@ -419,8 +510,15 @@ def _process_physics_and_ai(
         restart_params = list(physics_result[1:10])
         restart_params[2] = processed_bricks
         restart_params = tuple(restart_params) + (
-            paddle, ball, bricks, score, lives_left,
-            game_over, game_started, game_start_time, ai_player,
+            paddle,
+            ball,
+            bricks,
+            score,
+            lives_left,
+            game_over,
+            game_started,
+            game_start_time,
+            ai_player,
         )
         result = apply_restart_result(*restart_params)
         new_training_rounds = physics_result[10]
@@ -431,22 +529,53 @@ def _process_physics_and_ai(
     # AI update AFTER physics (fixes T-1 frame delay)
     if training_mode:
         if ai_player is None:
-            logger.error("[CRITICAL ERROR] ai_player is None in training mode! Recreating...")
+            logger.error(
+                "[CRITICAL ERROR] ai_player is None in training mode! Recreating..."
+            )
             ai_player = create_ai_player_system(logger)
             if ai_player is None:
-                raise RuntimeError("Failed to create AIPlayer in training mode")
+                raise RuntimeError(
+                    "Failed to create AIPlayer in training mode"
+                )
         update_ai_logic(
-            ai_player, ball, paddle, bricks, score, lives_left,
-            game_start_time, frame_counter, training_mode, settings_manager, logger,
+            ai_player,
+            ball,
+            paddle,
+            bricks,
+            score,
+            lives_left,
+            game_start_time,
+            frame_counter,
+            training_mode,
+            settings_manager,
+            logger,
         )
 
     score = physics_result[4] if physics_result[4] is not None else score
-    lives_left = physics_result[5] if physics_result[5] is not None else lives_left
-    game_over = physics_result[6] if physics_result[6] is not None else game_over
-    game_started = physics_result[7] if physics_result[7] is not None else game_started
+    lives_left = (
+        physics_result[5] if physics_result[5] is not None else lives_left
+    )
+    game_over = (
+        physics_result[6] if physics_result[6] is not None else game_over
+    )
+    game_started = (
+        physics_result[7] if physics_result[7] is not None else game_started
+    )
 
-    return (False, False, paddle, ball, bricks, score, lives_left,
-            game_over, game_started, game_start_time, ai_player, training_rounds)
+    return (
+        False,
+        False,
+        paddle,
+        ball,
+        bricks,
+        score,
+        lives_left,
+        game_over,
+        game_started,
+        game_start_time,
+        ai_player,
+        training_rounds,
+    )
 
 
 def _initialize_game_environment(
@@ -490,22 +619,39 @@ def _initialize_game_environment(
     game_start_time = time.time()
 
     game_started = True
-    render_loading_message(screen, "Настройка AI-игрока (загрузка библиотек)...", font)
+    render_loading_message(
+        screen, "Настройка AI-игрока (загрузка библиотек)...", font
+    )
     if training_mode and ai_player is not None:
         try:
             from ai.lazy_learning_system import get_lazy_learning_system
+
             get_lazy_learning_system()
         except Exception:
-            logger.debug("[AI DEBUG] Lazy learning system preload failed (non-critical)")
+            logger.debug(
+                "[AI DEBUG] Lazy learning system preload failed (non-critical)"
+            )
 
     finalize_game_setup(
-        ball, paddle, training_mode, ai_player, settings_manager, logger, game_start_time,
+        ball,
+        paddle,
+        training_mode,
+        ai_player,
+        settings_manager,
+        logger,
+        game_start_time,
     )
 
     frame_counter = 0
     if training_mode and ai_player is not None:
         initialize_ai_before_game_loop(
-            ai_player, ball, paddle, bricks, score, game_start_time, logger,
+            ai_player,
+            ball,
+            paddle,
+            bricks,
+            score,
+            game_start_time,
+            logger,
         )
 
     logger.debug(
@@ -517,17 +663,53 @@ def _initialize_game_environment(
     )
     logger.info("[FREEZE_MONITOR] Мониторинг зависаний инициализирован")
 
-    return (screen, clock, font, big_font, settings_manager, score, lives_left,
-            game_over, game_started, running, sound_enabled, training_mode,
-            training_rounds, ai_player, paddle, ball, bricks, game_start_time,
-            frame_counter, freeze_monitor)
+    return (
+        screen,
+        clock,
+        font,
+        big_font,
+        settings_manager,
+        score,
+        lives_left,
+        game_over,
+        game_started,
+        running,
+        sound_enabled,
+        training_mode,
+        training_rounds,
+        ai_player,
+        paddle,
+        ball,
+        bricks,
+        game_start_time,
+        frame_counter,
+        freeze_monitor,
+    )
 
 
 def main() -> None:
-    (screen, clock, font, big_font, settings_manager, score, lives_left,
-     game_over, game_started, running, sound_enabled, training_mode,
-     training_rounds, ai_player, paddle, ball, bricks, game_start_time,
-     frame_counter, freeze_monitor) = _initialize_game_environment(logger)
+    (
+        screen,
+        clock,
+        font,
+        big_font,
+        settings_manager,
+        score,
+        lives_left,
+        game_over,
+        game_started,
+        running,
+        sound_enabled,
+        training_mode,
+        training_rounds,
+        ai_player,
+        paddle,
+        ball,
+        bricks,
+        game_start_time,
+        frame_counter,
+        freeze_monitor,
+    ) = _initialize_game_environment(logger)
 
     while running:
         frame_counter += 1
@@ -542,7 +724,9 @@ def main() -> None:
 
         # Обработка событий
         events = pygame.event.get()
-        running, exit_game, toggle_music, user_flag_undesirable = process_keyboard_events(events)
+        running, exit_game, toggle_music, user_flag_undesirable = (
+            process_keyboard_events(events)
+        )
 
         if toggle_music:
             if pygame.mixer.music.get_busy():
@@ -555,7 +739,16 @@ def main() -> None:
             return
 
         if user_flag_undesirable:
-            _process_user_flag_diagnostic(ai_player, ball, paddle, score, lives_left, bricks, frame_counter, logger)
+            _process_user_flag_diagnostic(
+                ai_player,
+                ball,
+                paddle,
+                score,
+                lives_left,
+                bricks,
+                frame_counter,
+                logger,
+            )
 
         if frame_counter <= 3:
             logger.debug(
@@ -567,14 +760,38 @@ def main() -> None:
 
         if not game_over:
             if frame_counter <= 3:
-                logger.debug(f"[AI DEBUG] В блоке if not game_over, обновляем состояние игры")
+                logger.debug(
+                    f"[AI DEBUG] В блоке if not game_over, обновляем состояние игры"
+                )
 
-            (is_restart, should_exit, paddle, ball, bricks, score, lives_left,
-             game_over, game_started, game_start_time, ai_player,
-             training_rounds) = _process_physics_and_ai(
-                ball, paddle, bricks, score, lives_left, game_over, game_started,
-                game_start_time, frame_counter, training_mode, ai_player,
-                logger, settings_manager, training_rounds,
+            (
+                is_restart,
+                should_exit,
+                paddle,
+                ball,
+                bricks,
+                score,
+                lives_left,
+                game_over,
+                game_started,
+                game_start_time,
+                ai_player,
+                training_rounds,
+            ) = _process_physics_and_ai(
+                ball,
+                paddle,
+                bricks,
+                score,
+                lives_left,
+                game_over,
+                game_started,
+                game_start_time,
+                frame_counter,
+                training_mode,
+                ai_player,
+                logger,
+                settings_manager,
+                training_rounds,
             )
 
             if is_restart:
@@ -586,13 +803,28 @@ def main() -> None:
 
             # Обрабатываем управление платформой всегда, независимо от game_started
             prev_paddle_cx = paddle.rect.centerx
-            process_paddle_control(paddle, training_mode, ai_player, ball, frame_counter, logger)
+            process_paddle_control(
+                paddle, training_mode, ai_player, ball, frame_counter, logger
+            )
             paddle._velocity_x = paddle.rect.centerx - prev_paddle_cx
 
         # Отрисовка игры
         render_game_frame(
-            screen, ball, paddle, bricks, score, lives_left, font, big_font, clock,
-            frame_counter, game_started, training_mode, training_rounds, ai_player, logger,
+            screen,
+            ball,
+            paddle,
+            bricks,
+            score,
+            lives_left,
+            font,
+            big_font,
+            clock,
+            frame_counter,
+            game_started,
+            training_mode,
+            training_rounds,
+            ai_player,
+            logger,
         )
 
         # Проверка зависаний

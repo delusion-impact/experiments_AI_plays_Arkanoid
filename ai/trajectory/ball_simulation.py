@@ -8,7 +8,7 @@ import logging
 import math
 from typing import Any, Dict, List, Optional, Tuple
 
-from ai.game_state import GameState, Point
+from ..game_state import GameState, Point
 
 _sim_logger = logging.getLogger("trajectory_sim")
 
@@ -23,7 +23,10 @@ DEFAULT_BRICK_HEIGHT: int = 20
 
 
 def simulate_ball_trajectory(
-    game_state: GameState, max_points: int, screen_width: int, screen_height: int,
+    game_state: GameState,
+    max_points: int,
+    screen_width: int,
+    screen_height: int,
 ) -> List[Point]:
     trajectory = []
     sim_ball = Point(game_state.ball_position.x, game_state.ball_position.y)
@@ -41,8 +44,15 @@ def simulate_ball_trajectory(
     _sim_logger.debug(
         "[SIM START] ball=(%.0f,%.0f) vel=(%.0f,%.0f) paddle=(%.0f,%.0f) "
         "paddle_vel_x=%.1f bricks=%d ball_speed=%d",
-        sim_ball.x, sim_ball.y, sim_vel.x, sim_vel.y,
-        paddle_x, paddle_y, paddle_vel_x, len(sim_bricks), ball_speed,
+        sim_ball.x,
+        sim_ball.y,
+        sim_vel.x,
+        sim_vel.y,
+        paddle_x,
+        paddle_y,
+        paddle_vel_x,
+        len(sim_bricks),
+        ball_speed,
     )
 
     for step_idx in range(max_points):
@@ -51,7 +61,9 @@ def simulate_ball_trajectory(
         next_x = sim_ball.x + sim_vel.x
         next_y = sim_ball.y + sim_vel.y
 
-        next_x, sim_vel.x = _handle_wall_bounce_x(next_x, sim_vel.x, screen_width)
+        next_x, sim_vel.x = _handle_wall_bounce_x(
+            next_x, sim_vel.x, screen_width
+        )
         next_y, sim_vel.y = _handle_wall_bounce_y(next_y, sim_vel.y)
 
         paddle_x_est = paddle_x + paddle_vel_x * step_idx / 60
@@ -59,16 +71,28 @@ def simulate_ball_trajectory(
         current_bricks_count = len(sim_bricks)
 
         hit, next_x, next_y, sim_vel = _handle_paddle_collision(
-            next_x, next_y, sim_vel, paddle_x_est, paddle_y, paddle_width,
-            screen_width, ball_speed, current_bricks_count,
+            next_x,
+            next_y,
+            sim_vel,
+            paddle_x_est,
+            paddle_y,
+            paddle_width,
+            screen_width,
+            ball_speed,
+            current_bricks_count,
             last_vel_x=last_vel_x,
         )
         if hit:
             _sim_logger.debug(
                 "[SIM BOUNCE] step=%d pos=(%.0f,%.0f) vel=(%.0f,%.0f) "
                 "paddle_x_est=%.0f bricks_left=%d",
-                step_idx, next_x, next_y, sim_vel.x, sim_vel.y,
-                paddle_x_est, current_bricks_count,
+                step_idx,
+                next_x,
+                next_y,
+                sim_vel.x,
+                sim_vel.y,
+                paddle_x_est,
+                current_bricks_count,
             )
 
         bricks_before = len(sim_bricks)
@@ -78,7 +102,11 @@ def simulate_ball_trajectory(
         if len(sim_bricks) < bricks_before:
             _sim_logger.debug(
                 "[SIM BRICK HIT] step=%d pos=(%.0f,%.0f) vel=(%.0f,%.0f) bricks_left=%d",
-                step_idx, next_x, next_y, sim_vel.x, sim_vel.y,
+                step_idx,
+                next_x,
+                next_y,
+                sim_vel.x,
+                sim_vel.y,
                 len(sim_bricks),
             )
 
@@ -87,7 +115,11 @@ def simulate_ball_trajectory(
         if next_y >= screen_height:
             _sim_logger.debug(
                 "[SIM LOST] step=%d pos=(%.0f,%.0f) vel=(%.0f,%.0f) traj_len=%d",
-                step_idx, next_x, next_y, sim_vel.x, sim_vel.y,
+                step_idx,
+                next_x,
+                next_y,
+                sim_vel.x,
+                sim_vel.y,
                 len(trajectory),
             )
             break
@@ -258,7 +290,10 @@ def _handle_wall_bounce_y(pos_y: float, vel_y: float) -> Tuple[float, float]:
 
 
 def _handle_brick_collisions(
-    next_x: float, next_y: float, sim_bricks: List[Dict[str, Any]], vel_y: float
+    next_x: float,
+    next_y: float,
+    sim_bricks: List[Dict[str, Any]],
+    vel_y: float,
 ) -> Tuple[List[Dict[str, Any]], float]:
     """Обработать столкновения мяча с блоками"""
     if not sim_bricks:
@@ -287,7 +322,11 @@ def _handle_brick_collisions(
             if center_in_brick or distance_to_brick <= BALL_RADIUS:
                 _sim_logger.debug(
                     "[SIM BRICK HIT] pos=(%.0f,%.0f) vel_y=%.0f->%.0f bricks_left=%d",
-                    next_x, next_y, vel_y, -vel_y, len(sim_bricks) - 1,
+                    next_x,
+                    next_y,
+                    vel_y,
+                    -vel_y,
+                    len(sim_bricks) - 1,
                 )
                 vel_y *= -1
                 sim_bricks.remove(brick_data)
@@ -297,9 +336,15 @@ def _handle_brick_collisions(
 
 
 def _handle_paddle_collision(
-    next_x: float, next_y: float, sim_vel: Point,
-    paddle_x: float, paddle_y: float, paddle_width: int, screen_width: int,
-    ball_speed: int = 5, bricks_count: int = 50,
+    next_x: float,
+    next_y: float,
+    sim_vel: Point,
+    paddle_x: float,
+    paddle_y: float,
+    paddle_width: int,
+    screen_width: int,
+    ball_speed: int = 5,
+    bricks_count: int = 50,
     last_vel_x: int = 0,
 ) -> Tuple[bool, float, float, Point]:
     if sim_vel.y <= 0:
@@ -321,13 +366,19 @@ def _handle_paddle_collision(
 
     edge_tolerance = 8
 
-    if paddle_rect_left - edge_tolerance <= next_x <= paddle_rect_right + edge_tolerance:
+    if (
+        paddle_rect_left - edge_tolerance
+        <= next_x
+        <= paddle_rect_right + edge_tolerance
+    ):
         paddle_center = paddle_x
         relative_offset = (next_x - paddle_center) / (paddle_width / 2)
         relative_offset = max(-0.88, min(0.88, relative_offset))
 
         abs_offset = abs(relative_offset)
-        k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K)
+        k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (
+            PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K
+        )
         direction = 1 if relative_offset >= 0 else -1
         sim_vel.x = direction * max(1, int(ball_speed * k))
 
@@ -335,11 +386,19 @@ def _handle_paddle_collision(
         min_horizontal_speed = max(1, int(ball_speed * 0.08))
         if abs(sim_vel.x) < min_horizontal_speed:
             should_go_right = relative_offset >= 0
-            sim_vel.x = min_horizontal_speed if should_go_right else -min_horizontal_speed
+            sim_vel.x = (
+                min_horizontal_speed
+                if should_go_right
+                else -min_horizontal_speed
+            )
 
         if abs(last_vel_x) <= 1 and abs(sim_vel.x) <= 1:
             should_go_right = relative_offset >= 0
-            sim_vel.x = min_horizontal_speed if should_go_right else -min_horizontal_speed
+            sim_vel.x = (
+                min_horizontal_speed
+                if should_go_right
+                else -min_horizontal_speed
+            )
 
         sim_vel.x = max(-ball_speed, min(ball_speed, sim_vel.x))
 

@@ -3,23 +3,24 @@ Module: game_state_restart_helpers
 Вспомогательные функции для перезапуска игры.
 """
 
+import math
 import sys
 import time
-from typing import Tuple, Any, Optional
+from typing import Any, Optional, Tuple
 
 try:
-    from ..game_models import Ball, Paddle
     from ..game_config import (
         MAX_LIVES,
         RANDOM_BALL_START_DIRECTION,
     )
+    from ..game_models import Ball, Paddle
     from ..game_utils import build_bricks, set_random_ball_angle
 except ImportError:
-    from game.game_models import Ball, Paddle
     from game.game_config import (
         MAX_LIVES,
         RANDOM_BALL_START_DIRECTION,
     )
+    from game.game_models import Ball, Paddle
     from game.game_utils import build_bricks, set_random_ball_angle
 
 
@@ -52,7 +53,11 @@ def create_new_game_objects(
         except ImportError:
             ENABLE_LEVEL_GENERATION = False
 
-    if is_victory and ENABLE_LEVEL_GENERATION and generate_new_level is not None:
+    if (
+        is_victory
+        and ENABLE_LEVEL_GENERATION
+        and generate_new_level is not None
+    ):
         new_bricks = generate_new_level()
         print(f"[LEVEL GEN] {len(new_bricks)}")
     else:
@@ -68,19 +73,29 @@ def create_new_game_objects(
 
 
 def finalize_game_restart(
-    ai_player: Any, new_paddle: Paddle, new_ball: Ball, new_bricks: list, is_victory: bool
+    ai_player: Any,
+    new_paddle: Paddle,
+    new_ball: Ball,
+    new_bricks: list,
+    is_victory: bool,
 ) -> float:
     """Финализирует перезапуск игры, обновляет состояние AI и логирует событие."""
     new_game_start_time = time.time()
 
-    ai_player.update_game_state(new_ball, new_paddle, new_bricks, 0, int(new_game_start_time))
+    ai_player.update_game_state(
+        new_ball, new_paddle, new_bricks, 0, int(new_game_start_time)
+    )
 
     if not getattr(sys, "frozen", False):
         restart_type = "ПОБЕДА" if is_victory else "ПОРАЖЕНИЕ"
         direction_info = "рандом" if RANDOM_BALL_START_DIRECTION else "фикс"
-        angle_degrees = int(math.degrees(math.atan2(new_ball.vel_x, -new_ball.vel_y)))
+        angle_degrees = int(
+            math.degrees(math.atan2(new_ball.vel_x, -new_ball.vel_y))
+        )
         direction_text = (
-            "влево" if new_ball.vel_x < 0 else "вправо" if new_ball.vel_x > 0 else "прямо"
+            "влево"
+            if new_ball.vel_x < 0
+            else "вправо" if new_ball.vel_x > 0 else "прямо"
         )
 
         print(f"[GAME RESTART] {restart_type}!")
@@ -103,6 +118,8 @@ def finalize_game_restart(
     )
 
     if ai_player.current_game_state:
-        ai_player.performance_logger.log_game_start(ai_player.current_game_state)
+        ai_player.performance_logger.log_game_start(
+            ai_player.current_game_state
+        )
 
     return new_game_start_time

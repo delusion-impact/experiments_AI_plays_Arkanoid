@@ -3,7 +3,14 @@
 """
 
 import pytest
-from ai.config import AIConfig, GameZones, PaddleConfig, BrickConfig, BallConfig
+
+from ai.config import (
+    AIConfig,
+    BallConfig,
+    BrickConfig,
+    GameZones,
+    PaddleConfig,
+)
 
 
 class TestGameZones:
@@ -93,5 +100,7 @@ class TestAIConfig:
     def test_ai_config_immutability(self):
         """Тест неизменяемости конфигурации (frozen dataclass)."""
         config = AIConfig()
-        with pytest.raises(Exception):  # frozen dataclass не позволяет изменять поля
+        with pytest.raises(
+            Exception
+        ):  # frozen dataclass не позволяет изменять поля
             config.debug_log_interval = 200

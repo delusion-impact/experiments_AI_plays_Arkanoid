@@ -2,8 +2,10 @@
 Тесты для модуля ai_player_init.py
 """
 
-import pytest
 from unittest.mock import patch
+
+import pytest
+
 from ai.ai_player_init import AIPlayerInitMixin
 
 
@@ -55,16 +57,31 @@ class TestAIPlayerInitMixin:
         """Тест получения булевого значения из переменной окружения."""
         # _get_env_bool - это статический метод
         with patch("os.getenv", return_value="true"):
-            assert AIPlayerInitMixin._get_env_bool("TEST_KEY", default=False) is True
+            assert (
+                AIPlayerInitMixin._get_env_bool("TEST_KEY", default=False)
+                is True
+            )
 
         with patch("os.getenv", return_value="1"):
-            assert AIPlayerInitMixin._get_env_bool("TEST_KEY", default=False) is True
+            assert (
+                AIPlayerInitMixin._get_env_bool("TEST_KEY", default=False)
+                is True
+            )
 
         with patch("os.getenv", return_value="false"):
-            assert AIPlayerInitMixin._get_env_bool("TEST_KEY", default=True) is False
+            assert (
+                AIPlayerInitMixin._get_env_bool("TEST_KEY", default=True)
+                is False
+            )
 
         with patch("os.getenv", return_value=""):
-            assert AIPlayerInitMixin._get_env_bool("TEST_KEY", default=True) is True
+            assert (
+                AIPlayerInitMixin._get_env_bool("TEST_KEY", default=True)
+                is True
+            )
 
         with patch("os.getenv", return_value=None):
-            assert AIPlayerInitMixin._get_env_bool("TEST_KEY", default=False) is False
+            assert (
+                AIPlayerInitMixin._get_env_bool("TEST_KEY", default=False)
+                is False
+            )

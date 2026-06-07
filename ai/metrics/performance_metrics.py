@@ -103,7 +103,9 @@ def calculate_performance_score(
         ideal_reaction = human_avg_reaction_ms / speed_factor
 
         if reaction_time_ms > ideal_reaction:
-            penalty = ((reaction_time_ms - ideal_reaction) / ideal_reaction) * 30
+            penalty = (
+                (reaction_time_ms - ideal_reaction) / ideal_reaction
+            ) * 30
             score -= min(penalty, 30.0)
 
     # Штраф за неудачный перехват
@@ -147,7 +149,9 @@ def compare_to_human(reaction_time_ms: float) -> dict:
     human_avg = 250  # Обычный человек
     human_max = 400  # Медленный человек
 
-    relative_to_avg = human_avg / reaction_time_ms if reaction_time_ms > 0 else 0
+    relative_to_avg = (
+        human_avg / reaction_time_ms if reaction_time_ms > 0 else 0
+    )
 
     if reaction_time_ms <= human_min:
         category = "спортсмен"
@@ -208,7 +212,9 @@ class PerformanceAnalyzer:
         """Возвращает среднее время реакции за все игры."""
         if not self._games_reaction_times:
             return 0.0
-        return sum(self._games_reaction_times) / len(self._games_reaction_times)
+        return sum(self._games_reaction_times) / len(
+            self._games_reaction_times
+        )
 
     def get_trend(self) -> str:
         """

@@ -3,39 +3,39 @@
 """
 
 from game.game_config import (
-    SCREEN_WIDTH,
-    SCREEN_HEIGHT,
-    FPS,
-    PADDLE_WIDTH,
-    PADDLE_HEIGHT,
-    PADDLE_SPEED,
+    BACKGROUND_COLOR,
     BALL_SIZE,
     BALL_SPEED_DEFAULT,
-    BRICK_ROWS,
-    BRICK_COLS,
-    BRICK_WIDTH,
-    BRICK_HEIGHT,
-    BRICK_PADDING,
-    BRICK_OFFSET_TOP,
-    MAX_LIVES,
-    SEPARATION_ZONE_TOP,
-    SEPARATION_ZONE_BOTTOM,
-    BRICK_COLORS,
-    BACKGROUND_COLOR,
+    BIG_FONT_SIZE,
     BRICK_BORDER_COLOR,
-    TEXT_COLOR,
+    BRICK_COLORS,
+    BRICK_COLS,
+    BRICK_HEIGHT,
+    BRICK_OFFSET_TOP,
+    BRICK_PADDING,
+    BRICK_ROWS,
+    BRICK_WIDTH,
+    DIRTY_RECT_BUFFER,
     FONT_NAME,
     FONT_SIZE,
-    BIG_FONT_SIZE,
-    MONO_FONT_SIZE,
+    FPS,
+    MAX_LIVES,
     MONO_FONT_NAMES,
-    SOUND_DEFAULT_VOLUME,
+    MONO_FONT_SIZE,
     MUSIC_DEFAULT_VOLUME,
-    PADDLE_SOUND_FREQUENCY,
+    PADDLE_HEIGHT,
     PADDLE_SOUND_DURATION,
+    PADDLE_SOUND_FREQUENCY,
     PADDLE_SOUND_VOLUME,
+    PADDLE_SPEED,
+    PADDLE_WIDTH,
+    SCREEN_HEIGHT,
+    SCREEN_WIDTH,
+    SEPARATION_ZONE_BOTTOM,
+    SEPARATION_ZONE_TOP,
+    SOUND_DEFAULT_VOLUME,
+    TEXT_COLOR,
     USE_DIRTY_RECTS,
-    DIRTY_RECT_BUFFER,
 )
 
 
@@ -79,7 +79,8 @@ class TestGameConfig:
         """Тест цветов."""
         assert len(BRICK_COLORS) == 5
         assert all(
-            isinstance(color, tuple) and len(color) == 3 for color in BRICK_COLORS
+            isinstance(color, tuple) and len(color) == 3
+            for color in BRICK_COLORS
         )
         assert isinstance(BACKGROUND_COLOR, tuple)
         assert len(BACKGROUND_COLOR) == 3

@@ -49,7 +49,11 @@ class RotatingLinesFileHandler(logging.FileHandler):
 
         # Инициализируем базовый FileHandler
         super().__init__(
-            current_filename, mode=mode, encoding=encoding, delay=delay, errors=errors
+            current_filename,
+            mode=mode,
+            encoding=encoding,
+            delay=delay,
+            errors=errors,
         )
 
     def _get_current_filename(self) -> str:

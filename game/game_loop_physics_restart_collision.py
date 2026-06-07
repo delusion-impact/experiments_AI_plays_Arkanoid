@@ -14,23 +14,26 @@ import random
 import sys
 import threading
 import time
-from typing import Tuple, Optional, Any
+from typing import Any, Optional, Tuple
 
+from ai.ai_player import AIPlayer
+
+from . import game_state
 from .game_config import (
+    BALL_SIZE,
+    BALL_SPEED_DEFAULT,
+    BALL_SPEED_MAX,
+    BALL_SPEED_MIN,
+    BALL_SPEED_REDUCTION_ON_LOSS,
     BRICK_COLS,
     BRICK_ROWS,
     MAX_LIVES,
-    BALL_SPEED_MAX,
-    BALL_SPEED_DEFAULT,
-    BALL_SPEED_MIN,
-    BALL_SPEED_REDUCTION_ON_LOSS,
     RANDOM_BALL_START_DIRECTION,
-    BALL_SIZE,
 )
 from .game_models import Ball, Paddle
 from .game_utils import build_bricks
-from ai.ai_player import AIPlayer
-from . import game_state
+
+
 def handle_paddle_side_collision(
     ball: Ball,
     paddle: Paddle,
@@ -174,6 +177,8 @@ def handle_paddle_side_collision(
                 None,
                 None,
             )
+
+
 def handle_all_lives_lost_after_ball_loss(
     ball: Ball,
     paddle: Paddle,
@@ -233,9 +238,7 @@ def handle_all_lives_lost_after_ball_loss(
     # КРИТИЧНО: Логируем окончание жизней
     if training_mode:
         if not getattr(sys, "frozen", False):
-            print(
-                f"[GAME END] Все жизни потрачены. Игра перезапускается."
-            )
+            print(f"[GAME END] Все жизни потрачены. Игра перезапускается.")
     new_game_over = True
     # Рассчитываем время игры и сохраняем результат
     game_time_seconds = int(time.time() - game_start_time)
@@ -243,7 +246,7 @@ def handle_all_lives_lost_after_ball_loss(
     # ⚠️ ИСПРАВЛЕНИЕ: Удалён вызов on_game_end() здесь, так как этот вызов
     # дублируется в handle_game_restart_training(), которая вызывается ниже на стр. 551.
     # Это приводило к двойному инкременту game_session_counter (+2 вместо +1).
-    
+
     # Обучаем AI на результате игры (проигрыш)
     if training_mode and ai_player is not None:
         # В режиме обучения считаем кубики за весь матч (пока не потратятся все жизни)

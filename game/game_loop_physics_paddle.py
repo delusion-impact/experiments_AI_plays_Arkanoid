@@ -6,22 +6,27 @@
 import logging
 import random
 import sys
-from typing import Tuple, Optional, Any
+from typing import Any, Optional, Tuple
 
 try:
+    from ai.ai_player import AIPlayer
+
     from .game_config import (
-        BALL_SIZE, SCREEN_WIDTH,
-        PADDLE_ZONE_CENTER_K, PADDLE_ZONE_OUTER_K,
+        BALL_SIZE,
+        PADDLE_ZONE_CENTER_K,
+        PADDLE_ZONE_OUTER_K,
+        SCREEN_WIDTH,
     )
     from .game_models import Ball, Paddle
-    from ai.ai_player import AIPlayer
 except ImportError:
+    from ai.ai_player import AIPlayer
     from game.game_config import (
-        BALL_SIZE, SCREEN_WIDTH,
-        PADDLE_ZONE_CENTER_K, PADDLE_ZONE_OUTER_K,
+        BALL_SIZE,
+        PADDLE_ZONE_CENTER_K,
+        PADDLE_ZONE_OUTER_K,
+        SCREEN_WIDTH,
     )
     from game.game_models import Ball, Paddle
-    from ai.ai_player import AIPlayer
 
 # Модульные логгеры — создаются один раз, используются во всех функциях
 _bounce_logger = logging.getLogger("bounce_debug")
@@ -53,21 +58,25 @@ def check_paddle_collisions(
         # в handle_paddle_top_bounce. Защита от двойного отскока на 2 кадра.
         just_bounced = getattr(ball, "_just_bounced", False)
         bounce_frame = getattr(ball, "_bounce_frame", -1)
-        
+
         # ✅ Вычисляем предыдущую позицию мяча ДО ball.update()
         prev_ball_bottom = ball.rect.bottom - ball.vel_y
         prev_ball_top = ball.rect.top - ball.vel_y
-        
+
         # ✅ Проверка на туннелирование: мяч пересёк границу платформы за этот кадр
         crossed_paddle_this_frame = (
             ball.vel_y > 0
             and prev_ball_bottom <= paddle.rect.top <= ball.rect.bottom
         )
-        
+
         # ✅ Sub-stepping: при скорости > 16px/кадр делим траекторию на шаги
         # и проверяем каждый шаг на пересечение с платформой.
         # Это гарантирует обнаружение касания платформы на любой скорости.
-        if not crossed_paddle_this_frame and ball.vel_y > 0 and abs(ball.vel_y) > BALL_SIZE // 2:
+        if (
+            not crossed_paddle_this_frame
+            and ball.vel_y > 0
+            and abs(ball.vel_y) > BALL_SIZE // 2
+        ):
             step_px = BALL_SIZE // 2
             total_dy = ball.vel_y
             steps = max(1, (abs(total_dy) + step_px - 1) // step_px)
@@ -77,12 +86,20 @@ def check_paddle_collisions(
                 test_top = test_cy - BALL_SIZE // 2
                 test_step_prev_bottom = test_top + BALL_SIZE
                 test_step_curr_bottom = test_top + BALL_SIZE
-                prev_step_cy = ball.rect.centery - total_dy + int(total_dy * (step - 1) / steps)
+                prev_step_cy = (
+                    ball.rect.centery
+                    - total_dy
+                    + int(total_dy * (step - 1) / steps)
+                )
                 prev_step_bottom = prev_step_cy - BALL_SIZE // 2 + BALL_SIZE
-                if prev_step_bottom <= paddle.rect.top <= test_step_curr_bottom:
+                if (
+                    prev_step_bottom
+                    <= paddle.rect.top
+                    <= test_step_curr_bottom
+                ):
                     crossed_paddle_this_frame = True
                     break
-        
+
         # ✅ ИСПРАВЛЕНИЕ БАГА: tolerance убран из детекции столкновения!
         # Мяч может отскочить ТОЛЬКО находясь непосредственно над платформой
         # (ball.rect.centerx в пределах [paddle.rect.left, paddle.rect.right]).
@@ -97,20 +114,21 @@ def check_paddle_collisions(
                 or crossed_paddle_this_frame
             )
         )
-        
+
         # Коррекция для краёв экрана — половина радиуса мяча
         edge_tolerance = BALL_SIZE // 2  # =8px
-        
+
         ball_hits_paddle_top = (
             ball.vel_y > 0
             and (
-                paddle.rect.left - edge_tolerance <= ball.rect.centerx
+                paddle.rect.left - edge_tolerance
+                <= ball.rect.centerx
                 <= paddle.rect.right + edge_tolerance
             )
             and ball_near_paddle_vertically
             and prev_ball_bottom <= paddle.rect.top
         )
-        
+
         # ✅ Если мяч только что отскочил - игнорируем повторное столкновение
         if just_bounced and (
             bounce_frame == frame_counter or bounce_frame == frame_counter - 1
@@ -126,7 +144,9 @@ def check_paddle_collisions(
                 f"vel=({ball.vel_x},{ball.vel_y})"
             )
         if frame_counter <= 3:
-            logger.debug(f"[AI DEBUG] ball_hits_paddle_top={ball_hits_paddle_top}")
+            logger.debug(
+                f"[AI DEBUG] ball_hits_paddle_top={ball_hits_paddle_top}"
+            )
     except Exception as e:
         if not getattr(sys, "frozen", False):
             print(f"[ERROR] Ошибка в вычислении ball_hits_paddle_top: {e}")
@@ -163,7 +183,9 @@ def check_paddle_collisions(
             )
         )
         if frame_counter <= 3:
-            logger.debug(f"[AI DEBUG] ball_hits_paddle_side={ball_hits_paddle_side}")
+            logger.debug(
+                f"[AI DEBUG] ball_hits_paddle_side={ball_hits_paddle_side}"
+            )
     except Exception as e:
         if not getattr(sys, "frozen", False):
             print(f"[ERROR] Ошибка в вычислении ball_hits_paddle_side: {e}")
@@ -208,7 +230,9 @@ def handle_paddle_top_bounce(
     bricks: list,
 ) -> None:
     # ✅ ИСПРАВЛЕНИЕ: СНАЧАЛА регистрируем перехват ПОКА мяч еще касается платформы!
-    _reaction_logger.debug(f"[GAME PHYSICS] 🏓 ПОПАЛИ В ПЛАТФОРМУ! Успешный отскок мяча!")
+    _reaction_logger.debug(
+        f"[GAME PHYSICS] 🏓 ПОПАЛИ В ПЛАТФОРМУ! Успешный отскок мяча!"
+    )
     _reaction_logger.debug(
         f"[GAME PHYSICS] Checking: ai_player={ai_player is not None}, hasattr={hasattr(ai_player, 'reaction_time_tracker') if ai_player else False}, is_not_none={ai_player.reaction_time_tracker is not None if ai_player else False}"
     )
@@ -219,8 +243,8 @@ def handle_paddle_top_bounce(
         and ai_player.reaction_time_tracker is not None
     ):
         _reaction_logger.debug(
-        f"[GAME PHYSICS] ✅ ВСЕ УСЛОВИЯ ПРОЙДЕНЫ! ВЫЗЫВАЕМ on_ball_intercepted(True)!"
-            )
+            f"[GAME PHYSICS] ✅ ВСЕ УСЛОВИЯ ПРОЙДЕНЫ! ВЫЗЫВАЕМ on_ball_intercepted(True)!"
+        )
 
         # Сначала регистрируем успешный перехват мяча
         ai_player.reaction_time_tracker.on_ball_intercepted(success=True)
@@ -251,30 +275,30 @@ def handle_paddle_top_bounce(
     paddle_center = paddle.rect.centerx
     ball_center = ball.rect.centerx
     offset_px = ball_center - paddle_center
-    
+
     # ✅ ИСПРАВЛЕНИЕ: Удалено магическое число 7 которое обрезало зону на 1 пиксель
     # Теперь зона детекта полная, симметричная и соответствует реальной ширине платформы
     max_offset_px = paddle.rect.width // 2
     offset_px = max(-max_offset_px, min(max_offset_px, offset_px))
-    
+
     offset = offset_px / (paddle.rect.width / 2)
     offset = max(-0.88, min(0.88, offset))
-    
+
     # ✅ ДИАГНОСТИКА: Логирование магических значений offset
     abs_offset_px = abs(offset_px)
-    
+
     # ✅ ДИАГНОСТИКА: Проверка, что offset не превышает границ платформы
     # (после исправления бага с tolerance магические значения 68, 81, 79, 77 недостижимы)
     ball_speed = ball.get_speed()
     ball_distance_per_frame = abs(ball.vel_y)
-    
+
     if abs_offset_px > paddle.rect.width // 2:
         _magic_offset_logger.critical(
             f"🔴 НЕКОРРЕКТНЫЙ OFFSET! offset_px={offset_px:.1f}px > "
             f"max_allowed={paddle.rect.width // 2}px "
             f"(ball_center={ball_center:.1f}, paddle_center={paddle_center:.1f})"
         )
-    
+
     # ✅ Логируем критический случай когда скорость мяча больше половины ширины платформы
     if ball_distance_per_frame >= paddle.rect.width // 2:
         _magic_offset_logger.critical(
@@ -292,10 +316,8 @@ def handle_paddle_top_bounce(
                 and ai_player.current_game_state is not None
             ):
                 try:
-                    intersection_point = (
-                        ai_player.trajectory_predictor.predict_paddle_intersection(
-                            ai_player.current_game_state, paddle.rect.centery
-                        )
+                    intersection_point = ai_player.trajectory_predictor.predict_paddle_intersection(
+                        ai_player.current_game_state, paddle.rect.centery
                     )
                     if intersection_point:
                         predicted_landing_x = intersection_point.x
@@ -305,7 +327,9 @@ def handle_paddle_top_bounce(
                             ai_player._predict_exact_landing_position()
                         )
                     except Exception:
-                        logger.debug("[BALL BOUNCE] Fallback landing prediction also failed")
+                        logger.debug(
+                            "[BALL BOUNCE] Fallback landing prediction also failed"
+                        )
 
             actual_ball_x = ball.rect.centerx
             actual_paddle_x = paddle.rect.centerx
@@ -342,24 +366,26 @@ def handle_paddle_top_bounce(
     ball.bounce_vertical()
     if ball.vel_y >= 0:
         ball.vel_y = -ball.get_speed()
-    
+
     # ✅ НЕПРЕРЫВНЫЙ УГОЛ ОТСКОКА: вместо 3 дискретных зон.
     # offset в [-0.88, 0.88] — позиция удара относительно центра платформы.
     # Коэффициент K линейно растёт от CENTER_K (центр) до OUTER_K (края),
     # давая AI плавный контроль угла отскока через позиционирование платформы.
     speed = ball.get_speed()
     abs_offset = abs(offset)
-    k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K)
+    k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (
+        PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K
+    )
     direction = 1 if offset >= 0 else -1
     ball.vel_x = direction * max(1, int(speed * k))
-    
+
     # ✅ ИСПРАВЛЕНИЕ: Запрет идеального угла 45° который вызывает неуловимый мяч
     # max_offset больше не нужен — углы фиксированы зонами
 
     # ✅ ИСПРАВЛЕНИЕ: ПРИНУДИТЕЛЬНЫЙ ОТКАТ УДАЛЁН!
     # Мяч уже стоит ТОЧНО на верхней границе платформы в точке столкновения
     # Нет необходимости отодвигать его назад - отскок происходит ровно из этой точки
-    
+
     ball._just_bounced = True
     if not hasattr(ball, "_bounce_frame"):
         ball._bounce_frame = 0
@@ -383,7 +409,9 @@ def handle_paddle_top_bounce(
     # до гарантированно достаточной (min_horizontal_speed + случайный запас),
     # чтобы мяч не летел почти вертикально и мог задеть кирпичи.
     if ai_player is not None and hasattr(ai_player, "empty_bounce_tracker"):
-        empty = ai_player.empty_bounce_tracker.get("consecutive_empty_bounces", 0)
+        empty = ai_player.empty_bounce_tracker.get(
+            "consecutive_empty_bounces", 0
+        )
         if empty > 2:
             min_h = min_horizontal_speed
             required_h = min_h + random.randint(3, 6)
@@ -435,10 +463,15 @@ def handle_paddle_top_bounce(
     ):
         try:
             from ai.game_state import Point as GSPoint
+
             gs = ai_player.current_game_state
             gs.paddle_position.x = paddle.rect.centerx
             gs.ball_position = GSPoint(ball.rect.centerx, ball.rect.centery)
-            trajectory = ai_player.trajectory_predictor.get_optimized_trajectory(gs, 500)
+            trajectory = (
+                ai_player.trajectory_predictor.get_optimized_trajectory(
+                    gs, 500
+                )
+            )
             if trajectory:
                 post_count = 0
                 fifth_above = None
@@ -451,12 +484,15 @@ def handle_paddle_top_bounce(
                 _trajectory_logger.warning(
                     f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | "
                     f"факт: offset={actual_offset:.3f} vel=({ball.vel_x},{ball.vel_y}) | "
-                    f"5-я: ({fifth_above.x:.0f},{fifth_above.y:.0f})" if fifth_above else
-                    f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | "
+                    f"5-я: ({fifth_above.x:.0f},{fifth_above.y:.0f})"
+                    if fifth_above
+                    else f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | "
                     f"факт: offset={actual_offset:.3f} vel=({ball.vel_x},{ball.vel_y}) | НЕТ 5-й точки"
                 )
         except Exception:
-            logger.debug("[BOUNCE] Trajectory debug logging failed (non-critical)")
+            logger.debug(
+                "[BOUNCE] Trajectory debug logging failed (non-critical)"
+            )
 
     if ai_player is not None:
         if hasattr(ai_player, "_frozen_post"):

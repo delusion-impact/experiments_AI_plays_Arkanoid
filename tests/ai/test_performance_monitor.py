@@ -3,7 +3,8 @@
 """
 
 import time
-from ai.performance_monitor import PerformanceMonitor, MetricEntry
+
+from ai.performance_monitor import MetricEntry, PerformanceMonitor
 
 
 class TestMetricEntry:

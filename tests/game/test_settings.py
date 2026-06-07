@@ -3,7 +3,8 @@
 """
 
 import json
-from game.settings import SettingsManager, SettingsConstants, SettingsValidator
+
+from game.settings import SettingsConstants, SettingsManager, SettingsValidator
 
 
 def _create_minimal_settings(tmp_path):

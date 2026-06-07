@@ -6,8 +6,8 @@
 import math
 from typing import List, Optional
 
-from ai.game_state import Point
-from ai.trajectory.ball_simulation import PADDLE_ZONE_CENTER_K, PADDLE_ZONE_OUTER_K
+from ..game_state import Point
+from .ball_simulation import PADDLE_ZONE_CENTER_K, PADDLE_ZONE_OUTER_K
 
 
 class TrajectoryEvaluator:
@@ -44,14 +44,20 @@ class TrajectoryEvaluator:
                 brick_right = getattr(
                     brick, "right", brick_left + getattr(brick, "width", 60)
                 )
-                brick_top = getattr(brick, "top", brick.y if hasattr(brick, "y") else 0)
+                brick_top = getattr(
+                    brick, "top", brick.y if hasattr(brick, "y") else 0
+                )
                 brick_bottom = getattr(
                     brick, "bottom", brick_top + getattr(brick, "height", 20)
                 )
 
                 if (
-                    brick_left - ball_radius <= point.x <= brick_right + ball_radius
-                    and brick_top - ball_radius <= point.y <= brick_bottom + ball_radius
+                    brick_left - ball_radius
+                    <= point.x
+                    <= brick_right + ball_radius
+                    and brick_top - ball_radius
+                    <= point.y
+                    <= brick_bottom + ball_radius
                 ):
                     center_in_brick = (
                         brick_left <= point.x <= brick_right
@@ -72,14 +78,19 @@ class TrajectoryEvaluator:
         return hit_count
 
     def _bounce_angle_for_position(
-        self, landing_x: float, paddle_cx: float,
-        paddle_width: int, ball_speed: int,
+        self,
+        landing_x: float,
+        paddle_cx: float,
+        paddle_width: int,
+        ball_speed: int,
         bricks_count: int = 0,
     ) -> float:
         offset_raw = (landing_x - paddle_cx) / (paddle_width / 2)
         offset_raw = max(-0.88, min(0.88, offset_raw))
         abs_offset = abs(offset_raw)
-        k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K)
+        k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (
+            PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K
+        )
         direction = 1 if offset_raw >= 0 else -1
         vel_x = direction * max(1, int(ball_speed * k))
 
@@ -121,7 +132,9 @@ class TrajectoryEvaluator:
 
         if learning_system is not None:
             try:
-                cluster_offset = learning_system.get_most_common_cluster_offset()
+                cluster_offset = (
+                    learning_system.get_most_common_cluster_offset()
+                )
             except Exception:
                 pass
 
@@ -130,8 +143,12 @@ class TrajectoryEvaluator:
                 return intersection_point.x
             # Fallback: перебор 11 кандидатов через симуляцию
             return self._fallback_brute_force(
-                intersection_point, game_state, trajectory_predictor,
-                learning_system, cluster_offset, ml_probas,
+                intersection_point,
+                game_state,
+                trajectory_predictor,
+                learning_system,
+                cluster_offset,
+                ml_probas,
             )
 
         ball_speed = getattr(game_state, "ball_speed", 5)
@@ -139,14 +156,13 @@ class TrajectoryEvaluator:
 
         # Все блоки выше точки падения — целевые (вектор вверх)
         target_bricks = [
-            (cx, cy) for (cx, cy) in coords
-            if cy < intersection_point.y
+            (cx, cy) for (cx, cy) in coords if cy < intersection_point.y
         ]
         if not target_bricks:
             target_bricks = list(coords)
 
         # ВЕКТОРНЫЙ ПОДХОД: для каждого блока — угол, минимальное расхождение
-        for (brick_cx, brick_cy) in target_bricks:
+        for brick_cx, brick_cy in target_bricks:
             dx = brick_cx - intersection_point.x
             dy = brick_cy - paddle_top_y
             target_angle = math.atan2(dy, dx) if dy != 0 else 0.0
@@ -162,7 +178,10 @@ class TrajectoryEvaluator:
                 )
                 bricks_count = len(coords) if coords else 0
                 bounce_angle = self._bounce_angle_for_position(
-                    intersection_point.x, test_x, paddle_width, ball_speed,
+                    intersection_point.x,
+                    test_x,
+                    paddle_width,
+                    ball_speed,
                     bricks_count=bricks_count,
                 )
                 delta = abs(target_angle - bounce_angle)
@@ -177,7 +196,9 @@ class TrajectoryEvaluator:
             if learning_system is not None:
                 features = {
                     "ball_speed": ball_speed,
-                    "paddle_distance": abs(best_for_brick - intersection_point.x),
+                    "paddle_distance": abs(
+                        best_for_brick - intersection_point.x
+                    ),
                     "reaction_time": 0.5,
                 }
                 ml_prob = learning_system.predict_success_probability(features)
@@ -198,8 +219,13 @@ class TrajectoryEvaluator:
         return best_position
 
     def _fallback_brute_force(
-        self, intersection_point, game_state, trajectory_predictor,
-        learning_system, cluster_offset, ml_probas,
+        self,
+        intersection_point,
+        game_state,
+        trajectory_predictor,
+        learning_system,
+        cluster_offset,
+        ml_probas,
     ) -> float:
         """Fallback: перебор 11 кандидатов с полной симуляцией траектории."""
         best_position = intersection_point.x
@@ -210,12 +236,15 @@ class TrajectoryEvaluator:
         for offset in range(-50, 51, 10):
             test_x = intersection_point.x + offset
             test_x = max(
-                self._paddle_half, min(self.screen_width - self._paddle_half, test_x)
+                self._paddle_half,
+                min(self.screen_width - self._paddle_half, test_x),
             )
 
             after_bounce_trajectory = (
                 trajectory_predictor.predict_after_bounce_trajectory(
-                    game_state, intersection_point, intersection_point.x,
+                    game_state,
+                    intersection_point,
+                    intersection_point.x,
                     paddle_center_x=test_x,
                 )
             )

@@ -12,8 +12,8 @@
 """
 
 import threading
-from typing import Dict, Any, Optional, TypeVar, Generic
 from dataclasses import dataclass, field
+from typing import Any, Dict, Generic, Optional, TypeVar
 
 T = TypeVar("T")
 
@@ -39,7 +39,9 @@ class GameStateDomain(Generic[T]):
         with self._lock:
             for field_name in self.__dataclass_fields__:
                 if not field_name.startswith("_"):
-                    default_value = self.__dataclass_fields__[field_name].default
+                    default_value = self.__dataclass_fields__[
+                        field_name
+                    ].default
                     setattr(self, field_name, default_value)
 
 

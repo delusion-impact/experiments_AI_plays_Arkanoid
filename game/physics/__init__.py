@@ -9,44 +9,37 @@ convenience. All actual implementations live in:
 - game/physics/game_state_restart*.py
 """
 
-from game.game_loop_physics_ball import (
+from ..game_loop_physics import (
+    process_ball_physics_and_collisions,
+)
+from ..game_loop_physics_ball import (
     update_ball_physics,
 )
-
-from game.game_loop_physics_paddle import (
+from ..game_loop_physics_paddle import (
     check_paddle_collisions,
-    handle_paddle_top_bounce,
     handle_ball_stuck,
+    handle_paddle_top_bounce,
 )
-
-from game.physics.brick_collisions import (
-    check_brick_collisions,
-)
-
-from game.physics.game_state_loss import (
-    handle_ball_loss,
-    handle_all_lives_lost_after_ball_loss,
-)
-
-from game.physics.game_state_restart import (
-    handle_game_restart_training,
-    apply_restart_result,
-    position_ball_on_paddle,
-)
-
-from game.physics.game_state_restart_helpers import (
-    set_random_ball_angle,
-    create_new_game_objects,
-    finalize_game_restart,
-)
-
-from game.game_loop_physics_restart import (
+from ..game_loop_physics_restart import (
     handle_paddle_side_collision,
     handle_victory_check,
 )
-
-from game.game_loop_physics import (
-    process_ball_physics_and_collisions,
+from .brick_collisions import (
+    check_brick_collisions,
+)
+from .game_state_loss import (
+    handle_all_lives_lost_after_ball_loss,
+    handle_ball_loss,
+)
+from .game_state_restart import (
+    apply_restart_result,
+    handle_game_restart_training,
+    position_ball_on_paddle,
+)
+from .game_state_restart_helpers import (
+    create_new_game_objects,
+    finalize_game_restart,
+    set_random_ball_angle,
 )
 
 __all__ = [

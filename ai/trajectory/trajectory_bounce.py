@@ -5,7 +5,7 @@
 
 import random
 
-from ai.game_state import GameState, Point
+from ..game_state import GameState, Point
 
 
 class BounceCalculator:
@@ -22,7 +22,9 @@ class BounceCalculator:
         на основе точки попадания на платформе
         """
         paddle_center = game_state.paddle_position.x
-        relative_offset = (bounce_x - paddle_center) / (game_state.paddle_width / 2)
+        relative_offset = (bounce_x - paddle_center) / (
+            game_state.paddle_width / 2
+        )
 
         relative_offset = max(-1.0, min(1.0, relative_offset))
 
@@ -32,7 +34,9 @@ class BounceCalculator:
         if abs(relative_offset) < 0.2:
             new_vel_x += random.choice([-1, 1]) * random.randint(1, 2)
 
-        new_vel_x = max(-max_horizontal_speed, min(max_horizontal_speed, new_vel_x))
+        new_vel_x = max(
+            -max_horizontal_speed, min(max_horizontal_speed, new_vel_x)
+        )
 
         return new_vel_x
 
@@ -55,7 +59,12 @@ class BounceCalculator:
         )
 
     def calculate_bounce_point(
-        self, ball_x: float, ball_y: float, vel_x: float, vel_y: float, paddle_y: float
+        self,
+        ball_x: float,
+        ball_y: float,
+        vel_x: float,
+        vel_y: float,
+        paddle_y: float,
     ) -> Point:
         """Рассчитывает точку отскока на платформе"""
         if vel_y <= 0:
@@ -90,7 +99,7 @@ class BounceCalculator:
                     excess = min_x - final_x
                     final_x = min_x + excess
 
-        from ai.config import PaddleConfig
+        from ..config import PaddleConfig
 
         boundary_offset = (
             self.config.paddle.boundary_offset

@@ -15,7 +15,9 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
     Добавляет методы для анализа и логирования метрик производительности AI.
     """
 
-    def _print_ml_system_metrics(self, success: bool, final_score: int) -> None:
+    def _print_ml_system_metrics(
+        self, success: bool, final_score: int
+    ) -> None:
         """
         Выводит метрики оценки работы системы scikit-learn в лог.
 
@@ -25,7 +27,9 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
         """
         try:
             self._logger.info("\n" + "=" * 70)
-            self._logger.info("МЕТРИКИ ОЦЕНКИ РАБОТЫ СИСТЕМЫ AI (scikit-learn)")
+            self._logger.info(
+                "МЕТРИКИ ОЦЕНКИ РАБОТЫ СИСТЕМЫ AI (scikit-learn)"
+            )
             self._logger.info("=" * 70)
 
             # Базовые метрики игры
@@ -36,7 +40,9 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
             self._logger.info(
                 f"   Всего игр: {self.performance_metrics['games_played']}"
             )
-            self._logger.info(f"   Побед: {self.performance_metrics['games_won']}")
+            self._logger.info(
+                f"   Побед: {self.performance_metrics['games_won']}"
+            )
             if self.performance_metrics["games_played"] > 0:
                 win_rate = (
                     self.performance_metrics["games_won"]
@@ -68,7 +74,9 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                     self.current_game_stats["optimal_moves"]
                     / self.current_game_stats["total_moves"]
                 ) * 100
-                self._logger.info(f"   Оптимальных ходов: {optimal_move_rate:.1f}%")
+                self._logger.info(
+                    f"   Оптимальных ходов: {optimal_move_rate:.1f}%"
+                )
 
             # Метрики обучения и scikit-learn
             learning_progress = self.learning_system.get_learning_progress()
@@ -77,7 +85,9 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                 isinstance(learning_progress, dict)
                 and learning_progress.get("total_iterations", 0) > 0
             ):
-                self._logger.info(f"\n[ОБУЧЕНИЕ] Система обучения (scikit-learn):")
+                self._logger.info(
+                    f"\n[ОБУЧЕНИЕ] Система обучения (scikit-learn):"
+                )
                 self._logger.info(
                     f"   Всего итераций обучения: {learning_progress.get('total_iterations', 0)}"
                 )
@@ -92,16 +102,28 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                 self._logger.info(
                     f"\n[КЛАСТЕРИЗАЦИЯ] Кластеризация траекторий (KMeans):"
                 )
-                trajectory_clusters = self.learning_system.cluster_trajectories()
-                unique_clusters = learning_progress.get("trajectory_clusters_count", 0)
-                cluster_diversity = learning_progress.get("cluster_diversity", 0.0)
-                trajectory_patterns = learning_progress.get("trajectory_patterns", 0)
+                trajectory_clusters = (
+                    self.learning_system.cluster_trajectories()
+                )
+                unique_clusters = learning_progress.get(
+                    "trajectory_clusters_count", 0
+                )
+                cluster_diversity = learning_progress.get(
+                    "cluster_diversity", 0.0
+                )
+                trajectory_patterns = learning_progress.get(
+                    "trajectory_patterns", 0
+                )
 
                 self._logger.info(
                     f"   Найдено паттернов траекторий: {trajectory_patterns}"
                 )
-                self._logger.info(f"   Количество кластеров: {unique_clusters}")
-                self._logger.info(f"   Разнообразие кластеров: {cluster_diversity:.3f}")
+                self._logger.info(
+                    f"   Количество кластеров: {unique_clusters}"
+                )
+                self._logger.info(
+                    f"   Разнообразие кластеров: {cluster_diversity:.3f}"
+                )
 
                 if trajectory_clusters:
                     # Анализ распределения по кластерам
@@ -135,7 +157,9 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                 )
 
                 if model is not None:
-                    self._logger.info(f"   [+] Модель обучена и готова к использованию")
+                    self._logger.info(
+                        f"   [+] Модель обучена и готова к использованию"
+                    )
 
                     # Показываем метрики модели
                     model_accuracy = model_metrics.get("last_accuracy")
@@ -155,7 +179,9 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                         self._logger.info(
                             f"   Образцов для тестирования: {test_samples}"
                         )
-                        self._logger.info(f"   Количество признаков: {features_count}")
+                        self._logger.info(
+                            f"   Количество признаков: {features_count}"
+                        )
 
                     # Получаем информацию о факторах успеха
                     success_factors = self.learning_system.learning_data.get(
@@ -163,7 +189,10 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                     )
                     if success_factors:
                         self._logger.info(f"   Факторы успеха:")
-                        for factor_name, factor_data in success_factors.items():
+                        for (
+                            factor_name,
+                            factor_data,
+                        ) in success_factors.items():
                             total = factor_data.get("total_cases", 0)
                             successful = factor_data.get("successful_cases", 0)
                             if total > 0:
@@ -180,25 +209,36 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                     )
                     if success_factors:
                         total_cases = sum(
-                            f.get("total_cases", 0) for f in success_factors.values()
+                            f.get("total_cases", 0)
+                            for f in success_factors.values()
                         )
-                        self._logger.info(f"   Накоплено данных: {total_cases} случаев")
+                        self._logger.info(
+                            f"   Накоплено данных: {total_cases} случаев"
+                        )
                         iterations_needed = max(
                             0,
-                            100 - (learning_progress.get("total_iterations", 0) % 100),
+                            100
+                            - (
+                                learning_progress.get("total_iterations", 0)
+                                % 100
+                            ),
                         )
                         self._logger.info(
                             f"   До следующего обучения: {iterations_needed} итераций"
                         )
 
                 # Веса стратегий
-                strategy_weights = learning_progress.get("strategy_weights", {})
+                strategy_weights = learning_progress.get(
+                    "strategy_weights", {}
+                )
                 if strategy_weights:
                     self._logger.info(f"\n[ВЕСА]  Веса стратегий:")
                     for strategy, weight in strategy_weights.items():
                         bar_length = int(weight * 20)
                         bar = "█" * bar_length + "░" * (20 - bar_length)
-                        self._logger.info(f"   {strategy:12s}: {bar} {weight:.3f}")
+                        self._logger.info(
+                            f"   {strategy:12s}: {bar} {weight:.3f}"
+                        )
 
             else:
                 self._logger.info(
@@ -211,8 +251,12 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
             # Общая оценка системы
             self._logger.info(f"\n[ОЦЕНКА] Общая оценка системы:")
             if isinstance(learning_progress, dict):
-                avg_accuracy = self.performance_metrics.get("average_accuracy", 0.0)
-                learning_prog = self.performance_metrics.get("learning_progress", 0.0)
+                avg_accuracy = self.performance_metrics.get(
+                    "average_accuracy", 0.0
+                )
+                learning_prog = self.performance_metrics.get(
+                    "learning_progress", 0.0
+                )
 
                 # Комплексная оценка
                 if learning_progress.get("total_iterations", 0) > 0:
@@ -230,9 +274,13 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                     ) * 100
 
                     # Добавляем оценку модели предсказания, если она обучена
-                    model_accuracy = learning_progress.get("prediction_model_accuracy")
+                    model_accuracy = learning_progress.get(
+                        "prediction_model_accuracy"
+                    )
                     if model_accuracy is not None:
-                        system_score += model_accuracy * model_accuracy_weight * 100
+                        system_score += (
+                            model_accuracy * model_accuracy_weight * 100
+                        )
                         self._logger.info(
                             f"   Точность ML модели: {model_accuracy:.2%}"
                         )
@@ -244,13 +292,17 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                             + success_rate_weight
                         )
                         system_score = (
-                            system_score / (1 - model_accuracy_weight) * adjusted_weight
+                            system_score
+                            / (1 - model_accuracy_weight)
+                            * adjusted_weight
                         )
 
                     self._logger.info(
                         f"   Средняя точность предсказаний: {avg_accuracy:.2%}"
                     )
-                    self._logger.info(f"   Прогресс обучения: {learning_prog:.2%}")
+                    self._logger.info(
+                        f"   Прогресс обучения: {learning_prog:.2%}"
+                    )
                     self._logger.info(
                         f"   Успешность адаптаций: {learning_progress.get('success_rate', 0.0):.2%}"
                     )
@@ -259,13 +311,21 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                     )
 
                     if system_score >= 80:
-                        self._logger.info(f"   [ОТЛИЧНО] Система работает эффективно")
+                        self._logger.info(
+                            f"   [ОТЛИЧНО] Система работает эффективно"
+                        )
                     elif system_score >= 60:
-                        self._logger.info(f"   [ХОРОШО] Система работает стабильно")
+                        self._logger.info(
+                            f"   [ХОРОШО] Система работает стабильно"
+                        )
                     elif system_score >= 40:
-                        self._logger.info(f"   [УДОВЛЕТВОРИТЕЛЬНО] Система обучается")
+                        self._logger.info(
+                            f"   [УДОВЛЕТВОРИТЕЛЬНО] Система обучается"
+                        )
                     else:
-                        self._logger.info(f"   [ТРЕБУЕТ УЛУЧШЕНИЯ] Недостаточно данных")
+                        self._logger.info(
+                            f"   [ТРЕБУЕТ УЛУЧШЕНИЯ] Недостаточно данных"
+                        )
                 else:
                     self._logger.info(
                         f"   [ВНИМАНИЕ]  Недостаточно данных для комплексной оценки"
@@ -276,12 +336,14 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
             # В случае ошибки выводим минимальную информацию
             try:
                 self._logger.error(
-                    f"\n[ОШИБКА] Ошибка типов при выводе метрик: {e}\n", exc_info=True
+                    f"\n[ОШИБКА] Ошибка типов при выводе метрик: {e}\n",
+                    exc_info=True,
                 )
             except (UnicodeError, ValueError) as e2:
                 # Если даже это не работает, выводим без форматирования
                 self._logger.error(
-                    f"\n[ОШИБКА] Ошибка при выводе метрик: {e}\n", exc_info=True
+                    f"\n[ОШИБКА] Ошибка при выводе метрик: {e}\n",
+                    exc_info=True,
                 )
                 self._logger.error(
                     f"[ОШИБКА] Дополнительная ошибка: {e2}\n", exc_info=True
@@ -324,13 +386,15 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
             return
 
         last_sessions = self.session_metrics[-10:]
-        avg_score = sum(s["final_score"] for s in last_sessions) / len(last_sessions)
+        avg_score = sum(s["final_score"] for s in last_sessions) / len(
+            last_sessions
+        )
         avg_accuracy = sum(s["average_accuracy"] for s in last_sessions) / len(
             last_sessions
         )
-        avg_learning = sum(s["learning_progress"] for s in last_sessions) / len(
-            last_sessions
-        )
+        avg_learning = sum(
+            s["learning_progress"] for s in last_sessions
+        ) / len(last_sessions)
 
         # Логируем статистику последних игр
         self._logger.info(

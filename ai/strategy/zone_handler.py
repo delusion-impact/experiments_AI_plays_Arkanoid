@@ -24,7 +24,9 @@ class ZoneHandler:
         config: AIConfig,
         separation_zone_tracker: Any,  # SeparationZoneTracker dataclass
         reaction_time_tracker: Any = None,  # ReactionTimeTracker для callback
-        loop_prevention_system: Optional[Dict[str, Any]] = None,  # ✅ ДОБАВЛЕНО
+        loop_prevention_system: Optional[
+            Dict[str, Any]
+        ] = None,  # ✅ ДОБАВЛЕНО
     ):
         """
         Инициализация ZoneHandler.
@@ -42,7 +44,9 @@ class ZoneHandler:
         self.config = config
         self.separation_zone_tracker = separation_zone_tracker
         self.reaction_time_tracker = reaction_time_tracker  # ✅ ДОБАВЛЕНО
-        self.loop_prevention_system = loop_prevention_system or {}  # ✅ ДОБАВЛЕНО
+        self.loop_prevention_system = (
+            loop_prevention_system or {}
+        )  # ✅ ДОБАВЛЕНО
 
     def calculate_zones(self) -> Dict[str, float]:
         """
@@ -51,7 +55,9 @@ class ZoneHandler:
         Returns:
             Словарь с границами зон
         """
-        separation_zone_start = self.separation_zone_tracker.separation_zone_start
+        separation_zone_start = (
+            self.separation_zone_tracker.separation_zone_start
+        )
         paddle_zone_start = self.separation_zone_tracker.paddle_zone_start
 
         return {
@@ -59,7 +65,9 @@ class ZoneHandler:
             "paddle_zone_start": paddle_zone_start,
         }
 
-    def handle_bricks_zone(self, ball_y: float, game_state: Optional[GameState]) -> int:
+    def handle_bricks_zone(
+        self, ball_y: float, game_state: Optional[GameState]
+    ) -> int:
         """
         Обрабатывает ситуацию, когда мяч находится в зоне кубиков.
 
@@ -114,7 +122,10 @@ class ZoneHandler:
         paddle_zone_start = zones["paddle_zone_start"]
 
         # ВЫСОКИЙ ПРИОРИТЕТ: Мяч движется вниз и близко к платформе - немедленный расчет
-        if ball_vel_y > 0 and separation_zone_start <= ball_y < paddle_zone_start:
+        if (
+            ball_vel_y > 0
+            and separation_zone_start <= ball_y < paddle_zone_start
+        ):
             # Мяч движется вниз в зоне разделения - нужно рассчитать позицию
             # Проверяем, вошел ли мяч в зону разделения
             pass
@@ -127,7 +138,9 @@ class ZoneHandler:
 
             # Если мяч только что вошел в зону разделения, отмечаем это И вызываем callback
             if not self.separation_zone_tracker.ball_entered_separation_zone:
-                self.separation_zone_tracker.ball_entered_separation_zone = True
+                self.separation_zone_tracker.ball_entered_separation_zone = (
+                    True
+                )
 
                 _logger.debug(
                     f"[REACTION CALLBACK] ball_entered_separation_zone becoming True!"
@@ -142,7 +155,9 @@ class ZoneHandler:
                     self.reaction_time_tracker, "on_ball_enter_separation_zone"
                 ):
                     ball_speed = (
-                        int(game_state.ball_velocity.length()) if game_state else 30
+                        int(game_state.ball_velocity.length())
+                        if game_state
+                        else 30
                     )
                     ball_pos = (
                         (
@@ -153,7 +168,9 @@ class ZoneHandler:
                         else (0, 0)
                     )
                     frame_num = (
-                        getattr(game_state, "frame_number", 0) if game_state else 0
+                        getattr(game_state, "frame_number", 0)
+                        if game_state
+                        else 0
                     )
 
                     _logger.debug(
@@ -176,7 +193,10 @@ class ZoneHandler:
             return None  # Продолжаем расчет позиции
 
         # СРЕДНИЙ ПРИОРИТЕТ: Мяч движется вверх - занимаем стратегическую позицию
-        elif ball_vel_y < 0 and separation_zone_start <= ball_y < paddle_zone_start:
+        elif (
+            ball_vel_y < 0
+            and separation_zone_start <= ball_y < paddle_zone_start
+        ):
             # Мяч движется вверх - НЕ сбрасываем целевую позицию.
             # Она была рассчитана для этого цикла отскока и должна сохраниться до следующего
             # прохода мяча вниз. Сброс здесь приводит к тому, что при следующем проходе вниз

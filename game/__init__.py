@@ -1,4 +1,4 @@
-from .game_state_container import game_state, GameStateContainer
+from .game_state_container import GameStateContainer, game_state
 
 __all__ = [
     "game_state",

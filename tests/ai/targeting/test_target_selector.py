@@ -5,13 +5,14 @@
 Текущее покрытие: 7.17%
 """
 
-import pytest
 import math
-from unittest.mock import Mock
 from dataclasses import dataclass
+from unittest.mock import Mock
 
-from ai.targeting.target_selector import TargetSelector
+import pytest
+
 from ai.game_state import Point
+from ai.targeting.target_selector import TargetSelector
 
 
 @dataclass
@@ -87,7 +88,9 @@ class TestTargetSelector:
             remaining_bricks=bricks,
         )
 
-        selector.find_optimal_angle_for_max_destruction = Mock(return_value=bricks[5])
+        selector.find_optimal_angle_for_max_destruction = Mock(
+            return_value=bricks[5]
+        )
 
         result = selector.find_best_target_brick(game_state, 500, 400)
         assert result == bricks[5]
@@ -129,7 +132,9 @@ class TestTargetSelector:
 
     def test_find_first_brick_in_trajectory_empty(self, selector):
         """Тест: пустая траектория - возвращается None"""
-        assert selector.find_first_brick_in_trajectory([], [MockBrick()]) is None
+        assert (
+            selector.find_first_brick_in_trajectory([], [MockBrick()]) is None
+        )
 
     def test_find_first_brick_in_trajectory_single_hit(self, selector):
         """Тест: находит первый кирпич в траектории"""
@@ -145,12 +150,17 @@ class TestTargetSelector:
 
     def test_find_best_target_for_few_bricks_empty(self, selector):
         """Тест: нет кирпичей - возвращается None"""
-        assert selector.find_best_target_for_few_bricks([], 500, 400, None) is None
+        assert (
+            selector.find_best_target_for_few_bricks([], 500, 400, None)
+            is None
+        )
 
     def test_find_best_target_for_few_bricks_single_brick(self, selector):
         """Тест: один кирпич - возвращается он сразу"""
         brick = MockBrick()
-        result = selector.find_best_target_for_few_bricks([brick], 500, 400, None)
+        result = selector.find_best_target_for_few_bricks(
+            [brick], 500, 400, None
+        )
         assert result == brick
 
     def test_find_best_target_for_few_bricks_two_bricks(self, selector):

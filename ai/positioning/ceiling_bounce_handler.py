@@ -7,7 +7,7 @@ Module: ceiling_bounce_handler
 import math
 from typing import Optional
 
-from ai.game_state import GameState
+from ..game_state import GameState
 
 
 def handle_ceiling_bounce(
@@ -44,12 +44,20 @@ def handle_ceiling_bounce(
         bricks = _get_remaining_bricks(game_state, brick_coordinates)
         if bricks:
             target_x = _calculate_brick_aiming_position(
-                ball_x, ball_y, vel_x, bricks,
-                screen_width, paddle_half_width, boundary_offset,
+                ball_x,
+                ball_y,
+                vel_x,
+                bricks,
+                screen_width,
+                paddle_half_width,
+                boundary_offset,
             )
         else:
             target_x = _calculate_follow_position(
-                ball_x, vel_x, screen_width, paddle_half_width,
+                ball_x,
+                vel_x,
+                screen_width,
+                paddle_half_width,
                 boundary_offset,
             )
 
@@ -66,12 +74,13 @@ def _get_remaining_bricks(
     brick_coordinates: Optional[list[dict]],
 ) -> list:
     """Извлекает список оставшихся блоков из состояния игры или координат."""
-    if hasattr(game_state, 'remaining_bricks') and game_state.remaining_bricks:
+    if hasattr(game_state, "remaining_bricks") and game_state.remaining_bricks:
         return list(game_state.remaining_bricks)
     if not brick_coordinates:
         return []
     return [
-        b for b in brick_coordinates
+        b
+        for b in brick_coordinates
         if isinstance(b, dict) and "x" in b and "y" in b
     ]
 
@@ -116,7 +125,10 @@ def _calculate_brick_aiming_position(
     if abs(ball_to_brick_dir) < 30:
         return max(
             paddle_half_width + 5,
-            min(screen_width - paddle_half_width - boundary_offset, follow_ball_x),
+            min(
+                screen_width - paddle_half_width - boundary_offset,
+                follow_ball_x,
+            ),
         )
 
     brick_angle_factor = max(-0.8, min(0.8, ball_to_brick_dir / screen_width))
@@ -148,7 +160,9 @@ def _get_brick_attr(brick, attr: str, default):
     return getattr(brick, attr, default)
 
 
-def _fallback_track_position(game_state: GameState, screen_width: int) -> float:
+def _fallback_track_position(
+    game_state: GameState, screen_width: int
+) -> float:
     """Базовое отслеживание позиции мяча как запасной вариант"""
     ball_x = game_state.ball_position.x
     vel_x = game_state.ball_velocity.x

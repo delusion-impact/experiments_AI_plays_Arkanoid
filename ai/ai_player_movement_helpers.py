@@ -28,7 +28,9 @@ class AIPlayerMovementHelpersMixin(AIPlayerProtocol):
         # Выполняем стратегию движения
         return self._execute_movement_strategy(current_x, paddle_speed)
 
-    def _execute_movement_strategy(self, current_x: int, paddle_speed: int) -> int:
+    def _execute_movement_strategy(
+        self, current_x: int, paddle_speed: int
+    ) -> int:
         """
         Выполняет стратегию движения платформы.
 
@@ -51,7 +53,9 @@ class AIPlayerMovementHelpersMixin(AIPlayerProtocol):
             f"[AI_PLAYER_MOVE] Вызываем paddle_movement_strategy.move_paddle_towards: current_x={current_x}, paddle_speed={paddle_speed}"
         )
         # Обновляем current_game_state в стратегии
-        self.paddle_movement_strategy.current_game_state = self.current_game_state
+        self.paddle_movement_strategy.current_game_state = (
+            self.current_game_state
+        )
         result = self.paddle_movement_strategy.move_paddle_towards(
             current_x, paddle_speed
         )
@@ -60,7 +64,9 @@ class AIPlayerMovementHelpersMixin(AIPlayerProtocol):
         )
         return result
 
-    def _validate_movement_conditions(self, current_x: int, paddle_speed: int) -> bool:
+    def _validate_movement_conditions(
+        self, current_x: int, paddle_speed: int
+    ) -> bool:
         """
         Проверяет условия для движения платформы.
 

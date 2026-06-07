@@ -14,23 +14,26 @@ import random
 import sys
 import threading
 import time
-from typing import Tuple, Optional, Any
+from typing import Any, Optional, Tuple
 
+from ai.ai_player import AIPlayer
+
+from . import game_state
 from .game_config import (
+    BALL_SIZE,
+    BALL_SPEED_DEFAULT,
+    BALL_SPEED_MAX,
+    BALL_SPEED_MIN,
+    BALL_SPEED_REDUCTION_ON_LOSS,
     BRICK_COLS,
     BRICK_ROWS,
     MAX_LIVES,
-    BALL_SPEED_MAX,
-    BALL_SPEED_DEFAULT,
-    BALL_SPEED_MIN,
-    BALL_SPEED_REDUCTION_ON_LOSS,
     RANDOM_BALL_START_DIRECTION,
-    BALL_SIZE,
 )
 from .game_models import Ball, Paddle
 from .game_utils import build_bricks
-from ai.ai_player import AIPlayer
-from . import game_state
+
+
 def apply_restart_result(
     new_paddle: Optional[Paddle],
     new_ball: Optional[Ball],
@@ -50,7 +53,9 @@ def apply_restart_result(
     game_started: bool,
     game_start_time: float,
     ai_player: Optional[AIPlayer],
-) -> Tuple[Paddle, Ball, list, int, int, bool, bool, float, Optional[AIPlayer]]:
+) -> Tuple[
+    Paddle, Ball, list, int, int, bool, bool, float, Optional[AIPlayer]
+]:
     """
     Применяет результаты перезапуска игры.
 
@@ -81,19 +86,33 @@ def apply_restart_result(
         # Type narrowing: if new_paddle is not None, all other new_* values
         # should also be not None (guaranteed by calling code).
         if new_ball is None:
-            raise RuntimeError("new_ball must not be None when new_paddle is not None")
+            raise RuntimeError(
+                "new_ball must not be None when new_paddle is not None"
+            )
         if new_bricks is None:
-            raise RuntimeError("new_bricks must not be None when new_paddle is not None")
+            raise RuntimeError(
+                "new_bricks must not be None when new_paddle is not None"
+            )
         if new_score is None:
-            raise RuntimeError("new_score must not be None when new_paddle is not None")
+            raise RuntimeError(
+                "new_score must not be None when new_paddle is not None"
+            )
         if new_lives_left is None:
-            raise RuntimeError("new_lives_left must not be None when new_paddle is not None")
+            raise RuntimeError(
+                "new_lives_left must not be None when new_paddle is not None"
+            )
         if new_game_over is None:
-            raise RuntimeError("new_game_over must not be None when new_paddle is not None")
+            raise RuntimeError(
+                "new_game_over must not be None when new_paddle is not None"
+            )
         if new_game_started is None:
-            raise RuntimeError("new_game_started must not be None when new_paddle is not None")
+            raise RuntimeError(
+                "new_game_started must not be None when new_paddle is not None"
+            )
         if new_game_start_time is None:
-            raise RuntimeError("new_game_start_time must not be None when new_paddle is not None")
+            raise RuntimeError(
+                "new_game_start_time must not be None when new_paddle is not None"
+            )
         # Защитная проверка: если new_ai_player None - используем существующий
         if new_ai_player is None:
             new_ai_player = ai_player
@@ -120,6 +139,8 @@ def apply_restart_result(
         game_start_time,
         ai_player,
     )
+
+
 def handle_victory_check(
     bricks: list,
     ball: Ball,
@@ -177,7 +198,19 @@ def handle_victory_check(
         actual_training_rounds = training_rounds
 
     if len(bricks) > 0:
-        return False, None, None, None, None, None, None, None, None, None, None
+        return (
+            False,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
 
     # В режиме обучения не показываем экран результатов, сразу перезапускаем
     # Перезапускаем игру в режиме обучения

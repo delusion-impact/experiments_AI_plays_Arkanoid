@@ -17,7 +17,10 @@ class AsyncTrajectoryPredictor:
     """
 
     def __init__(
-        self, screen_width: int = 800, screen_height: int = 600, max_workers: int = 2
+        self,
+        screen_width: int = 800,
+        screen_height: int = 600,
+        max_workers: int = 2,
     ):
         """
         Инициализация асинхронного предиктора траектории.
@@ -27,8 +30,12 @@ class AsyncTrajectoryPredictor:
             screen_height: Высота экрана
             max_workers: Максимальное количество потоков для выполнения расчетов
         """
-        self.trajectory_predictor = TrajectoryPredictor(screen_width, screen_height)
-        self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+        self.trajectory_predictor = TrajectoryPredictor(
+            screen_width, screen_height
+        )
+        self.executor = concurrent.futures.ThreadPoolExecutor(
+            max_workers=max_workers
+        )
         self._loop: Optional[asyncio.AbstractEventLoop] = None
 
         # Кэш расчетов траектории
@@ -49,7 +56,10 @@ class AsyncTrajectoryPredictor:
         return loop
 
     async def predict_trajectory_async(
-        self, game_state: GameState, max_points: int = 120, timeout: float = 0.05
+        self,
+        game_state: GameState,
+        max_points: int = 120,
+        timeout: float = 0.05,
     ) -> List[Point]:
         """
         Асинхронное предсказание траектории мяча.
@@ -114,7 +124,9 @@ class AsyncTrajectoryPredictor:
             )
         except asyncio.TimeoutError:
             # Синхронный фоллбэк при таймауте
-            result = self.predict_paddle_intersection_sync(game_state, paddle_y)
+            result = self.predict_paddle_intersection_sync(
+                game_state, paddle_y
+            )
 
         # Сохраняем в кэш
         self._cache[cache_key] = result
@@ -237,7 +249,9 @@ class AsyncTrajectoryPredictor:
         Returns:
             Список точек траектории
         """
-        return self.trajectory_predictor.predict_trajectory(game_state, max_points)
+        return self.trajectory_predictor.predict_trajectory(
+            game_state, max_points
+        )
 
     def predict_paddle_intersection_sync(
         self, game_state: GameState, paddle_y: float
@@ -309,7 +323,9 @@ class AsyncTrajectoryPredictor:
             game_state, ball_y, paddle_y
         )
 
-    def _get_cache_key(self, game_state: GameState, method_name: str, *args) -> str:
+    def _get_cache_key(
+        self, game_state: GameState, method_name: str, *args
+    ) -> str:
         """Генерирует ключ кэша для расчета"""
         ball_pos = game_state.ball_position
         ball_vel = game_state.ball_velocity

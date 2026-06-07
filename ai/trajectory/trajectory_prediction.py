@@ -14,16 +14,17 @@ from typing import List, Optional, Tuple
 
 import pygame
 
-from ai.game_state import GameState, Point
-from ai.trajectory.trajectory_cache import TrajectoryCache
-from ai.trajectory.ball_simulation import (
-    simulate_ball_trajectory,
+from game.game_config import PADDLE_HEIGHT
+
+from ..config import PaddleConfig
+from ..game_state import GameState, Point
+from .ball_simulation import (
+    BALL_RADIUS,
     calculate_simple_intersection,
     calculate_ultra_fast_intersection,
-    BALL_RADIUS,
+    simulate_ball_trajectory,
 )
-from game.game_config import PADDLE_HEIGHT
-from ai.config import PaddleConfig
+from .trajectory_cache import TrajectoryCache
 
 # Константы предсказания траектории
 DEFAULT_CACHE_MAX_SIZE: int = 200
@@ -64,7 +65,9 @@ BOUNCE_VELOCITY_REDUCTION: float = 1.0
 class TrajectoryPredictor:
     """Класс для предсказания траектории мяча"""
 
-    def __init__(self, screen_width: int = 800, screen_height: int = 600) -> None:
+    def __init__(
+        self, screen_width: int = 800, screen_height: int = 600
+    ) -> None:
         self.screen_width: int = screen_width
         self.screen_height: int = screen_height
         self.gravity: float = DEFAULT_GRAVITY
@@ -76,7 +79,9 @@ class TrajectoryPredictor:
         """Предсказывает траекторию мяча с кэшированием результатов"""
         max_points = self._adapt_max_points(game_state, max_points)
 
-        cache_key = TrajectoryCache.create_trajectory_key(game_state, max_points)
+        cache_key = TrajectoryCache.create_trajectory_key(
+            game_state, max_points
+        )
         cached = self._cache.get_trajectory(cache_key)
         if cached is not None:
             return cached
@@ -170,8 +175,11 @@ class TrajectoryPredictor:
         return max(half, min(self.screen_width - half, target))
 
     def predict_after_bounce_trajectory(
-        self, game_state: GameState, bounce_point: Point, bounce_x: float,
-        paddle_center_x: Optional[float] = None
+        self,
+        game_state: GameState,
+        bounce_point: Point,
+        bounce_x: float,
+        paddle_center_x: Optional[float] = None,
     ) -> List[Point]:
         from dataclasses import replace as _dc_replace
 
@@ -191,7 +199,8 @@ class TrajectoryPredictor:
             return cached
 
         new_vel_x = self._calculate_bounce_velocity_x(
-            game_state, bounce_x,
+            game_state,
+            bounce_x,
             last_vel_x=getattr(game_state, "ball_last_vel_x", 0),
         )
         incoming_vy = game_state.ball_velocity.y
@@ -210,7 +219,9 @@ class TrajectoryPredictor:
             ball_speed=game_state.ball_speed,
         )
 
-        trajectory = self.predict_trajectory(after_bounce_state, max_points=MAX_POINTS_AFTER_BOUNCE)
+        trajectory = self.predict_trajectory(
+            after_bounce_state, max_points=MAX_POINTS_AFTER_BOUNCE
+        )
         self._cache.store_after_bounce(cache_key, trajectory)
         return trajectory
 
@@ -282,7 +293,7 @@ class TrajectoryPredictor:
     ) -> Optional[Point]:
         """
         Полная симуляция с учётом всех отскоков от блоков и стен.
-        
+
         ✅ ИСПРАВЛЕНИЕ: теперь реально симулирует кирпичи через simulate_ball_trajectory.
         Раньше вызывал calculate_simple_intersection — линейную проекцию,
         которая ИГНОРИРУЕТ кирпичи. Ошибка: при отскоке от кирпича предсказанная
@@ -290,14 +301,17 @@ class TrajectoryPredictor:
         """
         from .ball_simulation import simulate_ball_trajectory
 
-        cache_key = TrajectoryCache.create_intersection_key(game_state, paddle_y)
+        cache_key = TrajectoryCache.create_intersection_key(
+            game_state, paddle_y
+        )
         cached = self._cache.get_intersection(cache_key)
         if cached is not None:
             return cached
 
         # Симулируем полную траекторию с кирпичами и стенами
         trajectory = simulate_ball_trajectory(
-            game_state, max_points=MIN_SIMULATION_POINTS,
+            game_state,
+            max_points=MIN_SIMULATION_POINTS,
             screen_width=self.screen_width,
             screen_height=self.screen_height,
         )
@@ -350,11 +364,15 @@ class TrajectoryPredictor:
         return result
 
     def _calculate_bounce_velocity_x(
-        self, game_state: GameState, bounce_x: float,
+        self,
+        game_state: GameState,
+        bounce_x: float,
         last_vel_x: int = 0,
     ) -> float:
         paddle_center = game_state.paddle_position.x
-        relative_offset = (bounce_x - paddle_center) / (game_state.paddle_width / 2)
+        relative_offset = (bounce_x - paddle_center) / (
+            game_state.paddle_width / 2
+        )
         relative_offset = max(-0.88, min(0.88, relative_offset))
 
         ball_speed = game_state.ball_speed
@@ -367,16 +385,28 @@ class TrajectoryPredictor:
         direction = 1 if relative_offset >= 0 else -1
         new_vel_x = direction * max(1, int(ball_speed * k))
 
-        bricks_count = len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
+        bricks_count = (
+            len(game_state.remaining_bricks)
+            if game_state.remaining_bricks
+            else 0
+        )
         brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
         min_horizontal_speed = max(1, int(ball_speed * 0.08))
         if abs(new_vel_x) < min_horizontal_speed:
             should_go_right = relative_offset >= 0
-            new_vel_x = min_horizontal_speed if should_go_right else -min_horizontal_speed
+            new_vel_x = (
+                min_horizontal_speed
+                if should_go_right
+                else -min_horizontal_speed
+            )
 
         if abs(last_vel_x) <= 1 and abs(new_vel_x) <= 1:
             should_go_right = relative_offset >= 0
-            new_vel_x = min_horizontal_speed if should_go_right else -min_horizontal_speed
+            new_vel_x = (
+                min_horizontal_speed
+                if should_go_right
+                else -min_horizontal_speed
+            )
 
         new_vel_x = max(-ball_speed, min(ball_speed, new_vel_x))
 

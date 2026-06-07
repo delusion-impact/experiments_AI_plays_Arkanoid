@@ -4,14 +4,14 @@
 Содержит методы обработки результатов матчей, расчета эффективности и вывода метрик.
 """
 
-import time
 import logging
+import time
 
 from .ai_player_protocol import AIPlayerProtocol
-from .metrics.metric_b import MetricBCalculator, GameStats, LevelSettings
+from .metrics.metric_b import GameStats, LevelSettings, MetricBCalculator
 
 try:
-    from game.game_config import BALL_SPEED_MAX, BRICK_ROWS, BRICK_COLS
+    from game.game_config import BALL_SPEED_MAX, BRICK_COLS, BRICK_ROWS
 except ImportError:
     BALL_SPEED_MAX = 30
 
@@ -44,9 +44,9 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
 
         self.training_parameters["match_history"].append(match_data)
         if len(self.training_parameters["match_history"]) > 10:
-            self.training_parameters["match_history"] = self.training_parameters[
-                "match_history"
-            ][-10:]
+            self.training_parameters["match_history"] = (
+                self.training_parameters["match_history"][-10:]
+            )
 
         all_bricks_destroyed = bricks_destroyed >= (BRICK_ROWS * BRICK_COLS)
 
@@ -72,16 +72,22 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                 max_ball_speed=float(BALL_SPEED_MAX),
                 complexity=0.5,
             )
-            efficiency = MetricBCalculator.calculate(game_stats, level_settings)
+            efficiency = MetricBCalculator.calculate(
+                game_stats, level_settings
+            )
             self.performance_metrics["current_efficiency"] = efficiency
-            current_best_eff = self.performance_metrics.get("best_efficiency", 0.0)
+            current_best_eff = self.performance_metrics.get(
+                "best_efficiency", 0.0
+            )
             if efficiency > current_best_eff:
                 self.performance_metrics["best_efficiency"] = efficiency
         except Exception:
             pass
 
         current_ball_speed = self.training_parameters["ball_speed"]
-        current_paddle_mult = self.training_parameters["paddle_speed_multiplier"]
+        current_paddle_mult = self.training_parameters[
+            "paddle_speed_multiplier"
+        ]
 
         if not hasattr(self, "_best_performance_params"):
             self._best_performance_params = {
@@ -90,7 +96,10 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                 "paddle_speed_multiplier": current_paddle_mult,
             }
 
-        if bricks_destroyed > self._best_performance_params["bricks_destroyed"]:
+        if (
+            bricks_destroyed
+            > self._best_performance_params["bricks_destroyed"]
+        ):
             self._best_performance_params = {
                 "bricks_destroyed": bricks_destroyed,
                 "ball_speed": current_ball_speed,
@@ -142,7 +151,9 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             efficiency = bricks / (time_taken * time_penalty)
             total_efficiency += efficiency
 
-        return float(total_efficiency / len(self.training_parameters["match_history"]))
+        return float(
+            total_efficiency / len(self.training_parameters["match_history"])
+        )
 
     def get_optimal_ball_speed(self) -> int:
         """Возвращает оптимальную скорость мяча на основе обучения."""
@@ -166,11 +177,15 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
         self.training_parameters["total_time"] = time_elapsed
         self.training_parameters["lives_lost"] = lives_lost
 
-    def _print_ml_system_metrics(self, success: bool, final_score: int) -> None:
+    def _print_ml_system_metrics(
+        self, success: bool, final_score: int
+    ) -> None:
         """Выводит метрики оценки работы системы scikit-learn в лог."""
         try:
             self._logger.info("\n" + "=" * 70)
-            self._logger.info("МЕТРИКИ ОЦЕНКИ РАБОТЫ СИСТЕМЫ AI (scikit-learn)")
+            self._logger.info(
+                "МЕТРИКИ ОЦЕНКИ РАБОТЫ СИСТЕМЫ AI (scikit-learn)"
+            )
             self._logger.info("=" * 70)
 
             self._logger.info(f"\n[РЕЗУЛЬТАТЫ] Результаты игры:")
@@ -180,7 +195,9 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             self._logger.info(
                 f"   Всего игр: {self.performance_metrics['games_played']}"
             )
-            self._logger.info(f"   Побед: {self.performance_metrics['games_won']}")
+            self._logger.info(
+                f"   Побед: {self.performance_metrics['games_won']}"
+            )
             if self.performance_metrics["games_played"] > 0:
                 win_rate = (
                     self.performance_metrics["games_won"]
@@ -210,7 +227,9 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                 isinstance(learning_progress, dict)
                 and learning_progress.get("total_iterations", 0) > 0
             ):
-                self._logger.info(f"\n[ОБУЧЕНИЕ] Система обучения (scikit-learn):")
+                self._logger.info(
+                    f"\n[ОБУЧЕНИЕ] Система обучения (scikit-learn):"
+                )
                 self._logger.info(
                     f"   Всего итераций обучения: {learning_progress.get('total_iterations', 0)}"
                 )
@@ -230,7 +249,9 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             "session_id": self.session_counter,
             "success": success,
             "final_score": final_score,
-            "bricks_destroyed": self.current_game_stats.get("bricks_destroyed", 0),
+            "bricks_destroyed": self.current_game_stats.get(
+                "bricks_destroyed", 0
+            ),
             "accuracy": (
                 self.current_game_stats["successful_predictions"]
                 / self.current_game_stats["total_predictions"]
@@ -258,7 +279,8 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             for m in self.training_parameters["match_history"]
         ) / len(self.training_parameters["match_history"])
         avg_bricks = sum(
-            m["bricks_destroyed"] for m in self.training_parameters["match_history"]
+            m["bricks_destroyed"]
+            for m in self.training_parameters["match_history"]
         ) / len(self.training_parameters["match_history"])
         avg_time = sum(
             m["time"] for m in self.training_parameters["match_history"]
@@ -272,16 +294,22 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             f"\nСредние значения за последние {len(self.training_parameters['match_history'])} матчей:"
         )
         self._logger.info(f"   Скорость мяча: {min(avg_ball_speed, 30):.1f}")
-        self._logger.info(f"   Множитель скорости платформы: {avg_paddle_mult:.2f}")
+        self._logger.info(
+            f"   Множитель скорости платформы: {avg_paddle_mult:.2f}"
+        )
         self._logger.info(f"   Кубиков за матч: {int(round(avg_bricks))}")
         self._logger.info(f"   Время матча: {avg_time:.1f} сек")
-        self._logger.info(f"   Потерянных жизней: {int(round(avg_lives_lost))}")
+        self._logger.info(
+            f"   Потерянных жизней: {int(round(avg_lives_lost))}"
+        )
         self._logger.info(
             f"   Эффективность: {avg_efficiency:.3f} (кубики/(время * штраф_за_жизни))"
         )
 
         self._logger.info(f"\nТекущие параметры:")
-        self._logger.info(f"   Скорость мяча: {self.training_parameters['ball_speed']}")
+        self._logger.info(
+            f"   Скорость мяча: {self.training_parameters['ball_speed']}"
+        )
         self._logger.info(
             f"   Множитель скорости платформы: {self.training_parameters['paddle_speed_multiplier']:.2f}"
         )
@@ -312,7 +340,9 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             )
 
             print("\n" + "=" * 60)
-            print(f"{result_icon} {result_text} | Счет: {final_score}/{total_bricks_in_level}")
+            print(
+                f"{result_icon} {result_text} | Счет: {final_score}/{total_bricks_in_level}"
+            )
             print(
                 f" Игр: {self.performance_metrics['games_played']} | Побед: {self.performance_metrics['games_won']} | Винрейт: {win_rate:.1f}%"
             )

@@ -7,11 +7,11 @@
 
 from typing import Optional
 
-from ai.game_state import GameState, Point
-from ai.trajectory.trajectory_simulation_functions import (
-    simulate_trajectory,
-    simulate_intersection,
+from ..game_state import GameState, Point
+from .trajectory_simulation_functions import (
     BALL_RADIUS,
+    simulate_intersection,
+    simulate_trajectory,
 )
 
 

@@ -42,11 +42,11 @@ class TrajectoryPredictor:
     ) -> Optional[Point]:
         """
         Предсказывает точку пересечения траектории мяча с уровнем платформы.
-        
+
         paddle_y — paddle.rect.centery (центр платформы по Y).
         Корректируем на BALL_RADIUS, чтобы точка падения соответствовала
         моменту коллизии ball.rect.bottom >= paddle.rect.top.
-        
+
         :param game_state: Текущее состояние игры
         :param paddle_y: Y координата платформы (paddle.rect.centery)
         :return: Точка пересечения или None если предсказание невозможно
@@ -83,7 +83,9 @@ class TrajectoryPredictor:
 
             if new_x < min_x:
                 time_to_wall = (
-                    (min_x - current_x) / current_vel_x if current_vel_x < 0 else 0
+                    (min_x - current_x) / current_vel_x
+                    if current_vel_x < 0
+                    else 0
                 )
                 if time_to_wall > 0 and time_to_wall < remaining_time:
                     current_x = min_x
@@ -94,7 +96,9 @@ class TrajectoryPredictor:
                     break
             elif new_x > max_x:
                 time_to_wall = (
-                    (max_x - current_x) / current_vel_x if current_vel_x > 0 else 0
+                    (max_x - current_x) / current_vel_x
+                    if current_vel_x > 0
+                    else 0
                 )
                 if time_to_wall > 0 and time_to_wall < remaining_time:
                     current_x = max_x
@@ -138,7 +142,8 @@ class TrajectoryPredictor:
             ):
                 vel_x = -vel_x
                 ball_x = max(
-                    self.ball_radius, min(self.screen_width - self.ball_radius, ball_x)
+                    self.ball_radius,
+                    min(self.screen_width - self.ball_radius, ball_x),
                 )
 
             if ball_y < self.ball_radius:
@@ -147,7 +152,10 @@ class TrajectoryPredictor:
 
             trajectory.append(
                 TrajectoryPoint(
-                    x=ball_x, y=ball_y, time=step / 60.0, velocity=Point(vel_x, vel_y)
+                    x=ball_x,
+                    y=ball_y,
+                    time=step / 60.0,
+                    velocity=Point(vel_x, vel_y),
                 )
             )
 

@@ -25,8 +25,9 @@ import time
 from typing import Any
 
 # Реэкспорт из нового модуля для обратной совместимости
-from ai.utils.loggers import ReactionTimeTracker, create_reaction_time_tracker
-from ai.utils.loggers import __all__ as _utils_all
+from .utils.loggers import ReactionTimeTracker
+from .utils.loggers import __all__ as _utils_all
+from .utils.loggers import create_reaction_time_tracker
 
 # Создаем локальный logger
 _logger = logging.getLogger("reaction_metrics")
@@ -53,7 +54,8 @@ def integrate_with_game_state(
     paddle_x = paddle.rect.centerx
 
     in_separation_zone = (
-        separation_zone_top <= ball_y <= separation_zone_bottom and ball.vel_y > 0
+        separation_zone_top <= ball_y <= separation_zone_bottom
+        and ball.vel_y > 0
     )
 
     # Используем атрибут экземпляра для отслеживания предыдущего состояния
@@ -140,7 +142,9 @@ def integrate_with_game_state(
 _tracker_ref = None
 
 
-def on_ball_intercepted(ball_x: float, ball_y: float, paddle_x: float, paddle_y: float):
+def on_ball_intercepted(
+    ball_x: float, ball_y: float, paddle_x: float, paddle_y: float
+):
     """Вызывается при успешном ударе мяча о платформу. Обновляет последнее событие."""
     global _tracker_ref
     if _tracker_ref is None:

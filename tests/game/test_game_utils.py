@@ -2,14 +2,16 @@
 Тесты для модуля game_utils.py
 """
 
-import pygame
 import sys
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
+import pygame
+
 from game.game_utils import (
-    suppress_pkg_resources_warnings,
-    resource_path,
     build_bricks,
     create_ai_player,
+    resource_path,
+    suppress_pkg_resources_warnings,
 )
 
 
@@ -66,7 +68,7 @@ class TestBuildBricks:
         """Тест количества кирпичей."""
         bricks = build_bricks()
         # Должно быть BRICK_ROWS * BRICK_COLS кирпичей
-        from game.game_config import BRICK_ROWS, BRICK_COLS
+        from game.game_config import BRICK_COLS, BRICK_ROWS
 
         assert len(bricks) == BRICK_ROWS * BRICK_COLS
 
@@ -78,7 +80,7 @@ class TestBuildBricks:
     def test_build_bricks_dimensions(self):
         """Тест размеров кирпичей."""
         bricks = build_bricks()
-        from game.game_config import BRICK_WIDTH, BRICK_HEIGHT
+        from game.game_config import BRICK_HEIGHT, BRICK_WIDTH
 
         assert all(brick.width == BRICK_WIDTH for brick in bricks)
         assert all(brick.height == BRICK_HEIGHT for brick in bricks)
@@ -111,7 +113,9 @@ class TestCreateAIPlayer:
 
     @patch("os.getenv")
     @patch("ai.ai_player.AIPlayer")
-    def test_create_ai_player_custom_env(self, mock_ai_player_class, mock_getenv):
+    def test_create_ai_player_custom_env(
+        self, mock_ai_player_class, mock_getenv
+    ):
         """Тест создания AIPlayer с кастомными переменными окружения."""
         mock_getenv.side_effect = lambda key, default: {
             "AI_USE_ASYNC_TRAJECTORY": "false",

@@ -10,9 +10,9 @@
 3. Начинает обучение с нуля
 """
 
+import json
 import os
 import shutil
-import json
 from datetime import datetime
 
 
@@ -99,8 +99,12 @@ def get_model_info(model_path: str) -> dict:
             "total_iterations": stats.get("total_learning_iterations", 0),
             "successful_adaptations": stats.get("successful_adaptations", 0),
             "failed_adaptations": stats.get("failed_adaptations", 0),
-            "position_preferences_count": len(data.get("position_preferences", {})),
-            "trajectory_patterns_count": len(data.get("trajectory_patterns", {})),
+            "position_preferences_count": len(
+                data.get("position_preferences", {})
+            ),
+            "trajectory_patterns_count": len(
+                data.get("trajectory_patterns", {})
+            ),
             "file_size_kb": os.path.getsize(model_path) / 1024,
         }
     except Exception as e:
@@ -131,9 +135,15 @@ def main():
         if "error" in info:
             print(f"   ⚠️  Ошибка при чтении: {info['error']}")
         else:
-            print(f"   - Всего итераций обучения: {info.get('total_iterations', 0)}")
-            print(f"   - Успешных адаптаций: {info.get('successful_adaptations', 0)}")
-            print(f"   - Неудачных адаптаций: {info.get('failed_adaptations', 0)}")
+            print(
+                f"   - Всего итераций обучения: {info.get('total_iterations', 0)}"
+            )
+            print(
+                f"   - Успешных адаптаций: {info.get('successful_adaptations', 0)}"
+            )
+            print(
+                f"   - Неудачных адаптаций: {info.get('failed_adaptations', 0)}"
+            )
             print(
                 f"   - Изученных позиций: {info.get('position_preferences_count', 0)}"
             )

@@ -8,9 +8,9 @@
 import math
 from typing import Any, Optional
 
-from ai.game_state import GameState
-from ai.trajectory.trajectory_prediction import TrajectoryPredictor
-from ai.targeting.safety_helpers import ensure_safe_paddle_position
+from ..game_state import GameState
+from ..trajectory.trajectory_prediction import TrajectoryPredictor
+from .safety_helpers import ensure_safe_paddle_position
 
 # Константы расчёта позиций для малого количества кирпичей
 MAX_ALLOWED_OFFSET: float = 1.5
@@ -68,7 +68,13 @@ def calculate_precise_position_for_few_bricks(
 
     if intersection_point is None:
         return _calculate_fallback_position(
-            landing_x, bricks, is_critical, paddle_half_width, screen_width, config, game_state
+            landing_x,
+            bricks,
+            is_critical,
+            paddle_half_width,
+            screen_width,
+            config,
+            game_state,
         )
 
     best_position = _find_best_position_by_simulation(
@@ -84,7 +90,13 @@ def calculate_precise_position_for_few_bricks(
 
     if best_position is None:
         best_position = _calculate_fallback_position(
-            landing_x, bricks, is_critical, paddle_half_width, screen_width, config, game_state
+            landing_x,
+            bricks,
+            is_critical,
+            paddle_half_width,
+            screen_width,
+            config,
+            game_state,
         )
 
     if best_position is not None:
@@ -118,7 +130,10 @@ def _calculate_fallback_position(
         dx = brick_center_x - landing_x
         required_offset = max(
             -MAX_ALLOWED_OFFSET,
-            min(MAX_ALLOWED_OFFSET, dx / (paddle_half_width * MAX_ALLOWED_OFFSET)),
+            min(
+                MAX_ALLOWED_OFFSET,
+                dx / (paddle_half_width * MAX_ALLOWED_OFFSET),
+            ),
         )
 
         optimal_position = landing_x - (required_offset * paddle_half_width)
@@ -128,7 +143,10 @@ def _calculate_fallback_position(
             key=lambda b: (
                 game_state.paddle_position.y - getattr(b, "y", 0),
                 abs(
-                    (getattr(b, "x", 0) + getattr(b, "width", DEFAULT_BRICK_WIDTH) / 2)
+                    (
+                        getattr(b, "x", 0)
+                        + getattr(b, "width", DEFAULT_BRICK_WIDTH) / 2
+                    )
                     - landing_x
                 ),
             ),
@@ -144,7 +162,9 @@ def _calculate_fallback_position(
         optimal_position = landing_x - (required_offset * paddle_half_width)
 
     min_position = paddle_half_width
-    max_position = screen_width - paddle_half_width - config.paddle.boundary_offset
+    max_position = (
+        screen_width - paddle_half_width - config.paddle.boundary_offset
+    )
     optimal_position = max(min_position, min(max_position, optimal_position))
 
     return float(optimal_position)
@@ -187,13 +207,18 @@ def _find_best_position_by_simulation(
         paddle_position = bounce_x
 
         min_position = paddle_half_width
-        max_position = screen_width - paddle_half_width - config.paddle.boundary_offset
+        max_position = (
+            screen_width - paddle_half_width - config.paddle.boundary_offset
+        )
         paddle_position = max(min_position, min(max_position, paddle_position))
 
-        after_bounce_trajectory = trajectory_predictor.predict_after_bounce_trajectory(
-            game_state, intersection_point,
-            intersection_point.x,
-            paddle_center_x=paddle_position,
+        after_bounce_trajectory = (
+            trajectory_predictor.predict_after_bounce_trajectory(
+                game_state,
+                intersection_point,
+                intersection_point.x,
+                paddle_center_x=paddle_position,
+            )
         )
 
         hit_confidence = _calculate_hit_confidence(
@@ -240,10 +265,10 @@ def _calculate_hit_confidence(
         brick_left = brick_x
         brick_right = brick_x + brick_width
         if (
-            brick_left - ball_radius
-            <= point.x
-            <= brick_right + ball_radius
-            and brick_y - ball_radius <= point.y <= brick_y + brick_height + ball_radius
+            brick_left - ball_radius <= point.x <= brick_right + ball_radius
+            and brick_y - ball_radius
+            <= point.y
+            <= brick_y + brick_height + ball_radius
         ):
             center_x = brick_x + brick_width / 2
             center_y = brick_y + brick_height / 2
@@ -273,7 +298,9 @@ def _calculate_position_score(
     """Рассчитывает рейтинг позиции для выбора оптимального варианта."""
     paddle_y = game_state.paddle_position.y
     distance_to_paddle = paddle_y - brick_y
-    score = BRICK_DISTANCE_SCORE_BASE / max(distance_to_paddle, MIN_DISTANCE_DIVISOR)
+    score = BRICK_DISTANCE_SCORE_BASE / max(
+        distance_to_paddle, MIN_DISTANCE_DIVISOR
+    )
 
     if brick_y > 200:
         score += LOW_BRICK_BONUS_SCORE

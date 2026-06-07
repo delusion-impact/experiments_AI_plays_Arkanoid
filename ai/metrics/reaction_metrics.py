@@ -127,7 +127,9 @@ class ReactionTimeTracker:
 
         # Текущее состояние отслеживания
         self._ball_in_separation_zone: bool = False
-        self._ball_entered_zone_time: Optional[float] = None  # Время входа в зону в мс
+        self._ball_entered_zone_time: Optional[float] = (
+            None  # Время входа в зону в мс
+        )
         self._ball_entered_zone_frame: int = 0  # Номер кадра при входе в зону
         self._target_position_set: bool = False
         self._paddle_movement_started: bool = False
@@ -235,7 +237,9 @@ class ReactionTimeTracker:
 
             if self._ball_entered_zone_time is not None:
                 # Вычисляем время реакции в миллисекундах
-                reaction_time_ms = movement_start_time - self._ball_entered_zone_time
+                reaction_time_ms = (
+                    movement_start_time - self._ball_entered_zone_time
+                )
             else:
                 reaction_time_ms = 0.0
 
@@ -261,7 +265,9 @@ class ReactionTimeTracker:
         logger = logging.getLogger("reaction_debug")
 
         logger.debug(f"CALL on_ball_intercepted(success={success}) called")
-        logger.debug(f"_current_event exists: {self._current_event is not None}")
+        logger.debug(
+            f"_current_event exists: {self._current_event is not None}"
+        )
 
         if self._current_event:
             logger.debug(
@@ -307,13 +313,17 @@ class ReactionTimeTracker:
         logger = logging.getLogger("reaction_debug")
 
         logger.debug(f"CALL on_ball_lost() called")
-        logger.debug(f"_current_event exists: {self._current_event is not None}")
+        logger.debug(
+            f"_current_event exists: {self._current_event is not None}"
+        )
 
         if self._current_event:
             logger.debug(f"Setting successful_intercept = False")
             self._current_event.successful_intercept = False
             self._metrics.events.append(self._current_event)
-            logger.debug(f"✅ Event added! Total events: {len(self._metrics.events)}")
+            logger.debug(
+                f"✅ Event added! Total events: {len(self._metrics.events)}"
+            )
 
             self.calculate_metrics()
             logger.debug(
@@ -360,16 +370,22 @@ class ReactionTimeTracker:
 
         # Базовые статистики (фильтруем события с временем реакции > 0)
         # События с reaction_time_ms = 0 означают, что платформа была уже на целевой позиции
-        reaction_times = [e.reaction_time_ms for e in events if e.reaction_time_ms > 0]
+        reaction_times = [
+            e.reaction_time_ms for e in events if e.reaction_time_ms > 0
+        ]
 
         if reaction_times:
             self._metrics.total_events = len(events)
-            self._metrics.avg_reaction_time_ms = statistics.mean(reaction_times)
+            self._metrics.avg_reaction_time_ms = statistics.mean(
+                reaction_times
+            )
             self._metrics.min_reaction_time_ms = min(reaction_times)
             self._metrics.max_reaction_time_ms = max(reaction_times)
 
             if len(reaction_times) > 1:
-                self._metrics.std_reaction_time_ms = statistics.stdev(reaction_times)
+                self._metrics.std_reaction_time_ms = statistics.stdev(
+                    reaction_times
+                )
             else:
                 self._metrics.std_reaction_time_ms = 0.0
         else:
@@ -420,7 +436,9 @@ class ReactionTimeTracker:
         self._metrics.reaction_score = self._calculate_reaction_score()
 
         # Вычисляем относительную производительность
-        self._metrics.relative_performance = self._calculate_relative_performance()
+        self._metrics.relative_performance = (
+            self._calculate_relative_performance()
+        )
 
         # Определяем оценку
         self._metrics.performance_grade = self._get_performance_grade()
@@ -455,7 +473,9 @@ class ReactionTimeTracker:
 
             # Штраф за превышение эталонного времени
             if avg_reaction > ideal_reaction:
-                penalty = ((avg_reaction - ideal_reaction) / ideal_reaction) * 30
+                penalty = (
+                    (avg_reaction - ideal_reaction) / ideal_reaction
+                ) * 30
                 score -= min(penalty, 30.0)
 
         # Штраф за неуспешные перехваты
@@ -464,7 +484,9 @@ class ReactionTimeTracker:
 
         # Штраф за высокую вариативность времени реакции
         if self._metrics.std_reaction_time_ms > 50:
-            variance_penalty = (self._metrics.std_reaction_time_ms - 50) / 50 * 10
+            variance_penalty = (
+                (self._metrics.std_reaction_time_ms - 50) / 50 * 10
+            )
             score -= min(variance_penalty, 10.0)
 
         return max(0.0, min(100.0, score))
@@ -484,7 +506,9 @@ class ReactionTimeTracker:
             return 0.0
 
         # Сравниваем со средним временем реакции человека
-        relative = HUMAN_REACTION_TIME_AVG_MS / self._metrics.avg_reaction_time_ms
+        relative = (
+            HUMAN_REACTION_TIME_AVG_MS / self._metrics.avg_reaction_time_ms
+        )
 
         return relative
 
@@ -538,15 +562,23 @@ class ReactionTimeTracker:
 
         print(f"\n  [СТАТИСТИКА]")
         print(f"  Всего событий реакции:    {self._metrics.total_events}")
-        print(f"  Успешных перехватов:    {self._metrics.intercept_success_rate:.1%}")
+        print(
+            f"  Успешных перехватов:    {self._metrics.intercept_success_rate:.1%}"
+        )
 
         print(f"\n  [ВРЕМЯ РЕАКЦИИ]")
         print(
             f"  Среднее время реакции:    {self._metrics.avg_reaction_time_ms:.4f} мс"
         )
-        print(f"  Минимальное время:       {self._metrics.min_reaction_time_ms:.4f} мс")
-        print(f"  Максимальное время:      {self._metrics.max_reaction_time_ms:.4f} мс")
-        print(f"  Стандартное отклонение: {self._metrics.std_reaction_time_ms:.4f} мс")
+        print(
+            f"  Минимальное время:       {self._metrics.min_reaction_time_ms:.4f} мс"
+        )
+        print(
+            f"  Максимальное время:      {self._metrics.max_reaction_time_ms:.4f} мс"
+        )
+        print(
+            f"  Стандартное отклонение: {self._metrics.std_reaction_time_ms:.4f} мс"
+        )
 
         print(f"\n  [СКОРОСТЬ МЯЧА]")
         print(f"  Средняя скорость:        {self._metrics.avg_ball_speed:.1f}")
@@ -555,7 +587,9 @@ class ReactionTimeTracker:
         print(f"  Эталон мин. (спортсмен): {HUMAN_REACTION_TIME_MIN_MS} мс")
         print(f"  Эталон средний:          {HUMAN_REACTION_TIME_AVG_MS} мс")
         print(f"  Эталон макс.:            {HUMAN_REACTION_TIME_MAX_MS} мс")
-        print(f"  Относительная произв.:   {self._metrics.relative_performance:.2f}x")
+        print(
+            f"  Относительная произв.:   {self._metrics.relative_performance:.2f}x"
+        )
 
         relative = self._metrics.relative_performance
         if relative >= 1.0:
@@ -567,13 +601,17 @@ class ReactionTimeTracker:
         print(f"  Сравнение:               {comparison}")
 
         print(f"\n  [ИТОГОВАЯ ОЦЕНКА]")
-        print(f"  Комплексная оценка:      {self._metrics.reaction_score:.0f}/100")
+        print(
+            f"  Комплексная оценка:      {self._metrics.reaction_score:.0f}/100"
+        )
         print(f"  Оценка:                  {self._metrics.performance_grade}")
 
         print("\n" + "=" * 60 + "\n")
 
 
-def create_reaction_time_tracker(fps: int = DEFAULT_FPS) -> ReactionTimeTracker:
+def create_reaction_time_tracker(
+    fps: int = DEFAULT_FPS,
+) -> ReactionTimeTracker:
     """
     Фабричная функция для создания трекера времени реакции.
 

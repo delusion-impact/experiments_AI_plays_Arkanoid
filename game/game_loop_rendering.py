@@ -6,19 +6,20 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any, Optional
+
 import pygame  # pyright: ignore[reportMissingImports]
-from typing import Optional, Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ai.ai_player import AIPlayer
 
 try:
-    from .game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, BALL_SIZE
+    from .game_config import BALL_SIZE, FPS, SCREEN_HEIGHT, SCREEN_WIDTH
     from .game_models import Ball, Paddle
     from .game_rendering import draw_bricks, draw_hud, draw_vector_legend
     from .game_state_container import game_state
 except ImportError:
-    from game.game_config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
+    from game.game_config import FPS, SCREEN_HEIGHT, SCREEN_WIDTH
     from game.game_models import Ball, Paddle
     from game.game_rendering import draw_bricks, draw_hud, draw_vector_legend
     from game.game_state_container import game_state
@@ -67,23 +68,32 @@ def render_game_frame(
 
     # Отрисовка платформы с цветными секциями для подсказки направления отскока
     left_rect = pygame.Rect(
-        paddle.rect.x, paddle.rect.y, paddle.rect.width // 3, paddle.rect.height
+        paddle.rect.x,
+        paddle.rect.y,
+        paddle.rect.width // 3,
+        paddle.rect.height,
     )
-    pygame.draw.rect(screen, (255, 0, 0), left_rect)  # Красный для отскока влево
+    pygame.draw.rect(
+        screen, (255, 0, 0), left_rect
+    )  # Красный для отскока влево
     mid_rect = pygame.Rect(
         paddle.rect.x + paddle.rect.width // 3,
         paddle.rect.y,
         paddle.rect.width // 3,
         paddle.rect.height,
     )
-    pygame.draw.rect(screen, (240, 240, 240), mid_rect)  # Белый для прямого отскока
+    pygame.draw.rect(
+        screen, (240, 240, 240), mid_rect
+    )  # Белый для прямого отскока
     right_rect = pygame.Rect(
         paddle.rect.x + 2 * paddle.rect.width // 3,
         paddle.rect.y,
         paddle.rect.width - 2 * paddle.rect.width // 3,
         paddle.rect.height,
     )
-    pygame.draw.rect(screen, (0, 0, 255), right_rect)  # Синий для отскока вправо
+    pygame.draw.rect(
+        screen, (0, 0, 255), right_rect
+    )  # Синий для отскока вправо
     pygame.draw.ellipse(screen, (230, 90, 90), ball.rect)
 
     # Визуализация отладочной информации AI системы
@@ -119,7 +129,9 @@ def render_game_frame(
             True,
             (0, 255, 255),
         )
-        start_rect = start_hint.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2))
+        start_rect = start_hint.get_rect(
+            center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
+        )
         screen.blit(start_hint, start_rect)
 
     pygame.display.flip()

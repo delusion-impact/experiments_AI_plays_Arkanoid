@@ -2,13 +2,16 @@
 Тесты для модуля performance_logger.py
 """
 
-import pytest
-import tempfile
 import os
+from utils import CustomJSONEncoder
+import tempfile
 from unittest.mock import patch
-from ai.performance_logger import PerformanceLogger, CustomJSONEncoder
-from ai.game_state import Point
+
 import pygame
+import pytest
+
+from ai.game_state import Point
+from ai.utils.loggers import PerformanceLogger
 
 
 class TestCustomJSONEncoder:
@@ -98,7 +101,9 @@ class TestPerformanceLogger:
         # Поэтому game_results остается пустым - это ожидаемое поведение
         # Проверяем, что результат сохранен (метод не вызывает исключений)
         with tempfile.TemporaryDirectory() as tmpdir:
-            with patch("ai.performance_logger.get_ai_directory", return_value=tmpdir):
+            with patch(
+                "ai.performance_logger.get_ai_directory", return_value=tmpdir
+            ):
                 # Метод должен выполниться без ошибок
                 logger.save_game_result(result)
 
@@ -143,8 +148,12 @@ class TestPerformanceLogger:
         with tempfile.TemporaryDirectory() as tmpdir:
             log_path = os.path.join(tmpdir, "test_log.json")
 
-            with patch("ai.performance_logger.get_ai_directory", return_value=tmpdir):
+            with patch(
+                "ai.performance_logger.get_ai_directory", return_value=tmpdir
+            ):
                 logger.save_session_log()
 
             # Проверяем, что файл был создан (может быть в подпапке)
             assert os.path.exists(tmpdir) or os.path.exists(log_path)
+
+

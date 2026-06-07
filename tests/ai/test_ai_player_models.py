@@ -3,7 +3,12 @@
 """
 
 from unittest.mock import Mock
-from ai.ai_player_models import BrickInfo, TargetingSystem, SeparationZoneTracker
+
+from ai.ai_player_models import (
+    BrickInfo,
+    SeparationZoneTracker,
+    TargetingSystem,
+)
 
 
 class TestBrickInfo:

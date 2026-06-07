@@ -3,6 +3,7 @@
 """
 
 from unittest.mock import Mock
+
 from ai.ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from ai.game_state import GameState, Point
 
@@ -104,17 +105,27 @@ class TestAIPlayerLoopPreventionMixin:
             movements = self.smoothness_system["recent_movements"]
             if len(movements) < self.smoothness_system["jitter_window"]:
                 return False
-            direction_changes = sum(1 for i in range(1, len(movements)) if movements[i] * movements[i-1] < 0)
-            return direction_changes >= self.smoothness_system["jitter_threshold"]
+            direction_changes = sum(
+                1
+                for i in range(1, len(movements))
+                if movements[i] * movements[i - 1] < 0
+            )
+            return (
+                direction_changes >= self.smoothness_system["jitter_threshold"]
+            )
 
         def _calculate_smooth_movement(self, current_x, target_pos, distance):
             if abs(distance) < self.smoothness_system["min_movement_distance"]:
                 return 0
             return 1 if target_pos > current_x else -1
 
-        player._update_smoothness_tracking = _update_smoothness_tracking.__get__(player, type(player))
+        player._update_smoothness_tracking = (
+            _update_smoothness_tracking.__get__(player, type(player))
+        )
         player._detect_jitter = _detect_jitter.__get__(player, type(player))
-        player._calculate_smooth_movement = _calculate_smooth_movement.__get__(player, type(player))
+        player._calculate_smooth_movement = _calculate_smooth_movement.__get__(
+            player, type(player)
+        )
 
         return player
 
@@ -167,7 +178,9 @@ class TestAIPlayerLoopPreventionMixin:
         player.loop_prevention_system["trajectory_history"] = [
             {"ball_x": 400} for _ in range(25)
         ]
-        player.loop_prevention_system["last_brick_hit_time"] = 100  # Чтобы timeout прошел
+        player.loop_prevention_system["last_brick_hit_time"] = (
+            100  # Чтобы timeout прошел
+        )
         player._check_no_brick_hit_timeout = Mock(return_value=False)
 
         result = player._detect_loop_pattern()
@@ -182,7 +195,10 @@ class TestAIPlayerLoopPreventionMixin:
         initial_index = player.loop_prevention_system["current_strategy_index"]
         player._change_strategy_if_looping()
 
-        assert player.loop_prevention_system["current_strategy_index"] == initial_index
+        assert (
+            player.loop_prevention_system["current_strategy_index"]
+            == initial_index
+        )
 
     def test_change_strategy_if_looping_with_cooldown(self):
         """Тест с кулдауном."""
@@ -195,7 +211,10 @@ class TestAIPlayerLoopPreventionMixin:
         player._change_strategy_if_looping()
 
         assert player.loop_prevention_system["strategy_change_cooldown"] == 4
-        assert player.loop_prevention_system["current_strategy_index"] == initial_index
+        assert (
+            player.loop_prevention_system["current_strategy_index"]
+            == initial_index
+        )
 
     def test_change_strategy_if_looping_change_strategy(self):
         """Тест смены стратегии."""
@@ -209,12 +228,19 @@ class TestAIPlayerLoopPreventionMixin:
 
         # В текущей реализации смена индекса стратегии не производится автоматически.
         # Проверяем установку кулдауна и применение выхода из зацикливания.
-        assert player.loop_prevention_system["current_strategy_index"] == initial_index
+        assert (
+            player.loop_prevention_system["current_strategy_index"]
+            == initial_index
+        )
         # Ожидаем, что кулдаун установлен в константное значение (LOOP_STRATEGY_CHANGE_COOLDOWN == 8)
-        assert isinstance(player.loop_prevention_system["strategy_change_cooldown"], int)
+        assert isinstance(
+            player.loop_prevention_system["strategy_change_cooldown"], int
+        )
         assert player.loop_prevention_system["strategy_change_cooldown"] > 0
         # Смещение для выхода из зацикливания должно быть установлено (int)
-        assert isinstance(player.loop_prevention_system.get("loop_exit_offset"), int)
+        assert isinstance(
+            player.loop_prevention_system.get("loop_exit_offset"), int
+        )
 
     def test_apply_alternative_strategy_center_focus(self):
         """Тест стратегии фокуса на центре."""
@@ -287,7 +313,9 @@ class TestAIPlayerLoopPreventionMixin:
                 self.y = y
 
         mock_brick1 = MockBrick(300, 200)
-        mock_brick2 = MockBrick(500, 100)  # Ближе к paddle_y=550, значит дальше
+        mock_brick2 = MockBrick(
+            500, 100
+        )  # Ближе к paddle_y=550, значит дальше
 
         player.current_game_state = GameState(
             ball_position=Point(400, 300),
@@ -339,12 +367,28 @@ class TestAIPlayerLoopPreventionMixin:
         player._check_vertical_bounce_loop = Mock(return_value=False)
 
         # 162↔220 oscillation pattern (5 full cycles)
-        positions = [162, 220, 162, 220, 162, 220, 162, 220, 162, 220, 162, 220]
+        positions = [
+            162,
+            220,
+            162,
+            220,
+            162,
+            220,
+            162,
+            220,
+            162,
+            220,
+            162,
+            220,
+        ]
         player.loop_prevention_system["position_history"] = positions
 
         result = player._check_paddle_oscillation()
         assert result is True
-        assert player.loop_prevention_system.get("_paddle_oscillation_detected") is True
+        assert (
+            player.loop_prevention_system.get("_paddle_oscillation_detected")
+            is True
+        )
 
     def test_check_paddle_oscillation_ignores_stable(self):
         """Проверяет, что стабильная позиция не обнаруживается как осцилляция."""
@@ -378,7 +422,20 @@ class TestAIPlayerLoopPreventionMixin:
         player._check_vertical_bounce_loop = Mock(return_value=False)
 
         # Осцилляция 395↔400 (amp=5px) — ниже порога 10px
-        positions = [395, 400, 395, 400, 395, 400, 395, 400, 395, 400, 395, 400]
+        positions = [
+            395,
+            400,
+            395,
+            400,
+            395,
+            400,
+            395,
+            400,
+            395,
+            400,
+            395,
+            400,
+        ]
         player.loop_prevention_system["position_history"] = positions
 
         result = player._check_paddle_oscillation()
@@ -417,7 +474,9 @@ class TestAIPlayerLoopPreventionMixin:
         player.current_game_state.paddle_position.y = 550
         player.current_game_state.ball_velocity.x = 5
         player.current_game_state.paddle_position.x = 400
-        player.trajectory_predictor.predict_paddle_intersection.return_value = None
+        player.trajectory_predictor.predict_paddle_intersection.return_value = (
+            None
+        )
 
         result = player._calculate_edge_hit_target()
 
@@ -433,7 +492,9 @@ class TestAIPlayerLoopPreventionMixin:
         player.current_game_state.paddle_position.y = 550
         player.current_game_state.ball_velocity.x = 5  # moving right
         player.current_game_state.paddle_position.x = 400
-        player.trajectory_predictor.predict_paddle_intersection.return_value = mock_intersection
+        player.trajectory_predictor.predict_paddle_intersection.return_value = (
+            mock_intersection
+        )
 
         result = player._calculate_edge_hit_target()
 
@@ -451,7 +512,9 @@ class TestAIPlayerLoopPreventionMixin:
         player.current_game_state.paddle_position.y = 550
         player.current_game_state.ball_velocity.x = -5  # moving left
         player.current_game_state.paddle_position.x = 400
-        player.trajectory_predictor.predict_paddle_intersection.return_value = mock_intersection
+        player.trajectory_predictor.predict_paddle_intersection.return_value = (
+            mock_intersection
+        )
 
         result = player._calculate_edge_hit_target()
 
@@ -469,7 +532,9 @@ class TestAIPlayerLoopPreventionMixin:
         player.current_game_state.paddle_position.y = 550
         player.current_game_state.ball_velocity.x = 5
         player.current_game_state.paddle_position.x = 40  # near left wall
-        player.trajectory_predictor.predict_paddle_intersection.return_value = mock_intersection
+        player.trajectory_predictor.predict_paddle_intersection.return_value = (
+            mock_intersection
+        )
 
         result = player._calculate_edge_hit_target()
 
@@ -485,7 +550,9 @@ class TestAIPlayerLoopPreventionMixin:
         player.current_game_state.paddle_position.y = 550
         player.current_game_state.ball_velocity.x = 5
         player.current_game_state.paddle_position.x = 400
-        player.trajectory_predictor.predict_paddle_intersection.return_value = mock_intersection
+        player.trajectory_predictor.predict_paddle_intersection.return_value = (
+            mock_intersection
+        )
 
         result = player._calculate_edge_hit_target()
 
@@ -501,9 +568,12 @@ class TestAIPlayerLoopPreventionMixin:
         """Тест: при 3с без блоков устанавливается emergency_hold_timer=20."""
         player = self._create_mock_player()
         import time
+
         current_time = time.time()
         BRICK_COUNT = 10
-        player.loop_prevention_system["last_brick_hit_time"] = current_time - 4.0
+        player.loop_prevention_system["last_brick_hit_time"] = (
+            current_time - 4.0
+        )
         player.loop_prevention_system["last_brick_count"] = BRICK_COUNT
         player.current_game_state = Mock()
         player.current_game_state.ball_velocity.y = 10
@@ -522,8 +592,11 @@ class TestAIPlayerLoopPreventionMixin:
         """Тест: PRE-TIMEOUT сбрасывает emergency_loop_exit."""
         player = self._create_mock_player()
         import time
+
         current_time = time.time()
-        player.loop_prevention_system["last_brick_hit_time"] = current_time - 4.0
+        player.loop_prevention_system["last_brick_hit_time"] = (
+            current_time - 4.0
+        )
         player.loop_prevention_system["emergency_loop_exit"] = True
         player.loop_prevention_system["emergency_target_position"] = 500
         player.current_game_state = Mock()
@@ -536,5 +609,6 @@ class TestAIPlayerLoopPreventionMixin:
         player._check_no_brick_hit_timeout()
 
         assert player.loop_prevention_system["emergency_loop_exit"] is False
-        assert player.loop_prevention_system["emergency_target_position"] is None
-
+        assert (
+            player.loop_prevention_system["emergency_target_position"] is None
+        )

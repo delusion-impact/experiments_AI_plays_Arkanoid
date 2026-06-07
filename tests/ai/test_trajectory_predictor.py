@@ -2,8 +2,8 @@
 Тесты для модуля trajectory_predictor.py
 """
 
-from ai.trajectory_predictor import TrajectoryPredictor
 from ai.game_state import GameState, Point
+from ai.trajectory.trajectory_prediction import TrajectoryPredictor
 
 
 class TestTrajectoryPredictor:
@@ -24,7 +24,9 @@ class TestTrajectoryPredictor:
     def test_predict_trajectory_basic(self, mock_game_state):
         """Тест базового предсказания траектории."""
         predictor = TrajectoryPredictor(800, 600)
-        trajectory = predictor.predict_trajectory(mock_game_state, max_points=10)
+        trajectory = predictor.predict_trajectory(
+            mock_game_state, max_points=10
+        )
 
         assert isinstance(trajectory, list)
         assert len(trajectory) > 0
@@ -35,19 +37,27 @@ class TestTrajectoryPredictor:
         predictor = TrajectoryPredictor(800, 600)
 
         # Первый вызов
-        trajectory1 = predictor.predict_trajectory(mock_game_state, max_points=10)
+        trajectory1 = predictor.predict_trajectory(
+            mock_game_state, max_points=10
+        )
 
         # Второй вызов с тем же состоянием - должен использовать кэш
-        trajectory2 = predictor.predict_trajectory(mock_game_state, max_points=10)
+        trajectory2 = predictor.predict_trajectory(
+            mock_game_state, max_points=10
+        )
 
         assert trajectory1 == trajectory2
         # assert len(predictor._trajectory_cache) > 0  # Кэша нет
 
-    def test_predict_trajectory_with_bricks(self, mock_game_state, mock_bricks):
+    def test_predict_trajectory_with_bricks(
+        self, mock_game_state, mock_bricks
+    ):
         """Тест предсказания траектории с кирпичами."""
         mock_game_state.remaining_bricks = mock_bricks
         predictor = TrajectoryPredictor(800, 600)
-        trajectory = predictor.predict_trajectory(mock_game_state, max_points=20)
+        trajectory = predictor.predict_trajectory(
+            mock_game_state, max_points=20
+        )
 
         assert len(trajectory) > 0
         assert all(isinstance(point, Point) for point in trajectory)
@@ -132,7 +142,9 @@ class TestTrajectoryPredictor:
         if len(trajectory) > 0:
             assert all(isinstance(point, Point) for point in trajectory)
 
-    def test_get_optimized_trajectory_uses_min_simulation_points(self, mock_game_state):
+    def test_get_optimized_trajectory_uses_min_simulation_points(
+        self, mock_game_state
+    ):
         """Тест: get_optimized_trajectory всегда использует MIN_SIMULATION_POINTS=500."""
         predictor = TrajectoryPredictor(800, 600)
         trajectory = predictor.get_optimized_trajectory(mock_game_state)
@@ -141,7 +153,9 @@ class TestTrajectoryPredictor:
     def test_get_optimized_trajectory_trimmed(self, mock_game_state):
         """Тест: get_optimized_trajectory обрезает до 40 точек."""
         predictor = TrajectoryPredictor(800, 600)
-        trajectory = predictor.get_optimized_trajectory(mock_game_state, max_relevant_points=40)
+        trajectory = predictor.get_optimized_trajectory(
+            mock_game_state, max_relevant_points=40
+        )
         assert len(trajectory) <= 40
 
     def test_predict_paddle_intersection_y_correction(self):
@@ -204,6 +218,7 @@ class TestTrajectoryPredictor:
     def test_predict_trajectory_default_max_points_500(self):
         """Тест: DEFAULT_MAX_POINTS теперь 500 (было 120)."""
         from ai.trajectory.trajectory_prediction import DEFAULT_MAX_POINTS
+
         assert DEFAULT_MAX_POINTS == 500
 
     def test_cache_management(self, mock_game_state):
@@ -223,3 +238,4 @@ class TestTrajectoryPredictor:
                 ball_speed=5,
             )
             predictor.predict_trajectory(state, max_points=10)
+

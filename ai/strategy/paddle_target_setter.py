@@ -4,6 +4,7 @@ _set_new_target mixin extracted from PaddleMovementAdaptiveMixin.
 
 from .paddle_constants import *
 
+
 class PaddleTargetSetterMixin:
     """Mixin for _set_new_target logic."""
 
@@ -31,7 +32,8 @@ class PaddleTargetSetterMixin:
         separation_zone_start = zones["separation_zone_start"]
         paddle_zone_start = zones["paddle_zone_start"]
         in_separation_zone = (
-            separation_zone_start <= ball_y < paddle_zone_start and ball_vel_y > 0
+            separation_zone_start <= ball_y < paddle_zone_start
+            and ball_vel_y > 0
         )
 
         # ✅ АДАПТИВНОЕ РАННЕЕ ПРЕДСКАЗАНИЕ: Разные пороги для разных скоростей
@@ -40,7 +42,8 @@ class PaddleTargetSetterMixin:
             ball_speed, separation_zone_start
         )
         in_early_zone = (
-            early_zone_start <= ball_y < separation_zone_start and ball_vel_y > 0
+            early_zone_start <= ball_y < separation_zone_start
+            and ball_vel_y > 0
         )
         in_target_zone = in_separation_zone or in_early_zone
 
@@ -56,7 +59,8 @@ class PaddleTargetSetterMixin:
         paddle_y = self.current_game_state.paddle_position.y
         distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
         in_final_intercept_zone = (
-            ball_vel_y > 0 and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
+            ball_vel_y > 0
+            and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
         )
         if ball_y >= paddle_y:
             return None
@@ -95,7 +99,9 @@ class PaddleTargetSetterMixin:
                         or (position_change > 15 and y_change < -3)
                         or (vel_y_change > 5 and y_change < -3)
                     ):
-                        vel_x_change = abs(current_vel_x - self._last_ball_velocity.x)
+                        vel_x_change = abs(
+                            current_vel_x - self._last_ball_velocity.x
+                        )
                         if vel_x_change < 15 or vel_y_direction_change:
                             brick_bounce_detected_here = True
 
@@ -126,10 +132,19 @@ class PaddleTargetSetterMixin:
                         # пересчёту цели каждый кадр через _handle_fixed_target, а малейшие
                         # изменения float precision дают +-1-3px джиттер.
                         # Сбрасываем ТОЛЬКО если реально изменилась траектория мяча.
-                        if self.current_game_state and hasattr(self.current_game_state, 'ball_velocity'):
-                            current_vel_x = self.current_game_state.ball_velocity.x
-                            saved_vel_x = self.target_tracker.get_saved_velocity()
-                            if saved_vel_x is not None and abs(current_vel_x - saved_vel_x) > 1.0:
+                        if self.current_game_state and hasattr(
+                            self.current_game_state, "ball_velocity"
+                        ):
+                            current_vel_x = (
+                                self.current_game_state.ball_velocity.x
+                            )
+                            saved_vel_x = (
+                                self.target_tracker.get_saved_velocity()
+                            )
+                            if (
+                                saved_vel_x is not None
+                                and abs(current_vel_x - saved_vel_x) > 1.0
+                            ):
                                 self._logger.debug(
                                     f"[OSCILLATION FIX][FINAL ZONE] vel_x изменилась "
                                     f"({saved_vel_x:.1f} -> {current_vel_x:.1f}), "
@@ -147,7 +162,9 @@ class PaddleTargetSetterMixin:
                     elif self.current_game_state:
                         current_vel_x = (
                             self.current_game_state.ball_velocity.x
-                            if hasattr(self.current_game_state, "ball_velocity")
+                            if hasattr(
+                                self.current_game_state, "ball_velocity"
+                            )
                             else 0
                         )
                         saved_vel_x = self.target_tracker.get_saved_velocity()
@@ -168,8 +185,14 @@ class PaddleTargetSetterMixin:
                             # Новая логика: при ≤10 блоках всегда делаем reset и fresh recalc.
                             # Это гарантирует, что для каждого цикла траектории вычисляется
                             # оптимальная позиция под текущее положение мяча и блоков.
-                            bricks_remaining = len(self.current_game_state.remaining_bricks) if self.current_game_state else 999
-                            precision_threshold = getattr(self.config, 'precision_priority_threshold', 10)
+                            bricks_remaining = (
+                                len(self.current_game_state.remaining_bricks)
+                                if self.current_game_state
+                                else 999
+                            )
+                            precision_threshold = getattr(
+                                self.config, "precision_priority_threshold", 10
+                            )
                             if bricks_remaining <= precision_threshold:
                                 self._logger.debug(
                                     f"[NEW TARGET] Мало блоков ({bricks_remaining}) — "
@@ -186,10 +209,14 @@ class PaddleTargetSetterMixin:
 
         # ✅ Emergency loop exit в _set_new_target — если emergency активен, используем
         # emergency_target_position вместо вычисления новой позиции через get_optimal_paddle_position
-        emergency_loop_exit = self.loop_prevention_system.get("emergency_loop_exit", False)
+        emergency_loop_exit = self.loop_prevention_system.get(
+            "emergency_loop_exit", False
+        )
         emergency_enabled = True
-        if hasattr(self, '_get_setting'):
-            emergency_enabled = self._get_setting("emergency_loop_exit_enabled")
+        if hasattr(self, "_get_setting"):
+            emergency_enabled = self._get_setting(
+                "emergency_loop_exit_enabled"
+            )
         if emergency_loop_exit and emergency_enabled:
             return self._process_emergency_exit(current_x)
 
@@ -286,7 +313,7 @@ class PaddleTargetSetterMixin:
         #
         # ⚠ old_dir = 0 когда current_x == current_target (paddle у цели).
         # Поэтому сравниваем new_optimal_x с last_target, а не с current_target.
-        _last_target = getattr(self, '_last_anti_overshoot_target', None)
+        _last_target = getattr(self, "_last_anti_overshoot_target", None)
         if _last_target is not None:
             new_side = optimal_x - current_x
             old_side = _last_target - current_x
@@ -316,7 +343,11 @@ class PaddleTargetSetterMixin:
         # поэтому здесь достаточно 5px для фильтрации float noise.
         if self.target_tracker.is_target_set():
             current_target = self.target_tracker.get_target_position()
-            if current_target is not None and abs(current_target - optimal_x) < TARGET_STABILITY_THRESHOLD:
+            if (
+                current_target is not None
+                and abs(current_target - optimal_x)
+                < TARGET_STABILITY_THRESHOLD
+            ):
                 self._logger.debug(
                     f"[NEW TARGET] Траектория изменилась незначительно: "
                     f"текущая цель={current_target}, новая={optimal_x} (разница={abs(current_target - optimal_x)}px). "
@@ -327,14 +358,25 @@ class PaddleTargetSetterMixin:
         # ✅ ЗАЩИТА ОТ ПЕРЕСТРЕЛА: если мяч уже очень близко к платформе (< 12 кадров),
         # НЕ меняем цель, даже если траектория изменилась. Платформа физически не успеет
         # переместиться на новую позицию до прилёта мяча.
-        if distance_to_paddle_y > 0 and ball_vel_y > 0 and self.target_tracker.is_target_set():
+        if (
+            distance_to_paddle_y > 0
+            and ball_vel_y > 0
+            and self.target_tracker.is_target_set()
+        ):
             current_target = self.target_tracker.get_target_position()
             if current_target is not None:
-                current_paddle_speed = getattr(self.config.paddle, 'speed', 60)
+                current_paddle_speed = getattr(self.config.paddle, "speed", 60)
                 time_to_paddle_new = distance_to_paddle_y / ball_vel_y
                 distance_to_new_target = abs(optimal_x - current_x)
-                frames_needed = distance_to_new_target / current_paddle_speed if current_paddle_speed > 0 else 999
-                if time_to_paddle_new > 0 and frames_needed > time_to_paddle_new * 1.5:
+                frames_needed = (
+                    distance_to_new_target / current_paddle_speed
+                    if current_paddle_speed > 0
+                    else 999
+                )
+                if (
+                    time_to_paddle_new > 0
+                    and frames_needed > time_to_paddle_new * 1.5
+                ):
                     self._logger.debug(
                         f"[NEW TARGET] Мяч слишком близко (time_to_paddle={time_to_paddle_new:.1f}), "
                         f"НОВЫЙ target={optimal_x} НЕ ДОСТИЖИМ (нужно {frames_needed:.1f} кадров). "
@@ -388,7 +430,9 @@ class PaddleTargetSetterMixin:
                             f"[NEW TARGET] Разрешён перезапись цели после сброса у стенки, сбрасываем защиту"
                         )
                     else:
-                        if hasattr(self.separation_zone_tracker, "target_reset_frame"):
+                        if hasattr(
+                            self.separation_zone_tracker, "target_reset_frame"
+                        ):
                             try:
                                 import pygame
 
@@ -451,4 +495,3 @@ class PaddleTargetSetterMixin:
             f"[NEW TARGET] Движение: {movement}, current={current_x:.1f}, target={optimal_x:.1f}, distance={abs(distance):.1f}px, time_to_paddle={time_to_paddle:.1f}"
         )
         return movement
-

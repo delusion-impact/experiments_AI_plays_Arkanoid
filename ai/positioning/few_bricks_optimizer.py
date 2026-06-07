@@ -7,8 +7,8 @@ Module: few_bricks_optimizer
 import math
 from typing import Optional
 
-from ai.game_state import GameState
-from ai.trajectory.trajectory_prediction import TrajectoryPredictor
+from ..game_state import GameState
+from ..trajectory.trajectory_prediction import TrajectoryPredictor
 
 # Константы оптимизатора малого количества блоков
 MAX_BRICKS_COUNT: int = 10
@@ -102,10 +102,13 @@ def calculate_precise_position_for_few_bricks(
         max_position = screen_width - paddle_half_width - boundary_offset
         paddle_position = max(min_position, min(max_position, bounce_x))
 
-        after_bounce_trajectory = trajectory_predictor.predict_after_bounce_trajectory(
-            game_state, intersection_point,
-            intersection_point.x,
-            paddle_center_x=paddle_position,
+        after_bounce_trajectory = (
+            trajectory_predictor.predict_after_bounce_trajectory(
+                game_state,
+                intersection_point,
+                intersection_point.x,
+                paddle_center_x=paddle_position,
+            )
         )
 
         will_hit = False

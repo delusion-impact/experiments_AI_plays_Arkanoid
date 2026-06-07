@@ -57,10 +57,7 @@ class PaddleMovementValidationMixin:
             recent_positions = positions[-5:]
             position_variance = max(recent_positions) - min(recent_positions)
             active_moves = len([m for m in movements[-5:] if m != 0])
-            if (
-                position_variance < 10
-                and active_moves >= 3
-            ):
+            if position_variance < 10 and active_moves >= 3:
                 self._logger.warning(
                     f"[OSCILLATION DETECTED] position variance={position_variance:.1f}px "
                     f"with {active_moves} active moves in 5 frames"
@@ -118,7 +115,9 @@ class PaddleMovementValidationMixin:
         else:
             return 0
 
-    def _update_smoothness_tracking(self, movement: int, current_x: int) -> None:
+    def _update_smoothness_tracking(
+        self, movement: int, current_x: int
+    ) -> None:
         """
         Обновляет данные отслеживания плавности движения.
 
@@ -131,22 +130,30 @@ class PaddleMovementValidationMixin:
             len(self.smoothness_system["recent_movements"])
             > self.smoothness_system["jitter_window"]
         ):
-            self.smoothness_system["recent_movements"] = self.smoothness_system[
-                "recent_movements"
-            ][-self.smoothness_system["jitter_window"] :]
+            self.smoothness_system["recent_movements"] = (
+                self.smoothness_system["recent_movements"][
+                    -self.smoothness_system["jitter_window"] :
+                ]
+            )
 
         self.smoothness_system["recent_positions"].append(current_x)
         if (
             len(self.smoothness_system["recent_positions"])
             > self.smoothness_system["jitter_window"]
         ):
-            self.smoothness_system["recent_positions"] = self.smoothness_system[
-                "recent_positions"
-            ][-self.smoothness_system["jitter_window"] :]
+            self.smoothness_system["recent_positions"] = (
+                self.smoothness_system["recent_positions"][
+                    -self.smoothness_system["jitter_window"] :
+                ]
+            )
 
         if len(self.smoothness_system["recent_movements"]) >= 2:
             prev_movement = self.smoothness_system["recent_movements"][-2]
-            if prev_movement != 0 and movement != 0 and prev_movement != movement:
+            if (
+                prev_movement != 0
+                and movement != 0
+                and prev_movement != movement
+            ):
                 self.smoothness_system["movement_changes"].append(time.time())
                 current_time = time.time()
                 self.smoothness_system["movement_changes"] = [
@@ -251,7 +258,9 @@ class PaddleMovementValidationMixin:
             # Если достаточно далеко от центра - двигаемся к нему
             if distance_to_center > 50:
                 movement = (
-                    1 if center > current_x else (-1 if center < current_x else 0)
+                    1
+                    if center > current_x
+                    else (-1 if center < current_x else 0)
                 )
                 self._logger.debug(
                     f"[PROACTIVE CENTER] Мяч далеко ({ball_y:.1f}px), "

@@ -6,7 +6,7 @@ Module: trajectory_cache
 
 from typing import Any, Dict, List, Optional
 
-from ai.game_state import GameState, Point
+from ..game_state import GameState, Point
 
 
 class TrajectoryCache:
@@ -54,11 +54,15 @@ class TrajectoryCache:
 
     def store_intersection(self, key: str, value: Optional[Point]) -> None:
         """Сохранить точку пересечения в кэш"""
-        self._store_result(self._intersection_cache, "intersection", key, value)
+        self._store_result(
+            self._intersection_cache, "intersection", key, value
+        )
 
     def store_after_bounce(self, key: str, value: List[Point]) -> None:
         """Сохранить траекторию после отскока в кэш"""
-        self._store_result(self._after_bounce_cache, "after_bounce", key, value)
+        self._store_result(
+            self._after_bounce_cache, "after_bounce", key, value
+        )
 
     def clear(self) -> None:
         """Очистить все кэши полностью"""
@@ -79,7 +83,9 @@ class TrajectoryCache:
         vel_x = round(game_state.ball_velocity.x)
         vel_y = round(game_state.ball_velocity.y)
         brick_count = (
-            len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
+            len(game_state.remaining_bricks)
+            if game_state.remaining_bricks
+            else 0
         )
         return f"traj_{ball_x}_{ball_y}_{vel_x}_{vel_y}_{brick_count}_{max_points}"
 
@@ -91,7 +97,9 @@ class TrajectoryCache:
         vel_x = round(game_state.ball_velocity.x)
         vel_y = round(game_state.ball_velocity.y)
         brick_count = (
-            len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
+            len(game_state.remaining_bricks)
+            if game_state.remaining_bricks
+            else 0
         )
         return f"intersect_{ball_x}_{ball_y}_{vel_x}_{vel_y}_{brick_count}"
 
@@ -108,7 +116,9 @@ class TrajectoryCache:
         paddle_w = game_state.paddle_width
         ball_speed = game_state.ball_speed
         brick_count = (
-            len(game_state.remaining_bricks) if game_state.remaining_bricks else 0
+            len(game_state.remaining_bricks)
+            if game_state.remaining_bricks
+            else 0
         )
         return (
             f"after_bounce_{bounce_x_rounded}_{bounce_y_rounded}_"
@@ -132,10 +142,14 @@ class TrajectoryCache:
         cache_dict[key] = value
         self._update_access_order(cache_type, key)
 
-    def _evict_old_entries(self, cache_dict: Dict[str, Any], cache_type: str) -> None:
+    def _evict_old_entries(
+        self, cache_dict: Dict[str, Any], cache_type: str
+    ) -> None:
         """Удалить наименее используемые записи из кэша (LRU)"""
         if self._cache_access_order[cache_type]:
-            keys_to_remove = self._cache_access_order[cache_type][: self._max_size // 4]
+            keys_to_remove = self._cache_access_order[cache_type][
+                : self._max_size // 4
+            ]
             for k in keys_to_remove:
                 if k in cache_dict:
                     del cache_dict[k]

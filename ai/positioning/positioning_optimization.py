@@ -14,7 +14,9 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
     Добавляет продвинутые методы для прицеливания в блоки и максимизации разрушений.
     """
 
-    def _force_target_brick_from_coordinates(self, landing_x: float) -> Optional[float]:
+    def _force_target_brick_from_coordinates(
+        self, landing_x: float
+    ) -> Optional[float]:
         """
         Принудительно находит позицию платформы для прицеливания в блок, используя координаты из brick_coordinates.
         """
@@ -23,7 +25,10 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
 
         brick_coordinates = self.targeting_system.brick_coordinates
         if not brick_coordinates:
-            if self.current_game_state and self.current_game_state.remaining_bricks:
+            if (
+                self.current_game_state
+                and self.current_game_state.remaining_bricks
+            ):
                 brick_coordinates = []
                 for brick in self.current_game_state.remaining_bricks:
                     brick_x = getattr(brick, "x", 0)
@@ -45,8 +50,10 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
         paddle_y = self.current_game_state.paddle_position.y
         paddle_half_width = self.paddle_width / 2
 
-        intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-            self.current_game_state, paddle_y
+        intersection_point = (
+            self.trajectory_predictor.predict_paddle_intersection(
+                self.current_game_state, paddle_y
+            )
         )
 
         if intersection_point is None:
@@ -68,7 +75,9 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
             if brick_obj is None:
                 continue
 
-            brick_width = getattr(brick_obj, "width", self.config.brick.default_width)
+            brick_width = getattr(
+                brick_obj, "width", self.config.brick.default_width
+            )
             brick_height = getattr(brick_obj, "height", 20)
             brick_center_x = brick_x
             brick_center_y = brick_y
@@ -79,8 +88,12 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
             if dy <= 0:
                 continue
 
-            required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * 1.5)))
-            bounce_x = intersection_point.x - (required_offset * paddle_half_width)
+            required_offset = max(
+                -1.0, min(1.0, dx / (paddle_half_width * 1.5))
+            )
+            bounce_x = intersection_point.x - (
+                required_offset * paddle_half_width
+            )
             paddle_position = bounce_x
 
             min_position = paddle_half_width
@@ -91,12 +104,17 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
                 if hasattr(self, "config")
                 else PaddleConfig.boundary_offset
             )
-            max_position = self.screen_width - paddle_half_width - boundary_offset
-            paddle_position = max(min_position, min(max_position, paddle_position))
+            max_position = (
+                self.screen_width - paddle_half_width - boundary_offset
+            )
+            paddle_position = max(
+                min_position, min(max_position, paddle_position)
+            )
 
             after_bounce_trajectory = (
                 self.trajectory_predictor.predict_after_bounce_trajectory(
-                    self.current_game_state, intersection_point,
+                    self.current_game_state,
+                    intersection_point,
                     intersection_point.x,
                     paddle_center_x=paddle_position,
                 )
@@ -148,7 +166,9 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
 
             brick_center_x = float(closest_brick.get("x", 0))
             dx = brick_center_x - landing_x
-            required_offset = max(-1.0, min(1.0, dx / (paddle_half_width * 1.5)))
+            required_offset = max(
+                -1.0, min(1.0, dx / (paddle_half_width * 1.5))
+            )
             best_position = landing_x - (required_offset * paddle_half_width)
 
             from ai.config import PaddleConfig
@@ -159,7 +179,9 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
                 else PaddleConfig.boundary_offset
             )
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width - boundary_offset
+            max_position = (
+                self.screen_width - paddle_half_width - boundary_offset
+            )
             best_position = max(min_position, min(max_position, best_position))
 
             return float(best_position)
@@ -182,8 +204,10 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
         best_destruction_count = 0
         best_position = None
 
-        intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-            self.current_game_state, paddle_y
+        intersection_point = (
+            self.trajectory_predictor.predict_paddle_intersection(
+                self.current_game_state, paddle_y
+            )
         )
 
         if intersection_point is None:
@@ -192,20 +216,28 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
         for offset in test_offsets:
             bounce_x = landing_x - (offset * paddle_half_width)
 
-            min_bounce_x = paddle_half_width + self.config.paddle.boundary_offset
-            max_bounce_x = self.screen_width - paddle_half_width - self.config.paddle.boundary_offset
+            min_bounce_x = (
+                paddle_half_width + self.config.paddle.boundary_offset
+            )
+            max_bounce_x = (
+                self.screen_width
+                - paddle_half_width
+                - self.config.paddle.boundary_offset
+            )
             bounce_x = max(min_bounce_x, min(max_bounce_x, bounce_x))
 
             after_bounce_trajectory = (
                 self.trajectory_predictor.predict_after_bounce_trajectory(
-                    self.current_game_state, intersection_point,
+                    self.current_game_state,
+                    intersection_point,
                     intersection_point.x,
                     paddle_center_x=bounce_x,
                 )
             )
 
             destruction_count = self._count_bricks_in_trajectory(
-                after_bounce_trajectory, self.current_game_state.remaining_bricks
+                after_bounce_trajectory,
+                self.current_game_state.remaining_bricks,
             )
 
             if destruction_count > best_destruction_count:
@@ -221,7 +253,9 @@ class PositioningOptimizationMixin(AIPlayerProtocol):
                 else PaddleConfig.boundary_offset
             )
             min_position = paddle_half_width
-            max_position = self.screen_width - paddle_half_width - boundary_offset
+            max_position = (
+                self.screen_width - paddle_half_width - boundary_offset
+            )
             best_position = max(min_position, min(max_position, best_position))
             return float(best_position)
 

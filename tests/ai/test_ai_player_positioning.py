@@ -3,8 +3,9 @@
 """
 
 from unittest.mock import Mock
-from ai.positioning.positioning_main import PositioningMainMixin
+
 from ai.game_state import GameState, Point
+from ai.positioning.positioning_main import PositioningMainMixin
 
 
 class TestAIPlayerPositioningMixin:
@@ -156,7 +157,9 @@ class TestAIPlayerPositioningMixin:
             def __init__(self):
                 self.current_game_state = GameState(
                     ball_position=Point(400, 20),
-                    ball_velocity=Point(1, 2),  # Низкая горизонтальная скорость
+                    ball_velocity=Point(
+                        1, 2
+                    ),  # Низкая горизонтальная скорость
                     paddle_position=Point(400, 550),
                     paddle_width=120,
                     remaining_bricks=[],

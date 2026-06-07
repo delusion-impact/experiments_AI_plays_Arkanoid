@@ -5,9 +5,10 @@
 Текущее покрытие: 5.69%
 """
 
-import pytest
-from unittest.mock import Mock
 from dataclasses import dataclass
+from unittest.mock import Mock
+
+import pytest
 
 from ai.targeting.position_calculator import PositionCalculator
 
@@ -61,7 +62,9 @@ class TestPositionCalculator:
     # Тесты для метода _ensure_safe_paddle_position
     # -------------------------------------------------------------------------
 
-    def test_ensure_safe_paddle_position_no_adjustment_needed(self, calculator):
+    def test_ensure_safe_paddle_position_no_adjustment_needed(
+        self, calculator
+    ):
         """Тест: позиция безопасная - корректировка не требуется"""
         result = calculator._ensure_safe_paddle_position(
             paddle_center_x=400, landing_x=400, paddle_half_width=60
@@ -89,7 +92,9 @@ class TestPositionCalculator:
 
         assert result == 400
 
-    def test_ensure_safe_paddle_position_limits_screen_boundaries(self, calculator):
+    def test_ensure_safe_paddle_position_limits_screen_boundaries(
+        self, calculator
+    ):
         """Тест: позиция ограничена границами экрана"""
         result_left = calculator._ensure_safe_paddle_position(
             paddle_center_x=10, landing_x=10, paddle_half_width=60
@@ -170,7 +175,9 @@ class TestPositionCalculator:
             "successful_offsets": [0.7, 0.8, 0.9]
         }
 
-        result = calculator.adjust_offset_from_history(0.5, MockBrick(x=360, y=90))
+        result = calculator.adjust_offset_from_history(
+            0.5, MockBrick(x=360, y=90)
+        )
         assert result > 0.5
         assert result < 0.9
 
@@ -187,7 +194,9 @@ class TestPositionCalculator:
             remaining_bricks=[],
         )
 
-        result = calculator.calculate_precise_position_for_few_bricks(400, game_state)
+        result = calculator.calculate_precise_position_for_few_bricks(
+            400, game_state
+        )
         assert result is None
 
     def test_calculate_precise_position_too_many_bricks(self, calculator):
@@ -200,7 +209,9 @@ class TestPositionCalculator:
             remaining_bricks=bricks,
         )
 
-        result = calculator.calculate_precise_position_for_few_bricks(400, game_state)
+        result = calculator.calculate_precise_position_for_few_bricks(
+            400, game_state
+        )
         assert result is None
 
     # -------------------------------------------------------------------------
@@ -219,7 +230,9 @@ class TestPositionCalculator:
     # Тесты для метода calculate_position_for_max_destruction
     # -------------------------------------------------------------------------
 
-    def test_calculate_position_for_max_destruction_no_game_state(self, calculator):
+    def test_calculate_position_for_max_destruction_no_game_state(
+        self, calculator
+    ):
         """Тест: нет состояния игры - возвращается None"""
         result = calculator.calculate_position_for_max_destruction(400, None)
         assert result is None

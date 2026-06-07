@@ -9,24 +9,25 @@ from __future__ import annotations
 import os
 import sys
 import time
+from typing import TYPE_CHECKING, Any, Optional, Tuple
+
 import pygame  # pyright: ignore[reportMissingImports]
-from typing import Tuple, Optional, Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ai.ai_player import AIPlayer
 
 try:
     from .game_config import (
-        SCREEN_WIDTH,
-        SCREEN_HEIGHT,
-        MAX_LIVES,
-        BALL_SPEED_MAX,
         BALL_SPEED_DEFAULT,
-        RANDOM_BALL_START_DIRECTION,
-        BRICK_ROWS,
+        BALL_SPEED_MAX,
         BRICK_COLS,
+        BRICK_ROWS,
+        MAX_LIVES,
+        RANDOM_BALL_START_DIRECTION,
+        SCREEN_HEIGHT,
+        SCREEN_WIDTH,
     )
-    from .game_models import Paddle, Ball
+    from .game_models import Ball, Paddle
     from .game_utils import (
         build_bricks,
         create_ai_player,
@@ -35,7 +36,7 @@ try:
     )
     from .settings import SettingsManager
 except ImportError:
-    from game.game_models import Paddle, Ball
+    from game.game_models import Ball, Paddle
     from game.game_utils import (
         build_bricks,
         create_ai_player,
@@ -46,7 +47,9 @@ except ImportError:
 
 
 def initialize_pygame() -> (
-    Tuple[pygame.Surface, pygame.time.Clock, pygame.font.Font, pygame.font.Font]
+    Tuple[
+        pygame.Surface, pygame.time.Clock, pygame.font.Font, pygame.font.Font
+    ]
 ):
     """
     Инициализирует pygame и создает основные объекты.
@@ -92,7 +95,9 @@ def render_loading_message(
         screen.fill((10, 10, 30))
         for i, line in enumerate(lines):
             rendered = font.render(line, True, (180, 180, 200))
-            rect = rendered.get_rect(center=(SCREEN_WIDTH // 2, y_start + i * 24))
+            rect = rendered.get_rect(
+                center=(SCREEN_WIDTH // 2, y_start + i * 24)
+            )
             screen.blit(rendered, rect)
         pygame.display.flip()
     except Exception:
@@ -130,7 +135,9 @@ def load_background_music() -> None:
                 # ⛔ Убрано: пользователю не нужно знать что файл не найден
                 # Пробуем альтернативный путь относительно текущей директории
                 alt_path = os.path.join(
-                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    os.path.dirname(
+                        os.path.dirname(os.path.abspath(__file__))
+                    ),
                     ".resources",
                     "FVCK_AI.mp3",
                 )
@@ -205,9 +212,13 @@ def create_ai_player_system(logger: Any) -> Optional[AIPlayer]:
     try:
         # КРИТИЧНО: Создаем AIPlayer БЕЗ блокирующего сообщения на экране
         # Сообщение может остаться на экране, если создание занимает время
-        ai_player = create_ai_player(SCREEN_WIDTH, SCREEN_HEIGHT, debug_mode=True)
+        ai_player = create_ai_player(
+            SCREEN_WIDTH, SCREEN_HEIGHT, debug_mode=True
+        )
         # Логируем создание AIPlayer (только в файл, не в консоль)
-        logger.debug(f"[AI DEBUG] Новый AIPlayer создан. Обучение будет продолжено...")
+        logger.debug(
+            f"[AI DEBUG] Новый AIPlayer создан. Обучение будет продолжено..."
+        )
         return ai_player
     except Exception as e:
         # Логируем ошибку (только в файл, не в консоль)
@@ -217,12 +228,16 @@ def create_ai_player_system(logger: Any) -> Optional[AIPlayer]:
         traceback.print_exc()
         # Создаем базовый AI без логирования в случае ошибки
         try:
-            ai_player = create_ai_player(SCREEN_WIDTH, SCREEN_HEIGHT, debug_mode=True)
+            ai_player = create_ai_player(
+                SCREEN_WIDTH, SCREEN_HEIGHT, debug_mode=True
+            )
             return ai_player
         except Exception:
             # Если и это не работает, создаем минимальный AI
             if not getattr(sys, "frozen", False):
-                print(f"[ERROR] Критическая ошибка: не удалось создать AIPlayer")
+                print(
+                    f"[ERROR] Критическая ошибка: не удалось создать AIPlayer"
+                )
             raise
 
 
@@ -247,7 +262,7 @@ def setup_ai_player_for_training(
     # КРИТИЧНО: Сначала передаём settings_manager, ПОТОМ активируем!
     # PaddleMovementStrategy создаётся в activate() и наследует AIPlayerLoopPreventionMixin.
     # Если передать settings_manager после activate(), стратегия не получит его.
-    if hasattr(ai_player, 'set_settings_manager'):
+    if hasattr(ai_player, "set_settings_manager"):
         ai_player.set_settings_manager(settings_manager)
 
     # Активируем AI систему для режима обучения
@@ -267,7 +282,9 @@ def setup_ai_player_for_training(
     # LearningSystem загрузится лениво при первом learn_from_result.
 
 
-def start_background_music(sound_enabled: bool, settings_manager: Any = None) -> None:
+def start_background_music(
+    sound_enabled: bool, settings_manager: Any = None
+) -> None:
     """
     Запускает фоновую музыку, если звук включен.
 
@@ -285,7 +302,9 @@ def start_background_music(sound_enabled: bool, settings_manager: Any = None) ->
 
     if sound_enabled and music_on_start:
         try:
-            pygame.mixer.music.play(-1)  # Цикличное воспроизведение фоновой музыки
+            pygame.mixer.music.play(
+                -1
+            )  # Цикличное воспроизведение фоновой музыки
         except pygame.error:
             # Не выводим в exe файле
             if not getattr(sys, "frozen", False):
@@ -310,7 +329,10 @@ def save_training_data_on_exit(
     if training_mode:
         # Сохраняем данные обучения
         try:
-            if ai_player and ai_player.performance_metrics.get("games_played", 0) > 0:
+            if (
+                ai_player
+                and ai_player.performance_metrics.get("games_played", 0) > 0
+            ):
                 ai_player.save_learning_data()
                 if not getattr(sys, "frozen", False):
                     print(
@@ -324,7 +346,9 @@ def save_training_data_on_exit(
                 )
         except Exception as e:
             if not getattr(sys, "frozen", False):
-                print(f"[AI] Предупреждение: не удалось сохранить данные обучения: {e}")
+                print(
+                    f"[AI] Предупреждение: не удалось сохранить данные обучения: {e}"
+                )
 
 
 def finalize_game_setup(
@@ -369,5 +393,7 @@ def finalize_game_setup(
     if not getattr(sys, "frozen", False):
         print()
         print(f"[GAME START] Игра запущена!")
-        print(f"[GAME START] Скорость: {ball.get_speed()}  Кирпичей: {BRICK_ROWS * BRICK_COLS}")
+        print(
+            f"[GAME START] Скорость: {ball.get_speed()}  Кирпичей: {BRICK_ROWS * BRICK_COLS}"
+        )
         print()

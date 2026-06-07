@@ -5,10 +5,11 @@
 Текущее покрытие: 1.33%
 """
 
-import pytest
-from unittest.mock import Mock
 from dataclasses import dataclass
-from typing import Optional, Dict
+from typing import Dict, Optional
+from unittest.mock import Mock
+
+import pytest
 
 from ai.strategy.paddle_movement_adaptive import PaddleMovementAdaptiveMixin
 
@@ -54,7 +55,11 @@ class TestablePaddleMovementAdaptive(PaddleMovementAdaptiveMixin):
         return separation_zone_start - (ball_speed * 10)
 
     def _get_adaptive_tolerance(
-        self, ball_vel_y: float, distance: float, paddle_speed: int, is_critical: bool
+        self,
+        ball_vel_y: float,
+        distance: float,
+        paddle_speed: int,
+        is_critical: bool,
     ) -> int:
         base_tolerance = paddle_speed // 2
         if is_critical:
@@ -78,11 +83,17 @@ class TestablePaddleMovementAdaptive(PaddleMovementAdaptiveMixin):
     ) -> None:
         pass
 
-    def _update_smoothness_tracking(self, movement: int, current_x: float) -> None:
+    def _update_smoothness_tracking(
+        self, movement: int, current_x: float
+    ) -> None:
         pass
 
     def _log_paddle_movement(
-        self, current_x: float, target_pos: float, source: str, confidence: float
+        self,
+        current_x: float,
+        target_pos: float,
+        source: str,
+        confidence: float,
     ) -> None:
         pass
 
@@ -98,11 +109,14 @@ class TestPaddleMovementAdaptive:
         obj.separation_zone_tracker.last_ball_vel_y = None
         # Явно настраиваем config для ball_radius (Mock не даёт int по умолчанию)
         from unittest.mock import PropertyMock
+
         obj.config.ball = Mock()
         type(obj.config.ball).radius = PropertyMock(return_value=8)
         # Мок для trajectory_predictor: predict_paddle_intersection возвращает None,
         # чтобы код шёл в _predict_exact_landing_position()
-        obj.trajectory_predictor.predict_paddle_intersection.return_value = None
+        obj.trajectory_predictor.predict_paddle_intersection.return_value = (
+            None
+        )
         return obj
 
     @pytest.fixture
@@ -116,7 +130,11 @@ class TestPaddleMovementAdaptive:
     def test_set_new_target_outside_target_zone(self, strategy, zones):
         """Тест: мяч вне целевой зоны - возвращается None"""
         result = strategy._set_new_target(
-            current_x=400, paddle_speed=6, ball_y=100.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=100.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result is None
@@ -125,7 +143,11 @@ class TestPaddleMovementAdaptive:
     def test_set_new_target_ball_moving_upward(self, strategy, zones):
         """Тест: мяч летит вверх - возвращается None"""
         result = strategy._set_new_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=-5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=-5.0,
+            zones=zones,
         )
 
         assert result is None
@@ -139,7 +161,11 @@ class TestPaddleMovementAdaptive:
         )
 
         result = strategy._set_new_target(
-            current_x=400, paddle_speed=6, ball_y=550.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=550.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result is None
@@ -154,7 +180,11 @@ class TestPaddleMovementAdaptive:
         )
 
         result = strategy._set_new_target(
-            current_x=380, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=380,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result is not None
@@ -170,7 +200,11 @@ class TestPaddleMovementAdaptive:
         )
 
         result = strategy._set_new_target(
-            current_x=380, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=380,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == 1
@@ -185,7 +219,11 @@ class TestPaddleMovementAdaptive:
         )
 
         result = strategy._set_new_target(
-            current_x=420, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=420,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == -1
@@ -199,7 +237,11 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.is_target_set.return_value = False
 
         result = strategy._handle_fixed_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result is None
@@ -214,7 +256,11 @@ class TestPaddleMovementAdaptive:
         )
 
         result = strategy._handle_fixed_target(
-            current_x=400, paddle_speed=6, ball_y=550.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=550.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result is None
@@ -225,7 +271,9 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.get_target_position.return_value = 600
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 300),
-            ball_velocity=MockPosition(5, 5),  # vel_x=5 → landing=400+5*40=600 → right
+            ball_velocity=MockPosition(
+                5, 5
+            ),  # vel_x=5 → landing=400+5*40=600 → right
             paddle_position=MockPosition(400, 500),
         )
         strategy._last_ball_position = None
@@ -233,11 +281,17 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.check_wall_bounce.return_value = False
         strategy.separation_zone_tracker.last_ball_vel_y = 5.0
         strategy.loop_prevention_system = {"emergency_loop_exit": False}
-        strategy.trajectory_predictor.predict_paddle_intersection.return_value = None
+        strategy.trajectory_predictor.predict_paddle_intersection.return_value = (
+            None
+        )
         strategy._predict_exact_landing_position = Mock(return_value=600.0)
 
         result = strategy._handle_fixed_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == 1
@@ -249,7 +303,9 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.get_target_source.return_value = "new_target"
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 300),
-            ball_velocity=MockPosition(-5, 5),  # vel_x=-5 → landing=400-5*40=200 → left
+            ball_velocity=MockPosition(
+                -5, 5
+            ),  # vel_x=-5 → landing=400-5*40=200 → left
             paddle_position=MockPosition(400, 500),
         )
         strategy._last_ball_position = None
@@ -257,11 +313,17 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.check_wall_bounce.return_value = False
         strategy.separation_zone_tracker.last_ball_vel_y = 5.0
         strategy.loop_prevention_system = {"emergency_loop_exit": False}
-        strategy.trajectory_predictor.predict_paddle_intersection.return_value = None
+        strategy.trajectory_predictor.predict_paddle_intersection.return_value = (
+            None
+        )
         strategy._predict_exact_landing_position = Mock(return_value=200.0)
 
         result = strategy._handle_fixed_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == -1
@@ -270,8 +332,8 @@ class TestPaddleMovementAdaptive:
         """Тест: платформа уже на целевой позиции"""
         strategy.target_tracker.is_target_set.return_value = True
         strategy.target_tracker.get_target_position.return_value = 400
-        strategy.trajectory_predictor.predict_paddle_intersection.return_value = (
-            MockPosition(400, 500)
+        strategy.trajectory_predictor.predict_paddle_intersection.return_value = MockPosition(
+            400, 500
         )
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 300),
@@ -287,7 +349,11 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.get_saved_velocity.return_value = 0
 
         result = strategy._handle_fixed_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == 0
@@ -298,7 +364,11 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.is_target_set.return_value = True
 
         result = strategy._handle_fixed_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == 1
@@ -309,7 +379,11 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.is_target_set.return_value = True
 
         result = strategy._handle_fixed_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == -1
@@ -320,14 +394,23 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.is_target_set.return_value = True
 
         result = strategy._handle_fixed_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == 0
 
-    def test_set_new_target_emergency_hold_decrements_timer(self, strategy, zones):
+    def test_set_new_target_emergency_hold_decrements_timer(
+        self, strategy, zones
+    ):
         """Тест: emergency_hold_timer уменьшается на 1 каждый кадр."""
-        strategy.loop_prevention_system = {"emergency_hold_timer": 5, "emergency_loop_exit": False}
+        strategy.loop_prevention_system = {
+            "emergency_hold_timer": 5,
+            "emergency_loop_exit": False,
+        }
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(500, 300),
             ball_velocity=MockPosition(0, 5),
@@ -335,14 +418,21 @@ class TestPaddleMovementAdaptive:
         )
 
         strategy._set_new_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert strategy.loop_prevention_system["emergency_hold_timer"] == 5
 
     def test_set_new_target_emergency_hold_follows_ball(self, strategy, zones):
         """Тест: при emergency_hold paddle следует за мячом."""
-        strategy.loop_prevention_system = {"emergency_hold_timer": 5, "emergency_loop_exit": False}
+        strategy.loop_prevention_system = {
+            "emergency_hold_timer": 5,
+            "emergency_loop_exit": False,
+        }
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(600, 300),
             ball_velocity=MockPosition(0, 5),
@@ -351,14 +441,23 @@ class TestPaddleMovementAdaptive:
 
         strategy._predict_exact_landing_position = lambda: 600.0
         result = strategy._set_new_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == 1
 
-    def test_set_new_target_emergency_hold_already_there(self, strategy, zones):
+    def test_set_new_target_emergency_hold_already_there(
+        self, strategy, zones
+    ):
         """Тест: paddle уже у мяча при emergency_hold — возвращаем 0."""
-        strategy.loop_prevention_system = {"emergency_hold_timer": 5, "emergency_loop_exit": False}
+        strategy.loop_prevention_system = {
+            "emergency_hold_timer": 5,
+            "emergency_loop_exit": False,
+        }
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 300),
             ball_velocity=MockPosition(0, 5),
@@ -366,27 +465,44 @@ class TestPaddleMovementAdaptive:
         )
 
         result = strategy._set_new_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result == 0
 
-    def test_set_new_target_emergency_hold_no_game_state(self, strategy, zones):
+    def test_set_new_target_emergency_hold_no_game_state(
+        self, strategy, zones
+    ):
         """Тест: emergency_hold без game_state — метод не падает."""
-        strategy.loop_prevention_system = {"emergency_hold_timer": 5, "emergency_loop_exit": False}
+        strategy.loop_prevention_system = {
+            "emergency_hold_timer": 5,
+            "emergency_loop_exit": False,
+        }
         strategy.current_game_state = None
 
         result = strategy._set_new_target(
-            current_x=400, paddle_speed=6, ball_y=300.0, ball_vel_y=5.0, zones=zones
+            current_x=400,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         assert result is None
 
-    def test_handle_fixed_target_target_frozen_time_to_paddle_under_5(self, strategy, zones):
+    def test_handle_fixed_target_target_frozen_time_to_paddle_under_5(
+        self, strategy, zones
+    ):
         """Тест: при time_to_paddle < 5 цель заморожена — вызовы сброса блокируются."""
         strategy.target_tracker.is_target_set.return_value = True
         strategy.target_tracker.get_target_position.return_value = 600
-        strategy.target_tracker.get_target_source.return_value = "final_zone_live_recalc"
+        strategy.target_tracker.get_target_source.return_value = (
+            "final_zone_live_recalc"
+        )
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(400, 580),
             ball_velocity=MockPosition(5, 5),
@@ -397,12 +513,18 @@ class TestPaddleMovementAdaptive:
         strategy.target_tracker.check_wall_bounce.return_value = True
         strategy.separation_zone_tracker.last_ball_vel_y = 5.0
         strategy.loop_prevention_system = {"emergency_loop_exit": False}
-        strategy.trajectory_predictor.predict_paddle_intersection.return_value = MockPosition(600, 600)
+        strategy.trajectory_predictor.predict_paddle_intersection.return_value = MockPosition(
+            600, 600
+        )
         strategy._predict_exact_landing_position = Mock(return_value=600.0)
         strategy.target_tracker.get_saved_velocity.return_value = 5.0
 
         result = strategy._handle_fixed_target(
-            current_x=600, paddle_speed=6, ball_y=580.0, ball_vel_y=5.0, zones=zones
+            current_x=600,
+            paddle_speed=6,
+            ball_y=580.0,
+            ball_vel_y=5.0,
+            zones=zones,
         )
 
         # ball at y=580, paddle at y=600, distance=20, vel_y=5 → time_to_paddle=4
@@ -410,15 +532,19 @@ class TestPaddleMovementAdaptive:
         assert result is not None
         strategy.target_tracker.reset_target_position.assert_not_called()
 
-    def test_handle_fixed_target_overshoot_no_buffer_zone(self, strategy, zones):
+    def test_handle_fixed_target_overshoot_no_buffer_zone(
+        self, strategy, zones
+    ):
         """Regression test: platform MUST move toward target when distance > tolerance.
         Old bug (КР1): paddle at 724, target 694, distance=30, tolerance=0 → stopped (buffer zone).
         Fixed: always move when dist > tolerance regardless of buffer zone."""
         strategy.target_tracker.is_target_set.return_value = True
         strategy.target_tracker.get_target_position.return_value = 694
-        strategy.target_tracker.get_target_source.return_value = "final_zone_live_recalc"
-        strategy.trajectory_predictor.predict_paddle_intersection.return_value = (
-            MockPosition(694, 500)
+        strategy.target_tracker.get_target_source.return_value = (
+            "final_zone_live_recalc"
+        )
+        strategy.trajectory_predictor.predict_paddle_intersection.return_value = MockPosition(
+            694, 500
         )
         strategy.current_game_state = MockGameState(
             ball_position=MockPosition(655, 300),
@@ -432,7 +558,11 @@ class TestPaddleMovementAdaptive:
         strategy.loop_prevention_system = {"emergency_loop_exit": False}
 
         result = strategy._handle_fixed_target(
-            current_x=724, paddle_speed=6, ball_y=300.0, ball_vel_y=23.0, zones=zones
+            current_x=724,
+            paddle_speed=6,
+            ball_y=300.0,
+            ball_vel_y=23.0,
+            zones=zones,
         )
 
         # Must move LEFT toward target 694, NOT return 0

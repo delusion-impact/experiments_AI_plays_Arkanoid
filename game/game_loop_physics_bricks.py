@@ -4,18 +4,19 @@
 
 import sys
 import threading
-from typing import Tuple, Optional, Any
+from typing import Any, Optional, Tuple
 
 import pygame
 
 try:
+    from ai.ai_player import AIPlayer
+
     from .game_config import BALL_SIZE, SEPARATION_ZONE_TOP
     from .game_models import Ball
-    from ai.ai_player import AIPlayer
 except ImportError:
+    from ai.ai_player import AIPlayer
     from game.game_config import BALL_SIZE, SEPARATION_ZONE_TOP
     from game.game_models import Ball
-    from ai.ai_player import AIPlayer
 
 
 def _run_learn_from_result(ai_player: AIPlayer, ai_result: dict) -> None:
@@ -25,6 +26,7 @@ def _run_learn_from_result(ai_player: AIPlayer, ai_result: dict) -> None:
         if not getattr(sys, "frozen", False):
             print(f"[ERROR] Ошибка при обучении AI: {e}")
             import traceback
+
             traceback.print_exc()
 
 
@@ -48,7 +50,10 @@ def check_brick_collisions(
     # Решение: делим траекторию на шаги по 8px (радиус мяча) и проверяем каждый шаг.
     # Это гарантирует обнаружение любого пересечения с кирпичом независимо от скорости.
     prev_bottom = ball.rect.bottom - ball.vel_y
-    if bricks and (prev_bottom <= SEPARATION_ZONE_TOP + 50 or ball.rect.bottom <= SEPARATION_ZONE_TOP + 50):
+    if bricks and (
+        prev_bottom <= SEPARATION_ZONE_TOP + 50
+        or ball.rect.bottom <= SEPARATION_ZONE_TOP + 50
+    ):
         if frame_counter <= 3:
             logger.debug(f"[AI DEBUG] Проверяем столкновения с кубиками...")
         try:
@@ -63,7 +68,9 @@ def check_brick_collisions(
                 t = (i + 1) / steps
                 cx = ball.rect.centerx - total_dx + int(total_dx * t)
                 cy = ball.rect.centery - total_dy + int(total_dy * t)
-                test_rect = pygame.Rect(cx - ball_radius, cy - ball_radius, BALL_SIZE, BALL_SIZE)
+                test_rect = pygame.Rect(
+                    cx - ball_radius, cy - ball_radius, BALL_SIZE, BALL_SIZE
+                )
                 hit_index = test_rect.collidelist(bricks)
                 if hit_index != -1:
                     break
@@ -74,18 +81,27 @@ def check_brick_collisions(
             if not getattr(sys, "frozen", False):
                 print(f"[ERROR] Ошибка в sub-step collidelist: {e}")
                 import traceback
+
                 traceback.print_exc()
             hit_index = -1
 
     if hit_index != -1:
         if frame_counter <= 3:
-            logger.debug(f"[AI DEBUG] Попадание в кубик! hit_index={hit_index}")
+            logger.debug(
+                f"[AI DEBUG] Попадание в кубик! hit_index={hit_index}"
+            )
         ball.bounce_vertical()
         destroyed_brick = bricks.pop(hit_index)
 
-        if ai_player is not None and hasattr(ai_player, "current_game_state") and ai_player.current_game_state is not None:
+        if (
+            ai_player is not None
+            and hasattr(ai_player, "current_game_state")
+            and ai_player.current_game_state is not None
+        ):
             ai_player.current_game_state.remaining_bricks = bricks[:]
-            ai_player.current_game_state.brick_coordinates = [(b.centerx, b.centery) for b in bricks]
+            ai_player.current_game_state.brick_coordinates = [
+                (b.centerx, b.centery) for b in bricks
+            ]
 
         if training_mode and ai_player is not None:
             ai_player.empty_bounce_tracker["consecutive_empty_bounces"] = 0
@@ -114,7 +130,9 @@ def check_brick_collisions(
         logger.debug(f"[AI DEBUG] Столкновений с кубиками нет")
 
     if training_mode and ai_player is not None:
-        ceiling_bounces = ai_player.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+        ceiling_bounces = (
+            ai_player.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
+        )
         if ceiling_bounces > 0:
             ai_player.empty_bounce_tracker["consecutive_empty_bounces"] += 1
             ai_player.empty_bounce_tracker["ceiling_bounces"] = 0

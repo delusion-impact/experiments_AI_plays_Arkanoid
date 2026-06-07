@@ -97,7 +97,8 @@ class TargetTracker:
                     except:
                         pass
                     ms_since_last_reset = (
-                        current_frame - self.separation_zone_tracker.target_reset_frame
+                        current_frame
+                        - self.separation_zone_tracker.target_reset_frame
                     )
                     if (
                         ms_since_last_reset
@@ -172,7 +173,9 @@ class TargetTracker:
         except:
             pass
 
-        if not force and hasattr(self.separation_zone_tracker, "target_reset_frame"):
+        if not force and hasattr(
+            self.separation_zone_tracker, "target_reset_frame"
+        ):
             ms_since_last_reset = (
                 current_frame - self.separation_zone_tracker.target_reset_frame
             )
@@ -243,7 +246,8 @@ class TargetTracker:
             return False
 
         return bool(
-            abs(current_vel_x - saved_vel_x) > self.config.ball.velocity_tolerance
+            abs(current_vel_x - saved_vel_x)
+            > self.config.ball.velocity_tolerance
         )
 
     def update_saved_velocity(self, vel_x: float) -> None:

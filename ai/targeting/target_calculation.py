@@ -39,7 +39,7 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         - time_to_paddle >= 12: full brick aiming, no clamp
         """
         # ✅ ВЫЧИСЛЯЕМ time_to_paddle: если мяч уже близко — возвращаем landing_x
-        _paddle_half = getattr(self, 'paddle_width', 120) / 2
+        _paddle_half = getattr(self, "paddle_width", 120) / 2
         if self.current_game_state:
             paddle_y = self.current_game_state.paddle_position.y
             vel_y = self.current_game_state.ball_velocity.y
@@ -65,8 +65,11 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 self._target_urgent_max_x = None
 
         def _clamp_brick(val: int) -> int:
-            if getattr(self, '_target_urgent_min_x', None) is not None:
-                val = max(self._target_urgent_min_x, min(self._target_urgent_max_x, val))
+            if getattr(self, "_target_urgent_min_x", None) is not None:
+                val = max(
+                    self._target_urgent_min_x,
+                    min(self._target_urgent_max_x, val),
+                )
             return val
 
         bricks_count = (
@@ -89,9 +92,13 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
 
         # Применяем пользовательские правила из промпта "разрушение и контроль"
         if self.learning_system is not None:
-            user_rules = self.learning_system.apply_user_prompt_rules(current_situation)
-            _strategy_weights = self.learning_system.get_strategy_recommendation(
+            user_rules = self.learning_system.apply_user_prompt_rules(
                 current_situation
+            )
+            _strategy_weights = (
+                self.learning_system.get_strategy_recommendation(
+                    current_situation
+                )
             )
         else:
             user_rules = {}
@@ -118,12 +125,18 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         # Цикл повторялся каждый кадр → платформа осциллировала.
         # Теперь режим точности работает, но текущая цель НЕ сбрасывается.
         # Сброс цели выполняется ТОЛЬКО в reset_target_position() или set_target_position().
-        empty_bounces = self.empty_bounce_tracker.get("consecutive_empty_bounces", 0)
+        empty_bounces = self.empty_bounce_tracker.get(
+            "consecutive_empty_bounces", 0
+        )
         ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0)
         max_empty = self.empty_bounce_tracker.get("max_empty_bounces", 3)
         if empty_bounces >= max_empty or ceiling_bounces >= 2:
             precision_priority = True
-            trigger_source = "empty" if empty_bounces >= max_empty else f"ceiling({ceiling_bounces})"
+            trigger_source = (
+                "empty"
+                if empty_bounces >= max_empty
+                else f"ceiling({ceiling_bounces})"
+            )
             self._logger.warning(
                 f"[EMPTY BOUNCE RESET] Сброс цели после {empty_bounces} пустых "
                 f"({trigger_source}). Платформа продолжит движение к нормальной цели."
@@ -138,10 +151,8 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
             # КРИТИЧНО: Для малого количества кирпичей ВСЕГДА используем точное прицеливание
             # Даже если calculate_precise_position_for_few_bricks вернет None, используем _calculate_precision_position
             # который имеет fallback логику с прицеливанием по координатам кирпичей
-            optimal_position = (
-                self.position_calculator.calculate_precise_position_for_few_bricks(
-                    landing_x, self.current_game_state
-                )
+            optimal_position = self.position_calculator.calculate_precise_position_for_few_bricks(
+                landing_x, self.current_game_state
             )
 
             # КРИТИЧНО: Логируем, если метод вернул None для диагностики
@@ -159,16 +170,21 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         # ≤10 для few_bricks, ≤15 для max_destruction — оба возвращают boundary-clamped.
         # Должен быть ДО max_destruction и target_selector, иначе эти пути
         # возвращают clamping boundary-значение (724) как "успех" и блокируют escape.
-        paddle_half = self.paddle_width / 2 if hasattr(self, 'paddle_width') else 60
+        paddle_half = (
+            self.paddle_width / 2 if hasattr(self, "paddle_width") else 60
+        )
         if bricks_count <= 15 and self.current_game_state:
             paddle_x = self.current_game_state.paddle_position.x
             near_left_wall = paddle_x < paddle_half * 3
             near_right_wall = paddle_x > self.screen_width - paddle_half * 3
             if near_left_wall or near_right_wall:
-                min_brick_dist = float('inf')
+                min_brick_dist = float("inf")
                 best_brick_center = None
                 for brick in self.current_game_state.remaining_bricks:
-                    brick_cx = getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+                    brick_cx = (
+                        getattr(brick, "x", 0)
+                        + getattr(brick, "width", 60) / 2
+                    )
                     dist = abs(brick_cx - paddle_x)
                     if dist < min_brick_dist:
                         min_brick_dist = dist
@@ -177,7 +193,9 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     brick_target = int(best_brick_center)
                     wall_escape = max(
                         paddle_half + 60,
-                        min(brick_target, self.screen_width - paddle_half - 60)
+                        min(
+                            brick_target, self.screen_width - paddle_half - 60
+                        ),
                     )
                     self._logger.debug(
                         f"[WALL ESCAPE] Платформа у стены ({paddle_x:.0f}), "
@@ -198,23 +216,24 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 return self._calculate_fallback_position(
                     landing_x, ball_y, zones, bricks_count
                 )
-            optimal_position = (
-                self.position_calculator.calculate_position_for_max_destruction(
-                    landing_x, self.current_game_state
-                )
+            optimal_position = self.position_calculator.calculate_position_for_max_destruction(
+                landing_x, self.current_game_state
             )
             if optimal_position is not None and self.current_game_state:
                 action_plan = {
                     "ball_speed": ball_speed,
                     "movement_distance": abs(
-                        optimal_position - self.current_game_state.paddle_position.x
+                        optimal_position
+                        - self.current_game_state.paddle_position.x
                     ),
                     "confidence": self.config.confidence_default,
                 }
                 success_prob = 1.0
                 if self.learning_system is not None:
-                    success_prob = self.learning_system.predict_success_probability(
-                        action_plan
+                    success_prob = (
+                        self.learning_system.predict_success_probability(
+                            action_plan
+                        )
                     )
                 if success_prob > self.config.success_probability_threshold:
                     # ✅ ИСПРАВЛЕНИЕ v4: Удалена проверка target_position_set
@@ -276,7 +295,9 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                 )
                 return _clamp_brick(int(optimal_position))
 
-        return self._calculate_fallback_position(landing_x, ball_y, zones, bricks_count)
+        return self._calculate_fallback_position(
+            landing_x, ball_y, zones, bricks_count
+        )
 
     def _calculate_precision_position(
         self,
@@ -302,11 +323,15 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
 
             if target_brick:
                 # Используем точный расчет позиции с учетом целевого кирпича
-                optimal_offset = self.position_calculator.calculate_optimal_offset(
-                    landing_x, target_brick, self.current_game_state
+                optimal_offset = (
+                    self.position_calculator.calculate_optimal_offset(
+                        landing_x, target_brick, self.current_game_state
+                    )
                 )
                 paddle_half_width = self.paddle_width / 2
-                optimal_position = landing_x - (optimal_offset * paddle_half_width)
+                optimal_position = landing_x - (
+                    optimal_offset * paddle_half_width
+                )
 
                 # Обеспечиваем безопасную позицию
                 safe_margin = 30
@@ -359,7 +384,9 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
         # КРИТИЧНО: Если метод вернул None, используем fallback с прицеливанием по координатам
         if optimal_position is None:
             if self.targeting_system.brick_coordinates:
-                optimal_position = self._force_target_brick_from_coordinates(landing_x)
+                optimal_position = self._force_target_brick_from_coordinates(
+                    landing_x
+                )
                 if optimal_position is not None:
                     self._logger.warning(
                         f"[PRECISION FALLBACK] Используем _force_target_brick_from_coordinates "
@@ -367,7 +394,10 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     )
             else:
                 # Если нет координат кирпичей, используем упрощенный расчет на основе текущего состояния
-                if self.current_game_state and self.current_game_state.remaining_bricks:
+                if (
+                    self.current_game_state
+                    and self.current_game_state.remaining_bricks
+                ):
                     bricks = self.current_game_state.remaining_bricks
                     closest_brick = min(
                         bricks,
@@ -375,7 +405,10 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                             self.current_game_state.paddle_position.y
                             - getattr(b, "y", 0),
                             abs(
-                                (getattr(b, "x", 0) + getattr(b, "width", 60) / 2)
+                                (
+                                    getattr(b, "x", 0)
+                                    + getattr(b, "width", 60) / 2
+                                )
                                 - landing_x
                             ),
                         ),
@@ -389,7 +422,9 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     required_offset = max(
                         -1.5, min(1.5, dx / (paddle_half_width * 1.5))
                     )
-                    optimal_position = landing_x - (required_offset * paddle_half_width)
+                    optimal_position = landing_x - (
+                        required_offset * paddle_half_width
+                    )
                     min_position = paddle_half_width + 30
                     max_position = (
                         self.screen_width
@@ -413,13 +448,18 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
             action_plan = {
                 "ball_speed": ball_speed,
                 "movement_distance": abs(
-                    optimal_position - self.current_game_state.paddle_position.x
+                    optimal_position
+                    - self.current_game_state.paddle_position.x
                 ),
                 "confidence": 0.8,
             }
             success_prob = 1.0
             if self.learning_system is not None:
-                success_prob = self.learning_system.predict_success_probability(action_plan)
+                success_prob = (
+                    self.learning_system.predict_success_probability(
+                        action_plan
+                    )
+                )
             if (
                 success_prob > self.config.low_success_probability_threshold
                 or bricks_count <= self.config.precision_priority_threshold
@@ -454,7 +494,10 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                         int(optimal_position), "few_bricks"
                     )
 
-                if user_rules.get("use_movement_log", True) and self.current_game_state:
+                if (
+                    user_rules.get("use_movement_log", True)
+                    and self.current_game_state
+                ):
                     brick_coords = [
                         f"({b.get('x', 0):.0f},{b.get('y', 0):.0f})"
                         for b in self.targeting_system.brick_coordinates
@@ -467,7 +510,9 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                     )
                 return int(optimal_position)
 
-        return self._calculate_fallback_position(landing_x, ball_y, zones, bricks_count)
+        return self._calculate_fallback_position(
+            landing_x, ball_y, zones, bricks_count
+        )
 
     def _calculate_position_with_target_brick(
         self,
@@ -501,15 +546,19 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
             # Обеспечиваем безопасную позицию
             safe_margin = 30
             min_position = paddle_half_width + safe_margin
-            from ai.config import PaddleConfig
+            from ..config import PaddleConfig
 
             boundary_offset = (
                 self.config.paddle.boundary_offset
                 if hasattr(self, "config")
                 else PaddleConfig.boundary_offset
             )
-            max_position = self.screen_width - paddle_half_width - boundary_offset
-            optimal_position = max(min_position, min(max_position, optimal_position))
+            max_position = (
+                self.screen_width - paddle_half_width - boundary_offset
+            )
+            optimal_position = max(
+                min_position, min(max_position, optimal_position)
+            )
 
             # Дополнительная проверка границ
             paddle_left_edge = optimal_position - paddle_half_width
@@ -517,12 +566,16 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
             if paddle_left_edge < safe_margin:
                 optimal_position = safe_margin + paddle_half_width
             elif paddle_right_edge > self.screen_width - safe_margin:
-                optimal_position = self.screen_width - safe_margin - paddle_half_width
+                optimal_position = (
+                    self.screen_width - safe_margin - paddle_half_width
+                )
 
             # Учитываем предпочтения позиций
             if self.learning_system is not None:
-                position_preference = self.learning_system.get_optimal_position_preference(
-                    int(optimal_position)
+                position_preference = (
+                    self.learning_system.get_optimal_position_preference(
+                        int(optimal_position)
+                    )
                 )
                 if position_preference < 0.4:
                     if not self.separation_zone_tracker.target_position_set:
@@ -540,14 +593,18 @@ class AIPlayerTargetCalculationMixin(AIPlayerProtocol):
                                     return test_x
 
             in_separation_zone = (
-                zones["separation_zone_start"] <= ball_y < zones["paddle_zone_start"]
+                zones["separation_zone_start"]
+                <= ball_y
+                < zones["paddle_zone_start"]
             )
             if (
                 in_separation_zone
                 and not self.separation_zone_tracker.target_position_set
                 and self.current_game_state
             ):
-                self.separation_zone_tracker.target_position = int(optimal_position)
+                self.separation_zone_tracker.target_position = int(
+                    optimal_position
+                )
                 self.separation_zone_tracker.target_position_set = True
 
             if self.current_game_state:

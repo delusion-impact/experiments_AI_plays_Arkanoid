@@ -4,16 +4,17 @@
 """
 
 import sys
-from typing import Tuple, Optional, Any
+from typing import Any, Optional, Tuple
 
 try:
+    from ai.ai_player import AIPlayer
+
     from .game_config import BALL_SIZE, PADDLE_SPEED, PADDLE_WIDTH
     from .game_models import Ball, Paddle
-    from ai.ai_player import AIPlayer
 except ImportError:
+    from ai.ai_player import AIPlayer
     from game.game_config import BALL_SIZE, PADDLE_SPEED, PADDLE_WIDTH
     from game.game_models import Ball, Paddle
-    from ai.ai_player import AIPlayer
 
 
 def handle_ball_loss(
@@ -70,11 +71,14 @@ def handle_ball_loss(
                                 )
                                 if intersection_point:
                                     predicted_landing_x = intersection_point.x
-                                    prediction_error = abs(ball_x - predicted_landing_x)
+                                    prediction_error = abs(
+                                        ball_x - predicted_landing_x
+                                    )
                             except Exception:
                                 try:
                                     if hasattr(
-                                        ai_player, "_predict_exact_landing_position"
+                                        ai_player,
+                                        "_predict_exact_landing_position",
                                     ):
                                         predicted_landing_x = (
                                             ai_player._predict_exact_landing_position()
@@ -83,9 +87,13 @@ def handle_ball_loss(
                                             ball_x - predicted_landing_x
                                         )
                                 except Exception:
-                                    logger.debug("[BALL LOST] Fallback landing prediction also failed")
+                                    logger.debug(
+                                        "[BALL LOST] Fallback landing prediction also failed"
+                                    )
                 except Exception:
-                    logger.debug("[BALL LOST] Trajectory prediction failed during ball loss diagnosis")
+                    logger.debug(
+                        "[BALL LOST] Trajectory prediction failed during ball loss diagnosis"
+                    )
 
                 separation_zone_start = (
                     ai_player.separation_zone_tracker.separation_zone_start
@@ -129,13 +137,9 @@ def handle_ball_loss(
                 ball_offset_from_paddle_center = ball_x - paddle_x
                 paddle_zone_size = PADDLE_WIDTH / 3
                 if ball_offset_from_paddle_center < -paddle_zone_size:
-                    loss_reason = (
-                        f"Мяч слева: offset={ball_offset_from_paddle_center:.0f}px"
-                    )
+                    loss_reason = f"Мяч слева: offset={ball_offset_from_paddle_center:.0f}px"
                 elif ball_offset_from_paddle_center > paddle_zone_size:
-                    loss_reason = (
-                        f"Мяч справа: offset={ball_offset_from_paddle_center:.0f}px"
-                    )
+                    loss_reason = f"Мяч справа: offset={ball_offset_from_paddle_center:.0f}px"
                 else:
                     loss_reason = f"Мяч над платформой: offset={ball_offset_from_paddle_center:.0f}px"
 
@@ -186,7 +190,9 @@ def handle_ball_loss(
     return False, False
 
 
-def position_ball_on_paddle(ball: Ball, paddle: Paddle, game_started: bool) -> None:
+def position_ball_on_paddle(
+    ball: Ball, paddle: Paddle, game_started: bool
+) -> None:
     if not game_started:
         ball.rect.center = paddle.rect.midtop
         ball.rect.y -= BALL_SIZE

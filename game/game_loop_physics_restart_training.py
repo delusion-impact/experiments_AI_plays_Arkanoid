@@ -2,27 +2,28 @@
 Training/restart logic extracted from game_loop_physics_restart.
 """
 
-
 import sys
 import threading
 import time
-from typing import Tuple, Optional, Any
+from typing import Any, Optional, Tuple
 
-from game.game_config import (
+from ai.ai_player import AIPlayer
+
+from . import game_state
+from .game_config import (
+    BALL_SIZE,
+    BALL_SPEED_DEFAULT,
+    BALL_SPEED_MAX,
+    BALL_SPEED_MIN,
+    BALL_SPEED_REDUCTION_ON_LOSS,
     BRICK_COLS,
     BRICK_ROWS,
     MAX_LIVES,
-    BALL_SPEED_MAX,
-    BALL_SPEED_DEFAULT,
-    BALL_SPEED_MIN,
-    BALL_SPEED_REDUCTION_ON_LOSS,
     RANDOM_BALL_START_DIRECTION,
-    BALL_SIZE,
 )
-from game.game_models import Ball, Paddle
-from game.game_utils import build_bricks, set_random_ball_angle
-from ai.ai_player import AIPlayer
-from game import game_state
+from .game_models import Ball, Paddle
+from .game_utils import build_bricks, set_random_ball_angle
+
 
 def _run_restart_ai_processing(
     ai_player: Any,
@@ -40,29 +41,42 @@ def _run_restart_ai_processing(
         if not getattr(sys, "frozen", False):
             print(f"[GAME RESTART ERROR] Ошибка в learn_from_result: {e}")
             import traceback
+
             traceback.print_exc()
     try:
         if hasattr(ai_player, "on_game_end"):
             ai_player.on_game_end(
-                is_victory, score, game_time_seconds, training_mode=training_mode
+                is_victory,
+                score,
+                game_time_seconds,
+                training_mode=training_mode,
             )
     except Exception as e:
         if not getattr(sys, "frozen", False):
             print(f"[GAME RESTART ERROR] Ошибка в on_game_end: {e}")
             import traceback
+
             traceback.print_exc()
     if not getattr(sys, "frozen", False) and next_speed > 0:
         # Вычисляем количество кирпичей ИЗ НОВОГО состояния игры, а не из параметра.
         # Параметр берется ДО генерации нового уровня (= 0 после победы).
         actual_bricks = 0
-        if ai_player and hasattr(ai_player, 'current_game_state') and ai_player.current_game_state:
+        if (
+            ai_player
+            and hasattr(ai_player, "current_game_state")
+            and ai_player.current_game_state
+        ):
             try:
-                actual_bricks = len(ai_player.current_game_state.remaining_bricks)
+                actual_bricks = len(
+                    ai_player.current_game_state.remaining_bricks
+                )
             except Exception:
                 actual_bricks = next_bricks
         else:
             actual_bricks = next_bricks
-        print(f"[GAME RESTART] Скорость: {next_speed}  Кирпичей: {actual_bricks}")
+        print(
+            f"[GAME RESTART] Скорость: {next_speed}  Кирпичей: {actual_bricks}"
+        )
         print()
 
 
@@ -98,7 +112,9 @@ def handle_game_restart_training(
     Returns:
         Tuple: (new_paddle, new_ball, new_bricks, new_score, new_lives_left, game_over, game_started, new_game_start_time)
     """
-    _consecutive_perfect_wins = game_state.game.get("consecutive_perfect_wins", 0)
+    _consecutive_perfect_wins = game_state.game.get(
+        "consecutive_perfect_wins", 0
+    )
 
     # ✅ ИСПРАВЛЕНО: Увеличение скорости теперь ТОЛЬКО в on_game_end() в AIPlayer
     # Убрано дублирующее увеличение которое давало +2 скорости за победу
@@ -121,14 +137,25 @@ def handle_game_restart_training(
             )
     if not training_mode or ai_player is None:
         # В обычном режиме не перезапускаем автоматически
-        return paddle, ball, bricks, score, lives_left, True, False, game_start_time
+        return (
+            paddle,
+            ball,
+            bricks,
+            score,
+            lives_left,
+            True,
+            False,
+            game_start_time,
+        )
 
     # Рассчитываем время игры
     game_time_seconds = int(time.time() - game_start_time)
 
     # В режиме обучения считаем кубики за весь матч
     total_bricks_destroyed = (BRICK_ROWS * BRICK_COLS) - len(bricks)
-    lives_lost = MAX_LIVES - lives_left if not is_victory else MAX_LIVES - lives_left
+    lives_lost = (
+        MAX_LIVES - lives_left if not is_victory else MAX_LIVES - lives_left
+    )
 
     # Обновляем финальную статистику обучения
     ai_player.update_training_stats(
@@ -150,14 +177,27 @@ def handle_game_restart_training(
 
     # Определяем скорость и количество кирпичей для следующего раунда (для [GAME RESTART])
     if ai_player and hasattr(ai_player, "performance_metrics"):
-        _next_speed = ai_player.performance_metrics.get("current_ball_speed", 
-            settings_manager.get_ball_speed() if settings_manager else 0)
+        _next_speed = ai_player.performance_metrics.get(
+            "current_ball_speed",
+            settings_manager.get_ball_speed() if settings_manager else 0,
+        )
     else:
-        _next_speed = settings_manager.get_ball_speed() if settings_manager else 0
+        _next_speed = (
+            settings_manager.get_ball_speed() if settings_manager else 0
+        )
     _next_bricks = len(bricks)
     threading.Thread(
         target=_run_restart_ai_processing,
-        args=(ai_player, ai_result, is_victory, score, game_time_seconds, training_mode, _next_speed, _next_bricks),
+        args=(
+            ai_player,
+            ai_result,
+            is_victory,
+            score,
+            game_time_seconds,
+            training_mode,
+            _next_speed,
+            _next_bricks,
+        ),
         daemon=True,
     ).start()
 
@@ -194,11 +234,15 @@ def handle_game_restart_training(
         from .game_config import ENABLE_LEVEL_GENERATION
     except ImportError:
         try:
-            from game.game_config import ENABLE_LEVEL_GENERATION
+            from .game_config import ENABLE_LEVEL_GENERATION
         except ImportError:
             ENABLE_LEVEL_GENERATION = False
 
-    if is_victory and ENABLE_LEVEL_GENERATION and generate_new_level is not None:
+    if (
+        is_victory
+        and ENABLE_LEVEL_GENERATION
+        and generate_new_level is not None
+    ):
         new_bricks = generate_new_level()
     else:
         new_bricks = build_bricks()
@@ -211,7 +255,9 @@ def handle_game_restart_training(
     if RANDOM_BALL_START_DIRECTION:
         new_ball.vel_x, new_ball.vel_y = set_random_ball_angle(new_ball)
     else:
-        new_ball.vel_x = new_ball.get_speed()  # Направление вправо (по умолчанию)
+        new_ball.vel_x = (
+            new_ball.get_speed()
+        )  # Направление вправо (по умолчанию)
         new_ball.vel_y = -new_ball.get_speed()
     new_game_start_time = time.time()
 
@@ -236,7 +282,9 @@ def handle_game_restart_training(
 
     # Логируем начало новой игры
     if ai_player.current_game_state:
-        ai_player.performance_logger.log_game_start(ai_player.current_game_state)
+        ai_player.performance_logger.log_game_start(
+            ai_player.current_game_state
+        )
 
     return (
         new_paddle,

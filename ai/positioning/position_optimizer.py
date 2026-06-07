@@ -23,7 +23,9 @@ class PositionOptimizer:
         self.screen_width = screen_width
         self.screen_height = screen_height
 
-    def calculate_optimal_position(self, landing_x: float, game_state: Any) -> float:
+    def calculate_optimal_position(
+        self, landing_x: float, game_state: Any
+    ) -> float:
         """
         Рассчитывает оптимальную позицию платформы на основе предсказанной точки приземления
         :param landing_x: Предсказанная X координата приземления мяча
@@ -54,7 +56,7 @@ class PositionOptimizer:
         """
         diff = target_x - current_x
         abs_diff = abs(diff)
-        
+
         # ✅ ИСПРАВЛЕНИЕ: Метод ВСЕГДА возвращает только направление (-1, 0, 1)
         # Это требование всего API движения платформы
         if abs_diff < 2:

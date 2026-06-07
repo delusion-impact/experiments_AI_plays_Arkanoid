@@ -3,14 +3,15 @@
 """
 
 import pygame
-from game.game_models import Ball, Paddle, GameState
+
 from game.game_config import (
-    SCREEN_WIDTH,
-    PADDLE_WIDTH,
-    PADDLE_HEIGHT,
     BALL_SIZE,
     BALL_SPEED_DEFAULT,
+    PADDLE_HEIGHT,
+    PADDLE_WIDTH,
+    SCREEN_WIDTH,
 )
+from game.game_models import Ball, GameState, Paddle
 
 
 class TestPaddle:

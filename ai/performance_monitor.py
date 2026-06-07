@@ -35,7 +35,9 @@ class PerformanceMonitor:
             max_history: Максимальное количество записей в истории для каждой метрики
         """
         self.max_history = max_history
-        self.metrics: Dict[str, deque] = defaultdict(lambda: deque(maxlen=max_history))
+        self.metrics: Dict[str, deque] = defaultdict(
+            lambda: deque(maxlen=max_history)
+        )
         self._lock = threading.Lock()
 
         # Специальные метрики
@@ -90,7 +92,9 @@ class PerformanceMonitor:
         def decorator(func: Callable) -> Callable:
             @functools.wraps(func)
             def wrapper(*args: Any, **kwargs: Any) -> Any:
-                op_name = operation_name or f"{func.__module__}.{func.__name__}"
+                op_name = (
+                    operation_name or f"{func.__module__}.{func.__name__}"
+                )
                 start_time = time.time()
 
                 try:
@@ -141,7 +145,9 @@ class PerformanceMonitor:
         with self._lock:
             self.frame_times.append(frame_time)
 
-    def get_statistics(self, operation_name: Optional[str] = None) -> Dict[str, Any]:
+    def get_statistics(
+        self, operation_name: Optional[str] = None
+    ) -> Dict[str, Any]:
         """
         Получает статистику по метрикам.
 
@@ -194,11 +200,13 @@ class PerformanceMonitor:
                 if self.frame_times:
                     frame_times_list = list(self.frame_times)
                     frame_stats = {
-                        "avg_frame_time": sum(frame_times_list) / len(frame_times_list),
+                        "avg_frame_time": sum(frame_times_list)
+                        / len(frame_times_list),
                         "min_frame_time": min(frame_times_list),
                         "max_frame_time": max(frame_times_list),
                         "fps": (
-                            1.0 / (sum(frame_times_list) / len(frame_times_list))
+                            1.0
+                            / (sum(frame_times_list) / len(frame_times_list))
                             if frame_times_list
                             else 0
                         ),

@@ -4,10 +4,11 @@
 Содержит функции для обработки событий клавиатуры, мыши и системных событий.
 """
 
-import pygame  # pyright: ignore[reportMissingImports]
 from typing import Tuple
 
-from game.game_state_container import game_state
+import pygame  # pyright: ignore[reportMissingImports]
+
+from .game_state_container import game_state
 
 
 def process_keyboard_events(
@@ -50,6 +51,7 @@ def process_keyboard_events(
             elif event.key in (pygame.K_LCTRL, pygame.K_RCTRL):
                 game_state.game.show_vectors = not game_state.game.show_vectors
                 import logging
+
                 logging.getLogger(__name__).info(
                     f"[VECTORS] Показ векторов и траектории: "
                     f"{'ВКЛ' if game_state.game.show_vectors else 'ВЫКЛ'}"

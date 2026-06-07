@@ -13,9 +13,7 @@ def parse_ball_loss_log(log_text: str) -> List[Dict[str, Any]]:
     losses = []
 
     # Паттерн для поиска блоков диагностики потери мяча
-    pattern = (
-        r"\[BALL LOST\].*?========================================================"
-    )
+    pattern = r"\[BALL LOST\].*?========================================================"
 
     matches = re.findall(pattern, log_text, re.DOTALL)
 
@@ -56,7 +54,8 @@ def parse_ball_loss_log(log_text: str) -> List[Dict[str, Any]]:
 
         # Извлекаем информацию о зоне
         zone_match = re.search(
-            r"Мяч относительно платформы: ([^(]+) \(offset=([-\d.]+)px\)", match
+            r"Мяч относительно платформы: ([^(]+) \(offset=([-\d.]+)px\)",
+            match,
         )
         if zone_match:
             loss_data["ball_zone"] = str(zone_match.group(1).strip())
@@ -78,7 +77,8 @@ def parse_ball_loss_log(log_text: str) -> List[Dict[str, Any]]:
 
         # Извлекаем предсказание
         pred_match = re.search(
-            r"🔴 ПРЕДСКАЗАНИЕ: Предсказанная позиция приземления: ([\d.]+)px", match
+            r"🔴 ПРЕДСКАЗАНИЕ: Предсказанная позиция приземления: ([\d.]+)px",
+            match,
         )
         if pred_match:
             loss_data["predicted_landing_x"] = float(pred_match.group(1))
@@ -103,7 +103,9 @@ def parse_ball_loss_log(log_text: str) -> List[Dict[str, Any]]:
             loss_data["miss_distance"] = float(miss_match.group(1))
 
         # Извлекаем скорость платформы
-        speed_match = re.search(r"Скорость платформы: base=(\d+) adjusted=(\d+)", match)
+        speed_match = re.search(
+            r"Скорость платформы: base=(\d+) adjusted=(\d+)", match
+        )
         if speed_match:
             loss_data["paddle_base_speed"] = int(speed_match.group(1))
             loss_data["paddle_adjusted_speed"] = int(speed_match.group(2))
@@ -123,14 +125,20 @@ def parse_ball_loss_log(log_text: str) -> List[Dict[str, Any]]:
             r"Целевая позиция установлена: (True|False)", match
         )
         if target_set_match:
-            loss_data["target_position_set"] = target_set_match.group(1) == "True"
+            loss_data["target_position_set"] = (
+                target_set_match.group(1) == "True"
+            )
 
         saved_target_match = re.search(
             r"Сохраненная целевая позиция: ([\d.]+) distance=([\d.]+)px", match
         )
         if saved_target_match:
-            loss_data["saved_target_position"] = float(saved_target_match.group(1))
-            loss_data["distance_to_saved_target"] = float(saved_target_match.group(2))
+            loss_data["saved_target_position"] = float(
+                saved_target_match.group(1)
+            )
+            loss_data["distance_to_saved_target"] = float(
+                saved_target_match.group(2)
+            )
 
         # Извлекаем жизни
         lives_match = re.search(r"Жизни: (\d+)", match)
@@ -152,7 +160,9 @@ def _calculate_zone_statistics(losses: List[Dict[str, Any]]) -> Dict[str, int]:
     return dict(zones)
 
 
-def _calculate_distance_statistics(losses: List[Dict[str, Any]]) -> Dict[str, float]:
+def _calculate_distance_statistics(
+    losses: List[Dict[str, Any]],
+) -> Dict[str, float]:
     """Рассчитывает статистику по горизонтальным расстояниям"""
     distances = [
         loss.get("horizontal_distance", 0)
@@ -168,20 +178,27 @@ def _calculate_distance_statistics(losses: List[Dict[str, Any]]) -> Dict[str, fl
     }
 
 
-def _calculate_prediction_errors(losses: List[Dict[str, Any]]) -> Dict[str, float]:
+def _calculate_prediction_errors(
+    losses: List[Dict[str, Any]],
+) -> Dict[str, float]:
     """Рассчитывает статистику по ошибкам предсказания"""
     prediction_errors = [
-        loss.get("prediction_error", 0) for loss in losses if "prediction_error" in loss
+        loss.get("prediction_error", 0)
+        for loss in losses
+        if "prediction_error" in loss
     ]
     if not prediction_errors:
         return {}
     return {
-        "avg_prediction_error": sum(prediction_errors) / len(prediction_errors),
+        "avg_prediction_error": sum(prediction_errors)
+        / len(prediction_errors),
         "max_prediction_error": max(prediction_errors),
     }
 
 
-def _calculate_optimal_distance_stats(losses: List[Dict[str, Any]]) -> Dict[str, float]:
+def _calculate_optimal_distance_stats(
+    losses: List[Dict[str, Any]],
+) -> Dict[str, float]:
     """Рассчитывает статистику по расстояниям до оптимальной позиции"""
     distances_to_optimal = [
         loss.get("distance_to_optimal", 0)
@@ -221,14 +238,17 @@ def _detect_target_mismatch_issues(
     stats = {}
     if target_differences:
         stats = {
-            "avg_target_difference": sum(target_differences) / len(target_differences),
+            "avg_target_difference": sum(target_differences)
+            / len(target_differences),
             "max_target_difference": max(target_differences),
         }
 
     return issues, stats
 
 
-def _detect_paddle_speed_issues(losses: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _detect_paddle_speed_issues(
+    losses: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
     """Выявляет проблемы с недостаточной скоростью платформы"""
     issues = []
 
@@ -237,7 +257,11 @@ def _detect_paddle_speed_issues(losses: List[Dict[str, Any]]) -> List[Dict[str, 
             distance = loss["distance_to_optimal"]
             speed = loss["paddle_adjusted_speed"]
             if distance > 200 and speed > 0:
-                if "ball_y" in loss and "paddle_start" in loss and "ball_vel_y" in loss:
+                if (
+                    "ball_y" in loss
+                    and "paddle_start" in loss
+                    and "ball_vel_y" in loss
+                ):
                     ball_y = loss["ball_y"]
                     paddle_y = loss["paddle_start"]
                     ball_vel_y = loss["ball_vel_y"]
@@ -258,7 +282,9 @@ def _detect_paddle_speed_issues(losses: List[Dict[str, Any]]) -> List[Dict[str, 
     return issues
 
 
-def _detect_wrong_target_issues(losses: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _detect_wrong_target_issues(
+    losses: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
     """Выявляет проблемы с неправильно установленными целевыми позициями"""
     issues = []
 

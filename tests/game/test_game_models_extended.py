@@ -2,14 +2,16 @@
 Расширенные тесты для модуля game_models.py
 """
 
-import pygame
 from unittest.mock import Mock
-from game.game_models import Ball, Paddle, GameState
+
+import pygame
+
 from game.game_config import (
-    SCREEN_WIDTH,
-    PADDLE_WIDTH,
     BALL_SIZE,
+    PADDLE_WIDTH,
+    SCREEN_WIDTH,
 )
+from game.game_models import Ball, GameState, Paddle
 
 
 class TestBallExtended:
@@ -53,7 +55,9 @@ class TestBallExtended:
         # Скорость должна измениться на противоположную
         assert ball.vel_y == -original_vel_y
         assert ball.rect.centery >= BALL_SIZE // 2
-        assert ball._wall_bounce_count == 0  # Сбрасывается при отскоке от потолка
+        assert (
+            ball._wall_bounce_count == 0
+        )  # Сбрасывается при отскоке от потолка
 
     def test_update_wall_bounce_count(self):
         """Тест счетчика отскоков от стен."""
@@ -63,7 +67,9 @@ class TestBallExtended:
         ball.vel_x = -5  # Движется влево
 
         # Обновляем несколько раз, чтобы мяч оставался у стены
-        for _ in range(15):  # Больше 10, чтобы сработала защита от зацикливания
+        for _ in range(
+            15
+        ):  # Больше 10, чтобы сработала защита от зацикливания
             ball.update()
             # После каждого обновления мяч может отскочить, возвращаем к стене
             if ball.rect.left > 0:
@@ -181,7 +187,9 @@ class TestPaddleExtended:
     def test_move_right_boundary(self):
         """Тест движения вправо до границы."""
         paddle = Paddle()
-        paddle.rect.centerx = SCREEN_WIDTH - PADDLE_WIDTH // 2  # На правой границе
+        paddle.rect.centerx = (
+            SCREEN_WIDTH - PADDLE_WIDTH // 2
+        )  # На правой границе
 
         paddle.move(1)
 

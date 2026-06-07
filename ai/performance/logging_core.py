@@ -25,7 +25,9 @@ def get_ai_directory() -> str:
     """
     # Для разработки (запуск из IDE) всегда используем ai в корне проекта
     if not is_frozen():
-        current_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        current_dir = os.path.dirname(
+            os.path.dirname(os.path.abspath(__file__))
+        )
         ai_dir = os.path.join(current_dir, "ai")
         return ai_dir
 
@@ -76,7 +78,9 @@ class PerformanceLogger:
     """Класс для логирования производительности AI системы"""
 
     def __init__(
-        self, session_id: Optional[str] = None, enable_session_logging: bool = False
+        self,
+        session_id: Optional[str] = None,
+        enable_session_logging: bool = False,
     ):
         self.session_id = session_id or self._generate_session_id()
         self.session_start_time = time.time()
@@ -202,7 +206,9 @@ class PerformanceLogger:
 
         self.log_action(start_data)
 
-    def log_game_end(self, game_state: GameState, success: bool, final_score: int):
+    def log_game_end(
+        self, game_state: GameState, success: bool, final_score: int
+    ):
         """Логирует окончание игры"""
         # КРИТИЧНО: При победе (success=True) должно быть 0 оставшихся кирпичей
         # Используем success флаг для правильного определения, т.к. game_state может быть устаревшим
@@ -275,7 +281,9 @@ class PerformanceLogger:
         horizontal_sync = (
             abs(ball_x - paddle_centerx) < 5
         )  # Мяч по горизонтали синхронизирован с платформой
-        vertical_stationary = abs(ball_vel_y) < 0.1  # Мяч не двигается по вертикали
+        vertical_stationary = (
+            abs(ball_vel_y) < 0.1
+        )  # Мяч не двигается по вертикали
         ball_inside_paddle = (
             paddle_x <= ball_x <= paddle_x + paddle_width
             and paddle_y <= ball_y <= paddle_y + paddle_height
@@ -290,7 +298,8 @@ class PerformanceLogger:
         sticking_detected = (
             (horizontal_sync or ball_inside_paddle or ball_very_close)
             and vertical_stationary
-            and event_type != "BALL_STUCK_FIXED"  # Не детектируем, если уже исправлено
+            and event_type
+            != "BALL_STUCK_FIXED"  # Не детектируем, если уже исправлено
         )
 
         position_data = {
@@ -316,7 +325,9 @@ class PerformanceLogger:
             },
             "distance": {
                 "ball_to_paddle_top": (
-                    ball_y - paddle_y if ball_y > paddle_y else paddle_y - ball_y
+                    ball_y - paddle_y
+                    if ball_y > paddle_y
+                    else paddle_y - ball_y
                 ),
                 "ball_above_paddle": ball_y < paddle_y,
                 "ball_below_paddle": ball_y > paddle_y + paddle_height,
@@ -341,7 +352,9 @@ class PerformanceLogger:
         self.log_action(position_data)
 
     def log_trajectory_prediction(
-        self, predicted_trajectory: List[Dict], actual_result: Optional[Dict] = None
+        self,
+        predicted_trajectory: List[Dict],
+        actual_result: Optional[Dict] = None,
     ):
         """Логирует предсказание траектории"""
         trajectory_data = {
@@ -367,7 +380,9 @@ class PerformanceLogger:
             "destroyed_count": len(bricks_destroyed),
             "predicted_bricks": predicted_bricks,
             "prediction_accuracy": (
-                self._calculate_prediction_accuracy(bricks_destroyed, predicted_bricks)
+                self._calculate_prediction_accuracy(
+                    bricks_destroyed, predicted_bricks
+                )
                 if predicted_bricks
                 else None
             ),
@@ -407,7 +422,8 @@ class PerformanceLogger:
             return 0.0
 
         actual_brick_positions = set(
-            (getattr(brick, "x", 0), getattr(brick, "y", 0)) for brick in actual_bricks
+            (getattr(brick, "x", 0), getattr(brick, "y", 0))
+            for brick in actual_bricks
         )
         predicted_brick_positions = set(
             (getattr(brick, "x", 0), getattr(brick, "y", 0))
@@ -417,7 +433,9 @@ class PerformanceLogger:
         if not actual_brick_positions:
             return 1.0 if not predicted_brick_positions else 0.0
 
-        correct_predictions = len(actual_brick_positions & predicted_brick_positions)
+        correct_predictions = len(
+            actual_brick_positions & predicted_brick_positions
+        )
         return correct_predictions / len(actual_brick_positions)
 
     def save_session_log(self):
@@ -506,4 +524,6 @@ class PerformanceLogger:
                 )
         except TypeError as e:
             if not is_frozen():
-                print(f"[LOG] Ошибка сериализации при сохранении результатов игр: {e}")
+                print(
+                    f"[LOG] Ошибка сериализации при сохранении результатов игр: {e}"
+                )

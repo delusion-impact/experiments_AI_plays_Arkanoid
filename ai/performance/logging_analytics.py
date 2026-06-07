@@ -106,7 +106,9 @@ class PerformanceAnalytics:
                                 )
                         except Exception as e:
                             if not is_frozen():
-                                print(f"[LOG] Не удалось удалить лог {file_path}: {e}")
+                                print(
+                                    f"[LOG] Не удалось удалить лог {file_path}: {e}"
+                                )
 
                 # КРИТИЧНО: После обработки удаляем все session файлы (включая последний)
                 # Они больше не нужны, так как анализ уже выполнен
@@ -120,7 +122,9 @@ class PerformanceAnalytics:
                                 )
                     except Exception as e:
                         if not is_frozen():
-                            print(f"[LOG] Не удалось удалить лог {file_path}: {e}")
+                            print(
+                                f"[LOG] Не удалось удалить лог {file_path}: {e}"
+                            )
             except Exception as e:
                 if not is_frozen():
                     print(f"[LOG] Ошибка при очистке session логов: {e}")
@@ -184,18 +188,28 @@ class PerformanceAnalytics:
         }
 
         # Анализ производительности игры
-        game_actions = [a for a in self.actions_log if a.get("type") == "game_end"]
+        game_actions = [
+            a for a in self.actions_log if a.get("type") == "game_end"
+        ]
         if game_actions:
-            successful_games = [g for g in game_actions if g.get("success", False)]
+            successful_games = [
+                g for g in game_actions if g.get("success", False)
+            ]
             report["game_performance"] = {
                 "total_games": len(game_actions),
                 "successful_games": len(successful_games),
                 "success_rate": (
-                    len(successful_games) / len(game_actions) if game_actions else 0
+                    len(successful_games) / len(game_actions)
+                    if game_actions
+                    else 0
                 ),
-                "average_score": sum(g.get("final_score", 0) for g in game_actions)
+                "average_score": sum(
+                    g.get("final_score", 0) for g in game_actions
+                )
                 / len(game_actions),
-                "average_duration": sum(g.get("game_duration", 0) for g in game_actions)
+                "average_duration": sum(
+                    g.get("game_duration", 0) for g in game_actions
+                )
                 / len(game_actions),
             }
 
@@ -211,7 +225,9 @@ class PerformanceAnalytics:
                 "total_movements": len(movement_actions),
                 "total_distance": total_distance,
                 "average_distance": (
-                    total_distance / len(movement_actions) if movement_actions else 0
+                    total_distance / len(movement_actions)
+                    if movement_actions
+                    else 0
                 ),
             }
 
@@ -254,7 +270,9 @@ class PerformanceAnalytics:
         recent_actions = self.actions_log[-20:]  # Последние 20 действий
 
         # Анализ успешности действий
-        successful_actions = [a for a in recent_actions if a.get("success", False)]
+        successful_actions = [
+            a for a in recent_actions if a.get("success", False)
+        ]
         if len(successful_actions) > 15:
             trends["performance_trend"] = "improving"
         elif len(successful_actions) < 5:
@@ -270,7 +288,9 @@ class PerformanceAnalytics:
 
 
 def generate_performance_report_static(
-    actions_log: List[Dict], session_id: str = None, session_start_time: float = None
+    actions_log: List[Dict],
+    session_id: str = None,
+    session_start_time: float = None,
 ) -> Dict[str, Any]:
     """
     Статическая функция для генерации отчета о производительности.
@@ -290,7 +310,9 @@ def generate_performance_report_static(
     report = {
         "session_info": {
             "session_id": session_id,
-            "duration": time.time() - session_start_time if session_start_time else 0,
+            "duration": (
+                time.time() - session_start_time if session_start_time else 0
+            ),
             "total_actions": len(actions_log),
         },
         "game_performance": {},
@@ -306,23 +328,33 @@ def generate_performance_report_static(
             "total_games": len(game_actions),
             "successful_games": len(successful_games),
             "success_rate": (
-                len(successful_games) / len(game_actions) if game_actions else 0
+                len(successful_games) / len(game_actions)
+                if game_actions
+                else 0
             ),
             "average_score": sum(g.get("final_score", 0) for g in game_actions)
             / len(game_actions),
-            "average_duration": sum(g.get("game_duration", 0) for g in game_actions)
+            "average_duration": sum(
+                g.get("game_duration", 0) for g in game_actions
+            )
             / len(game_actions),
         }
 
     # Анализ движений платформы
-    movement_actions = [a for a in actions_log if a.get("type") == "paddle_movement"]
+    movement_actions = [
+        a for a in actions_log if a.get("type") == "paddle_movement"
+    ]
     if movement_actions:
-        total_distance = sum(a.get("movement_distance", 0) for a in movement_actions)
+        total_distance = sum(
+            a.get("movement_distance", 0) for a in movement_actions
+        )
         report["paddle_movements"] = {
             "total_movements": len(movement_actions),
             "total_distance": total_distance,
             "average_distance": (
-                total_distance / len(movement_actions) if movement_actions else 0
+                total_distance / len(movement_actions)
+                if movement_actions
+                else 0
             ),
         }
 

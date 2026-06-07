@@ -9,6 +9,7 @@ import sys
 import warnings
 from contextlib import contextmanager
 from typing import Generator, List, Tuple
+
 import pygame  # type: ignore[reportMissingImports]
 
 
@@ -50,7 +51,9 @@ def resource_path(relative_path: str) -> str:
         # В режиме разработки файл находится в game/, нужно подняться на уровень вверх и войти в .resources/
         current_dir = os.path.dirname(os.path.abspath(__file__))  # game/
         project_root = os.path.dirname(current_dir)  # корень проекта
-        resources_path = os.path.join(project_root, ".resources")  # .resources/
+        resources_path = os.path.join(
+            project_root, ".resources"
+        )  # .resources/
 
     # Используем os.path.join для кросс-платформенной совместимости
     # и нормализуем путь для корректной работы на всех ОС
@@ -126,7 +129,8 @@ def build_bricks() -> List[pygame.Rect]:
 
     bricks = []
     start_x = (
-        SCREEN_WIDTH - (BRICK_COLS * BRICK_WIDTH + (BRICK_COLS - 1) * BRICK_PADDING)
+        SCREEN_WIDTH
+        - (BRICK_COLS * BRICK_WIDTH + (BRICK_COLS - 1) * BRICK_PADDING)
     ) // 2
     for row in range(BRICK_ROWS):
         for col in range(BRICK_COLS):
@@ -136,7 +140,9 @@ def build_bricks() -> List[pygame.Rect]:
     return bricks
 
 
-def create_ai_player(screen_width: int, screen_height: int, debug_mode: bool = True):
+def create_ai_player(
+    screen_width: int, screen_height: int, debug_mode: bool = True
+):
     """
     Создает AIPlayer с настройками многопоточности.
 

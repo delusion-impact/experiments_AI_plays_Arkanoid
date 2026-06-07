@@ -1,5 +1,6 @@
-import os
 import json
+import os
+
 from game.settings import SettingsManager
 
 
@@ -45,5 +46,7 @@ def test_cli_args_override_env(monkeypatch, tmp_path):
 
     monkeypatch.setenv("GAME_BALL_SPEED", "8")
     cli = {"ball_speed": 11}
-    m_cli = SettingsManager(settings_file=settings_file, lazy_load=True, cli_args=cli)
+    m_cli = SettingsManager(
+        settings_file=settings_file, lazy_load=True, cli_args=cli
+    )
     assert m_cli.settings["ball_speed"] == 11

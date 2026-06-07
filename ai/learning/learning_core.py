@@ -5,11 +5,12 @@
 
 import copy
 import json
+import math
 import os
 import sys
 import threading
-from typing import Dict, List, Any, Optional
-import math
+from typing import Any, Dict, List, Optional
+
 import numpy as np
 
 from ..platform_utils import _extract_bundled_ai_files, is_frozen
@@ -18,8 +19,8 @@ from ..platform_utils import _extract_bundled_ai_files, is_frozen
 try:
     from sklearn.cluster import KMeans
     from sklearn.ensemble import RandomForestClassifier
-    from sklearn.model_selection import train_test_split
     from sklearn.metrics import accuracy_score
+    from sklearn.model_selection import train_test_split
 
     SKLEARN_AVAILABLE = True
 except ImportError:
@@ -37,7 +38,9 @@ def get_ai_directory() -> str:
     Для exe: каталог установки Windows или директория exe файла
     """
     if not is_frozen():
-        current_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        current_dir = os.path.dirname(
+            os.path.dirname(os.path.abspath(__file__))
+        )
         ai_dir = os.path.join(current_dir, "ai")
         return ai_dir
 
@@ -142,9 +145,12 @@ class LearningSystem:
         """Загружает RandomForestClassifier через joblib (бинарная сериализация)."""
         try:
             import joblib
+
             ml_path = self.model_path.replace(".json", "_ml.joblib")
             if os.path.exists(ml_path):
-                self.learning_data["success_prediction_model"] = joblib.load(ml_path)
+                self.learning_data["success_prediction_model"] = joblib.load(
+                    ml_path
+                )
                 self.logger.info(f"ML-модель загружена из {ml_path}")
         except Exception as e:
             self.logger.debug(f"Joblib load skipped: {e}")
@@ -156,6 +162,7 @@ class LearningSystem:
             return
         try:
             import joblib
+
             ml_path = self.model_path.replace(".json", "_ml.joblib")
             joblib.dump(model, ml_path)
         except Exception as e:
@@ -195,13 +202,17 @@ class LearningSystem:
 
         learning_stats = self.learning_data.get("learning_stats", {})
         if isinstance(learning_stats, dict):
-            total_iterations = learning_stats.get("total_learning_iterations", 0)
+            total_iterations = learning_stats.get(
+                "total_learning_iterations", 0
+            )
             if total_iterations % 100 == 0:
                 self._train_success_prediction_model()
 
         self.save_model()
 
-    def _reinforce_successful_strategy(self, action_result: Dict[str, Any]) -> None:
+    def _reinforce_successful_strategy(
+        self, action_result: Dict[str, Any]
+    ) -> None:
         """Усиливает успешную стратегию"""
         confidence = action_result.get("confidence", 0.5)
         reinforcement_factor = 0.1 * confidence
@@ -209,7 +220,9 @@ class LearningSystem:
         strategy_type = self._determine_strategy_type(action_result)
 
         if strategy_type in self.learning_data["strategy_weights"]:
-            current_weight = self.learning_data["strategy_weights"][strategy_type]
+            current_weight = self.learning_data["strategy_weights"][
+                strategy_type
+            ]
             self.learning_data["strategy_weights"][strategy_type] = min(
                 1.0, current_weight + reinforcement_factor
             )
@@ -221,11 +234,13 @@ class LearningSystem:
         # Ранее был только мягкий штраф 0.05
         # Теперь при пропуске мяча применяется жёсткий запрет паттерна
         is_ball_loss = action_result.get("is_ball_loss", False)
-        
+
         if is_ball_loss:
             # ✅ Жёсткий запрет: при пропуске мяча штраф 1.0 - полностью обнуляем вес стратегии
             penalty_factor = 1.0
-            self.logger.warning(f"[HARD PENALTY] Пропуск мяча! Жёсткий запрет паттерна поведения")
+            self.logger.warning(
+                f"[HARD PENALTY] Пропуск мяча! Жёсткий запрет паттерна поведения"
+            )
         else:
             # Обычные ошибки остаются с мягким штрафом
             penalty_factor = 0.05 * confidence
@@ -250,7 +265,11 @@ class LearningSystem:
                 ball_pos_x = (
                     ball_pos.x
                     if hasattr(ball_pos, "x")
-                    else ball_pos.get("x", 0) if isinstance(ball_pos, dict) else 0
+                    else (
+                        ball_pos.get("x", 0)
+                        if isinstance(ball_pos, dict)
+                        else 0
+                    )
                 )
 
                 if abs(intersection_x - ball_pos_x) < 10:
@@ -259,7 +278,9 @@ class LearningSystem:
         strategy_type = self._determine_strategy_type(action_result)
 
         if strategy_type in self.learning_data["strategy_weights"]:
-            current_weight = self.learning_data["strategy_weights"][strategy_type]
+            current_weight = self.learning_data["strategy_weights"][
+                strategy_type
+            ]
             self.learning_data["strategy_weights"][strategy_type] = max(
                 0.0, current_weight - penalty_factor
             )
@@ -281,7 +302,10 @@ class LearningSystem:
             return "conservative"
 
     def _update_position_preferences(
-        self, state_before: Dict[str, Any], state_after: Dict[str, Any], success: bool
+        self,
+        state_before: Dict[str, Any],
+        state_after: Dict[str, Any],
+        success: bool,
     ) -> None:
         """Обновляет предпочтения позиций платформы"""
         paddle_x_before = state_before.get("paddle_position", {}).get("x", 0)
@@ -355,7 +379,9 @@ class LearningSystem:
         total_distance_error = 0.0
         for pred_point, actual_point in zip(predicted, actual):
             pred_x, pred_y = pred_point.get("x", 0), pred_point.get("y", 0)
-            actual_x, actual_y = actual_point.get("x", 0), actual_point.get("y", 0)
+            actual_x, actual_y = actual_point.get("x", 0), actual_point.get(
+                "y", 0
+            )
             distance_error = math.sqrt(
                 (pred_x - actual_x) ** 2 + (pred_y - actual_y) ** 2
             )
@@ -366,7 +392,9 @@ class LearningSystem:
         accuracy = max(0.0, 1.0 - (average_error / max_possible_error))
         return accuracy
 
-    def _create_trajectory_pattern_key(self, initial_points: List[Dict]) -> str:
+    def _create_trajectory_pattern_key(
+        self, initial_points: List[Dict]
+    ) -> str:
         """Создает ключ для паттерна траектории на основе начальных точек"""
         if not initial_points:
             return "unknown"
@@ -386,7 +414,9 @@ class LearningSystem:
         if isinstance(bricks_remaining, list):
             bricks_count = len(bricks_remaining)
         else:
-            bricks_count = bricks_remaining if isinstance(bricks_remaining, int) else 0
+            bricks_count = (
+                bricks_remaining if isinstance(bricks_remaining, int) else 0
+            )
 
         factors = {
             "ball_speed": action_result.get("ball_speed", 5),
@@ -412,7 +442,9 @@ class LearningSystem:
             factor_data["factor_values"].append(factor_value)
 
             if len(factor_data["factor_values"]) > 200:
-                factor_data["factor_values"] = factor_data["factor_values"][-100:]
+                factor_data["factor_values"] = factor_data["factor_values"][
+                    -100:
+                ]
 
     def _update_learning_stats(self, success: bool) -> None:
         """Обновляет статистику обучения"""
@@ -424,7 +456,9 @@ class LearningSystem:
         else:
             stats["failed_adaptations"] += 1
 
-        total_attempts = stats["successful_adaptations"] + stats["failed_adaptations"]
+        total_attempts = (
+            stats["successful_adaptations"] + stats["failed_adaptations"]
+        )
         if total_attempts > 0:
             improvement_rate = stats["successful_adaptations"] / total_attempts
             stats["average_improvement"] = (
@@ -472,7 +506,9 @@ class LearningSystem:
         self.learning_data["success_prediction_model"] = model
         self._save_ml_model()
 
-    def predict_success_probability(self, features: Dict[str, float]) -> Optional[float]:
+    def predict_success_probability(
+        self, features: Dict[str, float]
+    ) -> Optional[float]:
         """Предсказывает вероятность успеха для заданных признаков.
 
         Использует обученную RandomForest модель для оценки вероятности.
@@ -528,7 +564,8 @@ class LearningSystem:
 
         best_cluster = max(
             cluster_success,
-            key=lambda cid: cluster_success[cid]["total_rate"] / cluster_success[cid]["count"]
+            key=lambda cid: cluster_success[cid]["total_rate"]
+            / cluster_success[cid]["count"],
         )
 
         cluster_patterns = [
@@ -582,7 +619,9 @@ class LearningSystem:
         self._temp_y = y_list
         return True
 
-    def cluster_trajectories(self, n_clusters: int = 5) -> List[Dict[str, Any]]:
+    def cluster_trajectories(
+        self, n_clusters: int = 5
+    ) -> List[Dict[str, Any]]:
         """Кластеризует траектории на основе начальных точек"""
         if not self.learning_data["trajectory_patterns"]:
             return []
@@ -611,7 +650,9 @@ class LearningSystem:
             return []
 
         try:
-            kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init="auto")
+            kmeans = KMeans(
+                n_clusters=n_clusters, random_state=42, n_init="auto"
+            )
             clusters = kmeans.fit_predict(vectors)
         except Exception as e:
             self.logger.warning(f"Ошибка кластеризации: {e}")
@@ -622,7 +663,9 @@ class LearningSystem:
             for i in range(len(clusters))
         ]
 
-    def _calculate_cluster_diversity(self, trajectory_clusters: List[Dict]) -> float:
+    def _calculate_cluster_diversity(
+        self, trajectory_clusters: List[Dict]
+    ) -> float:
         """Рассчитывает разнообразие кластеров траекторий"""
         if not trajectory_clusters:
             return 0.0
@@ -645,7 +688,9 @@ class LearningSystem:
 
         return diversity
 
-    def generate_behavior_prompt(self, current_situation: Dict[str, Any]) -> str:
+    def generate_behavior_prompt(
+        self, current_situation: Dict[str, Any]
+    ) -> str:
         """Генерирует промпт для описания правил поведения и стратегий ИИ"""
         weights = self.learning_data["strategy_weights"]
         prompt = f"""
@@ -707,7 +752,10 @@ class LearningSystem:
                 applied_rules["precision_priority"] = True
                 applied_rules["aggressive_penalty"] = float(0.7)
 
-        if "скорость платформы" in prompt_lower or "не избыточной" in prompt_lower:
+        if (
+            "скорость платформы" in prompt_lower
+            or "не избыточной" in prompt_lower
+        ):
             applied_rules["speed_limit"] = float(2.5)
 
         if (
@@ -781,14 +829,16 @@ class LearningSystem:
 
         return float(0.5)
 
-    def predict_success_probability(self, action_plan: Dict[str, Any]) -> float:
+    def predict_success_probability(
+        self, action_plan: Dict[str, Any]
+    ) -> float:
         """Предсказывает вероятность успеха для плана действия"""
         model = self.learning_data.get("success_prediction_model")
         if model is not None:
             try:
-                features_count = self.learning_data.get("model_metrics", {}).get(
-                    "features_count", 1
-                )
+                features_count = self.learning_data.get(
+                    "model_metrics", {}
+                ).get("features_count", 1)
 
                 ball_speed = action_plan.get("ball_speed", 5)
                 features = np.array([[ball_speed]])
@@ -889,11 +939,12 @@ class LearningSystem:
         if not self._model_ready.is_set():
             return
         import time as _time
+
         now = _time.time()
         if now - self._last_save_time < self.SAVE_INTERVAL:
             return  # Троттлинг — не сохраняем слишком часто
         self._last_save_time = now
-        
+
         with self._model_lock:
             try:
                 save_data = copy.deepcopy(self.learning_data)
@@ -951,7 +1002,8 @@ class LearningSystem:
             return {"message": "Обучение еще не начато"}
 
         success_rate = (
-            stats["successful_adaptations"] / stats["total_learning_iterations"]
+            stats["successful_adaptations"]
+            / stats["total_learning_iterations"]
         )
 
         trajectory_clusters = self.cluster_trajectories()
@@ -960,19 +1012,27 @@ class LearningSystem:
             if trajectory_clusters
             else 0
         )
-        cluster_diversity = self._calculate_cluster_diversity(trajectory_clusters)
+        cluster_diversity = self._calculate_cluster_diversity(
+            trajectory_clusters
+        )
 
         model_metrics = self.learning_data.get("model_metrics", {})
         model_accuracy = model_metrics.get("last_accuracy", None)
-        model_trained = self.learning_data.get("success_prediction_model") is not None
+        model_trained = (
+            self.learning_data.get("success_prediction_model") is not None
+        )
 
         result = {
             "total_iterations": stats["total_learning_iterations"],
             "success_rate": success_rate,
             "average_improvement": stats["average_improvement"],
             "strategy_weights": self.learning_data["strategy_weights"],
-            "learned_positions": len(self.learning_data["position_preferences"]),
-            "trajectory_patterns": len(self.learning_data["trajectory_patterns"]),
+            "learned_positions": len(
+                self.learning_data["position_preferences"]
+            ),
+            "trajectory_patterns": len(
+                self.learning_data["trajectory_patterns"]
+            ),
             "trajectory_clusters_count": unique_clusters,
             "cluster_diversity": cluster_diversity,
             "prediction_model_trained": model_trained,
@@ -980,8 +1040,12 @@ class LearningSystem:
 
         if model_accuracy is not None:
             result["prediction_model_accuracy"] = model_accuracy
-            result["model_training_samples"] = model_metrics.get("training_samples", 0)
+            result["model_training_samples"] = model_metrics.get(
+                "training_samples", 0
+            )
             result["model_test_samples"] = model_metrics.get("test_samples", 0)
-            result["model_features_count"] = model_metrics.get("features_count", 0)
+            result["model_features_count"] = model_metrics.get(
+                "features_count", 0
+            )
 
         return result

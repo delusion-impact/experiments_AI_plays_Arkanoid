@@ -7,8 +7,9 @@ Modules:
 - learning_interface: User prompts and recommendations
 """
 
-from ai.learning.learning_core import LearningSystem, get_ai_directory
 from ai.learning import learning_interface
+
+from .learning_core import LearningSystem, get_ai_directory
 
 __all__ = [
     "LearningSystem",

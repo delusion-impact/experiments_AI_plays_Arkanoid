@@ -14,7 +14,14 @@ except ImportError:
     from game.game_config import MAX_LIVES
 
 
-def _run_training_result_ai(ai_player: Any, ai_result: dict, is_victory: bool, score: int, game_time_seconds: int, training_mode: bool) -> None:
+def _run_training_result_ai(
+    ai_player: Any,
+    ai_result: dict,
+    is_victory: bool,
+    score: int,
+    game_time_seconds: int,
+    training_mode: bool,
+) -> None:
     try:
         ai_player.learn_from_result(ai_result)
     except Exception as e:
@@ -22,14 +29,22 @@ def _run_training_result_ai(ai_player: Any, ai_result: dict, is_victory: bool, s
             print(f"[GAME RESTART ERROR] learn_from_result: {e}")
     try:
         if hasattr(ai_player, "on_game_end"):
-            ai_player.on_game_end(is_victory, score, game_time_seconds, training_mode=training_mode)
+            ai_player.on_game_end(
+                is_victory,
+                score,
+                game_time_seconds,
+                training_mode=training_mode,
+            )
     except Exception as e:
         if not getattr(sys, "frozen", False):
             print(f"[GAME RESTART ERROR] on_game_end: {e}")
 
 
 def update_perfect_win_counter(
-    is_victory: bool, lives_left: int, logger: Any, ai_player: Optional[Any] = None
+    is_victory: bool,
+    lives_left: int,
+    logger: Any,
+    ai_player: Optional[Any] = None,
 ) -> None:
     """Обновляет счетчик последовательных побед без потери жизней."""
     from game.game_config import BALL_SPEED_MAX
@@ -67,10 +82,14 @@ def process_ai_training_result(
     game_time_seconds = int(time.time() - game_start_time)
     total_bricks_in_level = score + len(bricks)
     total_bricks_destroyed = total_bricks_in_level - len(bricks)
-    lives_lost = MAX_LIVES - lives_left if not is_victory else MAX_LIVES - lives_left
+    lives_lost = (
+        MAX_LIVES - lives_left if not is_victory else MAX_LIVES - lives_left
+    )
 
     ai_player.update_training_stats(
-        total_bricks_destroyed, game_time_seconds, MAX_LIVES if not is_victory else lives_lost
+        total_bricks_destroyed,
+        game_time_seconds,
+        MAX_LIVES if not is_victory else lives_lost,
     )
 
     # Сохраняем реальное количество блоков ДО запуска треда (избегаем race condition)
@@ -88,7 +107,14 @@ def process_ai_training_result(
 
     threading.Thread(
         target=_run_training_result_ai,
-        args=(ai_player, ai_result, is_victory, score, game_time_seconds, training_mode),
+        args=(
+            ai_player,
+            ai_result,
+            is_victory,
+            score,
+            game_time_seconds,
+            training_mode,
+        ),
         daemon=True,
     ).start()
 
@@ -104,5 +130,11 @@ def handle_training_result(
 ) -> None:
     """Обрабатывает результат обучения AI."""
     process_ai_training_result(
-        ai_player, is_victory, bricks, score, game_start_time, lives_left, training_mode
+        ai_player,
+        is_victory,
+        bricks,
+        score,
+        game_start_time,
+        lives_left,
+        training_mode,
     )

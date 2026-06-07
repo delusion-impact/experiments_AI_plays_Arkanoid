@@ -28,7 +28,9 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
 
         self.performance_metrics["games_played"] += 1
         # Сохраняем скорость ТЕКУЩЕГО раунда ДО инкремента (для _print_console_summary)
-        current_ball_speed = self.performance_metrics.get("current_ball_speed", BALL_SPEED_DEFAULT)
+        current_ball_speed = self.performance_metrics.get(
+            "current_ball_speed", BALL_SPEED_DEFAULT
+        )
         self.performance_metrics["_round_speed"] = current_ball_speed
         if success:
             self.performance_metrics["games_won"] += 1
@@ -46,7 +48,8 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
                 / self.current_game_stats["total_predictions"]
             )
             self.performance_metrics["average_accuracy"] = (
-                self.performance_metrics["average_accuracy"] * 0.9 + accuracy * 0.1
+                self.performance_metrics["average_accuracy"] * 0.9
+                + accuracy * 0.1
             )
 
         learning_progress = self.learning_system.get_learning_progress()
@@ -56,12 +59,18 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
             else:
                 success_rate = learning_progress.get("success_rate", 0.0)
                 total_iterations = learning_progress.get("total_iterations", 0)
-                avg_improvement = learning_progress.get("average_improvement", 0.0)
-                iteration_factor = 1.0 - (2.71828 ** (-total_iterations / 10.0))
-                learning_progress_value = success_rate * iteration_factor + min(
-                    avg_improvement, 0.3
+                avg_improvement = learning_progress.get(
+                    "average_improvement", 0.0
                 )
-                learning_progress_value = max(0.0, min(1.0, learning_progress_value))
+                iteration_factor = 1.0 - (
+                    2.71828 ** (-total_iterations / 10.0)
+                )
+                learning_progress_value = (
+                    success_rate * iteration_factor + min(avg_improvement, 0.3)
+                )
+                learning_progress_value = max(
+                    0.0, min(1.0, learning_progress_value)
+                )
         else:
             learning_progress_value = (
                 float(learning_progress) if learning_progress else 0.0
@@ -100,9 +109,13 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
 
         self._print_console_summary(success, final_score)
 
-        super().on_game_end(success, final_score, game_duration, training_mode=training_mode)
+        super().on_game_end(
+            success, final_score, game_duration, training_mode=training_mode
+        )
 
-        self.performance_metrics["game_session_counter"] = self.performance_metrics.get("game_session_counter", 0) + 1
+        self.performance_metrics["game_session_counter"] = (
+            self.performance_metrics.get("game_session_counter", 0) + 1
+        )
         if hasattr(self, "_save_performance_metrics"):
             self._save_performance_metrics()
 

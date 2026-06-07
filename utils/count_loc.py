@@ -29,11 +29,21 @@ def count_lines_in_file(file_path: str) -> int:
 def main():
     # Проверяем, что запускаем из корневого каталога проекта
     if not os.path.exists("ai") and not os.path.exists("game"):
-        print("Ошибка: Скрипт должен быть запущен из корневого каталога проекта")
+        print(
+            "Ошибка: Скрипт должен быть запущен из корневого каталога проекта"
+        )
         sys.exit(1)
 
     # Исключаемые каталоги (виртуальное окружение, сборки, кэш)
-    exclude_dirs = {".venv", ".pytest_cache", "__pycache__", "build", "dist", ".git", ".idea"}
+    exclude_dirs = {
+        ".venv",
+        ".pytest_cache",
+        "__pycache__",
+        "build",
+        "dist",
+        ".git",
+        ".idea",
+    }
 
     directories = ["ai", "game", "tests", "utils"]
     total_lines = 0

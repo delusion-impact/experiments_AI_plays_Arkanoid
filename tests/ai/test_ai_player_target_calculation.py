@@ -3,6 +3,7 @@
 """
 
 from unittest.mock import Mock
+
 from ai.ai_player_target_calculation import AIPlayerTargetCalculationMixin
 from ai.game_state import GameState, Point
 
@@ -28,17 +29,23 @@ class TestAIPlayerTargetCalculationMixin:
         # Learning system
         player.learning_system = Mock()
         player.learning_system.apply_user_prompt_rules = Mock(return_value={})
-        player.learning_system.get_strategy_recommendation = Mock(return_value={})
-        player.learning_system.predict_success_probability = Mock(return_value=0.8)
-        player.learning_system.get_optimal_position_preference = Mock(return_value=0.7)
+        player.learning_system.get_strategy_recommendation = Mock(
+            return_value={}
+        )
+        player.learning_system.predict_success_probability = Mock(
+            return_value=0.8
+        )
+        player.learning_system.get_optimal_position_preference = Mock(
+            return_value=0.7
+        )
 
         # Position calculator
         player.position_calculator = Mock()
         player.position_calculator.calculate_precise_position_for_few_bricks = Mock(
             return_value=None
         )
-        player.position_calculator.calculate_position_for_max_destruction = Mock(
-            return_value=None
+        player.position_calculator.calculate_position_for_max_destruction = (
+            Mock(return_value=None)
         )
         player.position_calculator.calculate_position_with_target_brick = Mock(
             return_value=None
@@ -84,7 +91,9 @@ class TestAIPlayerTargetCalculationMixin:
         player.current_game_state = None
 
         result = player._calculate_target_position(
-            400.0, 400.0, {"separation_zone_start": 250.0, "paddle_zone_start": 540.0}
+            400.0,
+            400.0,
+            {"separation_zone_start": 250.0, "paddle_zone_start": 540.0},
         )
 
         assert isinstance(result, int)
@@ -107,7 +116,9 @@ class TestAIPlayerTargetCalculationMixin:
         )
 
         result = player._calculate_target_position(
-            400.0, 400.0, {"separation_zone_start": 250.0, "paddle_zone_start": 540.0}
+            400.0,
+            400.0,
+            {"separation_zone_start": 250.0, "paddle_zone_start": 540.0},
         )
 
         assert isinstance(result, int)
@@ -130,7 +141,9 @@ class TestAIPlayerTargetCalculationMixin:
         player._force_target_brick_from_coordinates.return_value = 450.0
 
         result = player._calculate_target_position(
-            400.0, 400.0, {"separation_zone_start": 250.0, "paddle_zone_start": 540.0}
+            400.0,
+            400.0,
+            {"separation_zone_start": 250.0, "paddle_zone_start": 540.0},
         )
 
         assert isinstance(result, int)
@@ -182,7 +195,9 @@ class TestAIPlayerTargetCalculationMixin:
             ball_speed=5,
         )
         player.target_selector.find_best_target_brick.return_value = mock_brick
-        player.position_calculator.calculate_optimal_offset = Mock(return_value=0.5)
+        player.position_calculator.calculate_optimal_offset = Mock(
+            return_value=0.5
+        )
         player.position_calculator.calculate_position_with_target_brick.return_value = (
             450
         )
@@ -204,7 +219,9 @@ class TestAIPlayerTargetCalculationMixin:
         paddle_center_x = 100.0
         landing_x = 50.0  # Очень близко к левому краю платформы (paddle_left_edge = 40)
 
-        result = player._ensure_safe_paddle_position(paddle_center_x, landing_x)
+        result = player._ensure_safe_paddle_position(
+            paddle_center_x, landing_x
+        )
 
         assert (
             result >= paddle_center_x
@@ -217,11 +234,11 @@ class TestAIPlayerTargetCalculationMixin:
 
         # Мяч попадает близко к правому краю
         paddle_center_x = 700.0
-        landing_x = (
-            750.0  # Очень близко к правому краю платформы (paddle_right_edge = 760)
-        )
+        landing_x = 750.0  # Очень близко к правому краю платформы (paddle_right_edge = 760)
 
-        result = player._ensure_safe_paddle_position(paddle_center_x, landing_x)
+        result = player._ensure_safe_paddle_position(
+            paddle_center_x, landing_x
+        )
 
         assert (
             result <= paddle_center_x
@@ -235,7 +252,9 @@ class TestAIPlayerTargetCalculationMixin:
         paddle_center_x = 400.0
         landing_x = 400.0  # В центре платформы
 
-        result = player._ensure_safe_paddle_position(paddle_center_x, landing_x)
+        result = player._ensure_safe_paddle_position(
+            paddle_center_x, landing_x
+        )
 
         assert result == paddle_center_x  # Не должно измениться
 
@@ -279,7 +298,9 @@ class TestAIPlayerTargetCalculationMixin:
 
         # ball_y=530, paddle_y=550, vel_y=5 → time_to_paddle=4 < 5 → early zone
         result = player._calculate_target_position(
-            400.0, 400.0, {"separation_zone_start": 250.0, "paddle_zone_start": 540.0}
+            400.0,
+            400.0,
+            {"separation_zone_start": 250.0, "paddle_zone_start": 540.0},
         )
 
         assert isinstance(result, int)
@@ -304,7 +325,9 @@ class TestAIPlayerTargetCalculationMixin:
         # Not in <5 or <12, so should use brick aiming
         # With 10 bricks, precision_priority=False (threshold=10, bricks=10 → not < 10)
         result = player._calculate_target_position(
-            400.0, 400.0, {"separation_zone_start": 250.0, "paddle_zone_start": 540.0}
+            400.0,
+            400.0,
+            {"separation_zone_start": 250.0, "paddle_zone_start": 540.0},
         )
 
         assert isinstance(result, int)
@@ -331,10 +354,14 @@ class TestAIPlayerTargetCalculationMixin:
             game_time=0,
             ball_speed=5,
         )
-        player.position_calculator.calculate_precise_position_for_few_bricks.return_value = None
+        player.position_calculator.calculate_precise_position_for_few_bricks.return_value = (
+            None
+        )
 
         result = player._calculate_target_position(
-            400.0, 400.0, {"separation_zone_start": 250.0, "paddle_zone_start": 540.0}
+            400.0,
+            400.0,
+            {"separation_zone_start": 250.0, "paddle_zone_start": 540.0},
         )
 
         # paddle_half=60, near_left_wall: 60 < 180 → True
@@ -361,10 +388,14 @@ class TestAIPlayerTargetCalculationMixin:
             game_time=0,
             ball_speed=5,
         )
-        player.position_calculator.calculate_precise_position_for_few_bricks.return_value = None
+        player.position_calculator.calculate_precise_position_for_few_bricks.return_value = (
+            None
+        )
 
         result = player._calculate_target_position(
-            400.0, 400.0, {"separation_zone_start": 250.0, "paddle_zone_start": 540.0}
+            400.0,
+            400.0,
+            {"separation_zone_start": 250.0, "paddle_zone_start": 540.0},
         )
 
         # near_right_wall: 740 > 800-180=620 → True
@@ -390,10 +421,14 @@ class TestAIPlayerTargetCalculationMixin:
             game_time=0,
             ball_speed=5,
         )
-        player.position_calculator.calculate_precise_position_for_few_bricks.return_value = None
+        player.position_calculator.calculate_precise_position_for_few_bricks.return_value = (
+            None
+        )
 
         result = player._calculate_target_position(
-            400.0, 400.0, {"separation_zone_start": 250.0, "paddle_zone_start": 540.0}
+            400.0,
+            400.0,
+            {"separation_zone_start": 250.0, "paddle_zone_start": 540.0},
         )
 
         # paddle=400, paddle_half*3=180, 400 is not < 180 and not > 620

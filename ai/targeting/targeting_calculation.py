@@ -26,7 +26,10 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
         5. Кубики ближе к центру экрана (стабильнее).
         6. Кубики с хорошей историей попаданий.
         """
-        if not self.current_game_state or not self.current_game_state.remaining_bricks:
+        if (
+            not self.current_game_state
+            or not self.current_game_state.remaining_bricks
+        ):
             return None
 
         bricks_count = len(self.current_game_state.remaining_bricks)
@@ -63,7 +66,9 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
                 brick = target["brick"]
                 brick_x = getattr(brick, "x", 0)
                 brick_y = getattr(brick, "y", 0)
-                brick_width = getattr(brick, "width", self.config.brick.default_width)
+                brick_width = getattr(
+                    brick, "width", self.config.brick.default_width
+                )
                 brick_center_x = brick_x + brick_width / 2
 
                 score = 1000.0  # базовый бонус за видимость
@@ -111,13 +116,17 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
                 selected_brick_x = (
                     getattr(best_visible_brick, "x", 0)
                     + getattr(
-                        best_visible_brick, "width", self.config.brick.default_width
+                        best_visible_brick,
+                        "width",
+                        self.config.brick.default_width,
                     )
                     / 2
                 )
                 if not self.targeting_system.recent_target_positions:
                     self.targeting_system.recent_target_positions = []
-                self.targeting_system.recent_target_positions.append(selected_brick_x)
+                self.targeting_system.recent_target_positions.append(
+                    selected_brick_x
+                )
                 if (
                     len(self.targeting_system.recent_target_positions)
                     > self.config.recent_targets_max
@@ -136,10 +145,14 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
 
         # Если кубиков мало — отдельная логика
         if len(bricks) <= 5:
-            return self._find_best_target_for_few_bricks(bricks, paddle_y, ball_x)
+            return self._find_best_target_for_few_bricks(
+                bricks, paddle_y, ball_x
+            )
 
         # Проверяем, отбивается ли мяч от потолка
-        is_ceiling_bounce = ball_y < 100 and self.current_game_state.ball_velocity.y > 0
+        is_ceiling_bounce = (
+            ball_y < 100 and self.current_game_state.ball_velocity.y > 0
+        )
 
         best_brick = None
         best_score = -float("inf")
@@ -155,7 +168,9 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
             if distance_to_paddle > 0:
                 score += (1.0 / distance_to_paddle) * 1000.0
 
-            brick_center_x = getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+            brick_center_x = (
+                getattr(brick, "x", 0) + getattr(brick, "width", 60) / 2
+            )
 
             # Проверка на симметричные паттерны
             if recent_targets:
@@ -179,7 +194,9 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
             if is_ceiling_bounce:
                 center_distance = abs(brick_center_x - screen_center)
                 score -= center_distance * 0.3
-                edge_distance = min(brick_center_x, self.screen_width - brick_center_x)
+                edge_distance = min(
+                    brick_center_x, self.screen_width - brick_center_x
+                )
                 score += edge_distance * 0.2
             else:
                 horizontal_distance = abs(brick_center_x - ball_x)
@@ -197,11 +214,14 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
 
         if best_brick:
             selected_brick_x = (
-                getattr(best_brick, "x", 0) + getattr(best_brick, "width", 60) / 2
+                getattr(best_brick, "x", 0)
+                + getattr(best_brick, "width", 60) / 2
             )
             if not self.targeting_system.recent_target_positions:
                 self.targeting_system.recent_target_positions = []
-            self.targeting_system.recent_target_positions.append(selected_brick_x)
+            self.targeting_system.recent_target_positions.append(
+                selected_brick_x
+            )
             if (
                 len(self.targeting_system.recent_target_positions)
                 > self.config.recent_targets_max
@@ -223,7 +243,10 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
         Returns:
             Словарь с информацией о коридорах или None, если коридоров нет.
         """
-        if not self.current_game_state or not self.current_game_state.remaining_bricks:
+        if (
+            not self.current_game_state
+            or not self.current_game_state.remaining_bricks
+        ):
             return None
 
         bricks = self.current_game_state.remaining_bricks
@@ -287,10 +310,14 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
 
             for row_bricks in rows.values():
                 left_bricks = [
-                    b for b in row_bricks if getattr(b, "x", 0) < corridor["start"]
+                    b
+                    for b in row_bricks
+                    if getattr(b, "x", 0) < corridor["start"]
                 ]
                 right_bricks = [
-                    b for b in row_bricks if getattr(b, "x", 0) > corridor["end"]
+                    b
+                    for b in row_bricks
+                    if getattr(b, "x", 0) > corridor["end"]
                 ]
 
                 if left_bricks:
@@ -299,7 +326,10 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
                     right_count += 1
 
             # Если коридор имеет блоки с обеих сторон в большинстве рядов - это вертикальный коридор
-            if left_count >= len(rows) * 0.5 and right_count >= len(rows) * 0.5:
+            if (
+                left_count >= len(rows) * 0.5
+                and right_count >= len(rows) * 0.5
+            ):
                 vertical_corridors.append(corridor)
 
         if not vertical_corridors:
@@ -311,7 +341,9 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
             "total_rows": len(rows),
         }
 
-    def _find_corridor_edge_brick(self, corridor_info: Dict[str, Any]) -> Optional[Any]:
+    def _find_corridor_edge_brick(
+        self, corridor_info: Dict[str, Any]
+    ) -> Optional[Any]:
         """
         Находит блок по краю коридора для изменения траектории мяча.
 
@@ -324,7 +356,10 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
         Returns:
             Ближайший к платформе блок по краю коридора или None.
         """
-        if not self.current_game_state or not self.current_game_state.remaining_bricks:
+        if (
+            not self.current_game_state
+            or not self.current_game_state.remaining_bricks
+        ):
             return None
 
         bricks = self.current_game_state.remaining_bricks
@@ -355,7 +390,10 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
             brick_x = getattr(brick, "x", 0)
             brick_y = getattr(brick, "y", 0)
 
-            if brick_x + self.config.brick.default_width <= nearest_corridor["start"]:
+            if (
+                brick_x + self.config.brick.default_width
+                <= nearest_corridor["start"]
+            ):
                 # Блок слева от коридора
                 left_candidates.append(
                     {
@@ -371,7 +409,8 @@ class AIPlayerTargetingCalculationMixin(AIPlayerProtocol):
                     {
                         "brick": brick,
                         "distance_to_paddle": paddle_y - brick_y,
-                        "distance_to_corridor": brick_x - nearest_corridor["end"],
+                        "distance_to_corridor": brick_x
+                        - nearest_corridor["end"],
                     }
                 )
 

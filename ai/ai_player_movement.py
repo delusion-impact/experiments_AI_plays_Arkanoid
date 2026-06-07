@@ -63,7 +63,9 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
             ball_vel_y = self.current_game_state.ball_velocity.y
 
             # Рассчитываем оставшееся время до столкновения
-            time_to_impact = (paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 999
+            time_to_impact = (
+                (paddle_y - ball_y) / ball_vel_y if ball_vel_y > 0 else 999
+            )
 
             # ✅ РЕЖИМ ЭКСТРЕННОГО ДВИЖЕНИЯ: меньше 12 кадров до падения
             if time_to_impact < 12:
@@ -75,7 +77,11 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
                 else:
                     # Полностью отключаем ВСЕ ограничения, пороги и сглаживание
                     # Движемся на максимальной скорости прямо к цели
-                    return PADDLE_MAX_SPEED if optimal_x > current_x else -PADDLE_MAX_SPEED
+                    return (
+                        PADDLE_MAX_SPEED
+                        if optimal_x > current_x
+                        else -PADDLE_MAX_SPEED
+                    )
 
             # ✅ ЗОНА ВЫСОКОГО ПРИОРИТЕТА: меньше 30 кадров
             elif time_to_impact < 30:
@@ -146,13 +152,17 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
                     float(distance_to_optimal) / max(time_to_meeting * 0.8, 1),
                 )
             else:
-                required_speed = max(float(min_speed), float(base_paddle_speed * 1.0))
+                required_speed = max(
+                    float(min_speed), float(base_paddle_speed * 1.0)
+                )
         else:
             # ✅ ИСПРАВЛЕНО: Убрано искусственное ограничение скорости
             required_speed = base_paddle_speed
 
         speed_ratio = float(ball_speed) / SPEED_RATIO_BASE
-        speed_multiplier = SPEED_MULTIPLIER_BASE + speed_ratio * SPEED_MULTIPLIER_RATIO
+        speed_multiplier = (
+            SPEED_MULTIPLIER_BASE + speed_ratio * SPEED_MULTIPLIER_RATIO
+        )
         required_speed *= speed_multiplier
 
         # ✅ В КРИТИЧЕСКОЙ ЗОНЕ ОТКЛЮЧАЕМ ВСЕ ОГРАНИЧЕНИЯ СКОРОСТИ
@@ -176,7 +186,9 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
                 needed_speed_ratio = distance_to_optimal / (
                     time_to_meeting * ball_speed * 0.8
                 )
-                dynamic_multiplier = 1.0 + min(0.5, (needed_speed_ratio - 1.0) * 0.7)
+                dynamic_multiplier = 1.0 + min(
+                    0.5, (needed_speed_ratio - 1.0) * 0.7
+                )
                 required_speed *= dynamic_multiplier
 
             required_speed = max(min_speed, min(max_speed, required_speed))
@@ -218,5 +230,3 @@ class AIPlayerMovementMixin(AIPlayerProtocol):
         self.separation_zone_tracker.paddle_moved_after_set = False
         self.separation_zone_tracker.paddle_reached_target = False
         self.separation_zone_tracker.last_movement_frame = 0
-
-

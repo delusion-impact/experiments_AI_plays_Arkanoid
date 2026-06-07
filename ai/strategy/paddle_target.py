@@ -32,7 +32,8 @@ class PaddleTargetSetter:
         separation_zone_start = zones["separation_zone_start"]
         paddle_zone_start = zones["paddle_zone_start"]
         in_separation_zone = (
-            separation_zone_start <= ball_y < paddle_zone_start and ball_vel_y > 0
+            separation_zone_start <= ball_y < paddle_zone_start
+            and ball_vel_y > 0
         )
 
         ball_speed = abs(ball_vel_y) if ball_vel_y > 0 else 0
@@ -40,7 +41,8 @@ class PaddleTargetSetter:
             ball_speed, separation_zone_start
         )
         in_early_zone = (
-            early_zone_start <= ball_y < separation_zone_start and ball_vel_y > 0
+            early_zone_start <= ball_y < separation_zone_start
+            and ball_vel_y > 0
         )
         in_target_zone = in_separation_zone or in_early_zone
 
@@ -99,7 +101,9 @@ class PaddleTargetSetter:
 
         # ✅ Память отбиваний - предотвращение повторяющихся ударов
         if optimal_x is not None:
-            hit_history = self.empty_bounce_tracker.get("hit_positions_history", [])
+            hit_history = self.empty_bounce_tracker.get(
+                "hit_positions_history", []
+            )
 
             # Если последний удар был в ту же точку с допуском 20px
             if len(hit_history) >= 2:
@@ -112,12 +116,19 @@ class PaddleTargetSetter:
                     optimal_x += offset
 
                     # Сохраняем новую позицию в историю
-                    self.empty_bounce_tracker["hit_positions_history"].append(optimal_x)
+                    self.empty_bounce_tracker["hit_positions_history"].append(
+                        optimal_x
+                    )
 
                     # Ограничиваем размер истории
-                    if len(self.empty_bounce_tracker["hit_positions_history"]) > 5:
+                    if (
+                        len(self.empty_bounce_tracker["hit_positions_history"])
+                        > 5
+                    ):
                         self.empty_bounce_tracker["hit_positions_history"] = (
-                            self.empty_bounce_tracker["hit_positions_history"][-5:]
+                            self.empty_bounce_tracker["hit_positions_history"][
+                                -5:
+                            ]
                         )
 
         if optimal_x is None:
@@ -154,7 +165,7 @@ class PaddleTargetSetter:
 
             if self.loop_prevention_system["loop_exit_cooldown"] <= 0:
                 self.loop_prevention_system["loop_exit_offset"] = 0
-               # ✅ Сбрасываем флаг emergency_loop_exit после применения смещения
+                # ✅ Сбрасываем флаг emergency_loop_exit после применения смещения
                 self.loop_prevention_system["emergency_loop_exit"] = False
 
         optimal_x = self._clamp_paddle_position(int(optimal_x))
@@ -178,7 +189,9 @@ class PaddleTargetSetter:
         if abs(distance) <= tolerance:
             if time_to_paddle > 2 and time_to_paddle != float("inf"):
                 movement = (
-                    1 if optimal_x > current_x else (-1 if optimal_x < current_x else 0)
+                    1
+                    if optimal_x > current_x
+                    else (-1 if optimal_x < current_x else 0)
                 )
                 if movement != 0:
                     return movement
@@ -199,13 +212,13 @@ class PaddleTargetSetter:
 
     def _should_reset_target(self, ball_y: float, ball_vel_y: float) -> bool:
         """Определяет, нужно ли сбросить цель.
-        
+
         Цель НЕ сбрасывается при смене вертикального направления мяча (отскок от платформы
         или потолка) — это нормальная часть игрового цикла. Сброс цели на каждом изменении
         направления приводит к тому, что при 1-2 оставшихся блоках система не успевает
         рассчитать точный угол удара и падает в дефолт (центр под мячом), создавая
         бесконечный цикл платформа→потолок→платформа.
-        
+
         Цель сбрасывается только когда:
         1. Мяч изменил траекторию после удара о блок (brick bounce)
         2. Состояние игры недоступно
@@ -220,7 +233,7 @@ class PaddleTargetSetter:
 
     def _should_update_trajectory(self) -> bool:
         """Определяет, нужно ли обновить траекторию.
-        
+
         Траектория обновляется если:
         1. Горизонтальная скорость (vel_x) изменилась — отскок от стены или блока
         2. Вертикальная скорость сменила знак — отскок от потолка (мяч изменил направление)

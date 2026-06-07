@@ -4,6 +4,7 @@
 
 import logging
 from unittest.mock import Mock
+
 from ai.ai_player_utils import AIPlayerUtilsMixin
 from ai.game_state import GameState, Point
 

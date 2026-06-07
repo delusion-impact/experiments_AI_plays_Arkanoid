@@ -17,7 +17,9 @@ class AIPlayerInitMixin:
 
     _instance_counter = 0  # Счетчик для создания уникальных имен логгеров
 
-    def _validate_dimensions(self, screen_width: int, screen_height: int) -> None:
+    def _validate_dimensions(
+        self, screen_width: int, screen_height: int
+    ) -> None:
         """
         Валидирует размеры экрана.
 
@@ -72,9 +74,12 @@ class AIPlayerInitMixin:
             # Используем модульный логгер, так как это статический метод
             # Root logger уже настроен через setup_root_logger(), используем его
             logger = logging.getLogger(__name__)
-            logger.setLevel(get_log_level())  # Убеждаемся что уровень установлен
+            logger.setLevel(
+                get_log_level()
+            )  # Убеждаемся что уровень установлен
             logger.debug(
-                f"Ошибка при чтении переменной окружения {key}: {e}", exc_info=True
+                f"Ошибка при чтении переменной окружения {key}: {e}",
+                exc_info=True,
             )
             return default
 
@@ -89,7 +94,9 @@ class AIPlayerInitMixin:
         """
         try:
             # Проверяем настройку удаления логов
-            should_delete = False  # ✅ ИСПРАВЛЕНО: По умолчанию НЕ удаляем логи!
+            should_delete = (
+                False  # ✅ ИСПРАВЛЕНО: По умолчанию НЕ удаляем логи!
+            )
             try:
                 from game.settings import SettingsManager
 
@@ -100,9 +107,13 @@ class AIPlayerInitMixin:
                 # ⛔ Убрано: статус настроек выводится только когда включено
                 if not is_frozen():
                     if should_delete:
-                        print("[LOG] Удаление логов при старте ВКЛЮЧЕНО в настройках")
+                        print(
+                            "[LOG] Удаление логов при старте ВКЛЮЧЕНО в настройках"
+                        )
                     if music_enabled:
-                        print("[MUSIC] Музыка при старте ВКЛЮЧЕНО в настройках")
+                        print(
+                            "[MUSIC] Музыка при старте ВКЛЮЧЕНО в настройках"
+                        )
 
             except Exception as e:
                 # Если не удалось загрузить настройки, НЕ УДАЛЯЕМ логи по умолчанию!
@@ -137,7 +148,9 @@ class AIPlayerInitMixin:
                             print(f"[LOG] Удалена папка с логами: {item}")
                     except Exception as e:
                         if not is_frozen():
-                            print(f"[LOG] Не удалось удалить папку {item_path}: {e}")
+                            print(
+                                f"[LOG] Не удалось удалить папку {item_path}: {e}"
+                            )
 
             if deleted_count > 0 and not is_frozen():
                 print(f"[LOG] Удалено папок с логами: {deleted_count}")
@@ -195,7 +208,9 @@ class AIPlayerInitMixin:
             # Проверяем, существует ли папка с такой датой
             if os.path.exists(logs_dir):
                 # Ищем все папки с таким же префиксом даты
-                pattern = re.compile(r"^" + re.escape(base_date_folder) + r"_(\d{4})$")
+                pattern = re.compile(
+                    r"^" + re.escape(base_date_folder) + r"_(\d{4})$"
+                )
                 max_number = 0
                 try:
                     for item in os.listdir(base_logs_dir):
@@ -248,7 +263,8 @@ class AIPlayerInitMixin:
             console_handler.setLevel(logging.ERROR)  # Только ошибки в консоль
             console_handler.setFormatter(
                 logging.Formatter(
-                    "%(asctime)s - %(levelname)s - %(message)s", datefmt="%H:%M:%S"
+                    "%(asctime)s - %(levelname)s - %(message)s",
+                    datefmt="%H:%M:%S",
                 )
             )
             # ✅ УСТАНАВЛИВАЕМ флаг для идентификации console_handler

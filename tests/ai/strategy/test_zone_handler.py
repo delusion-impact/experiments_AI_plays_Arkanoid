@@ -2,11 +2,13 @@
 Тесты для модуля ai/strategy/zone_handler.py
 """
 
-import pytest
 from unittest.mock import Mock
-from ai.strategy.zone_handler import ZoneHandler
+
+import pytest
+
 from ai.config import AIConfig
 from ai.game_state import GameState, Point
+from ai.strategy.zone_handler import ZoneHandler
 
 
 class TestZoneHandler:
@@ -41,7 +43,13 @@ class TestZoneHandler:
         return {"loop_exit_cooldown": 0}
 
     @pytest.fixture
-    def zone_handler(self, config, separation_zone_tracker, reaction_time_tracker, loop_prevention_system):
+    def zone_handler(
+        self,
+        config,
+        separation_zone_tracker,
+        reaction_time_tracker,
+        loop_prevention_system,
+    ):
         """Фикстура для ZoneHandler."""
         return ZoneHandler(
             screen_width=800,
@@ -76,7 +84,10 @@ class TestZoneHandler:
 
         assert result == 0
         # Поскольку target_position_set=True, сброс не должен происходить
-        assert zone_handler.separation_zone_tracker.ball_entered_separation_zone is False
+        assert (
+            zone_handler.separation_zone_tracker.ball_entered_separation_zone
+            is False
+        )
 
     def test_handle_bricks_zone_with_reset(self, zone_handler, config):
         """Тест обработки зоны кубиков со сбросом."""
@@ -95,9 +106,14 @@ class TestZoneHandler:
         result = zone_handler.handle_bricks_zone(30.0, game_state)
 
         assert result == 0
-        assert zone_handler.separation_zone_tracker.ball_entered_separation_zone is False
+        assert (
+            zone_handler.separation_zone_tracker.ball_entered_separation_zone
+            is False
+        )
 
-    def test_handle_separation_zone_ball_moving_down_first_entry(self, zone_handler):
+    def test_handle_separation_zone_ball_moving_down_first_entry(
+        self, zone_handler
+    ):
         """Тест зоны разделения: мяч движется вниз, первое вход."""
         zones = zone_handler.calculate_zones()
         game_state = GameState(
@@ -111,13 +127,20 @@ class TestZoneHandler:
             ball_speed=5,
         )
 
-        result = zone_handler.handle_separation_zone(300.0, 5.0, zones, game_state)
+        result = zone_handler.handle_separation_zone(
+            300.0, 5.0, zones, game_state
+        )
 
         assert result is None  # Продолжаем расчет
-        assert zone_handler.separation_zone_tracker.ball_entered_separation_zone is True
+        assert (
+            zone_handler.separation_zone_tracker.ball_entered_separation_zone
+            is True
+        )
         zone_handler.reaction_time_tracker.on_ball_enter_separation_zone.assert_called_once()
 
-    def test_handle_separation_zone_ball_moving_down_target_set(self, zone_handler):
+    def test_handle_separation_zone_ball_moving_down_target_set(
+        self, zone_handler
+    ):
         """Тест зоны разделения: мяч движется вниз, цель установлена."""
         zones = zone_handler.calculate_zones()
         zone_handler.separation_zone_tracker.target_position_set = True
@@ -132,11 +155,15 @@ class TestZoneHandler:
             ball_speed=5,
         )
 
-        result = zone_handler.handle_separation_zone(300.0, 5.0, zones, game_state)
+        result = zone_handler.handle_separation_zone(
+            300.0, 5.0, zones, game_state
+        )
 
         assert result is None  # Обрабатывается через _handle_fixed_target
 
-    def test_handle_separation_zone_ball_moving_up_no_cooldown(self, zone_handler):
+    def test_handle_separation_zone_ball_moving_up_no_cooldown(
+        self, zone_handler
+    ):
         """Тест зоны разделения: мяч движется вверх, без cooldown."""
         zones = zone_handler.calculate_zones()
         zone_handler.separation_zone_tracker.target_position_set = True
@@ -151,17 +178,25 @@ class TestZoneHandler:
             ball_speed=5,
         )
 
-        result = zone_handler.handle_separation_zone(300.0, -5.0, zones, game_state)
+        result = zone_handler.handle_separation_zone(
+            300.0, -5.0, zones, game_state
+        )
 
         assert result == 0  # Не двигаемся
         # Мяч движется вверх — цель НЕ сбрасывается, она сохраняется для следующего цикла
-        assert zone_handler.separation_zone_tracker.target_position_set is True  # Сохраняется
+        assert (
+            zone_handler.separation_zone_tracker.target_position_set is True
+        )  # Сохраняется
 
-    def test_handle_separation_zone_ball_moving_up_with_cooldown(self, zone_handler):
+    def test_handle_separation_zone_ball_moving_up_with_cooldown(
+        self, zone_handler
+    ):
         """Тест зоны разделения: мяч движется вверх, с активным cooldown."""
         zones = zone_handler.calculate_zones()
         zone_handler.separation_zone_tracker.target_position_set = True
-        zone_handler.loop_prevention_system["loop_exit_cooldown"] = 5  # Активен
+        zone_handler.loop_prevention_system["loop_exit_cooldown"] = (
+            5  # Активен
+        )
         game_state = GameState(
             ball_position=Point(400, 300),
             ball_velocity=Point(5, -5),
@@ -173,10 +208,14 @@ class TestZoneHandler:
             ball_speed=5,
         )
 
-        result = zone_handler.handle_separation_zone(300.0, -5.0, zones, game_state)
+        result = zone_handler.handle_separation_zone(
+            300.0, -5.0, zones, game_state
+        )
 
         assert result == 0  # Не двигаемся
-        assert zone_handler.separation_zone_tracker.target_position_set is True  # НЕ сброс
+        assert (
+            zone_handler.separation_zone_tracker.target_position_set is True
+        )  # НЕ сброс
 
     def test_handle_separation_zone_ball_outside_zone(self, zone_handler):
         """Тест зоны разделения: мяч вне зоны."""
@@ -192,11 +231,15 @@ class TestZoneHandler:
             ball_speed=5,
         )
 
-        result = zone_handler.handle_separation_zone(500.0, 5.0, zones, game_state)
+        result = zone_handler.handle_separation_zone(
+            500.0, 5.0, zones, game_state
+        )
 
         assert result is None
 
-    def test_handle_upward_movement_ball_above_reset_height(self, zone_handler):
+    def test_handle_upward_movement_ball_above_reset_height(
+        self, zone_handler
+    ):
         """Тест движения вверх: мяч выше reset height."""
         game_state = GameState(
             ball_position=Point(500, 100),
@@ -229,4 +272,3 @@ class TestZoneHandler:
         result = zone_handler.handle_upward_movement(40.0, game_state, 400)
 
         assert result == 0  # Не двигаемся
-

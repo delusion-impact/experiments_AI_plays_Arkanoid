@@ -2,10 +2,11 @@
 Общие фикстуры и вспомогательные функции для всех тестов.
 """
 
-import pytest
-import sys
 import os
+import sys
 from unittest.mock import Mock, patch
+
+import pytest
 
 # Добавляем корневую директорию проекта в путь
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -89,7 +90,9 @@ def setup_logging():
     """Автоматическая настройка логирования для тестов."""
     import logging
 
-    logging.basicConfig(level=logging.WARNING)  # Минимальный уровень для тестов
+    logging.basicConfig(
+        level=logging.WARNING
+    )  # Минимальный уровень для тестов
     yield
     # Очистка после теста
     logging.shutdown()

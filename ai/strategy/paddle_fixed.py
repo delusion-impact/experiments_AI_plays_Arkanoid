@@ -37,7 +37,8 @@ class PaddleFixedTargetHandler:
         separation_zone_start = zones["separation_zone_start"]
         paddle_zone_start = zones["paddle_zone_start"]
         in_separation_zone = (
-            separation_zone_start <= ball_y < paddle_zone_start and ball_vel_y > 0
+            separation_zone_start <= ball_y < paddle_zone_start
+            and ball_vel_y > 0
         )
 
         if self._check_brick_bounce_and_reset(ball_vel_y, in_separation_zone):
@@ -63,7 +64,9 @@ class PaddleFixedTargetHandler:
         if self._should_protect_current_target():
             pass
         elif abs(current_target - predicted_landing_x) > 50:
-            corrected_target = self._clamp_paddle_position(int(predicted_landing_x))
+            corrected_target = self._clamp_paddle_position(
+                int(predicted_landing_x)
+            )
             self.target_tracker.set_target_position(
                 corrected_target, "direct_prediction", self._logger, current_x
             )
@@ -76,7 +79,12 @@ class PaddleFixedTargetHandler:
             return None
 
         target_pos = self._calculate_movement_to_target(
-            current_x, current_target, ball_y, paddle_y, ball_vel_y, paddle_speed
+            current_x,
+            current_target,
+            ball_y,
+            paddle_y,
+            ball_vel_y,
+            paddle_speed,
         )
 
         return target_pos
@@ -109,7 +117,9 @@ class PaddleFixedTargetHandler:
             )
             self.target_tracker.reset_target_position()
             self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
-            self.separation_zone_tracker.ball_moving_downward_last_frame = False
+            self.separation_zone_tracker.ball_moving_downward_last_frame = (
+                False
+            )
             return True
 
         if (
@@ -126,21 +136,28 @@ class PaddleFixedTargetHandler:
 
         return False
 
-    def _update_ball_velocity_tracking(self, ball_y: float, ball_vel_y: float) -> None:
+    def _update_ball_velocity_tracking(
+        self, ball_y: float, ball_vel_y: float
+    ) -> None:
         """Обновляет отслеживание скорости мяча."""
         self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
         if ball_vel_y > 0:
             self.separation_zone_tracker.ball_moving_downward_last_frame = True
         elif ball_vel_y <= 0:
-            self.separation_zone_tracker.ball_moving_downward_last_frame = False
+            self.separation_zone_tracker.ball_moving_downward_last_frame = (
+                False
+            )
 
     def _get_predicted_landing_x(self) -> float:
         """Получает предсказанную позицию приземления."""
         if not self.current_game_state:
             return 0.0
 
-        intersection_point = self.trajectory_predictor.predict_paddle_intersection(
-            self.current_game_state, self.current_game_state.paddle_position.y
+        intersection_point = (
+            self.trajectory_predictor.predict_paddle_intersection(
+                self.current_game_state,
+                self.current_game_state.paddle_position.y,
+            )
         )
 
         if intersection_point is None:
@@ -227,20 +244,28 @@ class PaddleFixedTargetHandler:
         target_pos = self._clamp_paddle_position(target_pos)
 
         distance_to_target = abs(current_x - target_pos)
-        is_critical = self._is_critical_situation(distance_to_paddle_y, target_pos)
+        is_critical = self._is_critical_situation(
+            distance_to_paddle_y, target_pos
+        )
 
         tolerance = self._get_adaptive_tolerance(
             ball_vel_y, distance_to_target, paddle_speed, is_critical
         )
 
-        buffer_zone = self._calculate_buffer_zone(ball_vel_y, is_critical, paddle_speed)
+        buffer_zone = self._calculate_buffer_zone(
+            ball_vel_y, is_critical, paddle_speed
+        )
 
         if distance_to_target > tolerance + buffer_zone:
             movement = (
-                1 if target_pos > current_x else (-1 if target_pos < current_x else 0)
+                1
+                if target_pos > current_x
+                else (-1 if target_pos < current_x else 0)
             )
             if movement != 0:
-                self._update_loop_tracking(movement, int(current_x), int(target_pos))
+                self._update_loop_tracking(
+                    movement, int(current_x), int(target_pos)
+                )
                 self._update_smoothness_tracking(movement, current_x)
                 self._log_paddle_movement(
                     current_x, target_pos, "moving_to_fixed_target", 1.0

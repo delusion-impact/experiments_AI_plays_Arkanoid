@@ -3,7 +3,7 @@
 Содержит функции для генерации промптов и рекомендаций.
 """
 
-from typing import Dict, Any
+from typing import Any, Dict
 
 DEFAULT_PROMPT = """
 ВАЖНО:
@@ -121,7 +121,10 @@ def apply_user_prompt_rules(
         applied_rules["speed_limit"] = 2.5
 
     # Правило 3: Точное прицеливание
-    if "точное прицеливание" in prompt_lower or "точность попадания" in prompt_lower:
+    if (
+        "точное прицеливание" in prompt_lower
+        or "точность попадания" in prompt_lower
+    ):
         applied_rules["precision_boost"] = 1.3
 
     # Правило 4: Приоритет разрушения всех блоков
@@ -180,7 +183,9 @@ def get_strategy_recommendation(
 
     if ball_speed >= 80:
         base_weights["speed"] = base_weights.get("speed", 0.5) * 1.3
-        base_weights["conservative"] = base_weights.get("conservative", 0.5) * 0.8
+        base_weights["conservative"] = (
+            base_weights.get("conservative", 0.5) * 0.8
+        )
 
     total_weight = sum(base_weights.values())
     if total_weight > 0:
@@ -282,12 +287,18 @@ def generate_strategy_explanation(
             "AI выбрал консервативную стратегию для сохранения позиции."
         )
     elif dominant[0] == "precision":
-        explanations.append("AI выбрал точную стратегию для аккуратного отбития мяча.")
+        explanations.append(
+            "AI выбрал точную стратегию для аккуратного отбития мяча."
+        )
     elif dominant[0] == "speed":
-        explanations.append("AI выбрал скоростную стратегию для быстрого реагирования.")
+        explanations.append(
+            "AI выбрал скоростную стратегию для быстрого реагирования."
+        )
 
     if bricks <= 5:
-        explanations.append(f"Осталось мало блоков ({bricks}), приоритет - точность.")
+        explanations.append(
+            f"Осталось мало блоков ({bricks}), приоритет - точность."
+        )
     elif bricks >= 20:
         explanations.append(
             f"Много блоков ({bricks}), приоритет - скорость разрушения."
@@ -301,7 +312,9 @@ def generate_strategy_explanation(
     return " ".join(explanations)
 
 
-def create_user_feedback_summary(learning_data: Dict[str, Any]) -> Dict[str, Any]:
+def create_user_feedback_summary(
+    learning_data: Dict[str, Any],
+) -> Dict[str, Any]:
     """
     Создает сводку обратной связи для пользователя.
 
@@ -320,7 +333,9 @@ def create_user_feedback_summary(learning_data: Dict[str, Any]) -> Dict[str, Any
     successful = stats.get("successful_adaptations", 0)
     failed = stats.get("failed_adaptations", 0)
 
-    success_rate = successful / total_iterations if total_iterations > 0 else 0.0
+    success_rate = (
+        successful / total_iterations if total_iterations > 0 else 0.0
+    )
 
     return {
         "total_iterations": total_iterations,

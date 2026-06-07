@@ -6,7 +6,7 @@
 - performance_metrics: интеграция с игровым состоянием и анализ производительности
 """
 
-from ai.metrics.performance_metrics import (
+from .performance_metrics import (
     SEPARATION_ZONE_BOTTOM_DEFAULT,
     SEPARATION_ZONE_TOP_DEFAULT,
     PerformanceAnalyzer,
@@ -15,7 +15,7 @@ from ai.metrics.performance_metrics import (
     get_performance_grade,
     integrate_with_game_state,
 )
-from ai.metrics.reaction_metrics import (
+from .reaction_metrics import (
     DEFAULT_FPS,
     HUMAN_REACTION_TIME_AVG_MS,
     HUMAN_REACTION_TIME_MAX_MS,

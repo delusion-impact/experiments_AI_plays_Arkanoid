@@ -5,8 +5,8 @@
 игровые объекты и состояние игры.
 """
 
-import random
 import math
+import random
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -48,7 +48,9 @@ class Paddle:
         paddle_half_width: int = PADDLE_WIDTH // 2
         min_center_x: int = paddle_half_width
         max_center_x: int = SCREEN_WIDTH - paddle_half_width
-        self.rect.centerx = max(min_center_x, min(max_center_x, self.rect.centerx))
+        self.rect.centerx = max(
+            min_center_x, min(max_center_x, self.rect.centerx)
+        )
 
 
 @dataclass
@@ -64,7 +66,9 @@ class Ball:
         )
     )
     vel_x: int = field(
-        default_factory=lambda: random.choice([-BALL_SPEED_DEFAULT, BALL_SPEED_DEFAULT])
+        default_factory=lambda: random.choice(
+            [-BALL_SPEED_DEFAULT, BALL_SPEED_DEFAULT]
+        )
     )
     vel_y: int = field(default_factory=lambda: -BALL_SPEED_DEFAULT)
     current_speed: int = field(default_factory=lambda: BALL_SPEED_DEFAULT)
@@ -74,11 +78,15 @@ class Ball:
     _wall_bounce_count: int = field(default=0)
 
     # Отслеживание последних отскоков для диагностики (флаг Space)
-    last_bounce_type: str = field(default="none")   # "wall", "ceiling", "paddle", "none"
+    last_bounce_type: str = field(
+        default="none"
+    )  # "wall", "ceiling", "paddle", "none"
     last_bounce_x: int = field(default=0)
     last_bounce_y: int = field(default=0)
     last_bounce_frame: int = field(default=-1)
-    _debug_update_count: int = field(default=0)     # внутренний счётчик вызовов update()
+    _debug_update_count: int = field(
+        default=0
+    )  # внутренний счётчик вызовов update()
 
     def update(self) -> None:
         """Обновляет позицию мяча и обрабатывает столкновения со стенами."""
@@ -150,7 +158,9 @@ class Ball:
         if RANDOM_BALL_START_DIRECTION:
             self.vel_x, self.vel_y = set_random_ball_angle(self)
         else:
-            self.vel_x = self.current_speed  # Направление вправо (по умолчанию)
+            self.vel_x = (
+                self.current_speed
+            )  # Направление вправо (по умолчанию)
             self.vel_y = -self.current_speed
 
     def set_speed(
@@ -172,10 +182,14 @@ class Ball:
             old_speed: int = self.current_speed
             self.current_speed = speed
             self.vel_x = (
-                round(self.vel_x * speed / old_speed) if old_speed != 0 else speed
+                round(self.vel_x * speed / old_speed)
+                if old_speed != 0
+                else speed
             )
             self.vel_y = (
-                round(self.vel_y * speed / old_speed) if old_speed != 0 else -speed
+                round(self.vel_y * speed / old_speed)
+                if old_speed != 0
+                else -speed
             )
 
             # ⛔ НИКОГДА не перезаписываем файл настроек из этой функции!

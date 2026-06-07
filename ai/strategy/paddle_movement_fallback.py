@@ -15,7 +15,9 @@ class PaddleMovementFallbackMixin:
     Миксин для fallback-движения и анти-луп логики.
     """
 
-    def _handle_lost_ball(self, ball_y: float, current_x: int) -> Optional[int]:
+    def _handle_lost_ball(
+        self, ball_y: float, current_x: int
+    ) -> Optional[int]:
         """
         Обрабатывает ситуацию, когда мяч потерян.
 
@@ -45,7 +47,9 @@ class PaddleMovementFallbackMixin:
 
         return None
 
-    def _fallback_movement(self, current_x: int, paddle_speed: int = 60) -> int:
+    def _fallback_movement(
+        self, current_x: int, paddle_speed: int = 60
+    ) -> int:
         """
         Резервное движение платформы.
 
@@ -57,9 +61,13 @@ class PaddleMovementFallbackMixin:
             Смещение платформы (-1, 0, 1)
         """
         # Защита: если paddle_speed None или невалидный - используем значение по умолчанию
-        if paddle_speed is None or not isinstance(paddle_speed, (int, float)) or paddle_speed <= 0:
+        if (
+            paddle_speed is None
+            or not isinstance(paddle_speed, (int, float))
+            or paddle_speed <= 0
+        ):
             paddle_speed = 60
-            
+
         if not self.current_game_state:
             self._logger.debug("[FALLBACK] Нет game_state, возвращаем 0")
             return 0
@@ -122,9 +130,13 @@ class PaddleMovementFallbackMixin:
         )
 
         if abs(distance) <= tolerance:
-            self._logger.debug(f"[FALLBACK] В пределах tolerance, возвращаем 0")
+            self._logger.debug(
+                f"[FALLBACK] В пределах tolerance, возвращаем 0"
+            )
             return 0
 
         movement = 1 if distance > 0 else -1
-        self._logger.debug(f"[FALLBACK] Движение: {movement} (влево=-1, вправо=1)")
+        self._logger.debug(
+            f"[FALLBACK] Движение: {movement} (влево=-1, вправо=1)"
+        )
         return movement

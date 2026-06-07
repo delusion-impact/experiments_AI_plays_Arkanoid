@@ -54,7 +54,9 @@ class AggressiveStrategy(PaddleMovementStrategy):
         # Если мяч падает вниз
         if ball_vel_y > 0:
             # Рассчитываем время до достижения платформы
-            time_to_paddle = (paddle_y - current_state.ball_position.y) / ball_vel_y
+            time_to_paddle = (
+                paddle_y - current_state.ball_position.y
+            ) / ball_vel_y
 
             if time_to_paddle > 0:
                 # Предсказываем позицию мяча при достижении платформы
@@ -104,7 +106,9 @@ class ConservativeStrategy(PaddleMovementStrategy):
         ball_vel_y = current_state.ball_velocity.y
 
         # Консервативная стратегия: остаемся ближе к центру
-        screen_center = 400  # Примерное значение, должно быть передано в конструктор
+        screen_center = (
+            400  # Примерное значение, должно быть передано в конструктор
+        )
         center_tolerance = 50
 
         # Если мяч падает вниз и мы далеко от центра

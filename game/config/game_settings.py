@@ -21,10 +21,9 @@ import os
 import shutil
 import sys
 from pathlib import Path
-from typing import Dict, Any, Optional
 
 # Protocol доступен в typing начиная с Python 3.8
-from typing import Protocol
+from typing import Any, Dict, Optional, Protocol
 
 # Проверка версии Python
 if sys.version_info < (3, 8):
@@ -35,17 +34,22 @@ logger = logging.getLogger(__name__)
 if logger.level == logging.NOTSET:
     try:
         try:
-            from ai.logging_config import get_log_level  # type: ignore[import-untyped]
+            from ai.logging_config import (
+                get_log_level,  # type: ignore[import-untyped]
+            )
         except ImportError:
-            import sys
             import os
+            import sys
 
             ai_path = os.path.join(
-                os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "ai"
+                os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                "ai",
             )
             if ai_path not in sys.path:
                 sys.path.insert(0, ai_path)
-            from logging_config import get_log_level  # type: ignore[import-untyped]
+            from logging_config import (
+                get_log_level,  # type: ignore[import-untyped]
+            )
         logger.setLevel(get_log_level())
     except (ImportError, ModuleNotFoundError):
         logger.setLevel(logging.DEBUG)
@@ -65,7 +69,11 @@ class SettingsConstants:
     """
 
     # Скорость мяча - используем централизованные константы из game_config
-    from ..game_config import BALL_SPEED_DEFAULT, BALL_SPEED_MIN, BALL_SPEED_MAX
+    from ..game_config import (
+        BALL_SPEED_DEFAULT,
+        BALL_SPEED_MAX,
+        BALL_SPEED_MIN,
+    )
 
     DEFAULT_BALL_SPEED: int = BALL_SPEED_DEFAULT
     MIN_BALL_SPEED: int = BALL_SPEED_MIN
@@ -88,7 +96,9 @@ class SettingsConstants:
     )
 
     # Настройки музыки
-    DEFAULT_MUSIC_ON_START: bool = True  # Включать музыку при старте по умолчанию
+    DEFAULT_MUSIC_ON_START: bool = (
+        True  # Включать музыку при старте по умолчанию
+    )
 
     # Максимальное количество блоков для генерации
     DEFAULT_MAX_BLOCKS: int = 5
@@ -224,10 +234,16 @@ class SettingsValidator:
 
         validated: Dict[str, Any] = {
             "version": int(settings["version"]),
-            "ball_speed": SettingsValidator.validate_ball_speed(settings["ball_speed"]),
-            "delete_ai_logs_on_start": bool(settings["delete_ai_logs_on_start"]),
+            "ball_speed": SettingsValidator.validate_ball_speed(
+                settings["ball_speed"]
+            ),
+            "delete_ai_logs_on_start": bool(
+                settings["delete_ai_logs_on_start"]
+            ),
             "music_on_start": bool(settings["music_on_start"]),
-            "max_blocks": SettingsValidator.validate_max_blocks(settings.get("max_blocks", 5)),
+            "max_blocks": SettingsValidator.validate_max_blocks(
+                settings.get("max_blocks", 5)
+            ),
         }
         # Добавляем loop-детекторы строго из файла, без умолчаний
         for key in LOOP_REQUIRED_KEYS:
@@ -260,7 +276,9 @@ class FileSystemInterface(Protocol):
         """Возвращает размер файла"""
         ...
 
-    def mkdir(self, path: Path, parents: bool = True, exist_ok: bool = True) -> None:
+    def mkdir(
+        self, path: Path, parents: bool = True, exist_ok: bool = True
+    ) -> None:
         """Создает директорию"""
         ...
 
@@ -277,7 +295,9 @@ class RealFileSystem:
             logger.error(f"Ошибка чтения файла настроек {path}: {e}")
             raise
         except json.JSONDecodeError as e:
-            logger.error(f"Некорректный JSON формат в файле настроек {path}: {e}")
+            logger.error(
+                f"Некорректный JSON формат в файле настроек {path}: {e}"
+            )
             raise
 
     def write_json(self, path: Path, data: Dict[str, Any]) -> None:
@@ -297,7 +317,9 @@ class RealFileSystem:
         """Возвращает размер файла"""
         return path.stat().st_size
 
-    def mkdir(self, path: Path, parents: bool = True, exist_ok: bool = True) -> None:
+    def mkdir(
+        self, path: Path, parents: bool = True, exist_ok: bool = True
+    ) -> None:
         """Создает директорию"""
         path.mkdir(parents=parents, exist_ok=exist_ok)
 
@@ -369,7 +391,9 @@ def get_game_directory() -> str:
     if not getattr(sys, "frozen", False):
         # Если приложение запущено как скрипт Python (из студии разработки)
         # Используем game/.resources/ теперь это единственный правильный путь
-        current_dir = os.path.dirname(os.path.abspath(__file__))  # game/config/
+        current_dir = os.path.dirname(
+            os.path.abspath(__file__)
+        )  # game/config/
         game_dir = os.path.dirname(current_dir)  # game/
         resources_dir = game_dir
         return resources_dir
@@ -410,9 +434,13 @@ def get_settings_file_path() -> str:
                 if os.path.exists(meipass_path):
                     try:
                         shutil.copy2(meipass_path, settings_path)
-                        logger.info(f"Файл настроек извлечен из exe: {settings_path}")
+                        logger.info(
+                            f"Файл настроек извлечен из exe: {settings_path}"
+                        )
                     except (OSError, PermissionError) as e:
-                        logger.warning(f"Не удалось извлечь settings.json: {e}")
+                        logger.warning(
+                            f"Не удалось извлечь settings.json: {e}"
+                        )
                         # Пробуем читать напрямую из sys._MEIPASS
                         settings_path = meipass_path
         else:
@@ -425,7 +453,9 @@ def get_settings_file_path() -> str:
                 try:
                     os.makedirs(resources_dir, exist_ok=True)
                 except (OSError, PermissionError) as e:
-                    logger.warning(f"Не удалось создать каталог {resources_dir}: {e}")
+                    logger.warning(
+                        f"Не удалось создать каталог {resources_dir}: {e}"
+                    )
                     # Если не удается создать каталог, используем fallback - src/.resources
                     current_dir = os.path.dirname(
                         os.path.abspath(__file__)
@@ -491,7 +521,9 @@ class SettingsManager:
             fs: Интерфейс файловой системы (для тестирования)
         """
         self._settings_file = (
-            Path(settings_file) if settings_file else Path(get_settings_file_path())
+            Path(settings_file)
+            if settings_file
+            else Path(get_settings_file_path())
         )
         self._validator = SettingsValidator()
         self._fs = fs if fs is not None else RealFileSystem()
@@ -533,7 +565,9 @@ class SettingsManager:
             self._apply_external_overrides(getattr(self, "_cli_args", None))
         return self._settings
 
-    def _apply_external_overrides(self, cli_args: Optional[Dict[str, Any]] = None) -> None:
+    def _apply_external_overrides(
+        self, cli_args: Optional[Dict[str, Any]] = None
+    ) -> None:
         """
         Применяет внешние переопределения настроек.
         Loop-детекторы НИКОГДА не переопределяются из env/CLI — только из settings.json.
@@ -564,7 +598,12 @@ class SettingsManager:
 
         if cli_args:
             for k, v in cli_args.items():
-                if k in ("version", "ball_speed", "delete_ai_logs_on_start", "music_on_start"):
+                if k in (
+                    "version",
+                    "ball_speed",
+                    "delete_ai_logs_on_start",
+                    "music_on_start",
+                ):
                     overrides[k] = v
 
         if not overrides:
@@ -637,7 +676,9 @@ class SettingsManager:
                 try:
                     existing = self._fs.read_json(self._settings_file)
                     if existing == self._settings:
-                        logger.debug("Настройки не изменились, пропускаем сохранение")
+                        logger.debug(
+                            "Настройки не изменились, пропускаем сохранение"
+                        )
                         self._dirty = False
                         return
                 except (OSError, json.JSONDecodeError):
@@ -645,7 +686,9 @@ class SettingsManager:
 
         try:
             # Создаем директорию если нужно
-            self._fs.mkdir(self._settings_file.parent, parents=True, exist_ok=True)
+            self._fs.mkdir(
+                self._settings_file.parent, parents=True, exist_ok=True
+            )
 
             # Атомарное сохранение через временный файл
             temp_file = self._settings_file.with_suffix(".tmp")
@@ -666,7 +709,9 @@ class SettingsManager:
             logger.debug(f"Настройки сохранены в {self._settings_file}")
 
         except OSError as e:
-            logger.error(f"Ошибка сохранения настроек в {self._settings_file}: {e}")
+            logger.error(
+                f"Ошибка сохранения настроек в {self._settings_file}: {e}"
+            )
             # Удаляем временный файл если он остался
             temp_file = self._settings_file.with_suffix(".tmp")
             if self._fs.exists(temp_file):
@@ -710,7 +755,9 @@ class SettingsManager:
             Скорость мяча (1-10 для ручного режима, 1-8 для авто)
         """
         # Используем внутренний словарь настроек чтобы не вызывать рекурсивно property `settings`
-        speed = self._settings.get("ball_speed", SettingsConstants.DEFAULT_BALL_SPEED)
+        speed = self._settings.get(
+            "ball_speed", SettingsConstants.DEFAULT_BALL_SPEED
+        )
         return self._validator.validate_ball_speed(speed)
 
     def set_ball_speed(self, speed: int) -> None:
@@ -745,7 +792,9 @@ class SettingsManager:
         """Возвращает максимальное количество блоков для генерации уровня."""
         if not self._loaded:
             self.load_settings()
-        val = self._settings.get("max_blocks", SettingsConstants.DEFAULT_MAX_BLOCKS)
+        val = self._settings.get(
+            "max_blocks", SettingsConstants.DEFAULT_MAX_BLOCKS
+        )
         return SettingsValidator.validate_max_blocks(val)
 
     def set_max_blocks(self, value: int) -> None:
@@ -756,7 +805,11 @@ class SettingsManager:
         """
         if not self._loaded:
             self.load_settings()
-        if not isinstance(value, int) or value < SettingsConstants.MIN_MAX_BLOCKS or value > SettingsConstants.MAX_MAX_BLOCKS:
+        if (
+            not isinstance(value, int)
+            or value < SettingsConstants.MIN_MAX_BLOCKS
+            or value > SettingsConstants.MAX_MAX_BLOCKS
+        ):
             raise ValueError(
                 f"max_blocks должно быть от {SettingsConstants.MIN_MAX_BLOCKS} "
                 f"до {SettingsConstants.MAX_MAX_BLOCKS}, получено {value}"

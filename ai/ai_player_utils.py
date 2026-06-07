@@ -45,8 +45,10 @@ class AIPlayerUtilsMixin(AIPlayerProtocol):
         # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Копируем settings_manager из AIPlayer в PaddleMovementStrategy
         # PaddleMovementStrategy наследует AIPlayerLoopPreventionMixin, но является отдельным объектом.
         # Без этой копии _get_setting() будет падать с RuntimeError ("settings_manager не передан").
-        if hasattr(self, 'settings_manager'):
-            self.paddle_movement_strategy.settings_manager = self.settings_manager
+        if hasattr(self, "settings_manager"):
+            self.paddle_movement_strategy.settings_manager = (
+                self.settings_manager
+            )
 
         self._logger.info("AIPlayer активирован. Начинаем управление игрой...")
 

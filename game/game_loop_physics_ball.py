@@ -4,24 +4,25 @@
 
 import logging
 import sys
-from typing import Tuple, Optional, Any
+from typing import Any, Optional, Tuple
 
 try:
+    from ai.ai_player import AIPlayer
+
     from .game_config import (
-        BALL_SIZE,
         BALL_SAFETY_DISTANCE_OFFSET,
+        BALL_SIZE,
         BOUNCE_FRAME_RESET_THRESHOLD,
     )
     from .game_models import Ball, Paddle
-    from ai.ai_player import AIPlayer
 except ImportError:
+    from ai.ai_player import AIPlayer
     from game.game_config import (
-        BALL_SIZE,
         BALL_SAFETY_DISTANCE_OFFSET,
+        BALL_SIZE,
         BOUNCE_FRAME_RESET_THRESHOLD,
     )
     from game.game_models import Ball, Paddle
-    from ai.ai_player import AIPlayer
 
 _traj_compare_logger = logging.getLogger("trajectory_compare")
 
@@ -72,7 +73,8 @@ def update_ball_physics(
 
     # Диагностика туннелирования оставлена для логирования
     crossed_paddle_top_between_frames = (
-        ball.vel_y > 0 and prev_ball_bottom < paddle.rect.top <= ball.rect.bottom
+        ball.vel_y > 0
+        and prev_ball_bottom < paddle.rect.top <= ball.rect.bottom
     )
     horizontally_near_paddle = (
         paddle.rect.left - BALL_SIZE
@@ -101,14 +103,19 @@ def update_ball_physics(
         ):
             try:
                 ai_player.reaction_time_tracker.on_ball_bounce()
-                ai_player.reaction_time_tracker.on_ball_intercepted(success=True)
+                ai_player.reaction_time_tracker.on_ball_intercepted(
+                    success=True
+                )
             except Exception as e:
                 print(
                     f"[REACTION ERROR] Failed to call on_ball_intercepted in update_ball_physics: {e}"
                 )
 
     # Сбрасываем флаг отскока через несколько кадров
-    if just_bounced and frame_counter - bounce_frame > BOUNCE_FRAME_RESET_THRESHOLD:
+    if (
+        just_bounced
+        and frame_counter - bounce_frame > BOUNCE_FRAME_RESET_THRESHOLD
+    ):
         ball._just_bounced = False
 
     # КРИТИЧНО: Защита от vel_y == 0 во время игры (кроме начального состояния)
@@ -162,23 +169,37 @@ def update_ball_physics(
         try:
             gs = getattr(ai_player, "current_game_state", None)
             if gs is not None:
-                pred_intersection = getattr(ai_player, "_cached_intersection", None)
-                pred_x_str = f"{pred_intersection.x:.0f}" if pred_intersection else "N/A"
+                pred_intersection = getattr(
+                    ai_player, "_cached_intersection", None
+                )
+                pred_x_str = (
+                    f"{pred_intersection.x:.0f}"
+                    if pred_intersection
+                    else "N/A"
+                )
                 # Формульная цель (predict_paddle_center) vs реальная позиция
                 formula_target = ""
                 if pred_intersection is not None:
-                    ft = ai_player.trajectory_predictor.predict_paddle_center(
-                        gs, pred_intersection.x
-                    ) if hasattr(ai_player, "trajectory_predictor") and ai_player.trajectory_predictor is not None else None
+                    ft = (
+                        ai_player.trajectory_predictor.predict_paddle_center(
+                            gs, pred_intersection.x
+                        )
+                        if hasattr(ai_player, "trajectory_predictor")
+                        and ai_player.trajectory_predictor is not None
+                        else None
+                    )
                     if ft is not None:
                         formula_target = f" formula=%3d" % ft
                 _traj_compare_logger.info(
                     "frame=%-4d real=(%3d,%3d) vel=(%3d,%3d) "
                     "paddle_cx=%3d pred_land_x=%s%s",
                     frame_counter,
-                    ball.rect.centerx, ball.rect.centery,
-                    ball.vel_x, ball.vel_y,
-                    paddle.rect.centerx, pred_x_str,
+                    ball.rect.centerx,
+                    ball.rect.centery,
+                    ball.vel_x,
+                    ball.vel_y,
+                    paddle.rect.centerx,
+                    pred_x_str,
                     formula_target,
                 )
         except Exception:

@@ -14,26 +14,29 @@ import logging
 import os
 import sys
 from pathlib import Path
-from typing import Dict, Any, Optional
-
-from typing import Protocol
+from typing import Any, Dict, Optional, Protocol
 
 # Настройка логирования
 logger = logging.getLogger(__name__)
 if logger.level == logging.NOTSET:
     try:
         try:
-            from ai.logging_config import get_log_level  # type: ignore[import-untyped]
+            from ai.logging_config import (
+                get_log_level,  # type: ignore[import-untyped]
+            )
         except ImportError:
-            import sys
             import os
+            import sys
 
             ai_path = os.path.join(
-                os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "ai"
+                os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                "ai",
             )
             if ai_path not in sys.path:
                 sys.path.insert(0, ai_path)
-            from logging_config import get_log_level  # type: ignore[import-untyped]
+            from logging_config import (
+                get_log_level,  # type: ignore[import-untyped]
+            )
         logger.setLevel(get_log_level())
     except (ImportError, ModuleNotFoundError):
         logger.setLevel(logging.DEBUG)
@@ -65,7 +68,9 @@ class LevelSettingsConstants:
     MAX_BRICK_COUNT: int = 50  # Максимальное количество кирпичей
 
     # Параметры генерации уровней
-    DEFAULT_MIN_DISTANCE_TO_PADDLE: int = 325  # Минимальное расстояние до платформы
+    DEFAULT_MIN_DISTANCE_TO_PADDLE: int = (
+        325  # Минимальное расстояние до платформы
+    )
     DEFAULT_LEVEL_SEED: int = 0  # Seed для генерации (0 = случайно)
 
     # Настройки сохранения/загрузки уровней
@@ -79,7 +84,9 @@ class LevelSettingsConstants:
     @classmethod
     def validate_difficulty(cls, difficulty: int) -> bool:
         """Проверяет, что сложность в допустимом диапазоне."""
-        return cls.MIN_LEVEL_DIFFICULTY <= difficulty <= cls.MAX_LEVEL_DIFFICULTY
+        return (
+            cls.MIN_LEVEL_DIFFICULTY <= difficulty <= cls.MAX_LEVEL_DIFFICULTY
+        )
 
 
 # ============================================================================
@@ -145,15 +152,20 @@ class LevelSettingsValidator:
         """Валидирует все настройки уровня."""
         validated: Dict[str, Any] = {
             "version": int(
-                settings.get("version", LevelSettingsConstants.LEVEL_SETTINGS_VERSION)
+                settings.get(
+                    "version", LevelSettingsConstants.LEVEL_SETTINGS_VERSION
+                )
             ),
             "difficulty": LevelSettingsValidator.validate_difficulty(
                 settings.get(
-                    "difficulty", LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY
+                    "difficulty",
+                    LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY,
                 )
             ),
             "brick_count": LevelSettingsValidator.validate_brick_count(
-                settings.get("brick_count", LevelSettingsConstants.DEFAULT_BRICK_COUNT)
+                settings.get(
+                    "brick_count", LevelSettingsConstants.DEFAULT_BRICK_COUNT
+                )
             ),
             "min_distance_to_paddle": int(
                 settings.get(
@@ -162,7 +174,9 @@ class LevelSettingsValidator:
                 )
             ),
             "level_seed": int(
-                settings.get("level_seed", LevelSettingsConstants.DEFAULT_LEVEL_SEED)
+                settings.get(
+                    "level_seed", LevelSettingsConstants.DEFAULT_LEVEL_SEED
+                )
             ),
         }
 
@@ -193,7 +207,9 @@ class LevelFileSystemInterface(Protocol):
         """Возвращает размер файла"""
         ...
 
-    def mkdir(self, path: Path, parents: bool = True, exist_ok: bool = True) -> None:
+    def mkdir(
+        self, path: Path, parents: bool = True, exist_ok: bool = True
+    ) -> None:
         """Создает директорию"""
         ...
 
@@ -230,7 +246,9 @@ class LevelRealFileSystem:
         """Возвращает размер файла"""
         return path.stat().st_size
 
-    def mkdir(self, path: Path, parents: bool = True, exist_ok: bool = True) -> None:
+    def mkdir(
+        self, path: Path, parents: bool = True, exist_ok: bool = True
+    ) -> None:
         """Создает директорию"""
         path.mkdir(parents=parents, exist_ok=exist_ok)
 
@@ -324,17 +342,23 @@ class LevelSettingsManager:
     def load_settings(self) -> None:
         """Загружает настройки уровня из файла."""
         if not self._fs.exists(self._level_file):
-            logger.debug(f"Файл настроек уровня не существует: {self._level_file}")
+            logger.debug(
+                f"Файл настроек уровня не существует: {self._level_file}"
+            )
             return
 
         try:
             file_size = self._fs.get_size(self._level_file)
             if file_size > LevelSettingsConstants.MAX_LEVEL_FILE_SIZE:
-                logger.error(f"Файл настроек уровня слишком большой: {file_size} байт")
+                logger.error(
+                    f"Файл настроек уровня слишком большой: {file_size} байт"
+                )
                 return
 
             loaded_settings = self._fs.read_json(self._level_file)
-            validated = self._validator.validate_level_settings(loaded_settings)
+            validated = self._validator.validate_level_settings(
+                loaded_settings
+            )
             self._settings.update(validated)
             self._dirty = False
 
@@ -355,7 +379,9 @@ class LevelSettingsManager:
             return
 
         try:
-            self._fs.mkdir(self._level_file.parent, parents=True, exist_ok=True)
+            self._fs.mkdir(
+                self._level_file.parent, parents=True, exist_ok=True
+            )
             temp_file = self._level_file.with_suffix(".tmp")
             self._fs.write_json(temp_file, self._settings)
 

@@ -128,7 +128,9 @@ class AIPlayerMovementCorePart1Mixin:
         optimal_x = int(optimal_position)
         paddle_speed = self.get_adjusted_paddle_speed(self.config.paddle.speed)
 
-        return self._apply_movement_strategy(current_x, optimal_x, paddle_speed)
+        return self._apply_movement_strategy(
+            current_x, optimal_x, paddle_speed
+        )
 
 
 __all__ = ["AIPlayerMovementCorePart1Mixin"]

@@ -8,7 +8,7 @@
 import math
 from typing import Any, Optional
 
-from ai.game_state import GameState
+from ..game_state import GameState
 
 # Константы расчёта смещений
 ANGLE_CALCULATION_DISTANCE: int = 50
@@ -85,7 +85,10 @@ def calculate_optimal_offset(
 
 
 def _calculate_offset_for_last_brick(
-    landing_x: float, target_brick: Any, game_state: GameState, paddle_width: int
+    landing_x: float,
+    target_brick: Any,
+    game_state: GameState,
+    paddle_width: int,
 ) -> float:
     """Рассчитывает смещение для случая когда остался только один кирпич."""
     brick_center_x = (
@@ -134,7 +137,10 @@ def _calculate_offset_for_last_brick(
 
 
 def _calculate_offset_for_multiple_bricks(
-    landing_x: float, target_brick: Any, game_state: GameState, hit_patterns: dict
+    landing_x: float,
+    target_brick: Any,
+    game_state: GameState,
+    hit_patterns: dict,
 ) -> float:
     """Рассчитывает смещение для случая когда осталось несколько кирпичей."""
     brick_x = getattr(target_brick, "x", 0)
@@ -227,4 +233,6 @@ def adjust_offset_from_history(
         return offset
 
     avg_successful_offset = sum(successful_offsets) / len(successful_offsets)
-    return offset * CURRENT_OFFSET_WEIGHT + avg_successful_offset * HISTORY_WEIGHT
+    return (
+        offset * CURRENT_OFFSET_WEIGHT + avg_successful_offset * HISTORY_WEIGHT
+    )
