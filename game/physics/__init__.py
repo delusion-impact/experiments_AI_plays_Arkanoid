@@ -24,7 +24,7 @@ from ..game_loop_physics_restart import (
     handle_paddle_side_collision,
     handle_victory_check,
 )
-from .brick_collisions import (
+from ..game_loop_physics_bricks import (
     check_brick_collisions,
 )
 from .game_state_loss import (
@@ -60,3 +60,5 @@ __all__ = [
     "handle_victory_check",
     "process_ball_physics_and_collisions",
 ]
+
+
