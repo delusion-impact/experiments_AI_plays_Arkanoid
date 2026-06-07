@@ -37,6 +37,7 @@ class SettingsManagerBase:
                 SettingsConstants.DEFAULT_DELETE_AI_LOGS_ON_START
             ),
             "music_on_start": SettingsConstants.DEFAULT_MUSIC_ON_START,
+            "ai_console_log_enabled": False,
         }
 
         self._loaded = not lazy_load

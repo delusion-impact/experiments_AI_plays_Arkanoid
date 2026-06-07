@@ -165,6 +165,13 @@ class ReactionTimeTracker:
                 )  # Конвертируем в секунды
                 self._current_event.reaction_time_ms = reaction_time_ms
 
+    def _find_pending_event(self):
+        """Ищет последнее событие без результата перехвата."""
+        for event in reversed(self._metrics.events):
+            if event.successful_intercept is None:
+                return event
+        return None
+
     def on_ball_intercepted(self, success: bool = True) -> None:
         """
         Обработка результата перехвата мяча.
@@ -178,42 +185,16 @@ class ReactionTimeTracker:
 
         logger = logging.getLogger("reaction_debug")
 
-        logger.debug(f"CALL on_ball_intercepted(success={success}) called")
-        logger.debug(
-            f"_current_event exists: {self._current_event is not None}"
-        )
-
-        if self._current_event:
+        event = self._find_pending_event()
+        if event is not None:
+            event.successful_intercept = success
             logger.debug(
-                f"Before set: successful_intercept = {self._current_event.successful_intercept}"
+                f"✅ Event updated! Total events: {len(self._metrics.events)}, success={success}"
             )
-            self._current_event.successful_intercept = success
-            logger.debug(
-                f"After set: successful_intercept = {self._current_event.successful_intercept}"
-            )
-
-            self._metrics.events.append(self._current_event)
-            logger.debug(
-                f"✅ Event ADDED! Total events now: {len(self._metrics.events)}, success={success}"
-            )
-
-            # Проверяем добавилось ли значение правильно
-            last_event = self._metrics.events[-1]
-            logger.debug(
-                f"Last event in array: successful_intercept = {last_event.successful_intercept}"
-            )
-
-            # Принудительно пересчитываем метрики сразу после добавления события
             self.calculate_metrics()
-            logger.debug(
-                f"✅ Metrics recalculated. intercept_success_rate = {self._metrics.intercept_success_rate:.1%}"
-            )
-
-            self._current_event = None
         else:
-            logger.debug(f"❌ FAILED: _current_event is None!")
+            logger.debug("❌ No pending event found in _metrics.events")
 
-        # Сбрасываем состояние
         self._reset_state()
 
     def on_ball_lost(self) -> None:
@@ -226,29 +207,16 @@ class ReactionTimeTracker:
 
         logger = logging.getLogger("reaction_debug")
 
-        logger.debug(f"CALL on_ball_lost() called")
-        logger.debug(
-            f"_current_event exists: {self._current_event is not None}"
-        )
-
-        if self._current_event:
-            logger.debug(f"Setting successful_intercept = False")
-            self._current_event.successful_intercept = False
-            self._metrics.events.append(self._current_event)
+        event = self._find_pending_event()
+        if event is not None:
+            event.successful_intercept = False
             logger.debug(
-                f"✅ Event added! Total events: {len(self._metrics.events)}"
+                f"✅ Event marked as lost! Total events: {len(self._metrics.events)}"
             )
-
             self.calculate_metrics()
-            logger.debug(
-                f"✅ Metrics recalculated. intercept_success_rate = {self._metrics.intercept_success_rate:.1%}"
-            )
-
-            self._current_event = None
         else:
-            logger.debug(f"❌ _current_event is None!")
+            logger.debug("❌ No pending event found for ball lost")
 
-        # Сбрасываем состояние
         self._reset_state()
 
     def on_ball_bounce(self) -> None:
@@ -271,7 +239,9 @@ class ReactionTimeTracker:
         self._last_target_position = None
 
     def calculate_metrics(self) -> ReactionMetrics:
-        self._metrics = _calculate_metrics(self._metrics.events)
+        events = self._metrics.events
+        self._metrics = _calculate_metrics(events)
+        self._metrics.events = events
         return self._metrics
 
     def get_metrics(self) -> ReactionMetrics:

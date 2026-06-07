@@ -224,9 +224,14 @@ def finalize_game_setup(
     if not getattr(sys, "frozen", False):
         print()
         print(f"[GAME START] Игра запущена!")
-        print(
-            f"[GAME START] Скорость: {ball.get_speed()}  Кирпичей: {BRICK_ROWS * BRICK_COLS}"
-        )
+        try:
+            from ai.ai_player_match_processing import AIPlayerMatchProcessingMixin
+            AIPlayerMatchProcessingMixin._next_game_banner = (
+                f"[GAME START] Скорость: {ball.get_speed()}  "
+                f"Кирпичей: {BRICK_ROWS * BRICK_COLS}"
+            )
+        except Exception:
+            pass
         print()
 
 

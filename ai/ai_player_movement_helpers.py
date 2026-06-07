@@ -62,6 +62,8 @@ class AIPlayerMovementHelpersMixin(AIPlayerProtocol):
         self._logger.debug(
             f"[AI_PLAYER_MOVE] paddle_movement_strategy вернул: {result}"
         )
+
+        self.current_game_stats["total_moves"] += 1
         return result
 
     def _validate_movement_conditions(

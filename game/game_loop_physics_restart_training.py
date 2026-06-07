@@ -74,10 +74,18 @@ def _run_restart_ai_processing(
                 actual_bricks = next_bricks
         else:
             actual_bricks = next_bricks
-        print(
-            f"[GAME RESTART] Скорость: {next_speed}  Кирпичей: {actual_bricks}"
-        )
-        print()
+
+        if ai_player:
+            try:
+                from ai.ai_player_match_processing import (
+                    AIPlayerMatchProcessingMixin,
+                )
+                AIPlayerMatchProcessingMixin._next_game_banner = (
+                    f"[GAME RESTART] Скорость: {next_speed}  "
+                    f"Кирпичей: {actual_bricks}"
+                )
+            except Exception:
+                pass
 
 
 def handle_game_restart_training(

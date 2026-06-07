@@ -76,7 +76,7 @@ class LearningSystemMLModelMixin:
             return None
 
         try:
-            factor_names = ["ball_speed", "paddle_distance", "reaction_time"]
+            factor_names = ["ball_speed", "paddle_distance", "prediction_confidence"]
             feature_vec = [features.get(n, 0.0) for n in factor_names]
             X = np.array([feature_vec])
             proba = model.predict_proba(X)
@@ -140,7 +140,7 @@ class LearningSystemMLModelMixin:
         X_list: List[List[float]] = []
         y_list: List[int] = []
 
-        factor_names = ["ball_speed", "paddle_distance", "reaction_time"]
+        factor_names = ["ball_speed", "paddle_distance", "prediction_confidence"]
         min_len = 10
         first_len = 0
 

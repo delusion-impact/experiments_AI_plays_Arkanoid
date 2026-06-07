@@ -112,3 +112,6 @@ class SettingsManager(SettingsManagerBase, SettingsManagerIO):
 
     def get_emergency_loop_exit_enabled(self) -> bool:
         return bool(self._settings["emergency_loop_exit_enabled"])
+
+    def get_ai_console_log_enabled(self) -> bool:
+        return bool(self.settings.get("ai_console_log_enabled", False))

@@ -156,6 +156,7 @@ def on_ball_intercepted(
     for event in reversed(tracker._metrics.events):
         if event.successful_intercept is None:
             event.successful_intercept = True
+            tracker.calculate_metrics()
             _logger.debug(
                 f"[REACTION] Ball intercepted! Updated event to SUCCESS. Total events: {len(tracker._metrics.events)}"
             )
@@ -169,6 +170,7 @@ def on_ball_intercepted(
             _logger.debug(
                 f"[REACTION] Created new event on intercept. Total events: {len(tracker._metrics.events)}"
             )
+        tracker.calculate_metrics()
 
 
 def on_ball_lost_callback(

@@ -94,6 +94,9 @@ class SettingsValidator:
             "max_blocks": SettingsValidator.validate_max_blocks(
                 settings.get("max_blocks", 5)
             ),
+            "ai_console_log_enabled": bool(
+                settings.get("ai_console_log_enabled", False)
+            ),
         }
         for key in SettingsValidator.LOOP_REQUIRED_KEYS:
             validated[key] = bool(settings[key])

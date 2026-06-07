@@ -22,6 +22,8 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
     Добавляет методы обработки результатов матчей, расчета эффективности и вывода метрик.
     """
 
+    _next_game_banner = ""
+
     def _process_training_match(self, success: bool, final_score: int) -> None:
         """Обрабатывает результаты матча в режиме обучения."""
         bricks_destroyed = self.current_game_stats.get("bricks_destroyed", 0)
@@ -232,6 +234,16 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
     def _print_console_summary(self, success: bool, final_score: int) -> None:
         """Выводит краткую сводку после матча в консоль."""
         try:
+            # Проверяем ai_console_log_enabled — если включён, вывод уже сделан
+            # через _console_print_metrics_table (в _print_ml_system_metrics)
+            try:
+                from game.settings import SettingsManager
+                sm = SettingsManager(lazy_load=True)
+                if sm.get_ai_console_log_enabled():
+                    return
+            except Exception:
+                pass
+
             win_rate = 0.0
             if self.performance_metrics["games_played"] > 0:
                 win_rate = (
@@ -243,13 +255,11 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             result_text = "ПОБЕДА" if success else "ПОРАЖЕНИЕ"
             ball_speed = self.performance_metrics.get("_round_speed", 0)
 
-            # Получаем время матча из последнего матча в истории
             game_time = 0
             if self.training_parameters.get("match_history"):
                 last_match = self.training_parameters["match_history"][-1]
                 game_time = int(last_match.get("time", 0))
 
-            # Используем сохранённое количество блоков (установлено ДО запуска трейда)
             total_bricks_in_level = getattr(
                 self, "_console_total_bricks_in_level", final_score
             )

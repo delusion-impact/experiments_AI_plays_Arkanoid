@@ -160,16 +160,9 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
                         len(bricks_value), max_bricks
                     )
             else:
-                if isinstance(bricks_value, int):
-                    self.current_game_stats["bricks_destroyed"] += bricks_value
-                elif isinstance(bricks_value, list):
-                    self.current_game_stats["bricks_destroyed"] += len(
-                        bricks_value
-                    )
-
-                max_bricks = 50
-                if self.current_game_stats["bricks_destroyed"] > max_bricks:
-                    self.current_game_stats["bricks_destroyed"] = max_bricks
+                # non-game_end: не накапливаем bricks_destroyed,
+                # game_end устанавливает корректный total_bricks_destroyed
+                pass
 
         self.current_game_stats["total_predictions"] += 1
 

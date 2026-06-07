@@ -26,6 +26,7 @@ def create_minimal_settings(tmp_path: Any) -> str:
         "loop_detector_no_brick_hit_timeout": True,
         "loop_detector_paddle_oscillation": True,
         "emergency_loop_exit_enabled": True,
+        "ai_console_log_enabled": True,
     }
     settings_file = tmp_path / "settings.json"
     with open(settings_file, "w", encoding="utf-8") as f:
