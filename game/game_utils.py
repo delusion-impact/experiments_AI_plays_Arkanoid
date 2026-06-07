@@ -104,7 +104,8 @@ def build_bricks() -> List[pygame.Rect]:
         Список pygame.Rect объектов, представляющих кирпичи на экране
 
     Note:
-        Для использования новой архитектуры см. game_controllers.GameController.build_bricks()
+        Для генерации уровней см. game.level_generator.generate_new_level()
+        Параметры настройки см. game.config.level_settings.LevelSettingsManager
     """
     try:
         from .game_config import (
