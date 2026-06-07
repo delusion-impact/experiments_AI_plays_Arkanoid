@@ -449,3 +449,4 @@ class LevelSettingsManager:
         self._settings["level_seed"] = int(seed)
         self._dirty = True
         self.save_settings()
+
