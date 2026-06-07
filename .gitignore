@@ -247,3 +247,5 @@ node_modules/
 # Ensure utils/ directory is always tracked (not blocked by any pattern)
 !utils/
 !utils/**
+**/__pycache__/
+ai/ai/models/ai_model.json

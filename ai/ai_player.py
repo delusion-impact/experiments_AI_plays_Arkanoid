@@ -25,7 +25,7 @@ from .debug_logger import DebugLogger
 from .exceptions import InvalidStateError, PredictionError
 from .game_state import GameState, Point
 from .lazy_learning_system import LazyLearningSystem
-from .performance_logger import PerformanceLogger
+from .utils.loggers import PerformanceLogger
 from .performance_monitor import get_performance_monitor
 from .positioning.position_optimizer import PositionOptimizer
 from .positioning.positioning_main import PositioningMainMixin
@@ -703,3 +703,4 @@ class AIPlayer(
     # _reset_game_state_trackers, learn_from_result, get_optimal_ball_speed,
     # update_training_stats, get_optimal_paddle_speed_multiplier — унаследованы
     # от AIPlayerLearningMixin (ai_player_learning.py)
+

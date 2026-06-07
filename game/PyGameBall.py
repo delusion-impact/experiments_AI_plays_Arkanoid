@@ -80,13 +80,13 @@ import threading
 import time
 from typing import Any, Dict, Tuple
 
-from .game_loop_ai import (
+from game.game_loop_ai import (
     initialize_ai_before_game_loop,
     process_paddle_control,
     update_ai_logic,
 )
-from .game_loop_events import process_keyboard_events
-from .game_loop_initialization import (
+from game.game_loop_events import process_keyboard_events
+from game.game_loop_initialization import (
     create_ai_player_system,
     finalize_game_setup,
     initialize_game_objects,
@@ -98,16 +98,16 @@ from .game_loop_initialization import (
     save_training_data_on_exit,
     start_background_music,
 )
-from .game_loop_physics import (
+from game.game_loop_physics import (
     apply_restart_result,
     position_ball_on_paddle,
     process_ball_physics_and_collisions,
 )
-from .game_loop_rendering import (
+from game.game_loop_rendering import (
     render_game_frame,
 )
-from .game_utils import suppress_pkg_resources_warnings
-from .level_generator import generate_new_level
+from game.game_utils import suppress_pkg_resources_warnings
+from game.level_generator import generate_new_level
 
 
 class FreezeMonitor:
@@ -243,7 +243,7 @@ with suppress_pkg_resources_warnings():
 # as they are created by factory functions (initialize_managers, initialize_game_objects, etc.)
 
 
-from .game_config import MAX_LIVES
+from game.game_config import MAX_LIVES
 
 # Note: Rendering functions (draw_bricks, draw_hud, etc.) are not directly imported
 # as they are called through render_game_frame from game_loop_rendering
@@ -842,3 +842,4 @@ if __name__ == "__main__":
         logger.info("[GAME] Игра прервана пользователем (KeyboardInterrupt)")
         pygame.quit()
         sys.exit(0)
+
