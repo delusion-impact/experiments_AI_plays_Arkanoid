@@ -108,20 +108,12 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                 "paddle_speed_multiplier": current_paddle_mult,
             }
 
-        # ✅ НОВАЯ СТРАТЕГИЯ: Простая логика скорости мяча
-        # При победе: +1 (до 30), при проигрыше: -1 (до 1)
-        MIN_BALL_SPEED = 1
-        MAX_BALL_SPEED = 30
-
+        # Скорость мяча: победа = +1 (до 30)
+        # Уменьшение происходит ТОЛЬКО при потере мяча (-1 за жизнь, макс -3 за раунд)
         if success:
-            # Победа - увеличиваем скорость
+            MAX_BALL_SPEED = 30
             self.training_parameters["ball_speed"] = min(
                 MAX_BALL_SPEED, current_ball_speed + 1
-            )
-        else:
-            # Поражение - уменьшаем скорость
-            self.training_parameters["ball_speed"] = max(
-                MIN_BALL_SPEED, current_ball_speed - 1
             )
 
         # Для скорости платформы оставляем прежнюю логику

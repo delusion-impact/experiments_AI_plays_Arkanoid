@@ -315,6 +315,20 @@ class AIPlayerInitMixin:
             if root_handler.level > log_level:
                 root_handler.setLevel(log_level)
 
+        # Перенаправляем bounce_debug/trajectory_debug в файловый handler
+        for _debug_name in (
+            "bounce_debug", "trajectory_debug",
+            "reaction_debug", "magic_offset_debug",
+            "trajectory_sim",
+        ):
+            _dl = logging.getLogger(_debug_name)
+            _dl.handlers.clear()
+            for _dh in logger.handlers:
+                if not hasattr(_dh, "_is_console_handler"):
+                    _dl.addHandler(_dh)
+            _dl.setLevel(logging.DEBUG)
+            _dl.propagate = False
+
         # Логируем установленный уровень для диагностики (только один раз при создании)
         logger.info(
             f"[LOGGING CONFIG] Уровень логирования установлен: {logging.getLevelName(log_level)} ({log_level}), logger.level={logger.level}, handler.level={[h.level for h in logger.handlers]}"

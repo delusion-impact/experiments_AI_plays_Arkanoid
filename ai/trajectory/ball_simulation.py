@@ -15,8 +15,13 @@ _sim_logger = logging.getLogger("trajectory_sim")
 BALL_RADIUS = 8
 PADDLE_HEIGHT = 15
 MIN_VELOCITY_THRESHOLD: float = 0.1
-PADDLE_ZONE_CENTER_K: float = 0.20
-PADDLE_ZONE_OUTER_K: float = 0.60
+PADDLE_ANGLE_RIGHT_CENTER: float = 89.0
+PADDLE_ANGLE_RIGHT_EDGE: float = 28.0
+PADDLE_ANGLE_LEFT_CENTER: float = 91.0
+PADDLE_ANGLE_LEFT_EDGE: float = 152.0
+PADDLE_ANGLE_SPAN: float = 61.0
+PADDLE_OFFSET_MAX: float = 0.88
+PADDLE_CENTER_GAP: float = 0.01
 VELOCITY_ZERO_THRESHOLD: float = 0.001
 DEFAULT_BRICK_WIDTH: int = 60
 DEFAULT_BRICK_HEIGHT: int = 20
@@ -38,7 +43,6 @@ def simulate_ball_trajectory(
     paddle_y = game_state.paddle_position.y
     paddle_width = game_state.paddle_width
 
-    last_vel_x = getattr(game_state, "ball_last_vel_x", 0)
     paddle_vel_x = getattr(game_state, "paddle_velocity_x", 0.0)
 
     _sim_logger.debug(
@@ -68,8 +72,6 @@ def simulate_ball_trajectory(
 
         paddle_x_est = paddle_x + paddle_vel_x * step_idx / 60
 
-        current_bricks_count = len(sim_bricks)
-
         hit, next_x, next_y, sim_vel = _handle_paddle_collision(
             next_x,
             next_y,
@@ -79,8 +81,6 @@ def simulate_ball_trajectory(
             paddle_width,
             screen_width,
             ball_speed,
-            current_bricks_count,
-            last_vel_x=last_vel_x,
         )
         if hit:
             _sim_logger.debug(
@@ -92,7 +92,7 @@ def simulate_ball_trajectory(
                 sim_vel.x,
                 sim_vel.y,
                 paddle_x_est,
-                current_bricks_count,
+                len(sim_bricks),
             )
 
         bricks_before = len(sim_bricks)
@@ -123,8 +123,6 @@ def simulate_ball_trajectory(
                 len(trajectory),
             )
             break
-
-        last_vel_x = sim_vel.x
 
     return trajectory
 
@@ -344,8 +342,6 @@ def _handle_paddle_collision(
     paddle_width: int,
     screen_width: int,
     ball_speed: int = 5,
-    bricks_count: int = 50,
-    last_vel_x: int = 0,
 ) -> Tuple[bool, float, float, Point]:
     if sim_vel.y <= 0:
         return False, next_x, next_y, sim_vel
@@ -373,39 +369,36 @@ def _handle_paddle_collision(
     ):
         paddle_center = paddle_x
         relative_offset = (next_x - paddle_center) / (paddle_width / 2)
-        relative_offset = max(-0.88, min(0.88, relative_offset))
+        relative_offset = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, relative_offset))
 
         abs_offset = abs(relative_offset)
-        k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (
-            PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K
-        )
-        direction = 1 if relative_offset >= 0 else -1
-        sim_vel.x = direction * max(1, int(ball_speed * k))
 
-        brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
-        min_horizontal_speed = max(1, int(ball_speed * 0.08))
-        if abs(sim_vel.x) < min_horizontal_speed:
-            should_go_right = relative_offset >= 0
-            sim_vel.x = (
-                min_horizontal_speed
-                if should_go_right
-                else -min_horizontal_speed
+        if relative_offset >= PADDLE_CENTER_GAP:
+            angle_deg = (
+                PADDLE_ANGLE_RIGHT_CENTER
+                - (abs_offset / PADDLE_OFFSET_MAX) * PADDLE_ANGLE_SPAN
+            )
+        elif relative_offset <= -PADDLE_CENTER_GAP:
+            angle_deg = (
+                PADDLE_ANGLE_LEFT_CENTER
+                + (abs_offset / PADDLE_OFFSET_MAX) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
+            )
+        else:
+            angle_deg = (
+                PADDLE_ANGLE_RIGHT_CENTER
+                if sim_vel.x >= 0
+                else PADDLE_ANGLE_LEFT_CENTER
             )
 
-        if abs(last_vel_x) <= 1 and abs(sim_vel.x) <= 1:
-            should_go_right = relative_offset >= 0
-            sim_vel.x = (
-                min_horizontal_speed
-                if should_go_right
-                else -min_horizontal_speed
-            )
+        angle_rad = math.radians(angle_deg)
+        dir_x = math.cos(angle_rad)
+        dir_y = -math.sin(angle_rad)
 
-        sim_vel.x = max(-ball_speed, min(ball_speed, sim_vel.x))
+        sim_vel.x = round(dir_x * ball_speed)
+        sim_vel.y = round(dir_y * ball_speed)
 
-        # Используем фактическую скорость мяча при отскоке
-        sim_vel.y = -abs(sim_vel.y)
-        if abs(sim_vel.y) < ball_speed:
-            sim_vel.y = -ball_speed
+        if sim_vel.y >= 0:
+            sim_vel.y = -max(1, int(ball_speed))
 
         next_y = paddle_rect_top - BALL_RADIUS
 

@@ -108,7 +108,6 @@ def _predict_bounce_landing(
 
             if predicted_landing_x is not None:
                 speed = ball.get_speed()
-                new_vel_x = int(offset * speed)
                 prediction_error = abs(
                     actual_ball_x - predicted_landing_x
                 )
@@ -116,23 +115,20 @@ def _predict_bounce_landing(
                     f"[BALL BOUNCE SUCCESS] [OK] Мяч успешно отскочил "
                     f"от платформы! "
                     f"Позиция мяча: {actual_ball_x:.1f}px, "
-                    f"Скорость мяча: вх({ball.vel_x:.0f},{ball.vel_y:.0f}) "
-                    f"исх({new_vel_x:.0f},{-speed:.0f}) speed={speed:.0f}, "
-                    f"offset={offset:.2f}, "
+                    f"Скорость мяча: ({ball.vel_x:.0f},{ball.vel_y:.0f}) "
+                    f"speed={speed:.0f}, offset={offset:.2f}, "
                     f"Предсказано: {predicted_landing_x:.1f}px, "
                     f"Ошибка: {prediction_error:.1f}px, "
                     f"Платформа: {actual_paddle_x:.1f}px"
                 )
             else:
                 speed = ball.get_speed()
-                new_vel_x = int(offset * speed)
                 logger.info(
                     f"[BALL BOUNCE SUCCESS] [OK] Мяч успешно отскочил "
                     f"от платформы! "
                     f"Позиция мяча: {actual_ball_x:.1f}px, "
-                    f"Скорость мяча: вх({ball.vel_x:.0f},{ball.vel_y:.0f}) "
-                    f"исх({new_vel_x:.0f},{-speed:.0f}) speed={speed:.0f}, "
-                    f"offset={offset:.2f}, "
+                    f"Скорость мяча: ({ball.vel_x:.0f},{ball.vel_y:.0f}) "
+                    f"speed={speed:.0f}, offset={offset:.2f}, "
                     f"Предсказано: НЕ ДОСТУПНА, "
                     f"Платформа: {actual_paddle_x:.1f}px"
                 )

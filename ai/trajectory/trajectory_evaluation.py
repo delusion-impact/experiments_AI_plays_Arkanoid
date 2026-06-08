@@ -4,10 +4,17 @@
 """
 
 import math
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from ..game_state import Point
-from .ball_simulation import PADDLE_ZONE_CENTER_K, PADDLE_ZONE_OUTER_K
+from .ball_simulation import (
+    PADDLE_ANGLE_LEFT_CENTER,
+    PADDLE_ANGLE_LEFT_EDGE,
+    PADDLE_ANGLE_RIGHT_CENTER,
+    PADDLE_ANGLE_SPAN,
+    PADDLE_CENTER_GAP,
+    PADDLE_OFFSET_MAX,
+)
 
 
 class TrajectoryEvaluator:
@@ -84,22 +91,67 @@ class TrajectoryEvaluator:
         paddle_width: int,
         ball_speed: int,
         bricks_count: int = 0,
+        vel_x: float = 0.0,
     ) -> float:
         offset_raw = (landing_x - paddle_cx) / (paddle_width / 2)
-        offset_raw = max(-0.88, min(0.88, offset_raw))
+        offset_raw = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, offset_raw))
         abs_offset = abs(offset_raw)
-        k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (
-            PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K
-        )
-        direction = 1 if offset_raw >= 0 else -1
-        vel_x = direction * max(1, int(ball_speed * k))
 
-        min_h = max(1, int(ball_speed * 0.08))
-        if abs(vel_x) < min_h:
-            vel_x = min_h if offset_raw >= 0 else -min_h
+        if offset_raw >= PADDLE_CENTER_GAP:
+            angle_deg = (
+                PADDLE_ANGLE_RIGHT_CENTER
+                - (abs_offset / PADDLE_OFFSET_MAX) * PADDLE_ANGLE_SPAN
+            )
+        elif offset_raw <= -PADDLE_CENTER_GAP:
+            angle_deg = (
+                PADDLE_ANGLE_LEFT_CENTER
+                + (abs_offset / PADDLE_OFFSET_MAX) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
+            )
+        else:
+            angle_deg = (
+                PADDLE_ANGLE_RIGHT_CENTER
+                if vel_x >= 0
+                else PADDLE_ANGLE_LEFT_CENTER
+            )
 
-        vel_y = -ball_speed
-        return math.atan2(vel_y, vel_x)
+        angle_rad = math.radians(angle_deg)
+        best_vx, best_vy = 0, -1
+        best_error = float("inf")
+        best_vx_horiz, best_vy_horiz = 0, -1
+        best_horiz_error = float("inf")
+        max_m = max(1, ball_speed)
+        for cvx in range(-max_m, max_m + 1):
+            for cvy in range(-max_m, 0):
+                if cvx == 0 and cvy == 0:
+                    continue
+                err = abs(angle_rad - math.atan2(-cvy, cvx))
+                if err < best_error:
+                    best_error = err
+                    best_vx, best_vy = cvx, cvy
+                if cvx != 0 and err < best_horiz_error:
+                    best_horiz_error = err
+                    best_vx_horiz, best_vy_horiz = cvx, cvy
+        if best_error > 0.087 and ball_speed < 10:
+            for scale in range(2, 11):
+                max_s = max(1, ball_speed * scale)
+                for cvx in range(-max_s, max_s + 1):
+                    for cvy in range(-max_s, 0):
+                        if cvx == 0 and cvy == 0:
+                            continue
+                        err = abs(angle_rad - math.atan2(-cvy, cvx))
+                        if err < best_error:
+                            best_error = err
+                            best_vx, best_vy = cvx, cvy
+                        if cvx != 0 and err < best_horiz_error:
+                            best_horiz_error = err
+                            best_vx_horiz, best_vy_horiz = cvx, cvy
+                if best_error <= 0.087:
+                    break
+        if best_vx == 0 and best_horiz_error < float("inf"):
+            ratio = best_horiz_error / best_error if best_error > 0 else 2.0
+            if ratio < 3.0:
+                best_vx, best_vy = best_vx_horiz, best_vy_horiz
+        return math.atan2(best_vy, best_vx)
 
     def find_optimal_bounce_position(
         self,
@@ -183,6 +235,7 @@ class TrajectoryEvaluator:
                     paddle_width,
                     ball_speed,
                     bricks_count=bricks_count,
+                    vel_x=ball_vel_x,
                 )
                 delta = abs(target_angle - bounce_angle)
                 if delta < best_delta:
@@ -216,6 +269,12 @@ class TrajectoryEvaluator:
                 best_score = score
                 best_position = best_for_brick
 
+        import logging as _eval_logging
+        _eval_logging.getLogger("trajectory_sim").warning(
+            f"[EVALUATOR RESULT] best_position={best_position:.0f} "
+            f"best_score={best_score:.3f} "
+            f"intersection_x={intersection_point.x:.0f}"
+        )
         return best_position
 
     def _fallback_brute_force(

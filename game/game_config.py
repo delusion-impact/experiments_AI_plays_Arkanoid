@@ -101,14 +101,14 @@ RANDOM_BALL_START_DIRECTION: bool = (
     True  # Рандомизировать направление мяча при старте игры
 )
 
-# Зоны платформы
-PADDLE_ZONE_LEFT_RATIO: float = 1 / 3  # левая треть = RED
-PADDLE_ZONE_CENTER_RATIO: float = 1 / 3  # центр = WHITE
-PADDLE_ZONE_RIGHT_RATIO: float = 1 / 3  # правая треть = BLUE
-PADDLE_ZONE_CENTER_K: float = 0.20  # tan(~11°) для центра
-PADDLE_ZONE_OUTER_K: float = (
-    0.60  # tan(~31°) для внешних зон (было 1.00 — 45° в углы)
-)
+# Углы отскока от платформы (новая угловая модель)
+PADDLE_ANGLE_RIGHT_CENTER: float = 89.0   # градусов от оси X, почти вертикально (offset→0+)
+PADDLE_ANGLE_RIGHT_EDGE: float = 28.0    # градусов, пологий угол (offset→0.88)
+PADDLE_ANGLE_LEFT_CENTER: float = 91.0   # градусов, почти вертикально (offset→0-)
+PADDLE_ANGLE_LEFT_EDGE: float = 152.0   # градусов, пологий налево (offset→-0.88)
+PADDLE_ANGLE_SPAN: float = 61.0          # span: 89-28 = 61 (правая половина)
+PADDLE_OFFSET_MAX: float = 0.88          # макс offset (безопасность от вылета)
+PADDLE_CENTER_GAP: float = 0.01          # gap у центра, offset в ±0.01 не используется
 ENABLE_LEVEL_GENERATION: bool = True  # Включить генерацию уровней после победы
 MIN_BRICKS_PER_LEVEL: int = 3  # Минимальное количество кирпичей
 MAX_BRICKS_PER_LEVEL: int = (

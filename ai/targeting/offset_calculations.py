@@ -6,19 +6,23 @@
 """
 
 import math
-from typing import Any, Optional
+from typing import Any
 
 from ..game_state import GameState
 
+from game.game_config import (
+    PADDLE_ANGLE_LEFT_CENTER,
+    PADDLE_ANGLE_LEFT_EDGE,
+    PADDLE_ANGLE_RIGHT_CENTER,
+    PADDLE_ANGLE_RIGHT_EDGE,
+    PADDLE_ANGLE_SPAN,
+    PADDLE_OFFSET_MAX,
+)
+
 # Константы расчёта смещений
-ANGLE_CALCULATION_DISTANCE: int = 50
 DEFAULT_BRICK_WIDTH: int = 60
 DEFAULT_BRICK_HEIGHT: int = 20
 VELOCITY_THRESHOLD: float = 0.1
-SAME_DIRECTION_MULTIPLIER: float = 0.9
-OPPOSITE_DIRECTION_MULTIPLIER: float = 1.1
-MAX_ALLOWED_OFFSET: float = 1.5
-MAX_ANGLE_RAD: float = math.atan(0.60)  # arctan(PADDLE_ZONE_OUTER_K) ≈ 31°
 EDGE_OFFSET_RATIO: float = 0.15
 MAX_EDGE_OFFSET: int = 10
 MIN_OFFSET_THRESHOLD: float = 0.1
@@ -49,9 +53,8 @@ def calculate_optimal_offset(
         hit_patterns: Словарь с историей успешных ударов
 
     Returns:
-        Смещение от -1.0 до 1.0 (0 — центр платформы)
+        Смещение от -0.88 до 0.88 (0 — центр платформы)
     """
-    # Валидация входных параметров
     if landing_x is None:
         return 0.0
     if not target_brick or not game_state:
@@ -61,14 +64,12 @@ def calculate_optimal_offset(
     if hit_patterns is None:
         hit_patterns = {}
 
-    # Приведение типов
     try:
         landing_x = float(landing_x)
         paddle_width = int(paddle_width)
     except (TypeError, ValueError):
         return 0.0
 
-    # Защита от отсутствия атрибутов в game_state
     if not hasattr(game_state, "remaining_bricks"):
         return 0.0
 
@@ -97,42 +98,23 @@ def _calculate_offset_for_last_brick(
     )
     brick_y = getattr(target_brick, "y", 0)
 
-    ball_x = game_state.ball_position.x
     paddle_y = game_state.paddle_position.y
-    vel_x = (
-        getattr(game_state.ball_velocity, "x", 0)
-        if hasattr(game_state, "ball_velocity")
-        else 0
-    )
-    vel_y = (
-        getattr(game_state.ball_velocity, "y", 0)
-        if hasattr(game_state, "ball_velocity")
-        else 0
-    )
+    delta_x = brick_center_x - landing_x
+    delta_y = paddle_y - brick_y
 
-    # ✅ ИСПРАВЛЕНИЕ: brick_y ВСЕГДА меньше paddle_y (блоки выше платформы),
-    # поэтому brick_y - paddle_y даёт отрицательное расстояние.
-    # Используем paddle_y - brick_y для положительной дистанции.
-    distance_to_brick = paddle_y - brick_y
-    horizontal_distance_needed = brick_center_x - landing_x
+    if delta_y <= 0:
+        return 0.0
 
-    paddle_half_width = paddle_width / 2
-    max_angle = math.atan2(paddle_half_width, ANGLE_CALCULATION_DISTANCE)
-    required_angle = math.atan2(horizontal_distance_needed, distance_to_brick)
+    target_angle_deg = math.degrees(math.atan2(delta_y, delta_x))
 
-    normalized_angle = max(-max_angle, min(max_angle, required_angle))
-    offset = normalized_angle / max_angle if max_angle > 0 else 0
+    if delta_x >= 0:
+        target_clamped = max(PADDLE_ANGLE_RIGHT_EDGE, min(PADDLE_ANGLE_RIGHT_CENTER, target_angle_deg))
+        offset = (PADDLE_ANGLE_RIGHT_CENTER - target_clamped) / PADDLE_ANGLE_SPAN * PADDLE_OFFSET_MAX
+    else:
+        target_clamped = max(PADDLE_ANGLE_LEFT_CENTER, min(PADDLE_ANGLE_LEFT_EDGE, target_angle_deg))
+        offset = -(target_clamped - PADDLE_ANGLE_LEFT_CENTER) / (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER) * PADDLE_OFFSET_MAX
 
-    if abs(vel_x) > VELOCITY_THRESHOLD and abs(vel_y) > VELOCITY_THRESHOLD:
-        direction_to_brick = 1.0 if (brick_center_x - ball_x) > 0 else -1.0
-        ball_direction = 1.0 if vel_x > 0 else -1.0
-
-        if direction_to_brick == ball_direction:
-            offset *= SAME_DIRECTION_MULTIPLIER
-        else:
-            offset *= OPPOSITE_DIRECTION_MULTIPLIER
-
-    offset = max(-MAX_ALLOWED_OFFSET, min(MAX_ALLOWED_OFFSET, offset))
+    offset = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, offset))
     return offset
 
 
@@ -173,21 +155,24 @@ def _calculate_offset_for_multiple_bricks(
     target_x = max(brick_left, min(brick_right, target_x))
 
     delta_x = target_x - landing_x
-    # ✅ ИСПРАВЛЕНИЕ: блоки выше платформы, paddle_y - brick_y = положительное расстояние
     delta_y = game_state.paddle_position.y - brick_center_y
 
     if delta_y <= 0:
         return 0.0
 
-    # Минимальное расстояние для корректного расчёта угла
     if delta_y < 20:
         return 0.0
 
-    target_angle = math.atan2(delta_x, delta_y)
-    max_angle = MAX_ANGLE_RAD
-    offset = target_angle / max_angle
-    offset = max(-1.0, min(1.0, offset))
+    target_angle_deg = math.degrees(math.atan2(delta_y, delta_x))
 
+    if delta_x >= 0:
+        target_clamped = max(PADDLE_ANGLE_RIGHT_EDGE, min(PADDLE_ANGLE_RIGHT_CENTER, target_angle_deg))
+        offset = (PADDLE_ANGLE_RIGHT_CENTER - target_clamped) / PADDLE_ANGLE_SPAN * PADDLE_OFFSET_MAX
+    else:
+        target_clamped = max(PADDLE_ANGLE_LEFT_CENTER, min(PADDLE_ANGLE_LEFT_EDGE, target_angle_deg))
+        offset = -(target_clamped - PADDLE_ANGLE_LEFT_CENTER) / (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER) * PADDLE_OFFSET_MAX
+
+    offset = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, offset))
     offset = _apply_offset_corrections(offset, delta_x)
     offset = adjust_offset_from_history(offset, target_brick, hit_patterns)
     return offset

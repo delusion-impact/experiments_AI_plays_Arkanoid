@@ -19,7 +19,6 @@ except ImportError:
 from .game_loop_physics_paddle_bounce_core import (  # noqa: F401
     _calculate_bounce_offset,
     _apply_bounce_angle,
-    _handle_empty_bounce_force,
     _correct_ball_position,
 )
 from .game_loop_physics_paddle_bounce_ai import (  # noqa: F401
@@ -47,8 +46,6 @@ def handle_paddle_top_bounce(
     )
 
     _apply_bounce_angle(ball, paddle, offset, frame_counter)
-
-    _handle_empty_bounce_force(ball, paddle, ai_player)
 
     _correct_ball_position(ball, paddle, frame_counter)
 

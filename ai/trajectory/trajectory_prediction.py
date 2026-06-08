@@ -14,9 +14,16 @@ from typing import List, Optional, Tuple
 
 import pygame
 
-from game.game_config import PADDLE_HEIGHT
+from game.game_config import (
+    PADDLE_ANGLE_LEFT_CENTER,
+    PADDLE_ANGLE_LEFT_EDGE,
+    PADDLE_ANGLE_RIGHT_CENTER,
+    PADDLE_ANGLE_SPAN,
+    PADDLE_CENTER_GAP,
+    PADDLE_HEIGHT,
+    PADDLE_OFFSET_MAX,
+)
 
-from ..config import PaddleConfig
 from ..game_state import GameState, Point
 from .ball_simulation import (
     BALL_RADIUS,
@@ -198,19 +205,13 @@ class TrajectoryPredictor:
         if cached is not None:
             return cached
 
-        new_vel_x = self._calculate_bounce_velocity_x(
-            game_state,
-            bounce_x,
-            last_vel_x=getattr(game_state, "ball_last_vel_x", 0),
+        new_vel = self._calculate_bounce_velocity(
+            game_state, bounce_x,
         )
-        incoming_vy = game_state.ball_velocity.y
-        new_vel_y = -abs(incoming_vy)
-        if abs(new_vel_y) < game_state.ball_speed:
-            new_vel_y = -game_state.ball_speed
 
         after_bounce_state = GameState(
             ball_position=bounce_point,
-            ball_velocity=Point(new_vel_x, new_vel_y),
+            ball_velocity=new_vel,
             paddle_position=game_state.paddle_position,
             paddle_width=game_state.paddle_width,
             remaining_bricks=game_state.remaining_bricks,
@@ -363,51 +364,45 @@ class TrajectoryPredictor:
         self._cache.store_intersection(cache_key, result)
         return result
 
-    def _calculate_bounce_velocity_x(
+    def _calculate_bounce_velocity(
         self,
         game_state: GameState,
         bounce_x: float,
-        last_vel_x: int = 0,
-    ) -> float:
+    ) -> Point:
         paddle_center = game_state.paddle_position.x
         relative_offset = (bounce_x - paddle_center) / (
             game_state.paddle_width / 2
         )
-        relative_offset = max(-0.88, min(0.88, relative_offset))
+        relative_offset = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, relative_offset))
 
         ball_speed = game_state.ball_speed
-        paddle_width = game_state.paddle_width
-
-        PZ_CENTER_K = 0.20
-        PZ_OUTER_K = 0.60
         abs_offset = abs(relative_offset)
-        k = PZ_CENTER_K + (abs_offset / 0.88) * (PZ_OUTER_K - PZ_CENTER_K)
-        direction = 1 if relative_offset >= 0 else -1
-        new_vel_x = direction * max(1, int(ball_speed * k))
 
-        bricks_count = (
-            len(game_state.remaining_bricks)
-            if game_state.remaining_bricks
-            else 0
-        )
-        brick_ratio = 1 - bricks_count / 50 if bricks_count > 0 else 1
-        min_horizontal_speed = max(1, int(ball_speed * 0.08))
-        if abs(new_vel_x) < min_horizontal_speed:
-            should_go_right = relative_offset >= 0
-            new_vel_x = (
-                min_horizontal_speed
-                if should_go_right
-                else -min_horizontal_speed
+        if relative_offset >= PADDLE_CENTER_GAP:
+            angle_deg = (
+                PADDLE_ANGLE_RIGHT_CENTER
+                - (abs_offset / PADDLE_OFFSET_MAX) * PADDLE_ANGLE_SPAN
+            )
+        elif relative_offset <= -PADDLE_CENTER_GAP:
+            angle_deg = (
+                PADDLE_ANGLE_LEFT_CENTER
+                + (abs_offset / PADDLE_OFFSET_MAX) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
+            )
+        else:
+            angle_deg = (
+                PADDLE_ANGLE_RIGHT_CENTER
+                if game_state.ball_velocity.x >= 0
+                else PADDLE_ANGLE_LEFT_CENTER
             )
 
-        if abs(last_vel_x) <= 1 and abs(new_vel_x) <= 1:
-            should_go_right = relative_offset >= 0
-            new_vel_x = (
-                min_horizontal_speed
-                if should_go_right
-                else -min_horizontal_speed
-            )
+        angle_rad = math.radians(angle_deg)
+        dir_x = math.cos(angle_rad)
+        dir_y = -math.sin(angle_rad)
 
-        new_vel_x = max(-ball_speed, min(ball_speed, new_vel_x))
+        vx = round(dir_x * ball_speed)
+        vy = round(dir_y * ball_speed)
 
-        return new_vel_x
+        if vy >= 0:
+            vy = -max(1, int(ball_speed))
+
+        return Point(vx, vy)

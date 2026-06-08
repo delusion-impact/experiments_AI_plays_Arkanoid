@@ -3,24 +3,28 @@
 """
 
 import logging
-import random
-from typing import Optional
+import math
 
 try:
-    from ai.ai_player import AIPlayer
-
     from .game_config import (
         BALL_SIZE,
-        PADDLE_ZONE_CENTER_K,
-        PADDLE_ZONE_OUTER_K,
+        PADDLE_ANGLE_LEFT_CENTER,
+        PADDLE_ANGLE_LEFT_EDGE,
+        PADDLE_ANGLE_RIGHT_CENTER,
+        PADDLE_ANGLE_SPAN,
+        PADDLE_CENTER_GAP,
+        PADDLE_OFFSET_MAX,
     )
     from .game_models import Ball, Paddle
 except ImportError:
-    from ai.ai_player import AIPlayer
     from game.game_config import (
         BALL_SIZE,
-        PADDLE_ZONE_CENTER_K,
-        PADDLE_ZONE_OUTER_K,
+        PADDLE_ANGLE_LEFT_CENTER,
+        PADDLE_ANGLE_LEFT_EDGE,
+        PADDLE_ANGLE_RIGHT_CENTER,
+        PADDLE_ANGLE_SPAN,
+        PADDLE_CENTER_GAP,
+        PADDLE_OFFSET_MAX,
     )
     from game.game_models import Ball, Paddle
 
@@ -70,75 +74,48 @@ def _calculate_bounce_offset(
 def _apply_bounce_angle(
     ball: Ball, paddle: Paddle, offset: float, frame_counter: int
 ) -> None:
-    ball.bounce_vertical()
-    if ball.vel_y >= 0:
-        ball.vel_y = -ball.get_speed()
-
     speed = ball.get_speed()
-    abs_offset = abs(offset)
-    k = PADDLE_ZONE_CENTER_K + (abs_offset / 0.88) * (
-        PADDLE_ZONE_OUTER_K - PADDLE_ZONE_CENTER_K
+    abs_offset = min(abs(offset), PADDLE_OFFSET_MAX)
+
+    if offset >= PADDLE_CENTER_GAP:
+        angle_deg = (
+            PADDLE_ANGLE_RIGHT_CENTER
+            - (abs_offset / PADDLE_OFFSET_MAX) * PADDLE_ANGLE_SPAN
+        )
+    elif offset <= -PADDLE_CENTER_GAP:
+        angle_deg = (
+            PADDLE_ANGLE_LEFT_CENTER
+            + (abs_offset / PADDLE_OFFSET_MAX) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
+        )
+    else:
+        angle_deg = (
+            PADDLE_ANGLE_RIGHT_CENTER
+            if ball.vel_x >= 0
+            else PADDLE_ANGLE_LEFT_CENTER
+        )
+
+    angle_rad = math.radians(angle_deg)
+
+    dir_x = math.cos(angle_rad)
+    dir_y = -math.sin(angle_rad)
+
+    ball.vel_x = round(dir_x * speed)
+    ball.vel_y = round(dir_y * speed)
+
+    if ball.vel_y >= 0:
+        ball.vel_y = -max(1, int(speed))
+
+    _bounce_logger.warning(
+        f"[BOUNCE ANGLE] frame={frame_counter} "
+        f"offset={offset:.3f} angle={angle_deg:.1f}deg "
+        f"vel=({ball.vel_x},{ball.vel_y}) speed={speed} "
+        f"paddle_cx={paddle.rect.centerx:.0f} ball_cx={ball.rect.centerx:.0f}"
     )
-    direction = 1 if offset >= 0 else -1
-    ball.vel_x = direction * max(1, int(speed * k))
 
     ball._just_bounced = True
     if not hasattr(ball, "_bounce_frame"):
         ball._bounce_frame = 0
     ball._bounce_frame = frame_counter
-
-    min_horizontal_speed = max(1, int(ball.get_speed() * 0.08))
-    if abs(ball.vel_x) < min_horizontal_speed:
-        direction = 1 if offset >= 0 else -1
-        ball.vel_x = direction * min_horizontal_speed
-
-    if not hasattr(ball, "_last_vel_x"):
-        ball._last_vel_x = 0
-    if abs(ball._last_vel_x) <= 1 and abs(ball.vel_x) <= 1:
-        ball.vel_x = min_horizontal_speed * (1 if offset >= 0 else -1)
-    ball._last_vel_x = ball.vel_x
-
-    max_horizontal = ball.get_speed()
-    ball.vel_x = max(
-        -max_horizontal, min(max_horizontal, ball.vel_x)
-    )
-
-    if ball.vel_y == 0:
-        ball.vel_y = -ball.get_speed()
-    elif ball.vel_y >= 0:
-        ball.vel_y = -ball.get_speed()
-    if abs(ball.vel_y) < ball.get_speed():
-        ball.vel_y = -ball.get_speed()
-
-
-def _handle_empty_bounce_force(
-    ball: Ball, paddle: Paddle, ai_player: Optional[AIPlayer]
-) -> None:
-    min_horizontal_speed = max(1, int(ball.get_speed() * 0.08))
-    if ai_player is not None and hasattr(
-        ai_player, "empty_bounce_tracker"
-    ):
-        empty = ai_player.empty_bounce_tracker.get(
-            "consecutive_empty_bounces", 0
-        )
-        if empty > 2:
-            min_h = min_horizontal_speed
-            required_h = min_h + random.randint(3, 6)
-            direction = 1 if ball.vel_x >= 0 else -1
-            prev_x = ball.vel_x
-            ball.vel_x = direction * required_h
-            ball._last_vel_x = ball.vel_x
-            _bounce_logger.warning(
-                f"[EMPTY BOUNCE FORCE] empty={empty}, "
-                f"vel_x {prev_x} -> {ball.vel_x}"
-            )
-            ai_player.empty_bounce_tracker[
-                "consecutive_empty_bounces"
-            ] = 0
-            _bounce_logger.warning(
-                f"[EMPTY BOUNCE FORCE] empty={empty}, "
-                f"vel_x {prev_x} -> {ball.vel_x}"
-            )
 
 
 def _correct_ball_position(

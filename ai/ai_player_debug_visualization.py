@@ -362,58 +362,61 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 )
 
             # Векторы прицеливания от точки падения до блоков
-            try:
-                from ai.targeting.targeting_visualization import (
-                    draw_targeting_vectors,
-                )
-                from ai.trajectory.trajectory_evaluation import (
-                    TrajectoryEvaluator,
-                )
-
-                half = gs.paddle_width // 2
-                paddle_top_y = (
-                    gs.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
-                )
-                if intersection is not None and hasattr(intersection, "x"):
-                    bricks_list = (
-                        gs.remaining_bricks
-                        if hasattr(gs, "remaining_bricks")
-                        else []
+            # Показываем ТОЛЬКО когда мяч падает вниз (bvy > 0)
+            if bvy > 0:
+                try:
+                    from ai.targeting.targeting_visualization import (
+                        draw_targeting_vectors,
                     )
-                    target_brick = None
-                    if hasattr(self, "targeting_system"):
-                        target_brick = getattr(
-                            self.targeting_system, "target_brick", None
+                    from ai.trajectory.trajectory_evaluation import (
+                        TrajectoryEvaluator,
+                    )
+
+                    half = gs.paddle_width // 2
+                    paddle_top_y = (
+                        gs.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
+                    )
+                    if intersection is not None and hasattr(intersection, "x"):
+                        bricks_list = (
+                            gs.remaining_bricks
+                            if hasattr(gs, "remaining_bricks")
+                            else []
                         )
+                        target_brick = None
+                        if hasattr(self, "targeting_system"):
+                            target_brick = getattr(
+                                self.targeting_system, "target_brick", None
+                            )
 
-                    evaluator = TrajectoryEvaluator(
-                        screen_width=(
-                            self.screen_width
-                            if hasattr(self, "screen_width")
-                            else 800
-                        ),
-                        paddle_half=half,
-                    )
-                    bounce_angle = evaluator._bounce_angle_for_position(
-                        intersection.x,
-                        gs.paddle_position.x,
-                        gs.paddle_width,
-                        gs.ball_speed,
-                        bricks_count=len(bricks_list),
-                    )
-                    draw_targeting_vectors(
-                        screen,
-                        intersection.x,
-                        paddle_top_y,
-                        bricks_list,
-                        target_brick,
-                        bounce_angle,
-                        gs.paddle_width,
-                        gs.ball_speed,
-                        len(bricks_list),
-                    )
-            except Exception:
-                pass
+                        evaluator = TrajectoryEvaluator(
+                            screen_width=(
+                                self.screen_width
+                                if hasattr(self, "screen_width")
+                                else 800
+                            ),
+                            paddle_half=half,
+                        )
+                        bounce_angle = evaluator._bounce_angle_for_position(
+                            intersection.x,
+                            gs.paddle_position.x,
+                            gs.paddle_width,
+                            gs.ball_speed,
+                            bricks_count=len(bricks_list),
+                            vel_x=gs.ball_velocity.x,
+                        )
+                        draw_targeting_vectors(
+                            screen,
+                            intersection.x,
+                            paddle_top_y,
+                            bricks_list,
+                            target_brick,
+                            bounce_angle,
+                            gs.paddle_width,
+                            gs.ball_speed,
+                            len(bricks_list),
+                        )
+                except Exception:
+                    pass
 
         except (AttributeError, TypeError) as e:
             self._logger.debug(f"Ошибка типов: {e}")

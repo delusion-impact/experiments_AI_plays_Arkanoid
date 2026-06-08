@@ -18,7 +18,6 @@ from .game_loop_physics_paddle_bounce import (  # noqa: F401
     _calculate_bounce_offset,
     _predict_bounce_landing,
     _apply_bounce_angle,
-    _handle_empty_bounce_force,
     _correct_ball_position,
     _log_bounce_trajectory,
     _update_ai_after_bounce,

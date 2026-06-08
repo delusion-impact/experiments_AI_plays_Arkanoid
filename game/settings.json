@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "ball_speed": 30,
-  "max_blocks": 50,
+  "ball_speed": 5,
+  "max_blocks": 6,
   "delete_ai_logs_on_start": true,
-  "music_on_start": true,
+  "music_on_start": false,
   "loop_detection_enabled": true,
   "loop_detector_big_swing": true,
   "loop_detector_movement_pattern": true,
@@ -16,5 +16,5 @@
   "loop_detector_no_brick_hit_timeout": true,
   "loop_detector_paddle_oscillation": true,
   "emergency_loop_exit_enabled": true,
-  "ai_console_log_enabled": true
+  "ai_console_log_enabled": false
 }

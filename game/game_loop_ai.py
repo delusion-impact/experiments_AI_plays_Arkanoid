@@ -138,23 +138,22 @@ def update_ai_paddle_movement(
         else:
             formula_x = landing_x + offset_px
 
-        # Проверка: evaluator должен давать осмысленный сдвиг относительно
-        # точки падения, а не ставить платформу прямо под мяч.
-        if optimized_x is not None:
-            eval_offset = optimized_x - landing_x
-
-            if abs(eval_offset) < 4:
-                _trajectory_debug_logger.warning(
-                    f"[EVALUATOR REJECTED] frame={frame_counter} "
-                    f"landing_x={landing_x:.0f} evaluator={optimized_x:.0f} "
-                    f"— too close (%.0f < 4), using formula" % abs(eval_offset)
-                )
-                optimized_x = None
-
+        # ✅ Проверка снята: evaluator может ставить платформу прямо под
+        # точку падения (offset=0) — это корректная стратегия для попадания
+        # в центральный кирпич. При offset=0 _apply_bounce_angle вычислит
+        # ближайший целочисленный вектор отскока, а не round(0)→нулевой vx.
         if optimized_x is not None:
             target_x = optimized_x
         else:
             target_x = formula_x
+
+        _trajectory_debug_logger.warning(
+            f"[PADDLE TARGET] frame={frame_counter} "
+            f"landing_x={landing_x:.0f} optimized_x={optimized_x if optimized_x is not None else 'N/A'} "
+            f"formula_x={formula_x:.0f} target_x={target_x:.0f} "
+            f"current_x={paddle.rect.centerx:.0f} "
+            f"bricks={bricks_count}"
+        )
 
         target_x = max(half, min(SCREEN_WIDTH - half, target_x))
 
