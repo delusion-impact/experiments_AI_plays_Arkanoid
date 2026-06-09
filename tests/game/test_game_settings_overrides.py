@@ -15,7 +15,6 @@ def test_env_override_ball_speed(monkeypatch, tmp_path):
 
 def test_cli_args_override_env(monkeypatch, tmp_path):
     settings_file = create_minimal_settings(tmp_path)
-    manager = SettingsManager(settings_file=settings_file, lazy_load=False)
 
     monkeypatch.setenv("GAME_BALL_SPEED", "8")
     cli = {"ball_speed": 11}

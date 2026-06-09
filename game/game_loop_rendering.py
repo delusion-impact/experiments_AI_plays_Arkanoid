@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from ai.ai_player import AIPlayer
 
 try:
-    from .game_config import BALL_SIZE, FPS, SCREEN_HEIGHT, SCREEN_WIDTH
+    from .game_config import FPS, SCREEN_HEIGHT, SCREEN_WIDTH
     from .game_models import Ball, Paddle
     from .game_rendering import draw_bricks, draw_hud, draw_vector_legend
     from .game_state_container import game_state

@@ -2,7 +2,7 @@
 Mixin for ML model training and prediction.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import numpy as np
 
@@ -70,10 +70,6 @@ class LearningSystemMLModelMixin:
         model = self.learning_data.get("success_prediction_model")
         if model is not None:
             try:
-                features_count = self.learning_data.get(
-                    "model_metrics", {}
-                ).get("features_count", 1)
-
                 ball_speed = action_plan.get("ball_speed", 5)
                 features = np.array([[ball_speed]])
 

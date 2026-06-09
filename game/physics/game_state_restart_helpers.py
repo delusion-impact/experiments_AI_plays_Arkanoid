@@ -6,18 +6,16 @@ Module: game_state_restart_helpers
 import math
 import sys
 import time
-from typing import Any, Optional, Tuple
+from typing import Any, Tuple
 
 try:
     from ..game_config import (
-        MAX_LIVES,
         RANDOM_BALL_START_DIRECTION,
     )
     from ..game_models import Ball, Paddle
     from ..game_utils import build_bricks, set_random_ball_angle
 except ImportError:
     from game.game_config import (
-        MAX_LIVES,
         RANDOM_BALL_START_DIRECTION,
     )
     from game.game_models import Ball, Paddle
@@ -63,9 +61,12 @@ def create_new_game_objects(
             new_bricks = generate_new_level(
                 target_brick_count=level_settings.get_brick_count(),
                 min_distance_to_paddle=level_settings.get_min_distance_to_paddle(),
+                settings_manager=settings_manager,
             )
         else:
-            new_bricks = generate_new_level()
+            new_bricks = generate_new_level(
+                settings_manager=settings_manager,
+            )
         print(f"[LEVEL GEN] {len(new_bricks)}")
     else:
         new_bricks = build_bricks()

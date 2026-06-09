@@ -5,7 +5,6 @@
 игровые объекты и состояние игры.
 """
 
-import math
 import random
 from dataclasses import dataclass, field
 from typing import List, Optional
@@ -106,14 +105,18 @@ class Ball:
             self.last_bounce_type = "wall"
             self.last_bounce_x = new_center_x
             self.last_bounce_y = self.rect.centery
-            self.last_bounce_frame = self._debug_update_count
+            self.last_bounce_frame = getattr(
+                self, "_current_frame", self._debug_update_count
+            )
         elif new_center_x > max_center_x:
             new_center_x = max_center_x
             self.vel_x *= -1
             self.last_bounce_type = "wall"
             self.last_bounce_x = new_center_x
             self.last_bounce_y = self.rect.centery
-            self.last_bounce_frame = self._debug_update_count
+            self.last_bounce_frame = getattr(
+                self, "_current_frame", self._debug_update_count
+            )
 
         self.rect.centerx = new_center_x
 
@@ -125,7 +128,9 @@ class Ball:
             self.last_bounce_type = "ceiling"
             self.last_bounce_x = self.rect.centerx
             self.last_bounce_y = min_center_y
-            self.last_bounce_frame = self._debug_update_count
+            self.last_bounce_frame = getattr(
+                self, "_current_frame", self._debug_update_count
+            )
             # При столкновении корректируем позицию до границы
             self.rect.centery = min_center_y
         else:

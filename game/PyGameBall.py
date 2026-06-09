@@ -76,7 +76,7 @@ if __name__ == "__main__":
 
 import time
 
-from game.freeze_monitor import FreezeMonitor, log_freeze_stats
+from game.freeze_monitor import FreezeMonitor
 from game.game_loop_ai import (
     initialize_ai_before_game_loop,
 )

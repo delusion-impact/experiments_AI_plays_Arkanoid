@@ -10,7 +10,6 @@ from typing import Optional
 from ..game_state import GameState, Point
 from .trajectory_simulation_functions import (
     BALL_RADIUS,
-    simulate_intersection,
     simulate_trajectory,
 )
 

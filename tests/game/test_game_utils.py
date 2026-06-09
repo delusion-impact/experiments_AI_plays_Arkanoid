@@ -101,7 +101,7 @@ class TestCreateAIPlayer:
         mock_ai_player_instance = MagicMock()
         mock_ai_player_class.return_value = mock_ai_player_instance
 
-        result = create_ai_player(800, 600, debug_mode=True)
+        create_ai_player(800, 600, debug_mode=True)
 
         mock_ai_player_class.assert_called_once()
         call_args = mock_ai_player_class.call_args
@@ -125,7 +125,7 @@ class TestCreateAIPlayer:
         mock_ai_player_instance = MagicMock()
         mock_ai_player_class.return_value = mock_ai_player_instance
 
-        result = create_ai_player(800, 600, debug_mode=False)
+        create_ai_player(800, 600, debug_mode=False)
 
         call_args = mock_ai_player_class.call_args
         assert call_args[1]["use_async_trajectory"] is False

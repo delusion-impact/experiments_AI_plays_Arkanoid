@@ -20,8 +20,6 @@ from .offset_calculations import (
     adjust_offset_from_history,
     calculate_optimal_offset,
 )
-from .safety_helpers import ensure_safe_paddle_position
-
 # Константы расчёта позиций
 SAFE_SCREEN_MARGIN: int = 30
 DEFAULT_BRICK_HEIGHT: int = 20

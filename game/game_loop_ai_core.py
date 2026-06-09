@@ -17,30 +17,21 @@ _ai_loop_logger = logging.getLogger(__name__)
 _trajectory_debug_logger = logging.getLogger("trajectory_debug")
 
 try:
-    from ai.reaction_time_metrics import integrate_with_game_state
-
     from .game_config import (
         BRICK_COLS,
         BRICK_ROWS,
         MAX_LIVES,
-        PADDLE_HEIGHT,
         PADDLE_WIDTH,
         SCREEN_WIDTH,
-        SEPARATION_ZONE_BOTTOM,
-        SEPARATION_ZONE_TOP,
     )
     from .game_models import Ball, Paddle
 except ImportError:
-    from ai.reaction_time_metrics import integrate_with_game_state
     from game.game_config import (
         BRICK_COLS,
         BRICK_ROWS,
         MAX_LIVES,
-        PADDLE_HEIGHT,
         PADDLE_WIDTH,
         SCREEN_WIDTH,
-        SEPARATION_ZONE_BOTTOM,
-        SEPARATION_ZONE_TOP,
     )
     from game.game_models import Ball, Paddle
 

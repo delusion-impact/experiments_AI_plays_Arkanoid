@@ -12,8 +12,6 @@ Module: trajectory_prediction
 import math
 from typing import List, Optional
 
-import pygame
-
 from game.game_config import (
     PADDLE_ANGLE_LEFT_CENTER,
     PADDLE_ANGLE_LEFT_EDGE,
@@ -336,7 +334,6 @@ class TrajectoryPredictor:
                 # ⚠ ФИКС: Y точки принудительно равен paddle_y.
                 # Без этого фикса возвращается trajectory-точка с произвольным Y,
                 # и красная точка "летает" по стенам по вертикали.
-                best_point = None
                 best_dist = float("inf")
                 best_x = None
                 for pt in trajectory:

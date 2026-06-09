@@ -3,7 +3,6 @@ Adaptive / zone-based logic for paddle movement (facade).
 Re-exports all classes from sub-modules.
 """
 
-from .paddle_constants import *
 from .paddle_fixed_target_handler import PaddleFixedTargetHandlerMixin
 from .paddle_target_setter import PaddleTargetSetterMixin
 

@@ -156,7 +156,6 @@ class TestAIPlayerTargetingMixin:
 
         # Первый вызов - создает кэш
         player._update_brick_map()
-        first_misses = player._brick_cache_stats["misses"]
 
         # Второй вызов - использует кэш
         player._update_brick_map()

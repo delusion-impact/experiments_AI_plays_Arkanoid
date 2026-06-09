@@ -2,8 +2,6 @@
 
 import json
 import logging
-from typing import Any, Dict
-
 from .settings_constants import SettingsConstants
 
 logger = logging.getLogger(__name__)

@@ -3,8 +3,6 @@ Main game-loop methods for AIPlayer — apply movement, on_ball_lost,
 optimal paddle position, paddle speed, logging.
 """
 
-from typing import Any, Dict, Optional
-
 from .ai_player_protocol import AIPlayerProtocol
 
 
@@ -68,7 +66,6 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
                 if self.current_game_state
                 else paddle_zone_start
             )
-            ball_lost = ball_y > paddle_y
             in_separation_zone = (
                 separation_zone_start <= ball_y < paddle_y
                 and ball_vel_y > 0

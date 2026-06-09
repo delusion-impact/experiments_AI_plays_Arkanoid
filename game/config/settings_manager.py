@@ -1,7 +1,5 @@
 """SettingsManager — главный менеджер настроек игры."""
 
-from typing import Any, Dict
-
 from .settings_constants import SettingsConstants
 from .settings_manager_base import SettingsManagerBase
 from .settings_manager_io import SettingsManagerIO

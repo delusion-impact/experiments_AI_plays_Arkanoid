@@ -243,8 +243,6 @@ class AIPlayerLoopHandlersCoreMixin(AIPlayerProtocol):
 
         if not pattern_detected:
             if timeout_fired:
-                import time
-
                 if hasattr(self, "_logger"):
                     self._logger.warning(
                         f"[LOOP DETECTOR] Таймер безопасности сработал без паттерн-детектора. "

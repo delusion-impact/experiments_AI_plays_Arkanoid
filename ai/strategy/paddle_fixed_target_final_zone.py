@@ -2,7 +2,7 @@
 Final zone movement and emergency exit mixin for _handle_fixed_target.
 """
 
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional
 
 from .paddle_constants import *
 from .paddle_fixed_target_checks import PaddleFixedTargetChecksMixin

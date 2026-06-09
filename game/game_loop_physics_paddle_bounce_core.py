@@ -47,7 +47,6 @@ def _calculate_bounce_offset(
 
     abs_offset_px = abs(offset_px)
 
-    ball_speed = ball.get_speed()
     ball_distance_per_frame = abs(ball.vel_y)
 
     if abs_offset_px > paddle.rect.width // 2:

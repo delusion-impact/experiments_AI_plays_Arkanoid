@@ -9,11 +9,11 @@ from typing import Any, Optional, Tuple
 try:
     from ai.ai_player import AIPlayer
 
-    from .game_config import BALL_SIZE, PADDLE_SPEED, PADDLE_WIDTH
+    from .game_config import BALL_SIZE, PADDLE_WIDTH
     from .game_models import Ball, Paddle
 except ImportError:
     from ai.ai_player import AIPlayer
-    from game.game_config import BALL_SIZE, PADDLE_SPEED, PADDLE_WIDTH
+    from game.game_config import BALL_SIZE, PADDLE_WIDTH
     from game.game_models import Ball, Paddle
 
 
@@ -42,8 +42,6 @@ def handle_ball_loss(
                 ball_bottom = ball.rect.bottom
                 paddle_x = paddle.rect.centerx
                 paddle_top = paddle.rect.top
-                paddle_left = paddle.rect.left
-                paddle_right = paddle.rect.right
                 ball_vel_x = ball.vel_x
                 ball_vel_y = ball.vel_y
                 ball_speed = ball.get_speed()
@@ -95,43 +93,8 @@ def handle_ball_loss(
                         "[BALL LOST] Trajectory prediction failed during ball loss diagnosis"
                     )
 
-                separation_zone_start = (
-                    ai_player.separation_zone_tracker.separation_zone_start
-                    if hasattr(ai_player, "separation_zone_tracker")
-                    else 226
-                )
-                paddle_zone_start = (
-                    ai_player.separation_zone_tracker.paddle_zone_start
-                    if hasattr(ai_player, "separation_zone_tracker")
-                    else 540
-                )
 
-                base_speed = PADDLE_SPEED
-                adjusted_speed = (
-                    ai_player.get_adjusted_paddle_speed(base_speed)
-                    if hasattr(ai_player, "get_adjusted_paddle_speed")
-                    else base_speed
-                )
-
-                ball_was_in_separation_zone = (
-                    separation_zone_start <= ball_y < paddle_zone_start
-                )
                 horizontal_distance = abs(ball_x - paddle_x)
-
-                paddle_zone_size = PADDLE_WIDTH / 3
-                ball_offset_from_paddle_center = ball_x - paddle_x
-                if ball_offset_from_paddle_center < -paddle_zone_size:
-                    ball_zone = "LEFT (слева от платформы)"
-                elif ball_offset_from_paddle_center > paddle_zone_size:
-                    ball_zone = "RIGHT (справа от платформы)"
-                else:
-                    ball_zone = "CENTER (над платформой)"
-
-                ball_hit_paddle = (
-                    paddle_left <= ball_x <= paddle_right
-                    and ball_bottom >= paddle_top
-                    and ball_bottom <= paddle_top + 5
-                )
 
                 # Определяем краткую причину потери для консоли
                 ball_offset_from_paddle_center = ball_x - paddle_x

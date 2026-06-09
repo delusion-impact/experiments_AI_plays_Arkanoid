@@ -16,7 +16,6 @@ class LearningSystemPaddleMixin:
     ) -> None:
         """Обновляет предпочтения позиций платформы"""
         paddle_x_before = state_before.get("paddle_position", {}).get("x", 0)
-        paddle_x_after = state_after.get("paddle_position", {}).get("x", 0)
 
         position_segment = int(paddle_x_before / 80)
 

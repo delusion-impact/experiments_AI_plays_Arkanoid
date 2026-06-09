@@ -1,9 +1,6 @@
 # -*- coding: utf-8 -*-
 """Helper functions for the game loop physics orchestrator."""
 
-from typing import Any
-
-from .game_config import BALL_SPEED_MIN
 from .game_loop_physics import (
     handle_ball_loss,
     handle_ball_stuck,

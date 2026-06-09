@@ -10,7 +10,6 @@ try:
     from ai.ai_player import AIPlayer
 
     from .game_config import (
-        BALL_SAFETY_DISTANCE_OFFSET,
         BALL_SIZE,
         BOUNCE_FRAME_RESET_THRESHOLD,
     )
@@ -18,7 +17,6 @@ try:
 except ImportError:
     from ai.ai_player import AIPlayer
     from game.game_config import (
-        BALL_SAFETY_DISTANCE_OFFSET,
         BALL_SIZE,
         BOUNCE_FRAME_RESET_THRESHOLD,
     )
@@ -46,12 +44,9 @@ def update_ball_physics(
     ball_was_at_top = ball.rect.top <= 0 and ball.vel_y < 0
 
     # Сохраняем предыдущее положение мяча ДО обновления для диагностики туннелирования
-    prev_ball_x = ball.rect.centerx
-    prev_ball_y = ball.rect.centery
-    prev_ball_top = ball.rect.top
+    # и для точного вычисления prev_ball_bottom в check_paddle_collisions
     prev_ball_bottom = ball.rect.bottom
-    ball_radius = BALL_SIZE // 2
-
+    ball._prev_ball_bottom = prev_ball_bottom
     # ✅ ИСПРАВЛЕНИЕ 2026-05-25: Удалён pre-bounce механизм
     # Pre-bounce телепортировал мяч на платформу за кадр до столкновения,
     # что вызывало визуальное исчезновение мяча.
@@ -59,6 +54,9 @@ def update_ball_physics(
     # обрабатывается в check_paddle_collisions + handle_paddle_top_bounce.
     just_bounced = getattr(ball, "_just_bounced", False)
     bounce_frame = getattr(ball, "_bounce_frame", -1)
+
+    # Сохраняем frame_counter для Ball.update() (корректный last_bounce_frame)
+    ball._current_frame = frame_counter
 
     # Просто перемещаем мяч - никакой телепортации! [FIX2026: unique marker c7f3a9]
     try:

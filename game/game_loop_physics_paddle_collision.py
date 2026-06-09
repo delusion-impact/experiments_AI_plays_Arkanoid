@@ -142,8 +142,9 @@ def check_paddle_collisions(
         just_bounced = getattr(ball, "_just_bounced", False)
         bounce_frame = getattr(ball, "_bounce_frame", -1)
 
-        prev_ball_bottom = ball.rect.bottom - ball.vel_y
-        prev_ball_top = ball.rect.top - ball.vel_y
+        prev_ball_bottom = getattr(
+            ball, "_prev_ball_bottom", ball.rect.bottom - ball.vel_y
+        )
 
         crossed_paddle_this_frame = (
             ball.vel_y > 0

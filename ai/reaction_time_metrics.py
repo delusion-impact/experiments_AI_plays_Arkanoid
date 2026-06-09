@@ -25,7 +25,7 @@ from typing import Any
 # Реэкспорт из нового модуля для обратной совместимости
 from .utils.loggers import ReactionTimeTracker
 from .utils.loggers import __all__ as _utils_all
-from .utils.loggers import create_reaction_time_tracker
+from .utils.loggers import create_reaction_time_tracker  # noqa: F401 - re-export
 
 # Создаем локальный logger
 _logger = logging.getLogger("reaction_metrics")

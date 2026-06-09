@@ -360,16 +360,16 @@ def generate_new_level(
     target_brick_count: Optional[int] = None,
     min_distance_to_paddle: int = 325,
     level_settings: Any = None,
+    settings_manager: Any = None,
 ) -> List[pygame.Rect]:
     """
     Генерирует новый уровень.
-
-    Удобная функция для быстрой генерации уровня.
 
     Args:
         target_brick_count: Желаемое количество кирпичей.
         min_distance_to_paddle: Минимальное расстояние до платформы.
         level_settings: LevelSettingsManager для получения параметров.
+        settings_manager: SettingsManager для получения max_blocks.
 
     Returns:
         Список кирпичей (pygame.Rect).
@@ -385,10 +385,21 @@ def generate_new_level(
         seed = ls_seed if ls_seed != 0 else None
         difficulty = level_settings.get_difficulty()
 
+    # Применяем max_blocks из settings.json как верхнюю границу
+    max_blocks = MAX_BRICKS_PER_LEVEL
+    if settings_manager is not None and hasattr(
+        settings_manager, "get_max_blocks"
+    ):
+        max_blocks = settings_manager.get_max_blocks()
+    if target_brick_count is not None:
+        target_brick_count = max(
+            MIN_BRICKS_PER_LEVEL, min(target_brick_count, max_blocks)
+        )
+
     generator = get_level_generator(seed=seed, difficulty=difficulty)
     if target_brick_count is None:
         target_brick_count = generator._rng.randint(
-            MIN_BRICKS_PER_LEVEL, MAX_BRICKS_PER_LEVEL
+            MIN_BRICKS_PER_LEVEL, max_blocks
         )
     return generator.generate_level(target_brick_count, min_distance_to_paddle)
 

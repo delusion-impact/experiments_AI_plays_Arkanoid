@@ -7,7 +7,7 @@ Fallback и логика предотвращения зацикливания �
 - _detect_loop_pattern / _change_strategy_if_looping / _apply_alternative_strategy
 """
 
-from typing import Dict, Optional
+from typing import Optional
 
 
 class PaddleMovementFallbackMixin:

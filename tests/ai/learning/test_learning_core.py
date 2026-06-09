@@ -81,7 +81,6 @@ class TestLearningSystemUpdateStrategy:
         self, system: LearningSystem
     ) -> None:
         """Calling update should update learning stats."""
-        before = system.get_learning_progress()
         result = {"success": True, "action_type": "brick_hit"}
         system.update_strategy(result)
         after = system.get_learning_progress()

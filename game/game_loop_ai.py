@@ -19,7 +19,7 @@ from .game_config import (
     SEPARATION_ZONE_BOTTOM,
     SEPARATION_ZONE_TOP,
 )
-from .game_loop_ai_core import (
+from .game_loop_ai_core import (  # noqa: F401
     _get_bricks_count,
     _log_pre_bounce_trajectory,
     _predict_landing_x,
@@ -32,6 +32,17 @@ from .game_models import Ball, Paddle
 
 # Ре-экспорт для game_loop_physics_orchestrator.py
 from .game_loop_initialization import create_ai_player_system  # noqa: F401
+
+
+def _init_retarget_state(ai_player: AIPlayer) -> None:
+    """Инициализирует состояние ретаргетинга для подавления раскачки."""
+    if not hasattr(ai_player, "_paddle_retarget_state"):
+        ai_player._paddle_retarget_state = {
+            "last_target_x": None,
+            "last_target_frame": -60,
+            "retarget_cooldown": 3,
+            "large_change_threshold": 40,
+        }
 
 
 def update_ai_paddle_movement(
@@ -94,6 +105,9 @@ def update_ai_paddle_movement(
         )
 
     if should_move:
+        _init_retarget_state(ai_player)
+        rs = ai_player._paddle_retarget_state
+
         # Получаем предсказанную точку падения через trajectory predictor
         landing_x = _predict_landing_x(ai_player, paddle)
         if landing_x is None:
@@ -143,22 +157,37 @@ def update_ai_paddle_movement(
         # в центральный кирпич. При offset=0 _apply_bounce_angle вычислит
         # ближайший целочисленный вектор отскока, а не round(0)→нулевой vx.
         if optimized_x is not None:
-            target_x = optimized_x
+            new_target = optimized_x
         else:
-            target_x = formula_x
+            new_target = formula_x
+
+        new_target = max(half, min(SCREEN_WIDTH - half, new_target))
+
+        # ⛔ ПОДАВЛЕНИЕ РАСКАЧКИ: ретаргетинг только если:
+        #   1. Прошло достаточно кадров с последнего ретаргетинга, ИЛИ
+        #   2. Цель изменилась более чем на large_change_threshold (крупный скачок)
+        frames_since_last = frame_counter - rs["last_target_frame"]
+        if rs["last_target_x"] is not None:
+            target_delta = abs(new_target - rs["last_target_x"])
+            if (
+                frames_since_last < rs["retarget_cooldown"]
+                and target_delta < rs["large_change_threshold"]
+            ):
+                new_target = rs["last_target_x"]
+
+        rs["last_target_x"] = new_target
+        rs["last_target_frame"] = frame_counter
 
         _trajectory_debug_logger.warning(
             f"[PADDLE TARGET] frame={frame_counter} "
             f"landing_x={landing_x:.0f} optimized_x={optimized_x if optimized_x is not None else 'N/A'} "
-            f"formula_x={formula_x:.0f} target_x={target_x:.0f} "
+            f"formula_x={formula_x:.0f} target_x={new_target:.0f} "
             f"current_x={paddle.rect.centerx:.0f} "
             f"bricks={bricks_count}"
         )
 
-        target_x = max(half, min(SCREEN_WIDTH - half, target_x))
-
         current_x = paddle.rect.centerx
-        diff = target_x - current_x
+        diff = new_target - current_x
 
         if abs(diff) <= 2:
             return 0, 0

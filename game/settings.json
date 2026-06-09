@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "ball_speed": 1,
-  "max_blocks": 1,
+  "ball_speed": 10,
+  "max_blocks": 10,
   "delete_ai_logs_on_start": true,
   "music_on_start": false,
   "loop_detection_enabled": true,

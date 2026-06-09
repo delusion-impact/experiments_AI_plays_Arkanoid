@@ -118,10 +118,6 @@ def handle_game_restart_training(
     Returns:
         Tuple: (new_paddle, new_ball, new_bricks, new_score, new_lives_left, game_over, game_started, new_game_start_time)
     """
-    _consecutive_perfect_wins = game_state.game.get(
-        "consecutive_perfect_wins", 0
-    )
-
     # ✅ ИСПРАВЛЕНО: Увеличение скорости теперь ТОЛЬКО в on_game_end() в AIPlayer
     # Убрано дублирующее увеличение которое давало +2 скорости за победу
     if is_victory:
@@ -254,9 +250,12 @@ def handle_game_restart_training(
             new_bricks = generate_new_level(
                 target_brick_count=level_settings.get_brick_count(),
                 min_distance_to_paddle=level_settings.get_min_distance_to_paddle(),
+                settings_manager=settings_manager,
             )
         else:
-            new_bricks = generate_new_level()
+            new_bricks = generate_new_level(
+                settings_manager=settings_manager,
+            )
     else:
         new_bricks = build_bricks()
 

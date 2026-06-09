@@ -17,8 +17,6 @@ class LearningSystemStrategyMixin:
             raise ValueError("action_result не может быть пустым")
 
         success = action_result.get("success", False)
-        action_type = action_result.get("action_type", "unknown")
-        confidence = action_result.get("confidence", 0.5)
         game_state_before = action_result.get("game_state_before")
         game_state_after = action_result.get("game_state_after")
 
@@ -127,7 +125,6 @@ class LearningSystemStrategyMixin:
 
     def _determine_strategy_type(self, action_result: Dict[str, Any]) -> str:
         """Определяет тип стратегии на основе результата действия"""
-        action_type = action_result.get("action_type", "")
         movement_distance = action_result.get("movement_distance", 0)
         time_taken = action_result.get("time_taken", 1.0)
 
@@ -149,7 +146,6 @@ class LearningSystemStrategyMixin:
 
         bricks_count = current_situation.get("bricks_remaining", 25)
         ball_speed = current_situation.get("ball_speed", 5)
-        time_pressure = current_situation.get("time_pressure", False)
 
         if bricks_count <= 5:
             base_weights["precision"] *= 1.3

@@ -3,7 +3,7 @@ Tests for PerformanceLogger (ai/performance/logging_core_base.py).
 """
 
 import json
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from ai.performance.logging_core_base import PerformanceLogger
 
@@ -165,7 +165,6 @@ class TestPerformanceLoggerSaveGameResult:
         # No exception = OK. Session logging is disabled by default.
 
     def test_game_results_appended_on_game_end(self):
-        from types import SimpleNamespace
         logger = PerformanceLogger(enable_session_logging=True)
         gs = Mock()
         gs.ball_position.x = 400
@@ -184,7 +183,6 @@ class TestPerformanceLoggerSaveGameResult:
 
 class TestPerformanceLoggerGameStartEnd:
     def test_log_game_end_adds_result(self):
-        from types import SimpleNamespace
         logger = PerformanceLogger(enable_session_logging=True)
         gs = Mock()
         gs.ball_position.x = 400

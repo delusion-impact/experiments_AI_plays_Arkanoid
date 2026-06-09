@@ -5,8 +5,6 @@
 
 from typing import Optional
 
-from ..config import PaddleConfig
-
 SAFE_SCREEN_MARGIN: int = 15
 
 

@@ -7,7 +7,6 @@
 
 from typing import Any, Dict, Optional
 
-from ..ai_player_protocol import AIPlayerProtocol
 from .target_precision_single import (
     AIPlayerTargetPrecisionSingleBrickMixin,
 )

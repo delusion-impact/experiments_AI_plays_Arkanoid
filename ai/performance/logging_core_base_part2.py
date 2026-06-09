@@ -2,7 +2,7 @@
 Part 2 of logging_core_base — additional PerformanceLogger methods.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
 
 class PerformanceLoggerPart2Mixin:

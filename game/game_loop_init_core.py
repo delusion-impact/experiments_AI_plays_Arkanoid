@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 import sys
-import time
 from typing import TYPE_CHECKING, Any, Optional, Tuple
 
 import pygame  # pyright: ignore[reportMissingImports]
@@ -20,8 +19,6 @@ if TYPE_CHECKING:
 
 try:
     from .game_config import (
-        BALL_SPEED_DEFAULT,
-        BALL_SPEED_MAX,
         BRICK_COLS,
         BRICK_ROWS,
         MAX_LIVES,
@@ -38,8 +35,6 @@ try:
     from .settings import SettingsManager
 except ImportError:
     from game.game_config import (
-        BALL_SPEED_DEFAULT,
-        BALL_SPEED_MAX,
         BRICK_COLS,
         BRICK_ROWS,
         MAX_LIVES,
@@ -61,8 +56,6 @@ def initialize_pygame() -> (
         pygame.Surface, pygame.time.Clock, pygame.font.Font, pygame.font.Font
     ]
 ):
-    startup_start_time = time.time()
-
     pygame.init()
     try:
         pygame.mixer.init()

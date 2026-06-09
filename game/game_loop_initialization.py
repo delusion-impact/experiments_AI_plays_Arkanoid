@@ -7,10 +7,6 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional, Tuple
-
-import pygame  # pyright: ignore[reportMissingImports]
-
 from .game_loop_init_core import (  # noqa: F401
     create_ai_player_system,
     finalize_game_setup,

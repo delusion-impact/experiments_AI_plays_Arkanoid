@@ -133,9 +133,6 @@ class PaddleTargetSetterHelpersMixin:
         )
 
         distance = optimal_x - current_x
-        tolerance = self._get_adaptive_tolerance(
-            ball_vel_y, abs(distance), paddle_speed, False
-        )
 
         deadband = 2
         if abs(distance) <= deadband:

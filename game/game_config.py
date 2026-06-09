@@ -112,5 +112,5 @@ PADDLE_CENTER_GAP: float = 0.01          # gap у центра, offset в ±0.01
 ENABLE_LEVEL_GENERATION: bool = True  # Включить генерацию уровней после победы
 MIN_BRICKS_PER_LEVEL: int = 3  # Минимальное количество кирпичей
 MAX_BRICKS_PER_LEVEL: int = (
-    50  # Максимальное количество кирпичей (переопределяется settings.json:max_blocks)
+    50  # Максимум по умолчанию; переопределяется settings.json:max_blocks в generate_new_level
 )

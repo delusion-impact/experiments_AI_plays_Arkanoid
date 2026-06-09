@@ -11,6 +11,8 @@ except ImportError:
     pygame = None
 
 if TYPE_CHECKING:
+    from typing import List, Tuple
+
     from .game_state import GameState
     from .trajectory.trajectory_predictor import TrajectoryPredictor
 
@@ -197,11 +199,6 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             )
 
             show_vec = gs_container.game.show_vectors
-            info_lines = [
-                f"Learning: {learning_progress:.2%}",
-                f"Games: {game_session}",
-                f"Vectors: {'ON' if show_vec else 'OFF'} [CTRL]",
-            ]
 
             if (
                 self.is_active

@@ -11,12 +11,10 @@ from typing import Any, Optional, Tuple
 try:
     from ai.ai_player import AIPlayer
 
-    from .game_config import BALL_SPEED_MIN
     from .game_models import Ball, Paddle
 except ImportError:
     from game.game_models import Ball, Paddle
     from ai.ai_player import AIPlayer
-    from game.game_config import BALL_SPEED_MIN
 
 from .game_loop_physics_ball import update_ball_physics
 from .game_loop_physics_bricks import check_brick_collisions

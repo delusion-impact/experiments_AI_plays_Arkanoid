@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 
 try:
     from .game_config import (
-        BALL_SIZE,
         BRICK_BORDER_COLOR,
         BRICK_COLORS,
         BRICK_COLS,
@@ -23,7 +22,6 @@ try:
     from .game_models import Ball
 except ImportError:
     from game.game_config import (
-        BALL_SIZE,
         BRICK_BORDER_COLOR,
         BRICK_COLORS,
         BRICK_COLS,

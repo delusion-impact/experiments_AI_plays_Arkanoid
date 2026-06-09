@@ -156,12 +156,6 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         self._last_paddle_speed_multiplier = 1.0
         self._last_adjusted_paddle_speed = None
 
-        # ✅ ИСПРАВЛЕНО: Начальная скорость мяча = 25 (из BALL_SPEED_DEFAULT)
-        # При победе: +1, при проигрыше: -1, диапазон 1-30
-        initial_ball_speed = self.performance_metrics.get(
-            "current_ball_speed", 5
-        )
-
         # ✅ НИКОГДА НЕ СБРАСЫВАЕМ performance_metrics
         # ✅ ПОЛНОСТЬЮ УДАЛЕНО ВСЁ ЧТО ПЕРЕЗАПИСЫВАЕТ ЭТОТ СЛОВАРЬ
 
@@ -177,14 +171,6 @@ class AIPlayerResetMixin(AIPlayerProtocol):
         """
         try:
             if hasattr(self, "learning_system") and self.learning_system:
-                # Сохраняем данные обучающей системы
-                learning_data = {
-                    "performance_metrics": self.performance_metrics,
-                    "session_metrics": self.session_metrics,
-                    "targeting_system": self.targeting_system,
-                    "session_counter": self.session_counter,
-                }
-
                 # Здесь можно добавить сохранение в файл, если нужно
                 # Пока просто логируем успешное сохранение
                 self._logger.debug(

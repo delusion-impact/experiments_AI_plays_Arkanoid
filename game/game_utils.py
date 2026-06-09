@@ -61,7 +61,7 @@ def resource_path(relative_path: str) -> str:
     return os.path.normpath(full_path)
 
 
-def set_random_ball_angle(ball: "Ball") -> Tuple[int, int]:
+def set_random_ball_angle(ball: "Ball") -> Tuple[int, int]:  # noqa: F821
     """
     Устанавливает рандомный угол для мяча при старте.
 

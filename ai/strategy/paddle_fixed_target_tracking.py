@@ -112,11 +112,6 @@ class PaddleFixedTargetTrackingMixin:
         distance_to_paddle_y = (
             paddle_y - ball_y if ball_y < paddle_y else 0
         )
-        _time_to_paddle = (
-            distance_to_paddle_y / ball_vel_y
-            if ball_vel_y > 0 and distance_to_paddle_y > 0
-            else float("inf")
-        )
 
         target_pos = self._clamp_paddle_position(target_pos)
 
