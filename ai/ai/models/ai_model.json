@@ -1075,7 +1075,7 @@
     "1_26_1_27_1_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 5
+      "pattern_frequency": 6
     },
     "6_8_6_8_6_8": {
       "accuracy_scores": [],
@@ -1270,7 +1270,7 @@
     "25_3_25_3_25_3": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 2
+      "pattern_frequency": 3
     },
     "22_3_21_3_21_3": {
       "accuracy_scores": [],
@@ -2275,7 +2275,7 @@
     "26_26_26_27_26_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 4
+      "pattern_frequency": 6
     },
     "30_26_31_28_32_29": {
       "accuracy_scores": [],
@@ -11605,7 +11605,7 @@
     "38_26_38_27_38_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 15
+      "pattern_frequency": 16
     },
     "4_26_5_26_5_27": {
       "accuracy_scores": [],
@@ -11860,7 +11860,7 @@
     "7_26_7_27_7_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 14
+      "pattern_frequency": 17
     },
     "15_26_16_26_16_27": {
       "accuracy_scores": [],
@@ -12200,7 +12200,7 @@
     "33_26_33_27_33_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 31
+      "pattern_frequency": 32
     },
     "31_10_31_10_30_10": {
       "accuracy_scores": [],
@@ -12360,7 +12360,7 @@
     "28_26_28_27_28_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 6
+      "pattern_frequency": 7
     },
     "18_26_18_26_17_27": {
       "accuracy_scores": [],
@@ -13430,7 +13430,7 @@
     "4_26_4_27_4_27": {
       "accuracy_scores": [],
       "success_rates": [],
-      "pattern_frequency": 10
+      "pattern_frequency": 11
     },
     "34_27_34_27_34_27": {
       "accuracy_scores": [],
@@ -35355,8 +35355,8 @@
   },
   "success_factors": {
     "ball_speed": {
-      "total_cases": 57638,
-      "successful_cases": 49503,
+      "total_cases": 57652,
+      "successful_cases": 49507,
       "factor_values": [
         30,
         30,
@@ -35526,12 +35526,26 @@
         30,
         1,
         1,
-        5
+        5,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
       ]
     },
     "bricks_remaining": {
-      "total_cases": 57638,
-      "successful_cases": 49503,
+      "total_cases": 57652,
+      "successful_cases": 49507,
       "factor_values": [
         8,
         7,
@@ -35701,12 +35715,26 @@
         19,
         5,
         5,
-        0
+        0,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        3,
+        3,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1
       ]
     },
     "paddle_distance": {
-      "total_cases": 57638,
-      "successful_cases": 49503,
+      "total_cases": 57652,
+      "successful_cases": 49507,
       "factor_values": [
         0.0,
         0,
@@ -35876,12 +35904,26 @@
         36.0,
         22.0,
         22.0,
-        0
+        0,
+        22.0,
+        22.0,
+        22.0,
+        58.0,
+        0,
+        98.0,
+        0,
+        62.00000000000001,
+        0,
+        40.0,
+        0,
+        100.0,
+        68.0,
+        102.0
       ]
     },
     "prediction_confidence": {
-      "total_cases": 57638,
-      "successful_cases": 49503,
+      "total_cases": 57652,
+      "successful_cases": 49507,
       "factor_values": [
         0.5,
         1.0,
@@ -36051,16 +36093,30 @@
         0.5,
         0.5,
         0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        1.0,
+        0.5,
+        1.0,
+        0.5,
+        1.0,
+        0.5,
+        1.0,
+        0.5,
+        0.5,
         0.5
       ]
     }
   },
   "historical_performance": [],
   "learning_stats": {
-    "total_learning_iterations": 57638,
-    "successful_adaptations": 49503,
-    "failed_adaptations": 8135,
-    "average_improvement": 0.8589238944470081
+    "total_learning_iterations": 57652,
+    "successful_adaptations": 49507,
+    "failed_adaptations": 8145,
+    "average_improvement": 0.8588050881571089
   },
   "success_prediction_model": null,
   "paddle_speed_factors": {
@@ -36322,6 +36378,22 @@
       ],
       "success_cases": 229,
       "total_cases": 229
+    },
+    "0": {
+      "speed_multipliers": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "success_cases": 10,
+      "total_cases": 10
     }
   },
   "user_prompt_destruction_control": ""

@@ -262,7 +262,10 @@ class PaddleMovementStrategy(
                     else 50
                 )
                 is_last_brick = bricks_count == 1
-                if not is_last_brick:
+                precision_threshold = getattr(
+                    self.config, "precision_priority_threshold", 10
+                )
+                if not is_last_brick and bricks_count > precision_threshold:
                     target_position = self.zone_handler.handle_bricks_zone(
                         ball_y, self.current_game_state
                     )
@@ -270,6 +273,9 @@ class PaddleMovementStrategy(
                         current_x, target_position
                     )
                     return self._validate_movement(direction)
+                # При малом количестве блоков — не возвращаемся рано,
+                # а падаем в _set_new_target / _handle_normal_movement
+                # для корректного расчёта целевой позиции заранее
 
             # Обработка потерянного мяча
             lost_ball_result = self._handle_lost_ball(ball_y, current_x)

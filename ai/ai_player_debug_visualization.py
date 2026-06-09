@@ -368,11 +368,7 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                     from ai.targeting.targeting_visualization import (
                         draw_targeting_vectors,
                     )
-                    from ai.trajectory.trajectory_evaluation import (
-                        TrajectoryEvaluator,
-                    )
 
-                    half = gs.paddle_width // 2
                     paddle_top_y = (
                         gs.paddle_position.y - PADDLE_HEIGHT // 2 - BALL_RADIUS
                     )
@@ -388,28 +384,12 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                                 self.targeting_system, "target_brick", None
                             )
 
-                        evaluator = TrajectoryEvaluator(
-                            screen_width=(
-                                self.screen_width
-                                if hasattr(self, "screen_width")
-                                else 800
-                            ),
-                            paddle_half=half,
-                        )
-                        bounce_angle = evaluator._bounce_angle_for_position(
-                            intersection.x,
-                            gs.paddle_position.x,
-                            gs.paddle_width,
-                            gs.ball_speed,
-                            vel_x=gs.ball_velocity.x,
-                        )
                         draw_targeting_vectors(
                             screen,
                             intersection.x,
                             paddle_top_y,
                             bricks_list,
                             target_brick,
-                            bounce_angle,
                         )
                 except Exception:
                     pass

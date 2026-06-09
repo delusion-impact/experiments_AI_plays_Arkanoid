@@ -17,7 +17,6 @@ except ImportError:
 
 COLOR_TARGET_BRICK = (255, 0, 0)
 COLOR_BRICK_VECTOR = (100, 200, 100)
-COLOR_BOUNCE_VECTOR = (0, 255, 255)
 COLOR_DOT_LANDING = (255, 255, 0)
 
 VECTOR_DOT_RADIUS = 3
@@ -97,16 +96,3 @@ def draw_targeting_vectors(
                     screen.blit(text, (int(brick_cx) + 5, int(brick_cy) - 10))
                 except Exception:
                     pass
-
-    # Вектор угла отскока при текущей позиции платформы
-    if target_bounce_angle is not None:
-        arrow_len = 100
-        end_x = landing_x + arrow_len * math.cos(target_bounce_angle)
-        end_y = paddle_top_y + arrow_len * math.sin(target_bounce_angle)
-        _draw_arrow(
-            screen,
-            landing_point,
-            (int(end_x), int(end_y)),
-            COLOR_BOUNCE_VECTOR,
-            2,
-        )
