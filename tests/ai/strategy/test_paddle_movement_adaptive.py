@@ -7,14 +7,13 @@
 
 from dataclasses import dataclass
 from typing import Dict, Optional
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 
 from ai.strategy.paddle_movement_adaptive import (
     PaddleMovementAdaptiveMixin,
 )
-from ai.strategy.zone_handler import ZoneHandler
 from tests.ai.conftest import MockPosition
 
 

@@ -80,12 +80,8 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
                 paddle_speed,
                 ball_y,
                 ball_vel_y,
-                separation_zone_start,
-                paddle_zone_start,
                 paddle_y,
-                ball_lost,
                 in_separation_zone,
-                start_time_monitor,
             )
             if result is not None:
                 return result
@@ -94,7 +90,6 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
                 current_x,
                 optimal_x,
                 paddle_speed,
-                ball_lost,
                 start_time_monitor,
             )
 
@@ -213,6 +208,4 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
             landing_x, ball_y, zones
         )
 
-    def get_adjusted_paddle_speed(self, base_speed: int) -> int:
-        multiplier = self.get_optimal_paddle_speed_multiplier()
-        return int(max(1, base_speed * multiplier))
+    

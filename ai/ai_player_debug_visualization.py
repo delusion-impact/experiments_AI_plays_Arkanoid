@@ -401,7 +401,6 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                             gs.paddle_position.x,
                             gs.paddle_width,
                             gs.ball_speed,
-                            bricks_count=len(bricks_list),
                             vel_x=gs.ball_velocity.x,
                         )
                         draw_targeting_vectors(
@@ -411,9 +410,6 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                             bricks_list,
                             target_brick,
                             bounce_angle,
-                            gs.paddle_width,
-                            gs.ball_speed,
-                            len(bricks_list),
                         )
                 except Exception:
                     pass

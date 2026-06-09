@@ -88,17 +88,6 @@ class AIPlayerStateMixin(AIPlayerProtocol):
             ball, paddle, bricks, score, start_time
         )
 
-        # Адаптивная частота расчетов - пропускаем некоторые обновления когда мяч далеко
-        if self._adaptive_calculation_enabled and self.current_game_state:
-            should_skip = self._should_skip_calculation()
-            if should_skip:
-                # Пропускаем тяжелые расчеты, но обновляем базовое состояние
-                if self.paddle_movement_strategy is not None:
-                    self.paddle_movement_strategy.current_game_state = (
-                        self.current_game_state
-                    )
-                return
-
         # Обновляем current_game_state в стратегии движения
         if self.paddle_movement_strategy is not None:
             self.paddle_movement_strategy.current_game_state = (
@@ -165,34 +154,6 @@ class AIPlayerStateMixin(AIPlayerProtocol):
             self.performance_monitor.record_metric(
                 "update_game_state", duration
             )
-
-    def _should_skip_heavy_calculations(self) -> bool:
-        """
-        Уменьшить частоту тяжелых расчетов при стабильной траектории.
-
-        Пропускает тяжелые расчеты если траектория стабильна (счетчик > 10).
-
-        Returns:
-            True, если нужно пропустить тяжелые расчеты, False иначе
-        """
-        if not self._adaptive_calculation_enabled:
-            return False
-
-        return self._trajectory_stability_counter > 10
-
-    def _should_skip_calculation(self) -> bool:
-        """
-        Определяет, следует ли пропустить тяжелые расчеты на этом кадре.
-
-        ⛔ ПРОПУСК ОТКЛЮЧЁН: из-за хаотичности системы (порядок разрушения
-        кирпичей чувствителен к <1px) пропуск кадров приводит к diverging chain:
-        симуляция считает траекторию со СТАРЫМ набором кирпичей, а мяч уже
-        разрушил другие → предсказание расходится с реальностью на 50-200px.
-
-        Returns:
-            Всегда False — расчёт выполняется каждый кадр.
-        """
-        return False
 
     def get_cached_trajectory(self):
         """

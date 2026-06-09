@@ -30,7 +30,7 @@ class TrajectorySimulator:
         """Симулирует траекторию мяча"""
         return simulate_trajectory(
             game_state=game_state,
-            max_points=500,
+            max_points=max_points,
             screen_width=self.screen_width,
             screen_height=self.screen_height,
         )

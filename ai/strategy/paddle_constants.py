@@ -1,7 +1,5 @@
 """Adaptive paddle movement constants extracted from paddle_movement_adaptive."""
 
-from typing import Dict, Optional
-
 # Constants extracted from paddle_movement_adaptive.py
 DEFAULT_BALL_RADIUS: int = 8
 PROTECTED_SOURCE_MAX_DIFF: int = 80

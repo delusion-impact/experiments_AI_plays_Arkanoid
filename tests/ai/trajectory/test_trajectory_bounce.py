@@ -2,8 +2,8 @@
 Tests for BounceCalculator and WallBounceHandler modules.
 """
 
-from typing import Any, Optional
-from unittest.mock import MagicMock, patch
+from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -152,9 +152,6 @@ class TestBounceCalculatorCalculateBounceVelocityX:
         gs.screen_width = 800
         gs.screen_height = 600
         return gs
-        gs.ball_velocity.vx = 3.0
-        gs.ball_velocity.vy = -5.0
-        return gs
 
     def test_bounce_velocity_within_range(
         self, mock_game_state: MagicMock
@@ -196,14 +193,6 @@ class TestBounceCalculatorCreateAfterBounceState:
         gs.remaining_bricks = []
         gs.game_score = 0
         gs.game_time = 0.0
-        gs.screen_width = 800
-        gs.screen_height = 600
-        return gs
-        gs.ball_position.x = 300.0
-        gs.ball_position.y = 500.0
-        gs.ball_velocity.vx = 3.0
-        gs.ball_velocity.vy = -5.0
-        gs.paddle_position.y = 560.0
         gs.screen_width = 800
         gs.screen_height = 600
         return gs

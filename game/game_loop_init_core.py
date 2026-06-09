@@ -78,9 +78,6 @@ def initialize_pygame() -> (
     screen.fill((10, 10, 30))
     pygame.display.flip()
 
-    if not getattr(sys, "frozen", False):
-        pygame_init_time = time.time() - startup_start_time
-
     return screen, clock, font, big_font
 
 

@@ -4,29 +4,11 @@ Victory/apply logic extracted from game_loop_physics_restart.py.
 
 from .game_loop_physics_restart_training import handle_game_restart_training
 
-import math
-import random
-import sys
-import threading
-import time
 from typing import Any, Optional, Tuple
 
 from ai.ai_player import AIPlayer
 
-from . import game_state
-from .game_config import (
-    BALL_SIZE,
-    BALL_SPEED_DEFAULT,
-    BALL_SPEED_MAX,
-    BALL_SPEED_MIN,
-    BALL_SPEED_REDUCTION_ON_LOSS,
-    BRICK_COLS,
-    BRICK_ROWS,
-    MAX_LIVES,
-    RANDOM_BALL_START_DIRECTION,
-)
 from .game_models import Ball, Paddle
-from .game_utils import build_bricks
 
 
 def apply_restart_result(

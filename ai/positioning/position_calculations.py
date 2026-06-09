@@ -4,9 +4,6 @@ Module: position_calculations
 Ответственность: чистые функции расчёта без побочных эффектов.
 """
 
-import math
-from typing import Optional
-
 from ..game_state import GameState
 
 # Константы расчёта позиций

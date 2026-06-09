@@ -64,28 +64,6 @@ class LearningSystemMLModelMixin:
         self._save_ml_model()
 
     def predict_success_probability(
-        self, features: Dict[str, float]
-    ) -> Optional[float]:
-        """Предсказывает вероятность успеха для заданных признаков.
-
-        Использует обученную RandomForest модель для оценки вероятности.
-        Вызывается КАЖДЫЙ РАУНД для каждой кандидатской позиции платформы.
-        """
-        model = self.learning_data.get("success_prediction_model")
-        if model is None or not SKLEARN_AVAILABLE:
-            return None
-
-        try:
-            factor_names = ["ball_speed", "paddle_distance", "prediction_confidence"]
-            feature_vec = [features.get(n, 0.0) for n in factor_names]
-            X = np.array([feature_vec])
-            proba = model.predict_proba(X)
-            return float(proba[0][1]) if proba.shape[1] > 1 else None
-        except Exception as e:
-            self.logger.debug(f"[ML] Predict failed: {e}")
-            return None
-
-    def predict_success_probability(
         self, action_plan: Dict[str, Any]
     ) -> float:
         """Предсказывает вероятность успеха для плана действия"""

@@ -2,6 +2,8 @@
 _set_new_target mixin extracted from PaddleMovementAdaptiveMixin.
 """
 
+from typing import Dict, Optional
+
 from .paddle_constants import *
 from .paddle_target_setter_helpers import PaddleTargetSetterHelpersMixin
 
@@ -127,11 +129,35 @@ class PaddleTargetSetterMixin(PaddleTargetSetterHelpersMixin):
                                 )
                                 self.target_tracker.reset_target_position()
                             elif saved_vel_x is not None:
-                                self._logger.debug(
-                                    f"[OSCILLATION FIX][FINAL ZONE] vel_x стабильна "
-                                    f"({saved_vel_x:.1f} -> {current_vel_x:.1f}), "
-                                    f"НЕ сбрасываем цель"
+                                # Force recalc for few bricks even in final zone
+                                bricks_remaining = (
+                                    len(
+                                        self.current_game_state
+                                        .remaining_bricks
+                                    )
+                                    if self.current_game_state
+                                    else 999
                                 )
+                                precision_threshold = getattr(
+                                    self.config,
+                                    "precision_priority_threshold",
+                                    10,
+                                )
+                                if bricks_remaining <= precision_threshold:
+                                    self._logger.debug(
+                                        f"[NEW TARGET][FINAL ZONE] "
+                                        f"Мало блоков ({bricks_remaining}) — "
+                                        f"пересчитываем цель в финальной зоне"
+                                    )
+                                    self.target_tracker.reset_target_position()
+                                else:
+                                    self._logger.debug(
+                                        f"[OSCILLATION FIX][FINAL ZONE] "
+                                        f"vel_x стабильна "
+                                        f"({saved_vel_x:.1f} -> "
+                                        f"{current_vel_x:.1f}), "
+                                        f"НЕ сбрасываем цель"
+                                    )
                         else:
                             self.target_tracker.reset_target_position()
                     elif self.current_game_state:

@@ -277,7 +277,6 @@ class PaddleTargetSetter:
 
     def _apply_target_protection(self, optimal_x: int) -> int:
         """Применяет защиту цели."""
-        self.target_tracker.get_target_source()
         current_target = self.target_tracker.get_target_position()
 
         if current_target is not None:

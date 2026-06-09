@@ -10,7 +10,7 @@ Module: trajectory_prediction
 """
 
 import math
-from typing import List, Optional, Tuple
+from typing import List, Optional
 
 import pygame
 
@@ -265,16 +265,6 @@ class TrajectoryPredictor:
         """Очищает все кэши"""
         self._cache.clear()
 
-    @staticmethod
-    def visualize_trajectory(
-        screen: pygame.Surface,
-        trajectory: List[Point],
-        color: Tuple[int, int, int] = (255, 255, 0),
-    ) -> None:
-        """Визуализирует траекторию на экране (для отладки)"""
-        if len(trajectory) < 2:
-            return
-
     def _adapt_max_points(self, game_state: GameState, max_points: int) -> int:
         """Адаптировать количество точек в зависимости от скорости мяча"""
         ball_speed = math.sqrt(
@@ -300,8 +290,6 @@ class TrajectoryPredictor:
         которая ИГНОРИРУЕТ кирпичи. Ошибка: при отскоке от кирпича предсказанная
         точка падения отличалась от реальной на 85+px → платформа ехала в wrong target.
         """
-        from .ball_simulation import simulate_ball_trajectory
-
         cache_key = TrajectoryCache.create_intersection_key(
             game_state, paddle_y
         )

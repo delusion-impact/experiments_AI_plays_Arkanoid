@@ -5,12 +5,8 @@ Helper mixin for paddle target setter logic.
 import pygame
 
 from .paddle_constants import (
-    DEFAULT_BALL_RADIUS,
-    FINAL_INTERCEPT_DISTANCE_PX,
     MIN_RESET_INTERVAL,
     PROTECTED_SOURCE_MAX_DIFF,
-    TARGET_QUANTUM,
-    TARGET_STABILITY_THRESHOLD,
 )
 
 

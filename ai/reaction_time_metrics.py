@@ -20,8 +20,6 @@
 
 import logging
 
-# Дополнительные функции из этого модуля (для обратной совместимости)
-import time
 from typing import Any
 
 # Реэкспорт из нового модуля для обратной совместимости
@@ -116,23 +114,6 @@ def integrate_with_game_state(
         tracker._paddle_movement_started = False
         tracker._last_target_position = None
         tracker._current_event = None
-
-    # Если мяч входит в зону разделения (в первый раз)
-    elif in_separation_zone and not integrate_with_game_state._last_in_zone:
-        # Сбрасываем состояние для нового события
-        tracker._ball_in_separation_zone = False
-        tracker._ball_entered_zone_time = None
-        tracker._target_position_set = False
-        tracker._paddle_movement_started = False
-        tracker._last_target_position = None
-        tracker._current_event = None
-
-        # Теперь создаём новое событие
-        tracker.on_ball_enter_separation_zone(
-            ball_speed=ball_speed,
-            ball_position=ball_pos,
-            frame_number=frame_number,
-        )
 
     # Обновляем состояние для следующего кадра
     integrate_with_game_state._last_in_zone = in_separation_zone

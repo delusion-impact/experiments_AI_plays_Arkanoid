@@ -4,7 +4,6 @@
 Содержит методы обработки результатов матчей, расчета эффективности и вывода метрик.
 """
 
-import logging
 import time
 
 from .ai_player_protocol import AIPlayerProtocol

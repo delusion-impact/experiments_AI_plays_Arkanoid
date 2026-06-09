@@ -36,8 +36,6 @@ class AsyncTrajectoryPredictor:
         self.executor = concurrent.futures.ThreadPoolExecutor(
             max_workers=max_workers
         )
-        self._loop: Optional[asyncio.AbstractEventLoop] = None
-
         # Кэш расчетов траектории
         self._cache = {}
         self._cache_ttl = 3  # кадры

@@ -4,7 +4,7 @@ Checks mixin for _handle_fixed_target — early-return / guard methods.
 
 from typing import Optional
 
-from .paddle_constants import *
+
 
 
 class PaddleFixedTargetChecksMixin:

@@ -15,6 +15,8 @@ try:
     from .game_utils import resource_path
 except ImportError:
     from game.game_utils import resource_path
+    SCREEN_HEIGHT = 600
+    SCREEN_WIDTH = 800
 
 
 def render_loading_message(

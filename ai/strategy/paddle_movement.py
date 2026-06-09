@@ -17,13 +17,6 @@ from ..config import AIConfig
 from ..game_state import GameState, Point
 
 
-# Временно используем старый рабочий класс PositionOptimizer из obsolete
-# После полного завершения рефакторинга этот импорт будет исправлен
-# Временный класс для обратной совместимости пока не исправят все ссылки
-class PositionOptimizer:
-    pass
-
-
 # Система обучения удалена
 LearningSystem = Any
 from ..ai_player_loop_prevention import AIPlayerLoopPreventionMixin
@@ -63,7 +56,7 @@ class PaddleMovementStrategy(
         screen_height: int,
         paddle_width: int,
         config: AIConfig,
-        position_optimizer: PositionOptimizer,
+        position_optimizer: Any,
         learning_system: LearningSystem,
         zone_handler: ZoneHandler,
         target_tracker: TargetTracker,

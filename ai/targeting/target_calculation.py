@@ -70,14 +70,11 @@ class AIPlayerTargetCalculationMixin(
             user_rules = self.learning_system.apply_user_prompt_rules(
                 current_situation
             )
-            _strategy_weights = (
-                self.learning_system.get_strategy_recommendation(
-                    current_situation
-                )
+            self.learning_system.get_strategy_recommendation(
+                current_situation
             )
         else:
             user_rules = {}
-            _strategy_weights = {}
 
         precision_priority = (
             user_rules.get("precision_priority", False)

@@ -4,7 +4,6 @@ Utils module for AI Arkanoid.
 Все реальные классы находятся в ai.utils.loggers и ai.metrics.reaction_metrics
 """
 
-import json
 import os
 import sys
 

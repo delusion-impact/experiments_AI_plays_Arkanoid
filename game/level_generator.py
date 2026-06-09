@@ -338,8 +338,6 @@ class LevelGenerator:
         return distribution
 
 
-_default_generator: Optional[LevelGenerator] = None
-
 
 def get_level_generator(
     seed: Optional[int] = None,

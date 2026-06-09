@@ -3,10 +3,7 @@ Tests for PerformanceLogger (ai/performance/logging_core_base.py).
 """
 
 import json
-import tempfile
 from unittest.mock import Mock, patch
-
-import pytest
 
 from ai.performance.logging_core_base import PerformanceLogger
 

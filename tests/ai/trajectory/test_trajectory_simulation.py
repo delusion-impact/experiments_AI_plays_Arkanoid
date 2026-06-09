@@ -2,8 +2,8 @@
 Tests for TrajectorySimulator module.
 """
 
-from typing import Any, Optional
-from unittest.mock import MagicMock, patch
+from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 

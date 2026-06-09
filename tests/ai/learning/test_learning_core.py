@@ -2,8 +2,7 @@
 Tests for LearningSystem module.
 """
 
-from typing import Any, Dict, List, Optional
-from unittest.mock import MagicMock, PropertyMock, patch
+
 
 import pytest
 

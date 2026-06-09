@@ -3,7 +3,6 @@ Shared test utilities for game module tests.
 """
 
 import json
-import os
 from typing import Any, Dict
 
 

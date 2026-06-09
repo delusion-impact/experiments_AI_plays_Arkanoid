@@ -2,8 +2,6 @@
 Тесты для модуля game/config/level_settings.py
 """
 
-import json
-import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 

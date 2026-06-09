@@ -177,13 +177,6 @@ class PaddleFixedTargetHandlerMixin(PaddleFixedTargetFinalZoneMixin):
             and ball_vel_y > 0
         )
 
-        paddle_y = self.current_game_state.paddle_position.y
-        _d2p = paddle_y - ball_y if ball_y < paddle_y else 0
-        _time_to_paddle_early = (
-            _d2p / ball_vel_y if ball_vel_y > 0 and _d2p > 0
-            else float("inf")
-        )
-
         current_vel_x = (
             self.current_game_state.ball_velocity.x
             if hasattr(self.current_game_state, "ball_velocity")

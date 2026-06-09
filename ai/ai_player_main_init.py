@@ -130,9 +130,6 @@ class AIPlayerMainInitMixin(AIPlayerProtocol):
         self.last_action_time = time.time()
 
         self._last_calculation_time = 0.0
-        self._calculation_skip_counter = 0
-        self._adaptive_calculation_enabled = True
-        self._trajectory_stability_counter = 0
 
         self.performance_metrics: Dict[str, Any] = {
             "game_session_counter": 1,

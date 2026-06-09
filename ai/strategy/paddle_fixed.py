@@ -75,9 +75,6 @@ class PaddleFixedTargetHandler:
         if self._check_wall_bounce_and_reset():
             return None
 
-        if self._check_brick_bounce_immediate_and_reset(ball_y):
-            return None
-
         target_pos = self._calculate_movement_to_target(
             current_x,
             current_target,
@@ -201,10 +198,6 @@ class PaddleFixedTargetHandler:
             self.target_tracker.update_saved_velocity(current_vel_x)
             return True
 
-        return False
-
-    def _check_brick_bounce_immediate_and_reset(self, ball_y: float) -> bool:
-        """Немедленная проверка отскока от блока."""
         return False
 
     def _calculate_movement_to_target(

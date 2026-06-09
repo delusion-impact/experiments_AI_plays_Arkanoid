@@ -47,12 +47,8 @@ class AIPlayerMovementCorePart1Mixin:
         paddle_speed: int,
         ball_y: float,
         ball_vel_y: float,
-        separation_zone_start: int,
-        paddle_zone_start: int,
         paddle_y: float,
-        ball_lost: bool,
         in_separation_zone: bool,
-        start_time_monitor: Optional[float] = None,
     ) -> Optional[int]:
         """
         Вторая часть применения стратегии движения
@@ -79,7 +75,6 @@ class AIPlayerMovementCorePart1Mixin:
         current_x: int,
         optimal_x: int,
         paddle_speed: int,
-        ball_lost: bool,
         start_time_monitor: Optional[float] = None,
     ) -> int:
         """

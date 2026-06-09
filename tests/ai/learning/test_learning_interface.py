@@ -3,9 +3,6 @@ Tests for the learning interface module (user prompts, strategy recommendations)
 """
 
 from typing import Any, Dict
-from unittest.mock import MagicMock, patch
-
-import pytest
 
 from ai.learning.learning_interface import (
     DEFAULT_PROMPT,

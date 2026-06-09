@@ -90,7 +90,6 @@ class TrajectoryEvaluator:
         paddle_cx: float,
         paddle_width: int,
         ball_speed: int,
-        bricks_count: int = 0,
         vel_x: float = 0.0,
     ) -> float:
         offset_raw = (landing_x - paddle_cx) / (paddle_width / 2)
@@ -234,7 +233,6 @@ class TrajectoryEvaluator:
                     test_x,
                     paddle_width,
                     ball_speed,
-                    bricks_count=bricks_count,
                     vel_x=ball_vel_x,
                 )
                 delta = abs(target_angle - bounce_angle)

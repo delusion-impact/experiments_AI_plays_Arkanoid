@@ -4,7 +4,6 @@ Module: ceiling_bounce_handler
 Ответственность: отбить мяч от потолка в оставшиеся блоки, а не обратно в потолок.
 """
 
-import math
 from typing import Optional
 
 from ..game_state import GameState

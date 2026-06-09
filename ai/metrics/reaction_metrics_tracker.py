@@ -38,19 +38,14 @@ class ReactionTimeTracker:
             fps: Частота кадров в секунду (по умолчанию 60)
         """
         self._fps = fps
-        self._frame_time = 1.0 / fps
 
         # Текущее состояние отслеживания
         self._ball_in_separation_zone: bool = False
         self._ball_entered_zone_time: Optional[float] = (
             None  # Время входа в зону в мс
         )
-        self._ball_entered_zone_frame: int = 0  # Номер кадра при входе в зону
         self._target_position_set: bool = False
         self._paddle_movement_started: bool = False
-        self._last_ball_speed: int = 0
-        self._last_ball_position: tuple = (0, 0)
-        self._last_target_position: Optional[float] = None
 
         # Метрики за игру
         self._metrics = ReactionMetrics()
@@ -81,9 +76,6 @@ class ReactionTimeTracker:
             self._ball_in_separation_zone = True
             # Используем pygame time для более точного измерения времени в игре
             self._ball_entered_zone_time = pygame.time.get_ticks()
-            self._ball_entered_zone_frame = frame_number
-            self._last_ball_speed = ball_speed
-            self._last_ball_position = ball_position
             self._paddle_movement_started = False
 
             # Создаем новое событие
@@ -114,7 +106,6 @@ class ReactionTimeTracker:
         """
         if self._ball_in_separation_zone and not self._target_position_set:
             self._target_position_set = True
-            self._last_target_position = target_x
 
             # Вычисляем расстояние до цели
             distance = abs(target_x - paddle_x)
@@ -236,7 +227,6 @@ class ReactionTimeTracker:
         self._ball_entered_zone_time = None
         self._target_position_set = False
         self._paddle_movement_started = False
-        self._last_target_position = None
 
     def calculate_metrics(self) -> ReactionMetrics:
         events = self._metrics.events

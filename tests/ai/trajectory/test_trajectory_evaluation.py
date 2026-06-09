@@ -2,8 +2,7 @@
 Tests for TrajectoryEvaluator module.
 """
 
-from typing import Any, List
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 

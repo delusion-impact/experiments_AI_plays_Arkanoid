@@ -11,11 +11,9 @@ from ai.ai_player import AIPlayer
 
 from . import game_state
 from .game_config import (
-    BALL_SIZE,
     BALL_SPEED_DEFAULT,
     BALL_SPEED_MAX,
     BALL_SPEED_MIN,
-    BALL_SPEED_REDUCTION_ON_LOSS,
     BRICK_COLS,
     BRICK_ROWS,
     MAX_LIVES,

@@ -2,8 +2,6 @@
 Тесты для модуля ai/trajectory/ball_simulation.py
 """
 
-import math
-
 from ai.game_state import GameState, Point
 from ai.trajectory.ball_simulation import (
     _handle_paddle_collision,

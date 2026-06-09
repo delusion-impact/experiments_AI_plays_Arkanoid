@@ -399,7 +399,6 @@ class TargetSelector:
         if len(bricks) <= 3:
             bottom_brick = min(bricks, key=lambda b: getattr(b, "y", 0))
 
-            game_state.ball_position.y if game_state else 0
             vel_x = (
                 game_state.ball_velocity.x
                 if (game_state and hasattr(game_state, "ball_velocity"))

@@ -198,7 +198,7 @@ def _find_best_position_by_simulation(
         if dy <= 0:
             continue
 
-        target_angle = math.atan2(dx, dy)
+        target_angle = math.atan2(dx, abs(dy))
         max_angle = math.atan2(paddle_half_width, ANGLE_CALCULATION_DISTANCE)
         normalized_angle = max(-max_angle, min(max_angle, target_angle))
         required_offset = normalized_angle / max_angle if max_angle > 0 else 0

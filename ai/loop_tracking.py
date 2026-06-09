@@ -2,8 +2,6 @@
 Модуль базового трекинга для системы предотвращения зацикливания.
 """
 
-from typing import Any
-
 from .ai_player_protocol import AIPlayerProtocol
 from .loop_prevention_constants import LOOP_POSITION_HISTORY_SIZE
 from .loop_prevention_constants import LOOP_TRAJECTORY_HISTORY_SIZE

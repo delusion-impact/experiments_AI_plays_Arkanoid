@@ -9,8 +9,6 @@ import os
 import time
 from typing import Any, Dict, List, Optional
 
-from ..platform_utils import _extract_bundled_ai_files
-
 from .loggers_async import AsyncLogger
 from .loggers_storage import PerformanceLoggerStorageMixin
 

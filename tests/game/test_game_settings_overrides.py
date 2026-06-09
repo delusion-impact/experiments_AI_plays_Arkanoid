@@ -1,5 +1,3 @@
-import os
-
 from game.settings import SettingsManager
 
 from .conftest import create_minimal_settings

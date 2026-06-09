@@ -2,8 +2,8 @@
 Tests for TrajectoryCache module.
 """
 
-from typing import Any, Dict, List, Optional
-from unittest.mock import MagicMock, patch
+from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 

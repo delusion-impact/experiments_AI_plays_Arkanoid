@@ -57,9 +57,6 @@ def draw_targeting_vectors(
     bricks: List[Any],
     target_brick: Optional[Any] = None,
     target_bounce_angle: Optional[float] = None,
-    paddle_width: int = 120,
-    ball_speed: int = 5,
-    bricks_count: int = 0,
 ) -> None:
     if pygame is None or screen is None:
         return
