@@ -8,7 +8,7 @@
 
 import random
 import time
-from typing import List, Optional
+from typing import Any, List, Optional
 
 import pygame  # type: ignore[reportMissingImports]
 
@@ -33,17 +33,42 @@ class LevelGenerator:
     постоянного расстояния от самого низкого кирпича до платформы.
     """
 
-    def __init__(self, seed: Optional[int] = None) -> None:
+    def __init__(
+        self,
+        seed: Optional[int] = None,
+        difficulty: int = 1,
+    ) -> None:
         """
         Инициализирует генератор уровней.
 
         Args:
             seed: Seed для генератора случайных чисел.
                   Если None, используется значение из конфигурации.
+            difficulty: Сложность уровня (1-10).
         """
         if seed is None:
             seed = int(time.time() * 1000)
         self._rng = random.Random(seed)
+        self._difficulty = max(1, min(10, difficulty))
+
+    def _select_weighted_pattern(self) -> int:
+        """
+        Выбирает паттерн генерации с весами, зависящими от сложности.
+
+        Returns:
+            Индекс паттерна (0-4).
+        """
+        if self._difficulty <= 3:
+            # Низкая сложность: больше grid/rows
+            weights = [40, 35, 10, 10, 5]
+        elif self._difficulty <= 7:
+            # Средняя сложность: смешанные
+            weights = [20, 20, 20, 20, 20]
+        else:
+            # Высокая сложность: больше diagonal/scattered
+            weights = [5, 10, 15, 35, 35]
+
+        return self._rng.choices(range(5), weights=weights)[0]
 
     def generate_level(
         self,
@@ -55,7 +80,7 @@ class LevelGenerator:
 
         Args:
             target_brick_count: Желаемое количество кирпичей.
-                               Если None, выбирается случайно в диапазоне.
+                                Если None, выбирается случайно в диапазоне.
             min_distance_to_paddle: Минимальное расстояние от низа самого
                                     низкого кирпича до платформы.
 
@@ -66,8 +91,10 @@ class LevelGenerator:
             return self._generate_default_grid()
 
         if target_brick_count is None:
+            scale = max(5, self._difficulty * 4)
             target_brick_count = self._rng.randint(
-                MIN_BRICKS_PER_LEVEL, MAX_BRICKS_PER_LEVEL
+                MIN_BRICKS_PER_LEVEL,
+                min(MAX_BRICKS_PER_LEVEL, MIN_BRICKS_PER_LEVEL + scale),
             )
 
         target_brick_count = max(
@@ -75,7 +102,7 @@ class LevelGenerator:
             min(target_brick_count, MAX_BRICKS_PER_LEVEL),
         )
 
-        pattern = self._rng.randint(0, 4)
+        pattern = self._select_weighted_pattern()
 
         if pattern == 0:
             return self._generate_grid_pattern(
@@ -314,34 +341,27 @@ class LevelGenerator:
 _default_generator: Optional[LevelGenerator] = None
 
 
-def get_level_generator(seed: Optional[int] = None) -> LevelGenerator:
+def get_level_generator(
+    seed: Optional[int] = None,
+    difficulty: int = 1,
+) -> LevelGenerator:
     """
     Получает экземпляр генератора уровней (всегда создается новый экземпляр).
 
     Args:
         seed: Seed для генератора случайных чисел.
+        difficulty: Сложность уровня (1-10).
 
     Returns:
         Экземпляр LevelGenerator.
     """
-    return LevelGenerator(seed)
-
-
-def _load_settings_max_blocks() -> int:
-    """Загружает max_blocks из settings.json."""
-    try:
-        from .config.game_settings import SettingsManager
-
-        manager = SettingsManager(lazy_load=True)
-        return manager.get_max_blocks()
-    except Exception:
-        # Settings load failed — fallback to default
-        return MAX_BRICKS_PER_LEVEL
+    return LevelGenerator(seed=seed, difficulty=difficulty)
 
 
 def generate_new_level(
     target_brick_count: Optional[int] = None,
     min_distance_to_paddle: int = 325,
+    level_settings: Any = None,
 ) -> List[pygame.Rect]:
     """
     Генерирует новый уровень.
@@ -351,15 +371,26 @@ def generate_new_level(
     Args:
         target_brick_count: Желаемое количество кирпичей.
         min_distance_to_paddle: Минимальное расстояние до платформы.
+        level_settings: LevelSettingsManager для получения параметров.
 
     Returns:
         Список кирпичей (pygame.Rect).
     """
-    generator = get_level_generator()
+    seed = None
+    difficulty = 1
+    if level_settings is not None:
+        if target_brick_count is None:
+            target_brick_count = level_settings.get_brick_count()
+        if min_distance_to_paddle is None or min_distance_to_paddle == 325:
+            min_distance_to_paddle = level_settings.get_min_distance_to_paddle()
+        ls_seed = level_settings.get_level_seed()
+        seed = ls_seed if ls_seed != 0 else None
+        difficulty = level_settings.get_difficulty()
+
+    generator = get_level_generator(seed=seed, difficulty=difficulty)
     if target_brick_count is None:
-        max_blocks = _load_settings_max_blocks()
         target_brick_count = generator._rng.randint(
-            MIN_BRICKS_PER_LEVEL, max_blocks
+            MIN_BRICKS_PER_LEVEL, MAX_BRICKS_PER_LEVEL
         )
     return generator.generate_level(target_brick_count, min_distance_to_paddle)
 

@@ -53,12 +53,19 @@ def create_new_game_objects(
         except ImportError:
             ENABLE_LEVEL_GENERATION = False
 
+    level_settings = getattr(settings_manager, 'level_settings', None)
     if (
         is_victory
         and ENABLE_LEVEL_GENERATION
         and generate_new_level is not None
     ):
-        new_bricks = generate_new_level()
+        if level_settings is not None:
+            new_bricks = generate_new_level(
+                target_brick_count=level_settings.get_brick_count(),
+                min_distance_to_paddle=level_settings.get_min_distance_to_paddle(),
+            )
+        else:
+            new_bricks = generate_new_level()
         print(f"[LEVEL GEN] {len(new_bricks)}")
     else:
         new_bricks = build_bricks()

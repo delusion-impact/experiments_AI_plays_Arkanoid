@@ -8,6 +8,7 @@
 import logging
 import sys
 
+from .level_settings import LevelSettingsManager
 from .settings_constants import SettingsConstants
 from .settings_io import (
     FileSystemInterface,
@@ -45,6 +46,7 @@ if logger.level == logging.NOTSET:
         logger.setLevel(logging.DEBUG)
 
 __all__ = [
+    "LevelSettingsManager",
     "SettingsConstants",
     "SettingsManager",
     "SettingsValidator",

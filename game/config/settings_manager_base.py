@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from .level_settings import LevelSettingsManager
 from .settings_constants import SettingsConstants
 from .settings_io import FileSystemInterface, RealFileSystem, get_settings_file_path
 
@@ -40,6 +41,7 @@ class SettingsManagerBase:
             "ai_console_log_enabled": False,
         }
 
+        self.level_settings = LevelSettingsManager()
         self._loaded = not lazy_load
         self._dirty = False
 
