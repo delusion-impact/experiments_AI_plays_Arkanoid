@@ -77,6 +77,7 @@ if __name__ == "__main__":
 import time
 
 from game.freeze_monitor import FreezeMonitor
+from ai.utils.loggers_async import AsyncLogger, get_async_logging_setup
 from game.game_loop_ai import (
     initialize_ai_before_game_loop,
 )
@@ -202,6 +203,23 @@ def _initialize_game_environment(
     logger.info(
         "[FREEZE_MONITOR] Мониторинг зависаний инициализирован"
     )
+
+    # ============================================
+    # P0.5.1 FIX: Подключение асинхронного логирования
+    # Устраняет блокировку game loop синхронным файловым хендлером
+    # ============================================
+    try:
+        from ai.utils.loggers_async import AsyncLogger, get_async_logging_setup
+
+        async_logger = get_async_logging_setup()
+        async_queue_handler = logging.handlers.QueueHandler(async_logger.log_queue)
+
+        logger.addHandler(async_queue_handler)
+        logger.info("[ASYNC LOGGING] Асинхронное логирование подключено")
+    except Exception as e:
+        logger.warning(
+            f"[ASYNC LOGGING] Не удалось подключить асинхронное логирование: {e}"
+        )
 
     return (
         screen,
