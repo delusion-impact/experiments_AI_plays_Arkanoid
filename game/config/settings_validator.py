@@ -27,28 +27,6 @@ class SettingsValidator:
     ]
 
     @staticmethod
-    def validate_ball_speed(speed: Any) -> int:
-        if not isinstance(speed, (int, float)):
-            logger.warning(
-                f"Некорректный тип скорости: {type(speed)}, "
-                f"используется значение по умолчанию"
-            )
-            return SettingsConstants.DEFAULT_BALL_SPEED
-
-        speed_int = int(speed)
-        if not (
-            SettingsConstants.MIN_BALL_SPEED <= speed_int <= SettingsConstants.MAX_BALL_SPEED
-        ):
-            logger.warning(
-                f"Скорость {speed_int} вне допустимого диапазона "
-                f"[{SettingsConstants.MIN_BALL_SPEED}, {SettingsConstants.MAX_BALL_SPEED}], "
-                f"используется значение по умолчанию"
-            )
-            return SettingsConstants.DEFAULT_BALL_SPEED
-
-        return speed_int
-
-    @staticmethod
     def validate_max_blocks(value: Any) -> int:
         if not isinstance(value, (int, float)):
             logger.warning(
@@ -84,9 +62,6 @@ class SettingsValidator:
 
         validated: Dict[str, Any] = {
             "version": int(settings["version"]),
-            "ball_speed": SettingsValidator.validate_ball_speed(
-                settings["ball_speed"]
-            ),
             "delete_ai_logs_on_start": bool(
                 settings["delete_ai_logs_on_start"]
             ),

@@ -45,6 +45,81 @@ def _init_retarget_state(ai_player: AIPlayer) -> None:
         }
 
 
+def _run_loop_prevention(ai_player: AIPlayer, logger: Any) -> None:
+    """Запускает детекторы антизацикливания AI-игрока."""
+    detector = getattr(ai_player, "_change_strategy_if_looping", None)
+    if detector is None:
+        return
+    try:
+        detector()
+    except Exception as error:  # noqa: BLE001
+        logger.debug(
+            f"[LOOP PREVENTION] Ошибка детектора зацикливания: {error}"
+        )
+
+
+def _track_loop_history(
+    ai_player: AIPlayer, movement: int, current_x: int, target_x: float
+) -> None:
+    """Передаёт текущий кадр в историю детекторов антизацикливания."""
+    tracker = getattr(ai_player, "_update_loop_tracking", None)
+    if tracker is None:
+        return
+    try:
+        tracker(int(movement), int(current_x), int(target_x))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _apply_loop_exit_target(ai_player: AIPlayer, target_x: int) -> int:
+    """Подменяет цель аварийным выходом из зацикливания, если он активен."""
+    loop = getattr(ai_player, "loop_prevention_system", None)
+    if not isinstance(loop, dict):
+        return target_x
+
+    if (
+        loop.get("emergency_loop_exit")
+        and loop.get("emergency_target_position") is not None
+    ):
+        return int(loop["emergency_target_position"])
+
+    offset = loop.get("loop_exit_offset", 0)
+    if offset and loop.get("loop_exit_cooldown", 0) > 0:
+        return int(target_x + offset)
+
+    return target_x
+
+
+def _tick_emergency_exit(ai_player: AIPlayer, paddle: Paddle) -> None:
+    """Отсчитывает удержание аварийного выхода и снимает его по завершении."""
+    loop = getattr(ai_player, "loop_prevention_system", None)
+    if not isinstance(loop, dict) or not loop.get("emergency_loop_exit"):
+        return
+
+    target = loop.get("emergency_target_position")
+    if target is None:
+        loop["emergency_loop_exit"] = False
+        return
+
+    if abs(paddle.rect.centerx - int(target)) > 3:
+        return
+
+    hold = int(loop.get("emergency_hold_frames", 120)) - 1
+    loop["emergency_hold_frames"] = hold
+
+    ball_passed = False
+    game_state = getattr(ai_player, "current_game_state", None)
+    if game_state is not None:
+        ball_passed = game_state.ball_position.y > game_state.paddle_position.y
+
+    if hold <= 0 or ball_passed:
+        loop["emergency_loop_exit"] = False
+        loop["emergency_target_position"] = None
+        exit_count = int(loop.get("emergency_exit_count", 0)) + 1
+        loop["emergency_exit_count"] = exit_count
+        loop["emergency_hold_frames"] = min(120 + exit_count * 60, 300)
+
+
 def update_ai_paddle_movement(
     ai_player: AIPlayer,
     ball: Ball,
@@ -81,6 +156,10 @@ def update_ai_paddle_movement(
     dynamic_multiplier = 200.0
     paddle_speed_multiplier = ai_player.get_optimal_paddle_speed_multiplier()
     base_speed = int(ball_speed * dynamic_multiplier * paddle_speed_multiplier)
+
+    # ✅ АНТИ-ЛУП: детекторы зацикливания работают каждый кадр,
+    # а не только в ветке движения ракетки.
+    _run_loop_prevention(ai_player, logger)
 
     # Z2: предсказание точки падения + прицеливание в блоки
     # Платформа двигается ТОЛЬКО когда мяч (а) выше платформы и (б) движется вниз
@@ -175,6 +254,11 @@ def update_ai_paddle_movement(
             ):
                 new_target = rs["last_target_x"]
 
+        # ✅ АНТИ-ЛУП: аварийный выход/смещение перекрывают оптимизированную цель,
+        # иначе мяч бесконечно бьётся в потолок и не долетает до блоков.
+        new_target = _apply_loop_exit_target(ai_player, int(new_target))
+        new_target = int(max(half, min(SCREEN_WIDTH - half, new_target)))
+
         rs["last_target_x"] = new_target
         rs["last_target_frame"] = frame_counter
 
@@ -190,11 +274,17 @@ def update_ai_paddle_movement(
         diff = new_target - current_x
 
         if abs(diff) <= 2:
+            _track_loop_history(ai_player, 0, current_x, new_target)
+            _tick_emergency_exit(ai_player, paddle)
             return 0, 0
         movement = 1 if diff > 0 else -1
         adjusted_speed = min(base_speed, abs(diff))
+        _track_loop_history(ai_player, movement, current_x, new_target)
+        _tick_emergency_exit(ai_player, paddle)
         return int(movement), int(adjusted_speed)
 
+    # Ракетка стоит — всё равно ведём историю для детекторов зацикливания.
+    _track_loop_history(ai_player, 0, paddle.rect.centerx, paddle.rect.centerx)
     return 0, int(base_speed)
 
 

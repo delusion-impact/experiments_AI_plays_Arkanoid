@@ -58,6 +58,10 @@ def update_ball_physics(
     # Сохраняем frame_counter для Ball.update() (корректный last_bounce_frame)
     ball._current_frame = frame_counter
 
+    # Сбрасываем per-frame метку потолочного отскока до обновления мяча
+    if training_mode and ai_player is not None:
+        ai_player.empty_bounce_tracker["ceiling_bounce_this_frame"] = False
+
     # Просто перемещаем мяч - никакой телепортации! [FIX2026: unique marker c7f3a9]
     try:
         ball.update()
@@ -157,10 +161,14 @@ def update_ball_physics(
             if not getattr(sys, "frozen", False):
                 print(f"[ERROR] Ошибка в log_ball_paddle_positions: {e}")
 
-    # Отскок от потолка (для empty_bounce_tracker)
+    # Отскок от потолка (для empty_bounce_tracker).
+    # Счётчик НАКАПЛИВАЕТСЯ до попадания в блок/сброса уровня — иначе детектор
+    # потолочного зацикливания (порог >= 2) не может сработать.
     if ball_was_at_top and ball.vel_y > 0:
         if training_mode and ai_player is not None:
-            ai_player.empty_bounce_tracker["ceiling_bounces"] += 1
+            tracker = ai_player.empty_bounce_tracker
+            tracker["ceiling_bounces"] = tracker.get("ceiling_bounces", 0) + 1
+            tracker["ceiling_bounce_this_frame"] = True
 
     # 🔍 СОСТОЯНИЕ МЯЧА: каждые 30 кадров логируем реальную позицию и скорость
     if training_mode and frame_counter % 30 == 0 and ai_player is not None:

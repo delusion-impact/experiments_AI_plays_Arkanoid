@@ -9,10 +9,7 @@ import time
 from .ai_player_protocol import AIPlayerProtocol
 from .metrics.metric_b import GameStats, LevelSettings, MetricBCalculator
 
-try:
-    from game.game_config import BALL_SPEED_MAX, BRICK_COLS, BRICK_ROWS
-except ImportError:
-    BALL_SPEED_MAX = 30
+from game.game_config import BALL_SPEED_MAX, BRICK_COLS, BRICK_ROWS
 
 
 class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
@@ -107,12 +104,12 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                 "paddle_speed_multiplier": current_paddle_mult,
             }
 
-        # Скорость мяча: победа = +1 (до 30)
-        # Уменьшение происходит ТОЛЬКО при потере мяча (-1 за жизнь, макс -3 за раунд)
+        # Скорость мяча: победа = +1 (до BALL_SPEED_MAX)
+        # Уменьшение происходит ТОЛЬКО при потере мяча
+        # (-1 за жизнь, макс -3 за раунд)
         if success:
-            MAX_BALL_SPEED = 30
             self.training_parameters["ball_speed"] = min(
-                MAX_BALL_SPEED, current_ball_speed + 1
+                BALL_SPEED_MAX, current_ball_speed + 1
             )
 
         # Для скорости платформы оставляем прежнюю логику
@@ -201,7 +198,9 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
         self._logger.info(
             f"\nСредние значения за последние {len(self.training_parameters['match_history'])} матчей:"
         )
-        self._logger.info(f"   Скорость мяча: {min(avg_ball_speed, 30):.1f}")
+        self._logger.info(
+            f"   Скорость мяча: {min(avg_ball_speed, BALL_SPEED_MAX):.1f}"
+        )
         self._logger.info(
             f"   Множитель скорости платформы: {avg_paddle_mult:.2f}"
         )

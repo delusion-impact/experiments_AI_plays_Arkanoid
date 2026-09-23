@@ -154,7 +154,7 @@ def _handle_ball_loss_outcome(
         ball.reset(paddle.rect)
         ball.vel_y = 0
         return (
-            False, None, None, None, None, None, lives_left, False,
+            False, None, None, None, None, lives_left, False, None,
             None, None, None,
         )
 

@@ -10,7 +10,6 @@ def create_minimal_settings(tmp_path: Any) -> str:
     """Creates a minimal settings.json with all required keys."""
     settings: Dict[str, Any] = {
         "version": 1,
-        "ball_speed": 5,
         "delete_ai_logs_on_start": False,
         "music_on_start": False,
         "loop_detection_enabled": True,

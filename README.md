@@ -169,21 +169,24 @@ pytest tests/ -v --tb=short
 
 Основные настройки в `game/settings.py`:
 - Размеры экрана и ракетки
-- Скорость мяча
 - Параметры AI
 - Настройки обучения
+
+Скорость мяча хранится только в `game/game_config.py`:
+- `BALL_SPEED_DEFAULT` — стартовая скорость
+- `BALL_SPEED_MIN` / `BALL_SPEED_MAX` — границы; `BALL_SPEED_MAX` также потолок разгона AI
 
 Приоритет источников настроек (введён поведение):
 
 - 1) Системные переменные окружения / CLI (высший приоритет)
-  - Переменные окружения: `GAME_BALL_SPEED`, `GAME_DELETE_AI_LOGS_ON_START`, `GAME_MUSIC_ON_START`, `GAME_SETTINGS_VERSION`
+  - Переменные окружения: `GAME_DELETE_AI_LOGS_ON_START`, `GAME_MUSIC_ON_START`, `GAME_SETTINGS_VERSION`
   - CLI: рекомендуется парсить аргументы и передавать в `SettingsManager(cli_args=...)`
 - 2) `game/settings.json` (постоянный файл настроек)
 - 3) Кодовые дефолты в `game/game_config.py` / `SettingsConstants` (используются при отсутствии файлов/переменных)
 
 Пример использования переменной окружения (PowerShell):
 ```powershell
-.venv\Scripts\python.exe -c "import os; os.environ['GAME_BALL_SPEED']='9'; from game.config.game_settings import SettingsManager; print(SettingsManager(lazy_load=True).settings)"
+.venv\Scripts\python.exe -c "import os; os.environ['GAME_MUSIC_ON_START']='1'; from game.config.game_settings import SettingsManager; print(SettingsManager(lazy_load=True).settings)"
 ```
 
 Пример передачи CLI-аргументов в коде (рекомендуется):
@@ -192,11 +195,11 @@ from argparse import ArgumentParser
 from game.config.game_settings import SettingsManager
 
 parser = ArgumentParser()
-parser.add_argument('--ball-speed', type=int)
+parser.add_argument('--music-on-start', action='store_true')
 args = parser.parse_args()
 cli_overrides = {}
-if args.ball_speed is not None:
-    cli_overrides['ball_speed'] = args.ball_speed
+if args.music_on_start:
+    cli_overrides['music_on_start'] = True
 settings_manager = SettingsManager(cli_args=cli_overrides)
 ```
 
@@ -241,6 +244,30 @@ settings_manager = SettingsManager(cli_args=cli_overrides)
 Максимальное значение `100` достижимо только при идеальной игре: все кирпичи разбиты, ни одного потерянного мяча, уровень пройден за минимально возможное время при максимальной скорости мяча.
 
 ## 🛠️ Последние изменения
+
+### v2.3.163 (2026-09-23) — Анти-луп снова работает в реальном цикле
+
+- **Анти-луп подключён к `update_ai_paddle_movement`** ([`game/game_loop_ai.py`](game/game_loop_ai.py)): `_run_loop_prevention()` вызывает `_change_strategy_if_looping()` каждый кадр (раньше цепочка была мёртвой), `_apply_loop_exit_target()` подменяет цель на `emergency_target_position`/`loop_exit_offset`, `_track_loop_history()` кормит истории детекторов, `_tick_emergency_exit()` отсчитывает hold и снимает флаг.
+- **Починено накопление `ceiling_bounces`** — счётчик больше не обнуляется каждый кадр ([`game_loop_physics_ball.py`](game/game_loop_physics_ball.py), [`game_loop_physics_bricks.py`](game/game_loop_physics_bricks.py)); сбрасывается только при попадании в блок. `_check_ceiling_bounces` (порог 2) и `_check_y_position_loop` (порог 1) снова могут сработать.
+- **Emergency в ветках fixed/new target** уже был реализован: `_handle_fixed_target` → `_check_emergency_exit_active`, `_set_new_target` → проверка emergency.
+- **Проверки:** `tests/ai` — 449 passed; `tests/game` — 91 passed (1 известный несвязанный failure: `test_ball_config`, `BALL_SPEED_DEFAULT==100` vs 30).
+
+### v2.3.162 (2026-09-23) — Фикс путей AI, HUD и статическая типизация
+
+**Исправления:**
+- **Путь модели и аналитики AI** — дублированные `get_ai_directory()` в `ai/learning/learning_core.py`, `ai/utils/loggers_async.py` и `ai/performance/logging_core_utils.py` вычисляли корень проекта на уровень глубже и возвращали `ai/ai/...`. Из-за этого модель сохранялась в `ai/ai/models/ai_model.json` (ошибка `[Errno 22] Invalid argument`), а `ai/models/ai_model.json` не обновлялся. Теперь все реализации делегируют в единую `ai/platform_utils.get_ai_directory`.
+- **Блокировка основного цикла** — устранён критический риск при синхронном логировании.
+- **Траектория и движение платформы** — исправлены краевые случаи оценки траектории, подавлено колебание перенацеливания.
+
+**Изменения:**
+- **HUD игры** — строка статуса теперь `games | best | intercept | balls left | speed` (английские подписи вместо `жизни`/`скорость`): [`game/game_rendering.py`](game/game_rendering.py).
+- **Строгая типизация** — включены pyright/mypy (strict), исправлены ошибки типов.
+- **Кэш траекторий по хэшу состояния** — `TrajectoryCache.create_state_hash()` (blake2b от мяча, платформы и полной раскладки блоков) входит в ключи `trajectory`/`intersection`/`after_bounce`; разная раскладка при равном числе блоков больше не даёт устаревший кэш.
+- **NumPy-векторизация** — новый `ai/trajectory/brick_utils.py` (`BrickSimulation`): границы блоков в NumPy-массивах, векторная проверка попадания и маска «живых» блоков вместо копирования списка и `list.remove()`; применено в `ball_simulation.py` и `trajectory_simulation_functions.py`.
+- **Единый источник скорости мяча** — `BALL_SPEED_DEFAULT/MIN/MAX` только в `game/game_config.py`; удалён `ball_speed` из `game/settings.json` и весь plumbing (`get/set_ball_speed`, `validate_ball_speed`, env `GAME_BALL_SPEED`, CLI-ключ), убраны устаревшие хардкоды лимита 30 в AI (потолок разгона — `BALL_SPEED_MAX`), вызывающие переведены на `BALL_SPEED_DEFAULT`, тесты и README обновлены.
+- **Генерация уровней** — интеграция `LevelSettingsManager` и генерация по уровню сложности.
+- **Физика отскока** — переход с зонной модели на угловую.
+- **Рефакторинг** — удалён мёртвый код, `settings_manager` пробрасывается в генератор уровней.
 
 ### v1.9.0 (2026-06-07) — Векторная визуализация и фикс статистики
 
@@ -332,6 +359,10 @@ settings_manager = SettingsManager(cli_args=cli_overrides)
 
 ![Основное окно](.resources/window.png)
 
+Игра на скорости 200
+
+![Основное окно](.resources/window_game_speed%20_200.gif)
+
 ### Рабочие моменты
 
 ![win_lol_0](.resources/win_lol_0.png)
@@ -339,6 +370,7 @@ settings_manager = SettingsManager(cli_args=cli_overrides)
 ![win_lol_2](.resources/win_lol_2.png)
 ![win_lol_3](.resources/win_lol_3.png)
 ![win_lol_4](.resources/win_lol_4.png)
+![win_lol_5](.resources/win_lol_5.png)
 
 ## 🎮 Управление
 

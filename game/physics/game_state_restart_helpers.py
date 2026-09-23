@@ -10,12 +10,14 @@ from typing import Any, Tuple
 
 try:
     from ..game_config import (
+        BALL_SPEED_DEFAULT,
         RANDOM_BALL_START_DIRECTION,
     )
     from ..game_models import Ball, Paddle
     from ..game_utils import build_bricks, set_random_ball_angle
 except ImportError:
     from game.game_config import (
+        BALL_SPEED_DEFAULT,
         RANDOM_BALL_START_DIRECTION,
     )
     from game.game_models import Ball, Paddle
@@ -29,7 +31,7 @@ def create_new_game_objects(
     new_paddle = Paddle()
     new_ball = Ball()
 
-    target_speed = settings_manager.get_ball_speed()
+    target_speed = BALL_SPEED_DEFAULT
     new_ball.set_speed(target_speed)
 
     new_ball.reset(new_paddle.rect)

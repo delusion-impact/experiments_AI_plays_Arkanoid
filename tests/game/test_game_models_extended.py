@@ -8,6 +8,7 @@ import pygame
 
 from game.game_config import (
     BALL_SIZE,
+    BALL_SPEED_MAX,
     PADDLE_WIDTH,
     SCREEN_WIDTH,
 )
@@ -135,7 +136,7 @@ class TestBallExtended:
         ball = Ball()
         original_speed = ball.current_speed
 
-        ball.set_speed(40)
+        ball.set_speed(BALL_SPEED_MAX + 10)
 
         # Скорость не должна измениться
         assert ball.current_speed == original_speed
@@ -148,17 +149,17 @@ class TestBallExtended:
         ball.set_speed(8, mock_settings)
 
         assert ball.current_speed == 8
-        # settings_manager.set_ball_speed() НЕ вызывается — файл настроек только для чтения
+        # settings_manager не используется для записи — источник истины game_config.py
 
     def test_increase_speed_max(self):
         """Тест увеличения скорости до максимума."""
         ball = Ball()
-        ball.set_speed(30)  # Максимальная скорость
+        ball.set_speed(BALL_SPEED_MAX)  # Максимальная скорость
 
         ball.increase_speed()
 
         # Скорость не должна превысить максимум
-        assert ball.current_speed == 30
+        assert ball.current_speed == BALL_SPEED_MAX
 
     def test_decrease_speed_min(self):
         """Тест уменьшения скорости до минимума."""

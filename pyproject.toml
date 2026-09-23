@@ -1,6 +1,6 @@
 [project]
 name = "arkanoid-game"
-version = "2.3.161"
+version = "2.3.162"
 description = "Игра Арканоид"
 authors = [{name = "Developer", email = "dadbarn@gmail.com"}]
 readme = "README.md"

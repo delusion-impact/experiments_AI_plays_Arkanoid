@@ -7,6 +7,7 @@ import pygame
 from game.game_config import (
     BALL_SIZE,
     BALL_SPEED_DEFAULT,
+    BALL_SPEED_MAX,
     PADDLE_HEIGHT,
     PADDLE_WIDTH,
     SCREEN_WIDTH,
@@ -103,8 +104,8 @@ class TestBall:
         assert ball.current_speed != 0  # Должна остаться предыдущая
 
         # Слишком большая скорость
-        ball.set_speed(40)
-        assert ball.current_speed <= 30  # Максимум 30
+        ball.set_speed(BALL_SPEED_MAX + 10)
+        assert ball.current_speed <= BALL_SPEED_MAX
 
     def test_ball_increase_speed(self):
         """Тест увеличения скорости мяча."""

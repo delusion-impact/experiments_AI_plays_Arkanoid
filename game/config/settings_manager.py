@@ -8,27 +8,6 @@ from .settings_manager_io import SettingsManagerIO
 class SettingsManager(SettingsManagerBase, SettingsManagerIO):
     """Менеджер настроек игры с валидацией, версионированием и lazy load."""
 
-    def get_ball_speed(self) -> int:
-        speed = self._settings.get(
-            "ball_speed", SettingsConstants.DEFAULT_BALL_SPEED
-        )
-        return self._validator.validate_ball_speed(speed)
-
-    def set_ball_speed(self, speed: int) -> None:
-        if not self._loaded:
-            self.load_settings()
-
-        if not SettingsConstants.validate_ball_speed_range(speed):
-            raise ValueError(
-                f"Скорость мяча должна быть от 1 до "
-                f"{SettingsConstants.get_max_ball_speed()}, "
-                f"получено {speed}"
-            )
-
-        self._settings["ball_speed"] = speed
-        self._dirty = True
-        self.save_settings()
-
     def get_max_blocks(self) -> int:
         if not self._loaded:
             self.load_settings()

@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 try:
     from .game_config import (
+        BALL_SPEED_DEFAULT,
         BRICK_COLS,
         BRICK_ROWS,
         MAX_LIVES,
@@ -35,6 +36,7 @@ try:
     from .settings import SettingsManager
 except ImportError:
     from game.game_config import (
+        BALL_SPEED_DEFAULT,
         BRICK_COLS,
         BRICK_ROWS,
         MAX_LIVES,
@@ -86,7 +88,7 @@ def initialize_game_objects(
 ) -> Tuple[Paddle, Ball, list, int]:
     paddle = Paddle()
     ball = Ball()
-    ball_speed = settings_manager.get_ball_speed()
+    ball_speed = BALL_SPEED_DEFAULT
     ball.set_speed(ball_speed)
     ball.reset(paddle.rect)
     ball.vel_y = 0
@@ -152,7 +154,7 @@ def setup_ai_player_for_training(
 
     ai_player.activate()
 
-    ball_speed = settings_manager.get_ball_speed()
+    ball_speed = BALL_SPEED_DEFAULT
     ball.set_speed(ball_speed)
 
     if hasattr(ai_player, "performance_metrics"):

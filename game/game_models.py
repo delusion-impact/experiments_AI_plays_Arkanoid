@@ -198,7 +198,7 @@ class Ball:
             )
 
             # ⛔ НИКОГДА не перезаписываем файл настроек из этой функции!
-            # settings_manager.set_ball_speed(speed) — УДАЛЕНО
+            # Скорость живёт в game_config.py — settings.json её не хранит
 
     def increase_speed(
         self, settings_manager: Optional[SettingsManager] = None

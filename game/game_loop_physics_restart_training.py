@@ -178,15 +178,14 @@ def handle_game_restart_training(
     }
 
     # Определяем скорость и количество кирпичей для следующего раунда (для [GAME RESTART])
+    _default_speed = BALL_SPEED_DEFAULT
     if ai_player and hasattr(ai_player, "performance_metrics"):
         _next_speed = ai_player.performance_metrics.get(
             "current_ball_speed",
-            settings_manager.get_ball_speed() if settings_manager else 0,
+            _default_speed,
         )
     else:
-        _next_speed = (
-            settings_manager.get_ball_speed() if settings_manager else 0
-        )
+        _next_speed = _default_speed
     _next_bricks = len(bricks)
     threading.Thread(
         target=_run_restart_ai_processing,
@@ -216,7 +215,7 @@ def handle_game_restart_training(
             "current_ball_speed", BALL_SPEED_DEFAULT
         )
     else:
-        target_speed = settings_manager.get_ball_speed()
+        target_speed = BALL_SPEED_DEFAULT
     target_speed = max(BALL_SPEED_MIN, min(BALL_SPEED_MAX, int(target_speed)))
 
     new_ball.set_speed(target_speed)

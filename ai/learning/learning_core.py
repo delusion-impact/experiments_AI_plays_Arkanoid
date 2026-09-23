@@ -4,11 +4,10 @@
 """
 
 import os
-import sys
 import threading
 from typing import Any, Dict, Optional
 
-from ..platform_utils import _extract_bundled_ai_files, is_frozen
+from ..platform_utils import get_ai_directory
 
 from .learning_persistence import LearningSystemPersistenceMixin
 from .learning_strategy import LearningSystemStrategyMixin
@@ -17,43 +16,6 @@ from .learning_ml_model import LearningSystemMLModelMixin
 from .learning_paddle import LearningSystemPaddleMixin
 from .learning_prompts import LearningSystemPromptsMixin
 from .learning_stats import LearningSystemStatsMixin
-
-
-def get_ai_directory() -> str:
-    """
-    Определяет каталог для AI файлов (логи и модели).
-    Для разработки: ai в корне проекта
-    Для exe: каталог установки Windows или директория exe файла
-    """
-    if not is_frozen():
-        current_dir = os.path.dirname(
-            os.path.dirname(os.path.abspath(__file__))
-        )
-        ai_dir = os.path.join(current_dir, "ai")
-        return ai_dir
-
-    try:
-        localappdata = os.environ.get("LOCALAPPDATA")
-        if localappdata:
-            game_dir = os.path.join(localappdata, "Games", "Arkanoid")
-            ai_dir = os.path.join(game_dir, "ai")
-            try:
-                os.makedirs(ai_dir, exist_ok=True)
-            except (OSError, PermissionError):
-                pass
-            _extract_bundled_ai_files(ai_dir)
-            return ai_dir
-    except (OSError, TypeError, ValueError):
-        pass
-
-    exe_dir = os.path.dirname(sys.executable)
-    ai_dir = os.path.join(exe_dir, "ai")
-    try:
-        os.makedirs(ai_dir, exist_ok=True)
-    except (OSError, PermissionError):
-        pass
-    _extract_bundled_ai_files(ai_dir)
-    return ai_dir
 
 
 class LearningSystem(

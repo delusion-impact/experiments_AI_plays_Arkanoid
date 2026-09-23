@@ -210,16 +210,10 @@ class AIPlayerMainInitMixin(AIPlayerProtocol):
         self.session_counter = 0
 
     def _init_training_parameters(self) -> None:
-        initial_ball_speed = 28
-        try:
-            from game.game_config import BALL_SPEED_DEFAULT
-
-            initial_ball_speed = BALL_SPEED_DEFAULT
-        except ImportError:
-            pass
+        from game.game_config import BALL_SPEED_DEFAULT
 
         self.training_parameters: Dict[str, Any] = {
-            "ball_speed": initial_ball_speed,
+            "ball_speed": BALL_SPEED_DEFAULT,
             "paddle_speed_multiplier": 2.0,
             "total_bricks_destroyed": 0,
             "total_time": 0,

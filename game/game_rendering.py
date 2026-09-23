@@ -118,8 +118,8 @@ def draw_hud(
 
     hud_parts.extend(
         [
-            f"жизни: {lives_left}",
-            f"скорость: {speed_display:.0f}",
+            f"balls left: {lives_left}",
+            f"speed: {speed_display:.0f}",
         ]
     )
 

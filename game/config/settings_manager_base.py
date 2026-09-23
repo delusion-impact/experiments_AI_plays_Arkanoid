@@ -33,7 +33,6 @@ class SettingsManagerBase:
 
         self._settings: Dict[str, Any] = {
             "version": SettingsConstants.SETTINGS_VERSION,
-            "ball_speed": SettingsConstants.DEFAULT_BALL_SPEED,
             "delete_ai_logs_on_start": (
                 SettingsConstants.DEFAULT_DELETE_AI_LOGS_ON_START
             ),
@@ -67,7 +66,6 @@ class SettingsManagerBase:
         overrides: Dict[str, Any] = {}
 
         env_map = {
-            "GAME_BALL_SPEED": "ball_speed",
             "GAME_DELETE_AI_LOGS_ON_START": "delete_ai_logs_on_start",
             "GAME_MUSIC_ON_START": "music_on_start",
             "GAME_SETTINGS_VERSION": "version",
@@ -78,7 +76,7 @@ class SettingsManagerBase:
             if val is None:
                 continue
             try:
-                if key in ("ball_speed", "version"):
+                if key == "version":
                     overrides[key] = int(val)
                 else:
                     overrides[key] = val.lower() in ("1", "true", "yes", "on")
@@ -89,7 +87,6 @@ class SettingsManagerBase:
             for k, v in cli_args.items():
                 if k in (
                     "version",
-                    "ball_speed",
                     "delete_ai_logs_on_start",
                     "music_on_start",
                 ):

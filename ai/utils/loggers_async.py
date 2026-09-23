@@ -8,13 +8,11 @@ BufferedLoggerAdapter и вспомогательные функции.
 import json
 import logging
 import logging.handlers
-import os
 import queue
-import sys
 import threading
 from typing import Any, Optional
 
-from ..platform_utils import _extract_bundled_ai_files
+from ..platform_utils import get_ai_directory
 
 
 class AsyncLogger:
@@ -157,39 +155,7 @@ class AsyncLogger:
 
 def _get_ai_directory() -> str:
     """Определяет каталог для AI файлов (логи и модели)."""
-
-    def is_frozen():
-        return getattr(sys, "frozen", False)
-
-    if not is_frozen():
-        current_dir = os.path.dirname(
-            os.path.dirname(os.path.abspath(__file__))
-        )
-        ai_dir = os.path.join(current_dir, "ai")
-        return ai_dir
-
-    try:
-        localappdata = os.environ.get("LOCALAPPDATA")
-        if localappdata:
-            game_dir = os.path.join(localappdata, "Games", "Arkanoid")
-            ai_dir = os.path.join(game_dir, "ai")
-            try:
-                os.makedirs(ai_dir, exist_ok=True)
-            except (OSError, PermissionError):
-                pass
-            _extract_bundled_ai_files(ai_dir)
-            return ai_dir
-    except (OSError, TypeError, ValueError):
-        pass
-
-    exe_dir = os.path.dirname(sys.executable)
-    ai_dir = os.path.join(exe_dir, "ai")
-    try:
-        os.makedirs(ai_dir, exist_ok=True)
-    except (OSError, PermissionError):
-        pass
-    _extract_bundled_ai_files(ai_dir)
-    return ai_dir
+    return get_ai_directory()
 
 
 class _CustomJSONEncoder(json.JSONEncoder):

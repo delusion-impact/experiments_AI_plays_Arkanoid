@@ -130,11 +130,13 @@ def check_brick_collisions(
         logger.debug(f"[AI DEBUG] Столкновений с кубиками нет")
 
     if training_mode and ai_player is not None:
-        ceiling_bounces = (
-            ai_player.empty_bounce_tracker.get("ceiling_bounces", 0) or 0
-        )
-        if ceiling_bounces > 0:
-            ai_player.empty_bounce_tracker["consecutive_empty_bounces"] += 1
-            ai_player.empty_bounce_tracker["ceiling_bounces"] = 0
+        # Пустой отскок считаем один раз — на кадре самого отскока от потолка.
+        # ceiling_bounces НЕ обнуляем: он должен накапливаться до попадания
+        # в блок, чтобы детекторы зацикливания его видели.
+        tracker = ai_player.empty_bounce_tracker
+        if tracker.get("ceiling_bounce_this_frame", False):
+            tracker["consecutive_empty_bounces"] = (
+                tracker.get("consecutive_empty_bounces", 0) + 1
+            )
 
     return 0, None

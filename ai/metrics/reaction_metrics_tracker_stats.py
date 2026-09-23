@@ -6,6 +6,8 @@ import logging
 import statistics
 from typing import List
 
+from game.game_config import BALL_SPEED_MAX
+
 from .reaction_metrics_models import (
     HUMAN_REACTION_TIME_AVG_MS,
     HUMAN_REACTION_TIME_MIN_MS,
@@ -42,7 +44,7 @@ def calculate_metrics(events: List[ReactionEvent]) -> ReactionMetrics:
         metrics.max_reaction_time_ms = 0.0
         metrics.std_reaction_time_ms = 0.0
 
-    ball_speeds = [min(e.ball_speed, 30) for e in events]
+    ball_speeds = [min(e.ball_speed, BALL_SPEED_MAX) for e in events]
     if ball_speeds:
         metrics.avg_ball_speed = statistics.mean(ball_speeds)
 

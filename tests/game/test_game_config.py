@@ -6,6 +6,8 @@ from game.game_config import (
     BACKGROUND_COLOR,
     BALL_SIZE,
     BALL_SPEED_DEFAULT,
+    BALL_SPEED_MAX,
+    BALL_SPEED_MIN,
     BIG_FONT_SIZE,
     BRICK_BORDER_COLOR,
     BRICK_COLORS,
@@ -57,7 +59,10 @@ class TestGameConfig:
     def test_ball_config(self):
         """Тест конфигурации мяча."""
         assert BALL_SIZE == 16
-        assert BALL_SPEED_DEFAULT == 5
+        assert BALL_SPEED_DEFAULT == 30
+        assert BALL_SPEED_MIN == 1
+        assert BALL_SPEED_MAX == 60
+        assert BALL_SPEED_MIN <= BALL_SPEED_DEFAULT <= BALL_SPEED_MAX
 
     def test_brick_config(self):
         assert isinstance(BRICK_ROWS, int)
