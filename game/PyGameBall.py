@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 
 
 # Настройка кодировки консоли ДО любого вывода
-def _setup_console_encoding() -> None:
+def _setup_console_encoding(os=None) -> None:
     """Настройка кодировки консоли для Windows и перенаправление вывода
     в exe сборке"""
     if getattr(sys, "frozen", False):

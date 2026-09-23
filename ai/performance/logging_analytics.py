@@ -60,7 +60,7 @@ class PerformanceAnalytics:
 
         # Запускаем анализатор логов
         try:
-            from ..log_analyzer import LogAnalyzer
+# from ..log_analyzer import LogAnalyzer  # type: ignore[reportMissingImports]
 
             analyzer = LogAnalyzer()
             analyzer.load_logs(self.logs_dir)

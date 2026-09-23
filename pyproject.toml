@@ -31,9 +31,9 @@ include = ["ai*", "game*", "utils*"]
 
 [tool.mypy]
 python_version = "3.11"
-warn_return_any = false  # Отключено для большого проекта
+warn_return_any = true
 warn_unused_configs = true
-disallow_untyped_defs = false  # Отключено - много функций без типов
+disallow_untyped_defs = true
 disallow_incomplete_defs = false  # Отключено
 check_untyped_defs = false  # Отключено - слишком много ошибок
 disallow_untyped_decorators = false
@@ -68,6 +68,8 @@ exclude = [
     "**/tests",
     "**/utils",
 ]
+warn_return_any = true
+disallow_untyped_defs = true
 reportMissingImports = true
 reportMissingTypeStubs = false
 pythonVersion = "3.11"
@@ -84,7 +86,7 @@ reportOptionalCall = "none"
 reportOptionalIterable = "none"
 reportOptionalContextManager = "none"
 reportOptionalOperand = "none"
-reportGeneralTypeIssues = "none"
+reportGeneralTypeIssues = "warning"
 reportAttributeAccessIssue = "none"
 reportUnknownMemberType = "none"
 
