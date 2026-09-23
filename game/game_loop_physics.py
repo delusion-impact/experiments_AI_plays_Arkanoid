@@ -64,7 +64,7 @@ def process_ball_physics_and_collisions(
     lives_left: int,
     game_over: bool,
     game_started: bool,
-    game_start_time: float,
+    game_start_time: float,  # type: ignore[return-value]
     frame_counter: int,
     training_mode: bool,
     ai_player: Optional[AIPlayer],

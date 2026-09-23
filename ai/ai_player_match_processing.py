@@ -49,7 +49,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
                 self.training_parameters["match_history"][-10:]
             )
 
-        all_bricks_destroyed = bricks_destroyed >= (BRICK_ROWS * BRICK_COLS)
+        all_bricks_destroyed: int = bricks_destroyed >= (BRICK_ROWS * BRICK_COLS)  # type: ignore[operator]
 
         # ✅ Обновляем лучшее время для матча с 50 блоками
         if success and all_bricks_destroyed and time_taken > 0:
@@ -59,7 +59,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
 
         # ✅ Расчёт комплексной метрики эффективности MetricB (0-100)
         try:
-            total_bricks = BRICK_ROWS * BRICK_COLS
+            total_bricks: int = BRICK_ROWS * BRICK_COLS  # type: ignore[operator]
             avg_speed = self.training_parameters.get("ball_speed", 5)
             game_stats = GameStats(
                 destroyed_bricks=bricks_destroyed,

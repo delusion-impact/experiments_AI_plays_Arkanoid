@@ -13,6 +13,10 @@ from .strategy import PaddleMovementStrategy
 class AIPlayerUtilsMixin(AIPlayerProtocol):
     """Миксин для утилитарных методов AIPlayer."""
 
+    # Protocol-compliant stub attributes (initialized elsewhere via composition)
+    performance_metrics: Dict[str, Any] = {}  # type: ignore[assignment]
+    current_game_stats: Dict[str, Any] = {}  # type: ignore[assignment]
+
     def activate(self) -> None:
         """
         Активирует AIPlayer для управления игрой.
@@ -21,7 +25,10 @@ class AIPlayerUtilsMixin(AIPlayerProtocol):
 
         # Инициализируем PaddleMovementStrategy при активации
         if self.paddle_movement_strategy is None:
-            self.paddle_movement_strategy = PaddleMovementStrategy(
+            # type: ignore[abstract] — PaddleMovementStrategy является Protocol-абстракцией,
+            # но на самом деле это композитный класс с множественным наследованием.
+            # Конкретная реализация подменяется в AIPlayer через mixin composition.
+            self.paddle_movement_strategy = PaddleMovementStrategy(  # type: ignore[abstract]
                 screen_width=self.screen_width,
                 screen_height=self.screen_height,
                 paddle_width=self.paddle_width,

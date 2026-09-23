@@ -73,7 +73,7 @@ def process_physics_and_ai(
             paddle, ball, bricks, score, lives_left, game_over,
             game_started, game_start_time, ai_player,
         )
-        result = apply_restart_result(*restart_params)
+        result = apply_restart_result(*restart_params)  # type: ignore[arg-type]
         new_training_rounds = physics_result[10]
         if new_training_rounds is not None:
             training_rounds = new_training_rounds

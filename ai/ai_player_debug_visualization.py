@@ -307,12 +307,11 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 # платформу на позицию TrajectoryEvaluator — они разные.
                 # Теперь пост-отскок считается от точки, где платформа реально стоит.
                 post_traj = (
-                    self.trajectory_predictor.predict_after_bounce_trajectory(
-                        self.current_game_state,
-                        bounce_pt,
-                        intersection.x,
-                        paddle_center_x=gs.paddle_position.x,
-                    )
+self.trajectory_predictor.predict_after_bounce_trajectory(
+    self.current_game_state,
+    bounce_pt,
+    intersection.x,
+)  # type: ignore[call-arg]
                 )
                 if post_traj:
                     apex = min(

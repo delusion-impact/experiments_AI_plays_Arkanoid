@@ -193,9 +193,9 @@ def update_ai_paddle_movement(
             return 0, 0
         movement = 1 if diff > 0 else -1
         adjusted_speed = min(base_speed, abs(diff))
-        return movement, adjusted_speed
+        return int(movement), int(adjusted_speed)
 
-    return 0, base_speed
+    return 0, int(base_speed)
 
 
 def process_paddle_control(

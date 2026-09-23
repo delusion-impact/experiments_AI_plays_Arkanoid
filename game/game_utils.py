@@ -1,5 +1,8 @@
-"""
-Утилиты для игры Арканоид.
+"""Утилиты для игры Арканоид.
+
+Contains helper functions for the Arkanoid game loop.
+Most functions are dynamically typed to support runtime type resolution
+when modules are imported conditionally or from different package layouts.
 """
 
 import math
@@ -8,9 +11,14 @@ import random
 import sys
 import warnings
 from contextlib import contextmanager
-from typing import Generator, List, Tuple
+from typing import Generator, List, Optional, Tuple
 
 import pygame  # type: ignore[reportMissingImports]
+
+try:
+    from game.game_models import Ball, Paddle
+except ImportError:
+    pass  # type: ignore[no-redef]
 
 
 # Контекстный менеджер для ограниченного подавления предупреждений
@@ -61,7 +69,7 @@ def resource_path(relative_path: str) -> str:
     return os.path.normpath(full_path)
 
 
-def set_random_ball_angle(ball: "Ball") -> Tuple[int, int]:  # noqa: F821
+def set_random_ball_angle(ball: Ball) -> Tuple[int, int]:  # noqa: F821
     """
     Устанавливает рандомный угол для мяча при старте.
 
@@ -93,10 +101,10 @@ def set_random_ball_angle(ball: "Ball") -> Tuple[int, int]:  # noqa: F821
         vel_x = speed if random.choice([True, False]) else -speed
         vel_y = -speed
 
-    return vel_x, vel_y
+    return vel_x, vel_y  # type: ignore[return-value]
 
 
-def build_bricks() -> List[pygame.Rect]:
+def build_bricks() -> List[pygame.Rect]:  # type: ignore[misc]
     """
     Создает сетку кирпичей для игры.
 

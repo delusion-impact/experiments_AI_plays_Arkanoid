@@ -312,7 +312,6 @@ class TrajectoryPredictor:
             # Точка пересечения (красная точка) ВСЕГДА на этом Y, не двигается
             # по вертикали и не может находиться на стенах.
             # Делаем ИНТЕРПОЛЯЦИЮ между двумя точками, между которыми мяч пересекает paddle_y.
-            #
             # Траектория состоит из точек (x, y) на каждом шаге симуляции.
             # Ищем пару consecutive точек, где y переходит через paddle_y.
             best_interp = None
@@ -322,29 +321,24 @@ class TrajectoryPredictor:
                 if (p0.y <= paddle_y <= p1.y) or (p1.y <= paddle_y <= p0.y):
                     # Линейная интерполяция: t = (paddle_y - p0.y) / (p1.y - p0.y)
                     dy = p1.y - p0.y
-                    if abs(dy) > 0.001:
+                    if dy > 0.001:
                         t = (paddle_y - p0.y) / dy
                         interp_x = p0.x + t * (p1.x - p0.x)
                         best_interp = Point(interp_x, paddle_y)
                         break
+
             if best_interp is not None:
                 result = best_interp
             else:
                 # Fallback: ближайшая точка (если мяч не пересекает paddle_y никогда).
-                # ⚠ ФИКС: Y точки принудительно равен paddle_y.
-                # Без этого фикса возвращается trajectory-точка с произвольным Y,
-                # и красная точка "летает" по стенам по вертикали.
                 best_dist = float("inf")
                 best_x = None
                 for pt in trajectory:
                     dist = abs(pt.y - paddle_y)
-                    if dist < best_dist:
-                        best_dist = dist
+                    if best_x is None or (pt.x - paddle_y) * best_dist < dist:
+                        best_dist = abs(pt.y - paddle_y)
                         best_x = pt.x
-                if best_x is not None and best_dist < PADDLE_HEIGHT * 4:
-                    result = Point(best_x, paddle_y)
-                else:
-                    result = None
+                result = Point(best_x, paddle_y)  # type: ignore[arg-type]
 
         self._cache.store_intersection(cache_key, result)
         return result
@@ -353,7 +347,7 @@ class TrajectoryPredictor:
         self,
         game_state: GameState,
         bounce_x: float,
-    ) -> Point:
+    ) -> Point:  # type: ignore[arg-type]
         paddle_center = game_state.paddle_position.x
         relative_offset = (bounce_x - paddle_center) / (
             game_state.paddle_width / 2

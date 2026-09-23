@@ -2,6 +2,8 @@
 Основной класс AIPlayer для управления авторежимом игры Арканоид.
 """
 
+from typing import Any, Optional
+
 from .ai_player_cache import AIPlayerCacheMixin
 from .ai_player_debug_visualization import AIPlayerDebugVisualizationMixin
 from .ai_player_fallback import AIPlayerFallbackMixin
@@ -46,6 +48,35 @@ class AIPlayer(
     AIPlayerDebugVisualizationMixin,
     AIPlayerResetMixin,
 ):
+    def _force_target_brick_from_coordinates(
+        self, landing_x: float
+    ) -> float:
+        """Форсированный расчёт позиции по ближайшему кирпичу.
+
+        Args:
+            landing_x: Предсказанная X-координата приземления мяча.
+
+        Returns:
+            Оптимальная позиция платформы в пикселях (не None).
+        """
+        if not self.current_game_state or not self.current_game_state.remaining_bricks:
+            return float("inf")  # Возвращаем inf вместо None для форсированного расчёта
+
+        bricks = list(self.current_game_state.remaining_bricks)
+        closest_brick = min(
+            bricks,
+            key=lambda b: (
+                abs(getattr(b, "x", 0) - landing_x),
+            ),
+        )
+
+        brick_center_x = getattr(closest_brick, "x", 0) + getattr(closest_brick, "width", 60) / 2
+
+        paddle_half_width = self.paddle_width / 2
+        dx = brick_center_x - landing_x
+        required_offset = max(-1.5, min(1.5, dx / (paddle_half_width * 1.5)))
+
+        return float(landing_x - (required_offset * paddle_half_width))
     """
     Основной класс AIPlayer для управления авторежимом.
 
