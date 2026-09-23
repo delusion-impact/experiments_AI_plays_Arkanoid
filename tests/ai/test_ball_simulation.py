@@ -2,6 +2,8 @@
 Тесты для модуля ai/trajectory/ball_simulation.py
 """
 
+import pygame
+
 from ai.game_state import GameState, Point
 from ai.trajectory.ball_simulation import (
     _handle_paddle_collision,
@@ -56,6 +58,25 @@ class TestBallSimulation:
         last_y = trajectory[-1].y
         # Мяч пролетает мимо и должен выйти за нижнюю границу
         assert last_y >= 600 or trajectory[-1].y >= 540
+
+    def test_trajectory_bounces_off_brick(self):
+        """Тест: мяч отскакивает от блока (векторная проверка столкновений)."""
+        state = GameState(
+            ball_position=Point(100, 50),
+            ball_velocity=Point(0, 5),
+            paddle_position=Point(700, 547),
+            paddle_width=120,
+            remaining_bricks=[pygame.Rect(80, 80, 60, 20)],
+            game_score=0,
+            game_time=0,
+            ball_speed=5,
+        )
+        trajectory = simulate_ball_trajectory(
+            state, max_points=200, screen_width=800, screen_height=600
+        )
+        assert len(trajectory) > 0
+        # Без отскока мяч ушёл бы вниз; после удара по блоку y < старта.
+        assert min(point.y for point in trajectory) < 50
 
     def test_trajectory_paddle_edge_hit(self):
         """Тест: мяч попадает на край платформы и отражается."""

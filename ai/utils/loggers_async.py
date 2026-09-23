@@ -45,15 +45,18 @@ class AsyncLogger:
     ) -> logging.Logger:
         """Настраивает асинхронное логирование через QueueHandler.
 
-        Ключевой момент P0.5.1 FIX: если передан queue_listener, он используется как есть.
-        Это позволяет корректно передавать уровень логирования и избежать проблем
-        с наследованием уровня DEBUG по умолчанию от root logger.
+        Ключевой момент P0.5.1 FIX: если передан queue_listener, он используется
+        как есть, а QueueHandler подключается к ТОЙ ЖЕ очереди, которую слушает
+        listener. Создание новой очереди здесь приводило к дедлоку: QueueHandler
+        писал в очередь без потребителя, а QueueListener ждал на другой очереди,
+        поэтому логи терялись, а очередь росла бесконечно.
 
         Args:
             file_handler: Файловый handler для записи логов.
             log_level: Уровень логирования (DEBUG/INFO/WARNING).
             logger: Целевой логгер, который получает queue handler.
-            queue_listener: Опционально — если передан готовый QueueListener, он используется как есть.
+            queue_listener: Опционально — готовый QueueListener. Если передан,
+                используется его очередь, чтобы handler и listener не разъехались.
 
         Returns:
             Целевой логгер с подключенным async handler-ом.
@@ -65,22 +68,27 @@ class AsyncLogger:
         if self._is_setup and queue_listener is None:
             return logger or logging.getLogger()
 
-        # Создаем очередь
-        self.log_queue = queue.Queue(-1)
+        provided_queue = (
+            getattr(queue_listener, "queue", None)
+            if queue_listener is not None
+            else None
+        )
 
-        # Если передан готовый listener — останавливаем старый если есть
-        old_listener = getattr(self, '_provided_listener', None)
-        if old_listener is not None and old_listener.is_alive():
-            old_listener.stop()
-
-        # Если передан готовый listener — используем его как есть
-        if queue_listener is not None:
+        if queue_listener is not None and provided_queue is not None:
+            # КРИТИЧНО: используем очередь готового listener'а.
+            # Иначе QueueHandler и QueueListener работают с разными очередями —
+            # это и есть дедлок: логи не пишутся, очередь растёт без потребителя.
+            self.log_queue = provided_queue
+            self._provided_listener = queue_listener
             self._listener_provided = True
-            # Создаём свой QueueHandler с той же очередью (он будет писать в тот же файл)
             self.queue_handler = logging.handlers.QueueHandler(self.log_queue)
-
+            if hasattr(queue_listener, "start"):
+                queue_listener.start()
         else:
-            # Сбрасываем level перед установкой (чтобы не наследовался DEBUG по умолчанию)
+            # Создаём собственную очередь и listener
+            self.log_queue = queue.Queue(-1)
+
+            # Сбрасываем level перед установкой (чтобы не наследовался DEBUG)
             if self.queue_handler is not None:
                 self.queue_handler.setLevel(logging.NOTSET)
 
@@ -90,11 +98,8 @@ class AsyncLogger:
             self.queue_listener = logging.handlers.QueueListener(
                 self.log_queue, file_handler, respect_handler_level=True
             )
+            self.queue_listener.start()
 
-        if hasattr(queue_listener, 'start'):
-            queue_listener.start()
-
-        # _listener_provided = True только если listener был передан как параметр (не создан внутри)
         self._is_setup = True
 
         target_logger = logger or logging.getLogger()
@@ -108,14 +113,14 @@ class AsyncLogger:
         """Останавливает асинхронный логгер.
 
         Останавливает listener, очищает очередь и сбрасывает флаг.
-        
+
         Важно: останавливает listener даже если он был передан извне через параметр
         queue_listener в setup_async_logging().
         """
         # Если listener был предоставлен извне — останавливаем его
         if self._is_setup and self._listener_provided:
-            provided = getattr(self, '_provided_listener', None)
-            if provided is not None and hasattr(provided, 'stop'):
+            provided = getattr(self, "_provided_listener", None)
+            if provided is not None and hasattr(provided, "stop"):
                 provided.stop()
 
         # Полная очистка состояния
@@ -131,8 +136,8 @@ class AsyncLogger:
             self.log_queue = None
 
         # Очищаем listener атрибут если он был сохранён
-        if hasattr(self, '_provided_listener'):
-            delattr(self, '_provided_listener')
+        if hasattr(self, "_provided_listener"):
+            delattr(self, "_provided_listener")
 
         self._is_setup = False
 
@@ -234,7 +239,7 @@ _async_logging_setup: Optional[AsyncLogger] = None
 
 def get_async_logging_setup() -> AsyncLogger:
     """Получает глобальную инстанцию асинхронного логгера.
-    
+
     Returns:
         Экземпляр AsyncLogger
     """
@@ -249,34 +254,12 @@ def stop_async_logging() -> None:
 
     Полностью останавливает и сбрасывает глобальную инстанцию AsyncLogger,
     чтобы избежать состояния когда listener остановлен но _is_setup остаётся True.
-    
+
     Это позволяет после stop_async_logging() корректно перезапустить через setup_async_logging().
     """
     global _async_logging_setup
     if _async_logging_setup is not None:
-        # Если listener был предоставлен извне — останавливаем его
-        if _async_logging_setup._is_setup and _async_logging_setup._listener_provided:
-            provided = getattr(_async_logging_setup, '_provided_listener', None)
-            if provided is not None and hasattr(provided, 'stop'):
-                provided.stop()
-
-        # Полная очистка состояния
-        if _async_logging_setup.queue_handler is not None:
-            _async_logging_setup.queue_handler = None
-
-        if _async_logging_setup.log_queue is not None:
-            try:
-                while True:
-                    _async_logging_setup.log_queue.get_nowait()
-            except queue.Empty:
-                pass
-            _async_logging_setup.log_queue = None
-
-        # Очищаем listener атрибут если он был сохранён
-        if hasattr(_async_logging_setup, '_provided_listener'):
-            delattr(_async_logging_setup, '_provided_listener')
-
-        _async_logging_setup._is_setup = False
+        _async_logging_setup.stop()
         _async_logging_setup = None
 
 
@@ -288,14 +271,23 @@ if __name__ == "__main__":
     file_handler = logging.FileHandler("test_stop.log", encoding="utf-8")
 
     queue_listener = logging.handlers.QueueListener(
-        async_logger.log_queue if hasattr(async_logger, "log_queue") else __import__("queue").Queue(),
-        file_handler, respect_handler_level=True
+        async_logger.log_queue
+        if hasattr(async_logger, "log_queue")
+        else __import__("queue").Queue(),
+        file_handler,
+        respect_handler_level=True,
     )
 
     async_logger.setup_async_logging(
-        file_handler=file_handler, log_level=logging.INFO, logger=logger, queue_listener=queue_listener
+        file_handler=file_handler,
+        log_level=logging.INFO,
+        logger=logger,
+        queue_listener=queue_listener,
     )
     print("Setup complete, _is_setup =", async_logger._is_setup)
 
     stop_async_logging()
-    print("After stop(), global _async_logging_setup is None:", _async_logging_setup is None)
+    print(
+        "After stop(), global _async_logging_setup is None:",
+        _async_logging_setup is None,
+    )

@@ -6,7 +6,7 @@
 import json
 import os
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 # Импорт зависимостей из родительской директории
 from ..platform_utils import is_frozen
@@ -60,11 +60,7 @@ class PerformanceAnalytics:
 
         # Запускаем анализатор логов
         try:
-# from ..log_analyzer import LogAnalyzer  # type: ignore[reportMissingImports]
-
-            analyzer = LogAnalyzer()
-            analyzer.load_logs(self.logs_dir)
-            analysis_result = analyzer.analyze_movement_patterns()
+            analysis_result = self.analyze_trends()
 
             # Сохраняем результат анализа
             analysis_file = os.path.join(
@@ -289,8 +285,8 @@ class PerformanceAnalytics:
 
 def generate_performance_report_static(
     actions_log: List[Dict],
-    session_id: str = None,
-    session_start_time: float = None,
+    session_id: Optional[str] = None,
+    session_start_time: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
     Статическая функция для генерации отчета о производительности.

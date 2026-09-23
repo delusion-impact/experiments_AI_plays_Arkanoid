@@ -13,6 +13,9 @@ from ..ai_player_protocol import AIPlayerProtocol
 class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
     """Миксин вспомогательных методов для расчёта целевой позиции."""
 
+    _target_urgent_min_x: Optional[int]
+    _target_urgent_max_x: Optional[int]
+
     def _handle_target_urgency(
         self, landing_x: float, ball_y: float
     ) -> Optional[int]:
@@ -69,11 +72,11 @@ class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
         Returns:
             Ограниченное значение или исходное если clamp не активен
         """
-        if getattr(self, "_target_urgent_min_x", None) is not None:
-            val = max(
-                self._target_urgent_min_x,
-                min(self._target_urgent_max_x, val),
-            )
+        urgent_min_x = getattr(self, "_target_urgent_min_x", None)
+        urgent_max_x = getattr(self, "_target_urgent_max_x", None)
+        if urgent_min_x is not None:
+            upper_bound = urgent_max_x if urgent_max_x is not None else val
+            val = max(urgent_min_x, min(upper_bound, val))
         return val
 
     def _handle_wall_escape(
@@ -125,7 +128,7 @@ class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
                         f"ближайший блок x={best_brick_center:.0f}, "
                         f"отодвигаем к {wall_escape}"
                     )
-                    return wall_escape
+                    return int(wall_escape)
         return None
 
     def _handle_max_destruction(

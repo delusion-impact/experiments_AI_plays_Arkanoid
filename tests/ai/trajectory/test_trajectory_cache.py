@@ -5,9 +5,29 @@ Tests for TrajectoryCache module.
 from typing import Any
 from unittest.mock import MagicMock
 
+import pygame
 import pytest
 
+from ai.game_state import GameState, Point
 from ai.trajectory.trajectory_cache import TrajectoryCache
+
+
+def _make_state(
+    ball: Point | None = None,
+    velocity: Point | None = None,
+    paddle: Point | None = None,
+    bricks: Any = None,
+) -> GameState:
+    return GameState(
+        ball_position=ball or Point(400, 300),
+        ball_velocity=velocity or Point(5, -5),
+        paddle_position=paddle or Point(400, 550),
+        paddle_width=120,
+        remaining_bricks=bricks if bricks is not None else [],
+        game_score=0,
+        game_time=0,
+        ball_speed=5,
+    )
 
 
 class TestTrajectoryCacheInit:
@@ -263,3 +283,61 @@ class TestTrajectoryCacheEdgeCases:
         store(cache, "test_key", value)
         result = get(cache, "test_key")
         assert result is value
+
+
+class TestTrajectoryCacheStateHash:
+    """Tests for state-hash based cache keys."""
+
+    def test_state_hash_deterministic(self) -> None:
+        state = _make_state()
+        assert TrajectoryCache.create_state_hash(
+            state
+        ) == TrajectoryCache.create_state_hash(state)
+
+    def test_state_hash_includes_brick_layout(self) -> None:
+        """Одинаковое количество блоков, но разная раскладка -> разный хеш."""
+        first = _make_state(
+            bricks=[pygame.Rect(0, 0, 60, 20), pygame.Rect(60, 0, 60, 20)]
+        )
+        second = _make_state(
+            bricks=[pygame.Rect(0, 0, 60, 20), pygame.Rect(0, 30, 60, 20)]
+        )
+        assert len(first.remaining_bricks) == len(second.remaining_bricks)
+        assert TrajectoryCache.create_state_hash(
+            first
+        ) != TrajectoryCache.create_state_hash(second)
+
+    def test_state_hash_includes_paddle_position(self) -> None:
+        first = _make_state(paddle=Point(400, 550))
+        second = _make_state(paddle=Point(300, 550))
+        assert TrajectoryCache.create_state_hash(
+            first
+        ) != TrajectoryCache.create_state_hash(second)
+
+    def test_state_hash_includes_ball_velocity(self) -> None:
+        first = _make_state(velocity=Point(5, -5))
+        second = _make_state(velocity=Point(-5, -5))
+        assert TrajectoryCache.create_state_hash(
+            first
+        ) != TrajectoryCache.create_state_hash(second)
+
+    def test_trajectory_key_changes_with_brick_layout(self) -> None:
+        first = _make_state(bricks=[pygame.Rect(0, 0, 60, 20)])
+        second = _make_state(bricks=[pygame.Rect(120, 0, 60, 20)])
+        key1 = TrajectoryCache.create_trajectory_key(first, 100)
+        key2 = TrajectoryCache.create_trajectory_key(second, 100)
+        assert key1 != key2
+
+    def test_intersection_key_changes_with_paddle_y(self) -> None:
+        state = _make_state()
+        key1 = TrajectoryCache.create_intersection_key(state, 550.0)
+        key2 = TrajectoryCache.create_intersection_key(state, 500.0)
+        assert key1 != key2
+
+    def test_cache_reuses_result_for_same_state(self) -> None:
+        cache = TrajectoryCache(max_size=10)
+        state = _make_state(bricks=[pygame.Rect(0, 0, 60, 20)])
+        key = TrajectoryCache.create_trajectory_key(state, 100)
+        sentinel = [Point(1, 2)]
+        cache.store_trajectory(key, sentinel)
+        assert cache.get_trajectory(key) is sentinel

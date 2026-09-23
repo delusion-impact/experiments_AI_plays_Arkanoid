@@ -6,6 +6,7 @@
 
 import logging
 import os
+import queue
 
 from .logging_config import get_log_level
 from .platform_utils import is_frozen
@@ -163,7 +164,11 @@ class AIPlayerInitMixin:
     def _setup_logging(cls) -> logging.Logger:
         """
         Настраивает и возвращает логгер для экземпляра AIPlayer.
-        Логи записываются в файл с ротацией по 500 строк в папке с полной датой.
+        
+        Использует асинхронное логирование через QueueHandler + QueueListener (P0.5.1):
+        - Основной игровой цикл pygame продолжает работать синхронно (не блокируется)
+        - Логирование обрабатывается в отдельном потоке через QueueListener
+        - Файловый writer (RotatingLinesFileHandler) получает записи асинхронно, без блокировки основного потока
 
         Уровень логирования определяется ТОЛЬКО в logging_config.py через LOG_LEVEL.
         НЕ зависит от параметра debug_mode при создании AIPlayer.
@@ -171,16 +176,18 @@ class AIPlayerInitMixin:
         Returns:
             Настроенный логгер для этого экземпляра
         """
+        from .utils.loggers_async import get_async_logging_setup
+
         # Создаем уникальный логгер для каждого экземпляра
         cls._instance_counter += 1
         logger_name = f"{__name__}.instance_{cls._instance_counter}"
         logger = logging.getLogger(logger_name)
 
-        # Настраиваем handler только если еще не настроен
+        # Настраиваем асинхронное логирование (P0.5.1 FIX - разблокирует игровой цикл!)
+        async_logger = get_async_logging_setup()
+        
         if not logger.handlers:
             # Создаем базовую директорию для логов если её нет
-            # ✅ ИСПРАВЛЕНО: Всегда используем корневую папку logs/ проекта
-            # Ошибка дублирования была здесь: относительный путь .. создавал логи внутри ai/ai/
             project_root = os.path.abspath(
                 os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
             )
@@ -189,25 +196,21 @@ class AIPlayerInitMixin:
             try:
                 os.makedirs(base_logs_dir, exist_ok=True)
             except (OSError, PermissionError):
-                # Fallback только если корень недоступен
                 base_logs_dir = os.path.join(os.getcwd(), "logs", "game")
                 os.makedirs(base_logs_dir, exist_ok=True)
 
-            # Очищаем старые логи при первом запуске (когда создается первый экземпляр)
+            # Очищаем старые логи при первом запуске
             if cls._instance_counter == 1:
                 cls._cleanup_old_logs(base_logs_dir)
 
             # Создаем папку с полной датой для текущей сессии
-            # Если папка с такой датой уже существует, добавляем 4-значный номер
             import re
             from datetime import datetime
 
             base_date_folder = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
             logs_dir = os.path.join(base_logs_dir, base_date_folder)
 
-            # Проверяем, существует ли папка с такой датой
             if os.path.exists(logs_dir):
-                # Ищем все папки с таким же префиксом даты
                 pattern = re.compile(
                     r"^" + re.escape(base_date_folder) + r"_(\d{4})$"
                 )
@@ -223,22 +226,20 @@ class AIPlayerInitMixin:
                 except Exception:
                     pass
 
-                # Создаем папку с увеличенным номером
                 date_folder = f"{base_date_folder}_{max_number + 1:04d}"
                 logs_dir = os.path.join(base_logs_dir, date_folder)
 
             try:
                 os.makedirs(logs_dir, exist_ok=True)
             except (OSError, PermissionError):
-                # Fallback: используем базовую директорию
                 logs_dir = base_logs_dir
 
-            # Создаем ротирующий handler с инкрементными номерами файлов
-            # ✅ ИЗМЕНЕНО: Используем СИНХРОННЫЙ файловый handler для надёжной записи в файл
+            # Создаем ротирующий файловый handler для асинхронного логгера
+            # Это НЕ блокирует основной поток — записи обрабатываются в отдельном потоке!
             base_log_file = os.path.join(logs_dir, "ai_player.log")
             file_handler = RotatingLinesFileHandler(
                 base_log_file,
-                max_lines=5000,  # Увеличено с 500 до 5000 для уменьшения частоты ротации
+                max_lines=5000,
                 encoding="utf-8",
             )
             formatter = logging.Formatter(
@@ -248,69 +249,60 @@ class AIPlayerInitMixin:
             file_handler.setFormatter(formatter)
 
             # Получаем уровень логирования из централизованной конфигурации
-            # ВАЖНО: уровень логирования настраивается ТОЛЬКО в logging_config.py
             log_level = get_log_level()
 
-            # ✅ УБИРАЕМ асинхронное логирование - используем синхронное для надёжности
-            # Логи будут записываться сразу в файл
+            # Создаем очередь ПЕРЕД созданием QueueListener (критично для избежания race condition)
+            async_logger.log_queue = queue.Queue(-1)
 
-            # ✅ ДОБАВЛЯЕМ StreamHandler для онлайн-вывода в консоль (только ERROR)
-            # Это обеспечивает вывод логов ПО НАСТУПЛЕНИЮ СОБЫТИЯ, а не после закрытия
-            # Используем stderr для ошибок
+            # Настраиваем асинхронное логирование с QueueHandler + QueueListener (P0.5.1)
+            queue_listener = logging.handlers.QueueListener(
+                async_logger.log_queue,
+                file_handler,
+                respect_handler_level=True,
+            )
+            async_logger.setup_async_logging(
+                file_handler=file_handler,
+                log_level=log_level,
+                logger=logger,
+                queue_listener=queue_listener,
+            )
+
+            # StreamHandler для онлайн-вывода в консоль (только ERROR)
             import sys
 
             console_handler = logging.StreamHandler(sys.stderr)
-            console_handler.setLevel(logging.ERROR)  # Только ошибки в консоль
+            console_handler.setLevel(logging.ERROR)
             console_handler.setFormatter(
                 logging.Formatter(
                     "%(asctime)s - %(levelname)s - %(message)s",
                     datefmt="%H:%M:%S",
                 )
             )
-            # ✅ УСТАНАВЛИВАЕМ флаг для идентификации console_handler
             console_handler._is_console_handler = True
 
-            # Добавляем handlers к логгеру
-            logger.addHandler(file_handler)
+            # Добавляем handlers к логгеру.
+            # file_handler НЕ добавляем напрямую: он принадлежит QueueListener
+            # и вызывается в отдельном потоке. Прямое добавление приводило к
+            # синхронной записи в основной поток и дублированию строк в файле.
             logger.addHandler(console_handler)
 
-            # ✅ ИСПРАВЛЕНИЕ: Устанавливаем propagate = False
-            # Это предотвращает дублирование сообщений: instance logger имеет свой console_handler,
-            # а root logger тоже имеет console_handler. При propagate=True каждое ERROR-сообщение
-            # выводится дважды. Root logger продолжает получать сообщения от других логгеров.
             logger.propagate = False
 
         # Устанавливаем уровень логирования для этого экземпляра и handler
-        # Используем централизованную конфигурацию из logging_config.py
-        # ВАЖНО: уровень логирования настраивается ТОЛЬКО в logging_config.py
         log_level = get_log_level()
-
-        # КРИТИЧНО: Устанавливаем уровень для логгера
-        # ВАЖНО: Устанавливаем DEBUG чтобы ВСЕ сообщения доходили до handlers!
-        # Фильтрация происходит на уровне handlers, а не логгера
         logger.setLevel(logging.DEBUG)
 
-        # КРИТИЧНО: Устанавливаем уровень для всех handlers этого логгера
-        # Это обязательно - handler может иметь свой собственный уровень
-        # ВАЖНО: Файловый handler должен получать ВСЕ сообщения (DEBUG) для отладки!
-        # Консольный handler показывает только ERROR
         for handler in logger.handlers:
             if hasattr(handler, "_is_console_handler"):
-                # console_handler уже настроен на уровень ERROR, не меняем
                 continue
             else:
-                # Файловый handler получает все сообщения (DEBUG - самый низкий уровень)
                 handler.setLevel(logging.DEBUG)
 
-        # КРИТИЧНО: Убеждаемся, что root logger тоже настроен правильно
-        # ВАЖНО: НЕ меняем уровень console_handler!
         root_logger = logging.getLogger()
         if root_logger.level > log_level:
             root_logger.setLevel(log_level)
-        # Обновляем уровень ТОЛЬКО для файловых handlers в root logger
         for root_handler in root_logger.handlers:
             if hasattr(root_handler, "_is_console_handler"):
-                # console_handler уже настроен на уровень ERROR, не меняем
                 continue
             if root_handler.level > log_level:
                 root_handler.setLevel(log_level)
@@ -331,7 +323,10 @@ class AIPlayerInitMixin:
 
         # Логируем установленный уровень для диагностики (только один раз при создании)
         logger.info(
-            f"[LOGGING CONFIG] Уровень логирования установлен: {logging.getLevelName(log_level)} ({log_level}), logger.level={logger.level}, handler.level={[h.level for h in logger.handlers]}"
+            f"[LOGGING CONFIG] Уровень логирования: {logging.getLevelName(log_level)}, "
+            f"async_logger._is_setup={async_logger.is_setup()}, "
+            f"queue_handler exists={async_logger.queue_handler is not None}, "
+            f"log_queue exists={async_logger.log_queue is not None}"
         )
 
         return logger

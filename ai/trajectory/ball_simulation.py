@@ -6,9 +6,10 @@ Module: ball_simulation
 
 import logging
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from ..game_state import GameState, Point
+from .brick_utils import BrickSimulation
 
 _sim_logger = logging.getLogger("trajectory_sim")
 
@@ -23,8 +24,6 @@ PADDLE_ANGLE_SPAN: float = 61.0
 PADDLE_OFFSET_MAX: float = 0.88
 PADDLE_CENTER_GAP: float = 0.01
 VELOCITY_ZERO_THRESHOLD: float = 0.001
-DEFAULT_BRICK_WIDTH: int = 60
-DEFAULT_BRICK_HEIGHT: int = 20
 
 
 def simulate_ball_trajectory(
@@ -36,7 +35,7 @@ def simulate_ball_trajectory(
     trajectory = []
     sim_ball = Point(game_state.ball_position.x, game_state.ball_position.y)
     sim_vel = Point(game_state.ball_velocity.x, game_state.ball_velocity.y)
-    sim_bricks = _prepare_bricks_simulation(game_state)
+    sim_bricks = BrickSimulation(game_state.remaining_bricks)
     ball_speed = game_state.ball_speed
 
     paddle_x = game_state.paddle_position.x
@@ -55,7 +54,7 @@ def simulate_ball_trajectory(
         paddle_x,
         paddle_y,
         paddle_vel_x,
-        len(sim_bricks),
+        sim_bricks.remaining,
         ball_speed,
     )
 
@@ -92,14 +91,14 @@ def simulate_ball_trajectory(
                 sim_vel.x,
                 sim_vel.y,
                 paddle_x_est,
-                len(sim_bricks),
+                sim_bricks.remaining,
             )
 
-        bricks_before = len(sim_bricks)
+        bricks_before = sim_bricks.remaining
         sim_bricks, sim_vel.y = _handle_brick_collisions(
             next_x, next_y, sim_bricks, sim_vel.y
         )
-        if len(sim_bricks) < bricks_before:
+        if sim_bricks.remaining < bricks_before:
             _sim_logger.debug(
                 "[SIM BRICK HIT] step=%d pos=(%.0f,%.0f) vel=(%.0f,%.0f) bricks_left=%d",
                 step_idx,
@@ -107,7 +106,7 @@ def simulate_ball_trajectory(
                 next_y,
                 sim_vel.x,
                 sim_vel.y,
-                len(sim_bricks),
+                sim_bricks.remaining,
             )
 
         sim_ball = Point(next_x, next_y)
@@ -236,37 +235,6 @@ def calculate_ultra_fast_intersection(
     return Point(int(final_x), int(paddle_y))
 
 
-def _prepare_bricks_simulation(game_state: GameState) -> List[Dict[str, Any]]:
-    """Подготовить список блоков для симуляции"""
-    sim_bricks = []
-    if not game_state.remaining_bricks:
-        return sim_bricks
-
-    for brick in game_state.remaining_bricks:
-        brick_left = getattr(brick, "left", getattr(brick, "x", 0))
-        brick_right = getattr(
-            brick,
-            "right",
-            brick_left + getattr(brick, "width", DEFAULT_BRICK_WIDTH),
-        )
-        brick_top = getattr(brick, "top", getattr(brick, "y", 0))
-        brick_bottom = getattr(
-            brick,
-            "bottom",
-            brick_top + getattr(brick, "height", DEFAULT_BRICK_HEIGHT),
-        )
-        sim_bricks.append(
-            {
-                "left": brick_left,
-                "right": brick_right,
-                "top": brick_top,
-                "bottom": brick_bottom,
-            }
-        )
-
-    return sim_bricks
-
-
 def _handle_wall_bounce_x(
     pos_x: float, vel_x: float, screen_width: int
 ) -> Tuple[float, float]:
@@ -290,46 +258,31 @@ def _handle_wall_bounce_y(pos_y: float, vel_y: float) -> Tuple[float, float]:
 def _handle_brick_collisions(
     next_x: float,
     next_y: float,
-    sim_bricks: List[Dict[str, Any]],
+    sim_bricks: BrickSimulation,
     vel_y: float,
-) -> Tuple[List[Dict[str, Any]], float]:
-    """Обработать столкновения мяча с блоками"""
-    if not sim_bricks:
+) -> Tuple[BrickSimulation, float]:
+    """Обработать столкновения мяча с блоками (векторно через NumPy).
+
+    Одна векторная операция вместо цикла по всем блокам на каждом шаге —
+    устраняет квадратичный O(n×m) Python-overhead полной симуляции.
+    """
+    if sim_bricks.remaining == 0:
         return sim_bricks, vel_y
 
-    for brick_data in sim_bricks[:]:
-        brick_left = brick_data["left"]
-        brick_right = brick_data["right"]
-        brick_top = brick_data["top"]
-        brick_bottom = brick_data["bottom"]
+    hit_index = sim_bricks.hit_index(next_x, next_y, BALL_RADIUS)
+    if hit_index < 0:
+        return sim_bricks, vel_y
 
-        if (
-            brick_left - BALL_RADIUS <= next_x <= brick_right + BALL_RADIUS
-            and brick_top - BALL_RADIUS <= next_y <= brick_bottom + BALL_RADIUS
-        ):
-            center_in_brick = (
-                brick_left <= next_x <= brick_right
-                and brick_top <= next_y <= brick_bottom
-            )
-            closest_x = max(brick_left, min(next_x, brick_right))
-            closest_y = max(brick_top, min(next_y, brick_bottom))
-            distance_to_brick = math.sqrt(
-                (next_x - closest_x) ** 2 + (next_y - closest_y) ** 2
-            )
-
-            if center_in_brick or distance_to_brick <= BALL_RADIUS:
-                _sim_logger.debug(
-                    "[SIM BRICK HIT] pos=(%.0f,%.0f) vel_y=%.0f->%.0f bricks_left=%d",
-                    next_x,
-                    next_y,
-                    vel_y,
-                    -vel_y,
-                    len(sim_bricks) - 1,
-                )
-                vel_y *= -1
-                sim_bricks.remove(brick_data)
-                break
-
+    _sim_logger.debug(
+        "[SIM BRICK HIT] pos=(%.0f,%.0f) vel_y=%.0f->%.0f bricks_left=%d",
+        next_x,
+        next_y,
+        vel_y,
+        -vel_y,
+        sim_bricks.remaining - 1,
+    )
+    vel_y *= -1
+    sim_bricks.remove(hit_index)
     return sim_bricks, vel_y
 
 

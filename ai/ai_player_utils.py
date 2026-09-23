@@ -5,6 +5,8 @@
 """
 
 import logging
+from typing import Dict, Any
+
 
 from .ai_player_protocol import AIPlayerProtocol
 from .strategy import PaddleMovementStrategy
@@ -25,7 +27,7 @@ class AIPlayerUtilsMixin(AIPlayerProtocol):
 
         # Инициализируем PaddleMovementStrategy при активации
         if self.paddle_movement_strategy is None:
-            # type: ignore[abstract] — PaddleMovementStrategy является Protocol-абстракцией,
+            # PaddleMovementStrategy является Protocol-абстракцией,
             # но на самом деле это композитный класс с множественным наследованием.
             # Конкретная реализация подменяется в AIPlayer через mixin composition.
             self.paddle_movement_strategy = PaddleMovementStrategy(  # type: ignore[abstract]

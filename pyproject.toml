@@ -68,8 +68,6 @@ exclude = [
     "**/tests",
     "**/utils",
 ]
-warn_return_any = true
-disallow_untyped_defs = true
 reportMissingImports = true
 reportMissingTypeStubs = false
 pythonVersion = "3.11"

@@ -75,9 +75,12 @@ if __name__ == "__main__":
         sys.path.insert(0, project_root)
 
 import time
+import logging
+import logging.handlers
 
 from game.freeze_monitor import FreezeMonitor
-from ai.utils.loggers_async import AsyncLogger, get_async_logging_setup
+from ai.utils.loggers_async import get_async_logging_setup
+from ai.rotating_file_handler import RotatingLinesFileHandler
 from game.game_loop_ai import (
     initialize_ai_before_game_loop,
 )
@@ -95,6 +98,8 @@ from game.game_loop_main import run_game_loop
 from game.game_utils import suppress_pkg_resources_warnings
 
 # КРИТИЧНО: Настраиваем логирование ПЕРЕД импортом всех модулей
+import queue
+
 logger = setup_logging()
 
 # Импортируем pygame с ограниченным подавлением предупреждений
@@ -105,7 +110,7 @@ from game.game_config import MAX_LIVES
 
 
 def _initialize_game_environment(
-    logger: object,
+    logger: logging.Logger,
 ) -> tuple:
     """Выполняет полную инициализацию игры и возвращает все объекты
     и переменные состояния.
@@ -204,22 +209,66 @@ def _initialize_game_environment(
         "[FREEZE_MONITOR] Мониторинг зависаний инициализирован"
     )
 
-    # ============================================
-    # P0.5.1 FIX: Подключение асинхронного логирования
-    # Устраняет блокировку game loop синхронным файловым хендлером
-    # ============================================
+    # P0.5.1 FIX: Асинхронное логирование через QueueHandler + QueueListener
+    # Разблокирует игровой цикл — логи записываются в отдельном потоке, не блокируя pygame loop
+    async_logger = get_async_logging_setup()
+
+    # Настраиваем асинхронное логирование для game logger (он НЕ имеет файлового handler)
+    import os
+
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    base_logs_dir = os.path.join(project_root, "logs", "game")
+    import re
+    from datetime import datetime
+
+    base_date_folder = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    max_number = 0
     try:
-        from ai.utils.loggers_async import AsyncLogger, get_async_logging_setup
+        for item in os.listdir(base_logs_dir):
+            item_path = os.path.join(base_logs_dir, item)
+            if os.path.isdir(item_path):
+                pattern = re.compile(r"^" + re.escape(base_date_folder) + r"_(\d{4})$")
+                match = pattern.match(item)
+                if match:
+                    number = int(match.group(1))
+                    max_number = max(max_number, number)
+    except Exception:
+        pass
 
-        async_logger = get_async_logging_setup()
-        async_queue_handler = logging.handlers.QueueHandler(async_logger.log_queue)
+    date_folder = f"{base_date_folder}_{max_number + 1:04d}"
+    logs_dir = os.path.join(base_logs_dir, date_folder)
+    
+    try:
+        os.makedirs(logs_dir, exist_ok=True)
+    except (OSError, PermissionError):
+        logs_dir = base_logs_dir
 
-        logger.addHandler(async_queue_handler)
-        logger.info("[ASYNC LOGGING] Асинхронное логирование подключено")
-    except Exception as e:
-        logger.warning(
-            f"[ASYNC LOGGING] Не удалось подключить асинхронное логирование: {e}"
-        )
+    base_log_file = os.path.join(logs_dir, "game.log")
+    file_handler = RotatingLinesFileHandler(
+        base_log_file, max_lines=5000, encoding="utf-8"
+    )
+    formatter = logging.Formatter(
+        "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+    file_handler.setFormatter(formatter)
+
+    # Создаем очередь ПЕРЕД созданием QueueListener (критично для избежания race condition)
+    async_logger.log_queue = queue.Queue(-1)
+
+    # Настраиваем асинхронное логирование с QueueHandler + QueueListener
+    queue_listener: logging.handlers.QueueListener = logging.handlers.QueueListener(
+        async_logger.log_queue,
+        file_handler,
+        respect_handler_level=True,
+    )
+
+    async_logger.setup_async_logging(
+        file_handler=file_handler,
+        log_level=logging.INFO,
+        logger=logger,
+        queue_listener=queue_listener,
+    )
 
     return (
         screen,
