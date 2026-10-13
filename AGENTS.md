@@ -30,7 +30,10 @@ Docs are in Russian (README.md, `.docs/docs/`).
 - Single test: `python -m pytest tests/game/test_game_config.py::TestGameConfig::test_ball_config`
 - Most test modules `import pygame` at top level — pygame must be installed or
   collection errors out.
-- Suite is fully green (541 tests); keep it that way.
+- Suite is fully green (566 tests); keep it that way. Note:
+  `test_game_config.py::TestGameConfig::test_ball_config` asserts the exact
+  `BALL_SPEED_DEFAULT`/`BALL_SPEED_MIN` values, so temporarily changing those
+  constants for an experiment turns that one test red (expected).
 
 ## Lint / Format / Types
 

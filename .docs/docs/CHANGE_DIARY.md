@@ -41,6 +41,7 @@
 | 35 | **CTRL toggle векторов траектории/прицеливания** | 🟢 IMPLEMENTED | `5e65432` |
 | 36 | **Фикс счёта: используем реальное кол-во блоков вместо BRICK_ROWS*BRICK_COLS** | 🟢 IMPLEMENTED | `5fa08e8` |
 | 37 | **Легенда векторов в HUD (зелёные точки, бирюзовые, красные стрелки и т.д.)** | 🟢 IMPLEMENTED | `5e65432` |
+| 38 | **Цикл платформа↔потолок без сбитых блоков: фикс счётчика потолка, таймаута и перекрытие прицела** | 🟢 IMPLEMENTED | `73b7ed8` |
 
 ## Главная цель проекта
 **Стабильность игры = регулярное сбивание блоков.**
@@ -1235,3 +1236,80 @@ min_horizontal_speed = max(2, int(speed * (0.5 + 0.3 * brick_ratio)))
   5. **`game/game_loop_rendering.py`** — вызов `draw_vector_legend()` при активных векторах
   6. **`ai/ai_player_match_processing.py`** — фикс счёта: `total_bricks = final_score + remaining_bricks`
   7. **`game/physics/game_state_restart_training.py`** — сохранение `_console_total_bricks_in_level` до запуска треда (fix race condition)
+
+## Запись #38 — Цикл «платформа ↔ потолок» без сбитых блоков: детекторы молчали
+
+- **Дата**: 2026-10-14
+- **Статус**: 🟢 IMPLEMENTED
+- **Коммит**: `73b7ed8`
+- **Результат прогона**: 109 игр, 109 побед, винрейт 100%
+
+### Проблема
+
+В логах `ai_player_105/106/107` зафиксирован цикл: мяч отбивается от
+потолка/угла и возвращается в ту же точку платформы, не сбивая блоков. Ни один
+из 11 детекторов не срабатывал, хотя поведение явно аномальное
+(`[USER FLAG]`, `bricks=30 score=0`).
+
+### Корневые причины (все три подтверждены логами и симуляцией)
+
+1. **Счётчик `ceiling_bounces` никогда не накапливался.**
+   `ball_was_at_top = ball.rect.top <= 0 and ball.vel_y < 0` вычислялся ДО
+   `Ball.update()`. При `speed=10` мяч проходит 8px/кадр и перескакивает это
+   состояние (кадр до отскока `top=4`, на кадре отскока `vy` уже развёрнут).
+   Прогон подтвердил: `vy=-8` → счётчик `0`; `vy=-3` → `1`. Поэтому
+   `_check_ceiling_bounces` (порог 2) и `_check_y_position_loop` (порог 1)
+   молчали всю игру.
+
+2. **Таймаут «мяч не бьёт блоки» был недостижим.**
+   Блок `PRE-TIMEOUT HOLD` в `ai/loop_detectors_timeout.py` каждые 3с сбрасывал
+   `last_brick_hit_time`, а `detected = time_since_last_hit > adaptive_timeout`
+   требует adaptive_timeout до 15с (`60/|vy| * brick_factor` ≈ 5.25с при vy=8).
+   Часы обнулялись раньше порога — таймаут не мог сработать в принципе.
+
+3. **Ошибочный «продуктивный» прицел блокировал анти-луп.**
+   Evaluator возвращал `optimized_x`/`last_aim_hits>0` (`has_aim=True`), хотя
+   реальный отскок уводил мяч в угол без попадания в блок. Подмена
+   цели анти-лупом выполнялась только при `not has_aim`, поэтому цикл не
+   разрывался. Плюс защита финального подлёта снимала аварийное удержание.
+
+### Изменения
+
+- **`game/game_loop_physics_ball.py`** — отскок от потолка определяется по
+  факту из `Ball.update()` (`last_bounce_type == "ceiling" and
+  last_bounce_frame == frame_counter`) вместо до-апдейтной позиции; надёжно при
+  любой скорости.
+- **`ai/loop_detectors_timeout.py`** — `PRE-TIMEOUT HOLD` больше не сбрасывает
+  `last_brick_hit_time`; добавлен отдельный троттл `_pretimeout_warn_time`.
+  Таймаут снова достижим.
+- **`ai/loop_detectors_trajectory.py`** — новый детектор
+  `_check_bounce_without_brick`: N пустых отскоков из одной точки при неизменном
+  числе блоков (`LOOP_BOUNCE_MIN_REPEATS=3`, `LOOP_BOUNCE_X_TOLERANCE=15`).
+- **`ai/loop_handlers_core.py`** — `_handle_confirmed_bounce_loop`: сдвиг цели на
+  половину ширины платформы (меняет угол отскока), вызов до общей ветки
+  emergency, уважает cooldown.
+- **`game/game_loop_ai.py`** — подтверждённый цикл (`_bounce_without_brick_detected`)
+  перекрывает и `has_aim`, и защиту финального подлёта в `_apply_loop_exit_target`
+  и `_tick_emergency_exit`.
+- **Настройка** `loop_detector_bounce_without_brick` добавлена в
+  `game/settings.json`, `settings_validator`, `settings_manager`, тестовые фикстуры.
+
+### Диагностика (метод)
+
+- Физика мяча воспроизведена пошагово: подтверждено отсутствие гравитации,
+  смещение за кадр ровно `(vel_x, vy)`.
+- Симуляция отскоков evaluator и игровой физики для одинаковых входов даёт
+  одинаковый вектор — расхождение не в модели отскока, а в том, что
+  спрогнозированный «зелёный» путь реально не задевает блок.
+- Прогон логов: `[PRE-TIMEOUT HOLD]` встречался лишь 3 раза за всю историю;
+  `NO BRICK HIT TIMEOUT` — ни разу.
+
+### Проверки
+
+- `565 passed` (единственный fail — намеренная правка `BALL_SPEED_DEFAULT/MIN`
+  для эксперимента, не входит в коммит).
+- pyright: 0 ошибок, 1 известный warning.
+- black/isort/flake8: чисто (новые русские строки обёрнуты под 79).
+- Headless-прогон: `ceiling_bounces` теперь растёт, потолочные детекторы
+  срабатывают (`Y POSITION LOOP: ceiling_bounces=1`).
+- Итоговый прогон: 109 игр — 109 побед (100%).

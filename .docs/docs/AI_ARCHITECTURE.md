@@ -120,9 +120,20 @@ AIPlayer наследует:
 
 ### 10. Предотвращение зацикливания (Loop Prevention)
 
-- Реализовано в `AIPlayerLoopPreventionMixin` (`ai/ai_player_loop_prevention.py`)
+- Реализовано в `AIPlayerLoopPreventionMixin` (`ai/ai_player_loop_prevention.py`) —
+  композиция миксинов `loop_tracking`, `loop_detectors_*`, `loop_handlers_*`
 - Порог детекции: 80% повторений
 - Позиционная стагнация, вертикальные траектории (4 из 5)
+- Потолочные отскоки: `_check_ceiling_bounces` (порог `LOOP_MIN_CEILING_BOUNCES=2`)
+  и `_check_y_position_loop`; счётчик `ceiling_bounces` определяется по факту
+  отскока в `Ball.update()` (`last_bounce_type`/`last_bounce_frame`), а не по
+  позиции до апдейта — иначе при скорости ≥ 10 счётчик не растёт
+- **Цикл без сбитых блоков**: `_check_bounce_without_brick` — N пустых отскоков
+  от платформы из одной точки при неизменном числе блоков (`LOOP_BOUNCE_MIN_REPEATS=3`,
+  допуск `LOOP_BOUNCE_X_TOLERANCE=15`); включён настройкой
+  `loop_detector_bounce_without_brick`. Обработчик `_handle_confirmed_bounce_loop`
+  сдвигает цель на половину ширины платформы, чтобы сменить угол отскока, и
+  перекрывает даже `has_aim=True` и защиту финального подлёта
 - Альтернативные стратегии: `center_focus`, `edge_focus`, `predictive_targeting`
 - **Emergency exit**: принудительное движение к краю с удержанием до 120 кадров
 - **Hard penalty**: при пропуске мяча вес стратегии обнуляется
@@ -173,7 +184,8 @@ AIPlayer наследует:
 1. Детекция паттернов (80% повторений)
 2. Позиционная стагнация
 3. Анализ вертикальных траекторий
-4. При необходимости: смена стратегии или emergency exit
+4. Цикл платформа↔потолок без сбитых блоков (`_check_bounce_without_brick`)
+5. При необходимости: смена стратегии, emergency exit или принудительный сдвиг цели
 
 ### Этап 5: Движение платформы
 
