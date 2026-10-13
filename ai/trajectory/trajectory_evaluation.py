@@ -24,6 +24,10 @@ class TrajectoryEvaluator:
         self.screen_width = screen_width
         self.ball_radius = 8
         self._paddle_half = paddle_half
+        # Сколько блоков попадёт при последнем рассчитанном прицеле.
+        # 0 = прицел не продуктивен (ни одна позиция не бьёт в блок),
+        # тогда допустима подмена цели антизацикливанием.
+        self.last_aim_hits: int = 0
 
     def evaluate_trajectory_effectiveness(
         self, trajectory: List[Point], bricks: List
@@ -188,6 +192,7 @@ class TrajectoryEvaluator:
 
         if not coords:
             if not game_state.remaining_bricks:
+                self.last_aim_hits = 0
                 return intersection_point.x
             # Fallback: перебор 11 кандидатов через симуляцию
             return self._fallback_brute_force(
@@ -224,13 +229,21 @@ class TrajectoryEvaluator:
         cluster_offset,
         ml_probas,
     ) -> float:
-        """Fallback: перебор 11 кандидатов с полной симуляцией траектории."""
-        best_position = intersection_point.x
+        """Перебор позиций платформы с полной симуляцией траектории.
+
+        Оценка нормализуется по числу проверенных позиций, чтобы прямое
+        прицеливание в центр кирпича (`_fallback_direct_aim`, offset≈0) не
+        проигрывало из-за того, что его траектория короче и в неё попадает
+        меньше промежуточных точек.
+        """
+        best_position = None
         best_score = -1.0
+        best_hits = 0
+        offsets = list(range(-50, 51, 10))
 
         bricks_to_target = list(game_state.remaining_bricks)
 
-        for offset in range(-50, 51, 10):
+        for offset in offsets:
             test_x = intersection_point.x + offset
             test_x = max(
                 self._paddle_half,
@@ -245,9 +258,10 @@ class TrajectoryEvaluator:
                     paddle_center_x=test_x,
                 )
             )
-            score = self.evaluate_trajectory_effectiveness(
+            raw_hits = self.evaluate_trajectory_effectiveness(
                 after_bounce_trajectory, bricks_to_target
             )
+            score = raw_hits / len(offsets)
 
             if learning_system is not None:
                 features = {
@@ -268,16 +282,30 @@ class TrajectoryEvaluator:
                 cluster_bonus = max(0, 1.0 - distance_to_cluster / 100)
                 score += cluster_bonus
 
-            if score > best_score:
-                best_score = score
-                best_position = test_x
+            # Тайбрейк: при равной оценке предпочитаем позицию, при которой
+            # мяч входит в блок глубже (центр, а не кромку). Это помогает
+            # избежать скользящих ударов по краю блока.
+            tie_score = score + min(raw_hits, 5) * 1e-4
 
-        # Если ни одна позиция не попала в блоки — fallback
-        if best_score <= 0 and bricks_to_target:
-            return self._fallback_direct_aim(
+            if tie_score > best_score:
+                best_score = tie_score
+                best_position = test_x
+                best_hits = raw_hits
+
+        # Если ни одна позиция не попала в блоки — прямое прицеливание в
+        # центр ближайшего снизу блока.
+        if best_hits <= 0 and bricks_to_target:
+            self.last_aim_hits = 0
+            direct = self._fallback_direct_aim(
                 intersection_point, game_state, bricks_to_target
             )
+            if direct is not None:
+                return direct
+            return intersection_point.x
 
+        self.last_aim_hits = best_hits
+        if best_position is None:
+            return intersection_point.x
         return best_position
 
     def _fallback_direct_aim(

@@ -102,9 +102,13 @@ def _apply_loop_exit_target(
 ) -> int:
     """Подменяет цель аварийным выходом из зацикливания, если он активен.
 
-    На финальном подлёте мяча антизацикливание НЕ перекрывает точку
-    приземления: иначе платформа намеренно смещается в сторону и не успевает
-    вернуться, что приводит к потере мяча.
+    ВАЖНО: вызывается ТОЛЬКО когда evaluator не дал прицела в блоки
+    (см. update_ai_paddle_movement). Если есть рассчитанная точка отскока в
+    блок, подмена недопустима: она уводит платформу с позиции, подобранной
+    по «зелёным векторам», и мяч улетает мимо блоков.
+
+    На финальном подлёте мяча антизацикливание также НЕ перекрывает точку
+    приземления: иначе платформа смещается в сторону и не успевает вернуться.
     """
     loop = getattr(ai_player, "loop_prevention_system", None)
     if not isinstance(loop, dict):
@@ -125,6 +129,39 @@ def _apply_loop_exit_target(
         return int(target_x + offset)
 
     return target_x
+
+
+def _apply_retarget_suppression(
+    new_target: float,
+    has_aim: bool,
+    rs: dict,
+    frame_counter: int,
+) -> tuple[int, bool]:
+    """Сглаживает раскачку платформы, но НЕ подавляет прицел в блоки.
+
+    Прицел из TrajectoryEvaluator (`has_aim=True`, «зелёные векторы») —
+    источник истины: его нельзя заменять старым значением, иначе цель
+    залипает и платформа уходит с точки попадания в блок.
+
+    Для формулы-фолбэка подавление действует, но обновление
+    ``last_target_frame`` происходит только при принятии цели. Иначе
+    ``frames_since_last`` всегда 0, кулдаун никогда не истекает и цель
+    залипает навсегда.
+
+    Returns:
+        (target, accepted)
+    """
+    if has_aim or rs.get("last_target_x") is None:
+        return int(new_target), True
+
+    frames_since_last = frame_counter - rs["last_target_frame"]
+    target_delta = abs(new_target - rs["last_target_x"])
+    if (
+        frames_since_last < rs["retarget_cooldown"]
+        and target_delta < rs["large_change_threshold"]
+    ):
+        return int(rs["last_target_x"]), False
+    return int(new_target), True
 
 
 def _tick_emergency_exit(
@@ -278,6 +315,8 @@ def update_ai_paddle_movement(
         # точку падения (offset=0) — это корректная стратегия для попадания
         # в центральный кирпич. При offset=0 _apply_bounce_angle вычислит
         # ближайший целочисленный вектор отскока, а не round(0)→нулевой vx.
+        # has_aim = прицел реально попадает в блок (см. last_aim_hits).
+        has_aim = bool(getattr(evaluator, "last_aim_hits", 0))
         if optimized_x is not None:
             new_target = optimized_x
         else:
@@ -285,27 +324,25 @@ def update_ai_paddle_movement(
 
         new_target = max(half, min(SCREEN_WIDTH - half, new_target))
 
-        # ⛔ ПОДАВЛЕНИЕ РАСКАЧКИ: ретаргетинг только если:
-        #   1. Прошло достаточно кадров с последнего ретаргетинга, ИЛИ
-        #   2. Цель изменилась более чем на large_change_threshold (крупный скачок)
-        frames_since_last = frame_counter - rs["last_target_frame"]
-        if rs["last_target_x"] is not None:
-            target_delta = abs(new_target - rs["last_target_x"])
-            if (
-                frames_since_last < rs["retarget_cooldown"]
-                and target_delta < rs["large_change_threshold"]
-            ):
-                new_target = rs["last_target_x"]
-
-        # ✅ АНТИ-ЛУП: аварийный выход/смещение перекрывают оптимизированную цель,
-        # иначе мяч бесконечно бьётся в потолок и не долетает до блоков.
-        new_target = _apply_loop_exit_target(
-            ai_player, int(new_target), ball, paddle
+        # ⛔ ПОДАВЛЕНИЕ РАСКАЧКИ: сглаживает только формулу-фолбэк.
+        # Прицел в блоки (has_aim) НЕ подавляется — иначе цель залипает и
+        # платформа уходит с подобранной точки попадания в блок.
+        new_target, accepted = _apply_retarget_suppression(
+            new_target, has_aim, rs, frame_counter
         )
+
+        # ✅ АНТИ-ЛУП: подмена цели допустима ТОЛЬКО когда нет прицела в блоки.
+        # Если evaluator рассчитал точку отскока в блок, подмена уводит
+        # платформу с неё → мяч летит мимо блоков.
+        if not has_aim:
+            new_target = _apply_loop_exit_target(
+                ai_player, int(new_target), ball, paddle
+            )
         new_target = int(max(half, min(SCREEN_WIDTH - half, new_target)))
 
-        rs["last_target_x"] = new_target
-        rs["last_target_frame"] = frame_counter
+        if accepted:
+            rs["last_target_x"] = new_target
+            rs["last_target_frame"] = frame_counter
 
         _trajectory_debug_logger.warning(
             f"[PADDLE TARGET] frame={frame_counter} "

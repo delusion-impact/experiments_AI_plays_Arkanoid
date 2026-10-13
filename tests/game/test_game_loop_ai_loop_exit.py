@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from game.game_config import SCREEN_WIDTH
 from game.game_loop_ai import (
     _apply_loop_exit_target,
+    _apply_retarget_suppression,
     _is_final_approach,
     _tick_emergency_exit,
 )
@@ -113,6 +114,76 @@ class TestApplyLoopExitTarget:
         paddle = _make_paddle()
         ball = _make_ball(SCREEN_WIDTH // 2, 50, vel_y=1)
         assert _apply_loop_exit_target(player, 641, ball, paddle) == 510
+
+
+class TestApplyRetargetSuppression:
+    def test_aim_never_suppressed(self):
+        """Прицел в блок не подавляется — берётся новое значение."""
+        rs = {
+            "last_target_x": 740,
+            "last_target_frame": 100,
+            "retarget_cooldown": 3,
+            "large_change_threshold": 40,
+        }
+        # |711-740|=29 < 40 и cooldown активен, но has_aim=True
+        target, accepted = _apply_retarget_suppression(
+            711.0, True, rs, 100
+        )
+        assert target == 711
+        assert accepted is True
+
+    def test_formula_suppressed_within_cooldown(self):
+        rs = {
+            "last_target_x": 740,
+            "last_target_frame": 100,
+            "retarget_cooldown": 3,
+            "large_change_threshold": 40,
+        }
+        target, accepted = _apply_retarget_suppression(
+            715.0, False, rs, 100
+        )
+        assert target == 740
+        assert accepted is False
+
+    def test_formula_applied_after_cooldown(self):
+        """После кулдауна цель обновляется — латч не вечен."""
+        rs = {
+            "last_target_x": 740,
+            "last_target_frame": 100,
+            "retarget_cooldown": 3,
+            "large_change_threshold": 40,
+        }
+        target, accepted = _apply_retarget_suppression(
+            715.0, False, rs, 103
+        )
+        assert target == 715
+        assert accepted is True
+
+    def test_formula_applied_on_large_jump(self):
+        rs = {
+            "last_target_x": 740,
+            "last_target_frame": 100,
+            "retarget_cooldown": 3,
+            "large_change_threshold": 40,
+        }
+        target, accepted = _apply_retarget_suppression(
+            640.0, False, rs, 100
+        )
+        assert target == 640
+        assert accepted is True
+
+    def test_first_ever_target_accepted(self):
+        rs = {
+            "last_target_x": None,
+            "last_target_frame": -60,
+            "retarget_cooldown": 3,
+            "large_change_threshold": 40,
+        }
+        target, accepted = _apply_retarget_suppression(
+            715.0, False, rs, 5
+        )
+        assert target == 715
+        assert accepted is True
 
 
 class TestTickEmergencyExit:
