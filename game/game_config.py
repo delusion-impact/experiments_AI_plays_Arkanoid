@@ -22,7 +22,7 @@ PADDLE_SPEED: int = (
 # Размеры и скорость мяча
 BALL_SIZE: int = 16
 # ✅ ЦЕНТРАЛИЗОВАННЫЕ КОНСТАНТЫ СКОРОСТИ МЯЧА
-BALL_SPEED_DEFAULT: int = 10  # Начальная скорость мяча
+BALL_SPEED_DEFAULT: int = 1  # Начальная скорость мяча
 BALL_SPEED_MIN: int = 1  # Минимальная скорость мяча
 BALL_SPEED_MAX: int = 100  # Максимальная скорость мяча
 
