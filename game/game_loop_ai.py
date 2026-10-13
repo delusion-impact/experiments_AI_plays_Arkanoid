@@ -71,11 +71,48 @@ def _track_loop_history(
         pass
 
 
-def _apply_loop_exit_target(ai_player: AIPlayer, target_x: int) -> int:
-    """Подменяет цель аварийным выходом из зацикливания, если он активен."""
+# Кадров до касания платформы, когда цель фиксируется на точке приземления.
+# Платформа имеет скорость >2000px/кадр (телепорт), поэтому за это время она
+# гарантированно успевает встать под мяч. Раньше антизацикливание подменяло
+# цель на всём подлёте и уводило платформу на ~100px в сторону → промах.
+FINAL_APPROACH_FRAMES: int = 25
+# Дополнительный запас по расстоянию для медленного мяча с малым vel_y.
+FINAL_APPROACH_GAP_PX: int = 60
+
+
+def _is_final_approach(ball: Ball, paddle: Paddle) -> bool:
+    """True, если мяч вот-вот коснётся платформы.
+
+    В этой фазе платформу надо ставить точно под мяч.
+    """
+    if ball.vel_y <= 0:
+        return False
+    gap = paddle.rect.top - ball.rect.bottom
+    if gap <= FINAL_APPROACH_GAP_PX:
+        return True
+    frames_to_paddle = gap / ball.vel_y
+    return frames_to_paddle <= FINAL_APPROACH_FRAMES
+
+
+def _apply_loop_exit_target(
+    ai_player: AIPlayer,
+    target_x: int,
+    ball: Ball | None = None,
+    paddle: Paddle | None = None,
+) -> int:
+    """Подменяет цель аварийным выходом из зацикливания, если он активен.
+
+    На финальном подлёте мяча антизацикливание НЕ перекрывает точку
+    приземления: иначе платформа намеренно смещается в сторону и не успевает
+    вернуться, что приводит к потере мяча.
+    """
     loop = getattr(ai_player, "loop_prevention_system", None)
     if not isinstance(loop, dict):
         return target_x
+
+    if ball is not None and paddle is not None:
+        if _is_final_approach(ball, paddle):
+            return target_x
 
     if (
         loop.get("emergency_loop_exit")
@@ -90,18 +127,24 @@ def _apply_loop_exit_target(ai_player: AIPlayer, target_x: int) -> int:
     return target_x
 
 
-def _tick_emergency_exit(ai_player: AIPlayer, paddle: Paddle) -> None:
+def _tick_emergency_exit(
+    ai_player: AIPlayer, paddle: Paddle, ball: Ball | None = None
+) -> None:
     """Отсчитывает удержание аварийного выхода и снимает его по завершении."""
     loop = getattr(ai_player, "loop_prevention_system", None)
     if not isinstance(loop, dict) or not loop.get("emergency_loop_exit"):
         return
 
+    # На финальном подлёте цель принудительно ставится под мяч, поэтому
+    # аварийное удержание снимаем, чтобы оно не «залипало».
+    if ball is not None and _is_final_approach(ball, paddle):
+        loop["emergency_loop_exit"] = False
+        loop["emergency_target_position"] = None
+        return
+
     target = loop.get("emergency_target_position")
     if target is None:
         loop["emergency_loop_exit"] = False
-        return
-
-    if abs(paddle.rect.centerx - int(target)) > 3:
         return
 
     hold = int(loop.get("emergency_hold_frames", 120)) - 1
@@ -256,7 +299,9 @@ def update_ai_paddle_movement(
 
         # ✅ АНТИ-ЛУП: аварийный выход/смещение перекрывают оптимизированную цель,
         # иначе мяч бесконечно бьётся в потолок и не долетает до блоков.
-        new_target = _apply_loop_exit_target(ai_player, int(new_target))
+        new_target = _apply_loop_exit_target(
+            ai_player, int(new_target), ball, paddle
+        )
         new_target = int(max(half, min(SCREEN_WIDTH - half, new_target)))
 
         rs["last_target_x"] = new_target
@@ -275,12 +320,12 @@ def update_ai_paddle_movement(
 
         if abs(diff) <= 2:
             _track_loop_history(ai_player, 0, current_x, new_target)
-            _tick_emergency_exit(ai_player, paddle)
+            _tick_emergency_exit(ai_player, paddle, ball)
             return 0, 0
         movement = 1 if diff > 0 else -1
         adjusted_speed = min(base_speed, abs(diff))
         _track_loop_history(ai_player, movement, current_x, new_target)
-        _tick_emergency_exit(ai_player, paddle)
+        _tick_emergency_exit(ai_player, paddle, ball)
         return int(movement), int(adjusted_speed)
 
     # Ракетка стоит — всё равно ведём историю для детекторов зацикливания.
