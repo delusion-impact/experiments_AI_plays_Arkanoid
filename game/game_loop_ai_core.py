@@ -65,12 +65,12 @@ def update_ai_logic(
         logger: Логгер
     """
     if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Вызываем update_game_state...")
+        logger.debug("[AI DEBUG] Вызываем update_game_state...")
     ai_player.update_game_state(
         ball, paddle, bricks, score, int(game_start_time)
     )
     if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] update_game_state завершен")
+        logger.debug("[AI DEBUG] update_game_state завершен")
 
     # КРИТИЧНО: Проверяем нарушение правила фиксации позиции
     # Теперь вместо перезапуска игры просто сбрасываем целевую позицию
@@ -81,7 +81,7 @@ def update_ai_logic(
         # Нарушение правила - сбрасываем целевую позицию вместо перезапуска игры
         if not getattr(__import__("sys"), "frozen", False):
             print(
-                f"[WARNING] Обнаружено нарушение правила фиксации позиции! Сбрасываем целевую позицию."
+                "[WARNING] Обнаружено нарушение правила фиксации позиции! Сбрасываем целевую позицию."
             )
         # Сбрасываем целевую позицию
         if hasattr(ai_player, "target_tracker"):
@@ -240,7 +240,7 @@ def initialize_ai_before_game_loop(
     )
     # Логируем обновление состояния (только в файл, не в консоль)
     logger.debug(
-        f"[AI DEBUG] Состояние игры обновлено для AI перед входом в цикл"
+        "[AI DEBUG] Состояние игры обновлено для AI перед входом в цикл"
     )
 
 

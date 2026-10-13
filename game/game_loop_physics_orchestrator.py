@@ -12,7 +12,6 @@ from .game_loop_physics import (
     handle_victory_check,
     process_ball_physics_and_collisions,
 )
-from .level_generator import handle_level_generation
 
 # Re-export helper functions from orchestrator_helpers for
 # game_loop_physics.py which imports them from this module
@@ -23,6 +22,7 @@ from .game_loop_physics_orchestrator_helpers import (  # noqa: F401
     _handle_top_bounce_and_loss_detection,
     _process_ball_movement_phase,
 )
+from .level_generator import handle_level_generation
 
 
 def process_physics_and_ai(
@@ -41,26 +41,66 @@ def process_physics_and_ai(
     settings_manager: Any,
     training_rounds: int,
 ) -> Tuple[
-    bool, bool, Any, Any, list, int, int, bool, bool, float, Any, int,
+    bool,
+    bool,
+    Any,
+    Any,
+    list,
+    int,
+    int,
+    bool,
+    bool,
+    float,
+    Any,
+    int,
 ]:
     """Обрабатывает физику мяча, столкновения, рестарты и AI."""
     if not game_started:
         return (
-            False, False, paddle, ball, bricks, score, lives_left,
-            game_over, game_started, game_start_time, ai_player,
+            False,
+            False,
+            paddle,
+            ball,
+            bricks,
+            score,
+            lives_left,
+            game_over,
+            game_started,
+            game_start_time,
+            ai_player,
             training_rounds,
         )
 
     physics_result = process_ball_physics_and_collisions(
-        ball, paddle, bricks, score, lives_left, game_over,
-        game_started, game_start_time, frame_counter, training_mode,
-        ai_player, logger, settings_manager, training_rounds,
+        ball,
+        paddle,
+        bricks,
+        score,
+        lives_left,
+        game_over,
+        game_started,
+        game_start_time,
+        frame_counter,
+        training_mode,
+        ai_player,
+        logger,
+        settings_manager,
+        training_rounds,
     )
 
     if physics_result[0]:
         return (
-            False, True, paddle, ball, bricks, score, lives_left,
-            game_over, game_started, game_start_time, ai_player,
+            False,
+            True,
+            paddle,
+            ball,
+            bricks,
+            score,
+            lives_left,
+            game_over,
+            game_started,
+            game_start_time,
+            ai_player,
             training_rounds,
         )
 
@@ -70,10 +110,19 @@ def process_physics_and_ai(
         restart_params = list(physics_result[1:10])
         restart_params[2] = processed_bricks
         restart_params = tuple(restart_params) + (
-            paddle, ball, bricks, score, lives_left, game_over,
-            game_started, game_start_time, ai_player,
+            paddle,
+            ball,
+            bricks,
+            score,
+            lives_left,
+            game_over,
+            game_started,
+            game_start_time,
+            ai_player,
         )
-        result = apply_restart_result(*restart_params)  # type: ignore[arg-type]
+        result = apply_restart_result(
+            *restart_params
+        )  # type: ignore[arg-type]
         new_training_rounds = physics_result[10]
         if new_training_rounds is not None:
             training_rounds = new_training_rounds
@@ -91,14 +140,20 @@ def process_physics_and_ai(
                     "Failed to create AIPlayer in training mode"
                 )
         update_ai_logic(
-            ai_player, ball, paddle, bricks, score, lives_left,
-            game_start_time, frame_counter, training_mode,
-            settings_manager, logger,
+            ai_player,
+            ball,
+            paddle,
+            bricks,
+            score,
+            lives_left,
+            game_start_time,
+            frame_counter,
+            training_mode,
+            settings_manager,
+            logger,
         )
 
-    score = (
-        physics_result[4] if physics_result[4] is not None else score
-    )
+    score = physics_result[4] if physics_result[4] is not None else score
     lives_left = (
         physics_result[5] if physics_result[5] is not None else lives_left
     )
@@ -106,20 +161,32 @@ def process_physics_and_ai(
         physics_result[6] if physics_result[6] is not None else game_over
     )
     game_started = (
-        physics_result[7] if physics_result[7] is not None
-        else game_started
+        physics_result[7] if physics_result[7] is not None else game_started
     )
 
     return (
-        False, False, paddle, ball, bricks, score, lives_left,
-        game_over, game_started, game_start_time, ai_player,
+        False,
+        False,
+        paddle,
+        ball,
+        bricks,
+        score,
+        lives_left,
+        game_over,
+        game_started,
+        game_start_time,
+        ai_player,
         training_rounds,
     )
 
 
-
 def _decrease_ball_speed_on_loss(
-    ball, ai_player, lives_left, game_over, training_mode, logger,
+    ball,
+    ai_player,
+    lives_left,
+    game_over,
+    training_mode,
+    logger,
 ):
     if ball.current_speed > BALL_SPEED_MIN:
         speed_before = ball.current_speed
@@ -146,16 +213,35 @@ def _decrease_ball_speed_on_loss(
 
 
 def _handle_ball_loss_outcome(
-    ball, paddle, bricks, score, lives_left, game_over,
-    game_start_time, frame_counter, training_mode, ai_player,
-    logger, settings_manager, should_reset_ball,
+    ball,
+    paddle,
+    bricks,
+    score,
+    lives_left,
+    game_over,
+    game_start_time,
+    frame_counter,
+    training_mode,
+    ai_player,
+    logger,
+    settings_manager,
+    should_reset_ball,
 ):
     if should_reset_ball and lives_left > 0:
         ball.reset(paddle.rect)
         ball.vel_y = 0
         return (
-            False, None, None, None, None, lives_left, False, None,
-            None, None, None,
+            False,
+            None,
+            None,
+            None,
+            None,
+            lives_left,
+            False,
+            None,
+            None,
+            None,
+            None,
         )
 
     (
@@ -170,34 +256,84 @@ def _handle_ball_loss_outcome(
         new_game_start_time,
         new_ai_player,
     ) = handle_all_lives_lost_after_ball_loss(
-        ball, paddle, bricks, score, lives_left, game_start_time,
-        frame_counter, training_mode, ai_player, logger,
+        ball,
+        paddle,
+        bricks,
+        score,
+        lives_left,
+        game_start_time,
+        frame_counter,
+        training_mode,
+        ai_player,
+        logger,
         settings_manager,
     )
     if new_paddle is not None:
         return (
-            False, new_paddle, new_ball, new_bricks, new_score,
-            new_lives_left, new_game_over, new_game_started,
-            new_game_start_time, new_ai_player, None,
+            False,
+            new_paddle,
+            new_ball,
+            new_bricks,
+            new_score,
+            new_lives_left,
+            new_game_over,
+            new_game_started,
+            new_game_start_time,
+            new_ai_player,
+            None,
         )
     if not should_continue:
         return (
-            False, None, None, None, None, new_lives_left,
-            new_game_over, None, None, None, None,
+            False,
+            None,
+            None,
+            None,
+            None,
+            new_lives_left,
+            new_game_over,
+            None,
+            None,
+            None,
+            None,
         )
     return (
-        False, None, None, None, None, new_lives_left,
-        new_game_over, None, None, None, None,
+        False,
+        None,
+        None,
+        None,
+        None,
+        new_lives_left,
+        new_game_over,
+        None,
+        None,
+        None,
+        None,
     )
 
 
 def _handle_bricks_and_victory_phase(
-    ball, paddle, bricks, score, lives_left, game_over,
-    game_started, game_start_time, frame_counter, training_mode,
-    ai_player, logger, training_rounds, settings_manager,
+    ball,
+    paddle,
+    bricks,
+    score,
+    lives_left,
+    game_over,
+    game_started,
+    game_start_time,
+    frame_counter,
+    training_mode,
+    ai_player,
+    logger,
+    training_rounds,
+    settings_manager,
 ):
     score_increase, _ = check_brick_collisions(
-        ball, bricks, frame_counter, training_mode, ai_player, logger,
+        ball,
+        bricks,
+        frame_counter,
+        training_mode,
+        ai_player,
+        logger,
     )
     score += score_increase
 
@@ -220,9 +356,18 @@ def _handle_bricks_and_victory_phase(
         new_ai_player,
         new_training_rounds,
     ) = handle_victory_check(
-        bricks, ball, paddle, score, lives_left, game_start_time,
-        frame_counter, training_mode, ai_player, logger,
-        training_rounds, settings_manager,
+        bricks,
+        ball,
+        paddle,
+        score,
+        lives_left,
+        game_start_time,
+        frame_counter,
+        training_mode,
+        ai_player,
+        logger,
+        training_rounds,
+        settings_manager,
     )
     logger.debug(
         f"[HANDLE_VICTORY_CHECK] RESULT - should_exit={should_exit}, "
@@ -235,16 +380,42 @@ def _handle_bricks_and_victory_phase(
     )
     if should_exit:
         return (
-            True, None, None, None, None, None, None, None, None,
-            None, None,
+            True,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
         )
     if new_paddle is not None:
         return (
-            False, new_paddle, new_ball, new_bricks, new_score,
-            new_lives_left, new_game_over, new_game_started,
-            new_game_start_time, new_ai_player, new_training_rounds,
+            False,
+            new_paddle,
+            new_ball,
+            new_bricks,
+            new_score,
+            new_lives_left,
+            new_game_over,
+            new_game_started,
+            new_game_start_time,
+            new_ai_player,
+            new_training_rounds,
         )
     return (
-        False, None, None, None, score, lives_left, game_over,
-        game_started, None, None, None,
+        False,
+        None,
+        None,
+        None,
+        score,
+        lives_left,
+        game_over,
+        game_started,
+        None,
+        None,
+        None,
     )

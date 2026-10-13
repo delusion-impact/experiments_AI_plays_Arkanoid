@@ -22,7 +22,8 @@ class DebugLogger:
         """
         self._frame_counter: int = 0
         self._log_interval: int = log_interval
-        # Глобальный счетчик кадров, который не сбрасывается (для interval_multiplier)
+        # Глобальный счетчик кадров, который не сбрасывается (для
+        # interval_multiplier)
         self._global_frame_counter: int = 0
 
     def should_log(self) -> bool:

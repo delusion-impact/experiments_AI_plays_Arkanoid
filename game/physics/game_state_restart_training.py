@@ -92,7 +92,8 @@ def process_ai_training_result(
         MAX_LIVES if not is_victory else lives_lost,
     )
 
-    # Сохраняем реальное количество блоков ДО запуска треда (избегаем race condition)
+    # Сохраняем реальное количество блоков ДО запуска треда (избегаем race
+    # condition)
     ai_player._console_total_bricks_in_level = total_bricks_in_level
 
     ai_result = {

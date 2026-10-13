@@ -6,7 +6,8 @@
 """
 
 import logging
-import sys
+
+from ai.logging_config import get_log_level as _get_log_level
 
 from .level_settings import LevelSettingsManager
 from .settings_constants import SettingsConstants
@@ -19,9 +20,6 @@ from .settings_io import (
 )
 from .settings_manager import SettingsManager
 from .settings_validator import SettingsValidator
-
-from ai.logging_config import get_log_level as _get_log_level
-
 
 logger = logging.getLogger(__name__)
 if logger.level == logging.NOTSET:

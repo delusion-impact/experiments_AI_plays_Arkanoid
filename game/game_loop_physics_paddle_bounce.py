@@ -16,16 +16,16 @@ except ImportError:
     from ai.ai_player import AIPlayer
     from game.game_models import Ball, Paddle
 
-from .game_loop_physics_paddle_bounce_core import (  # noqa: F401
-    _calculate_bounce_offset,
-    _apply_bounce_angle,
-    _correct_ball_position,
-)
 from .game_loop_physics_paddle_bounce_ai import (  # noqa: F401
-    _track_reaction_time,
-    _predict_bounce_landing,
     _log_bounce_trajectory,
+    _predict_bounce_landing,
+    _track_reaction_time,
     _update_ai_after_bounce,
+)
+from .game_loop_physics_paddle_bounce_core import (  # noqa: F401
+    _apply_bounce_angle,
+    _calculate_bounce_offset,
+    _correct_ball_position,
 )
 
 
@@ -41,9 +41,7 @@ def handle_paddle_top_bounce(
 
     offset_px, offset = _calculate_bounce_offset(ball, paddle)
 
-    _predict_bounce_landing(
-        ball, paddle, ai_player, logger, offset, offset_px
-    )
+    _predict_bounce_landing(ball, paddle, ai_player, logger, offset, offset_px)
 
     _apply_bounce_angle(ball, paddle, offset, frame_counter)
 

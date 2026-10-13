@@ -110,7 +110,7 @@ class PaddleFixedTargetHandler:
 
         if last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
             self._logger.debug(
-                f"[FIXED TARGET] [EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы!"
+                "[FIXED TARGET] [EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы!"
             )
             self.target_tracker.reset_target_position()
             self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
@@ -125,7 +125,7 @@ class PaddleFixedTargetHandler:
             and ball_vel_y > 0
             and in_separation_zone
         ):
-            self._logger.debug(f"[DIRECTION CHANGE] Мяч сменил направление")
+            self._logger.debug("[DIRECTION CHANGE] Мяч сменил направление")
             self.target_tracker.reset_target_position()
             self.separation_zone_tracker.ball_moving_downward_last_frame = True
             self.separation_zone_tracker.last_ball_vel_y = ball_vel_y

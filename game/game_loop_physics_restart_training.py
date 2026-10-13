@@ -78,6 +78,7 @@ def _run_restart_ai_processing(
                 from ai.ai_player_match_processing import (
                     AIPlayerMatchProcessingMixin,
                 )
+
                 AIPlayerMatchProcessingMixin._next_game_banner = (
                     f"[GAME RESTART] Скорость: {next_speed}  "
                     f"Кирпичей: {actual_bricks}"
@@ -177,7 +178,8 @@ def handle_game_restart_training(
         "lives_lost": MAX_LIVES if not is_victory else lives_lost,
     }
 
-    # Определяем скорость и количество кирпичей для следующего раунда (для [GAME RESTART])
+    # Определяем скорость и количество кирпичей для следующего раунда (для
+    # [GAME RESTART])
     _default_speed = BALL_SPEED_DEFAULT
     if ai_player and hasattr(ai_player, "performance_metrics"):
         _next_speed = ai_player.performance_metrics.get(
@@ -239,7 +241,7 @@ def handle_game_restart_training(
         except ImportError:
             ENABLE_LEVEL_GENERATION = False
 
-    level_settings = getattr(settings_manager, 'level_settings', None)
+    level_settings = getattr(settings_manager, "level_settings", None)
     if (
         is_victory
         and ENABLE_LEVEL_GENERATION

@@ -164,7 +164,7 @@ class AIPlayerInitMixin:
     def _setup_logging(cls) -> logging.Logger:
         """
         Настраивает и возвращает логгер для экземпляра AIPlayer.
-        
+
         Использует асинхронное логирование через QueueHandler + QueueListener (P0.5.1):
         - Основной игровой цикл pygame продолжает работать синхронно (не блокируется)
         - Логирование обрабатывается в отдельном потоке через QueueListener
@@ -185,7 +185,7 @@ class AIPlayerInitMixin:
 
         # Настраиваем асинхронное логирование (P0.5.1 FIX - разблокирует игровой цикл!)
         async_logger = get_async_logging_setup()
-        
+
         if not logger.handlers:
             # Создаем базовую директорию для логов если её нет
             project_root = os.path.abspath(
@@ -309,8 +309,10 @@ class AIPlayerInitMixin:
 
         # Перенаправляем bounce_debug/trajectory_debug в файловый handler
         for _debug_name in (
-            "bounce_debug", "trajectory_debug",
-            "reaction_debug", "magic_offset_debug",
+            "bounce_debug",
+            "trajectory_debug",
+            "reaction_debug",
+            "magic_offset_debug",
             "trajectory_sim",
         ):
             _dl = logging.getLogger(_debug_name)

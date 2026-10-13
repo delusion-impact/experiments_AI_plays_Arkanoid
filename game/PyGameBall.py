@@ -74,13 +74,16 @@ if __name__ == "__main__":
     if project_root not in sys.path:
         sys.path.insert(0, project_root)
 
-import time
 import logging
 import logging.handlers
 
-from game.freeze_monitor import FreezeMonitor
-from ai.utils.loggers_async import get_async_logging_setup
+# КРИТИЧНО: Настраиваем логирование ПЕРЕД импортом всех модулей
+import queue
+import time
+
 from ai.rotating_file_handler import RotatingLinesFileHandler
+from ai.utils.loggers_async import get_async_logging_setup
+from game.freeze_monitor import FreezeMonitor
 from game.game_loop_ai import (
     initialize_ai_before_game_loop,
 )
@@ -96,9 +99,6 @@ from game.game_loop_initialization import (
 )
 from game.game_loop_main import run_game_loop
 from game.game_utils import suppress_pkg_resources_warnings
-
-# КРИТИЧНО: Настраиваем логирование ПЕРЕД импортом всех модулей
-import queue
 
 logger = setup_logging()
 
@@ -121,9 +121,7 @@ def _initialize_game_environment(
          training_mode, training_rounds, ai_player, paddle, ball, bricks,
          game_start_time, frame_counter, freeze_monitor)
     """
-    screen, clock, font, big_font, settings_manager = (
-        init_pygame_and_display()
-    )
+    screen, clock, font, big_font, settings_manager = init_pygame_and_display()
 
     game_vars = initialize_game_variables()
     score = game_vars["score"]
@@ -136,19 +134,13 @@ def _initialize_game_environment(
     training_rounds = game_vars["training_rounds"]
     ai_player = game_vars["ai_player"]
 
-    render_loading_message(
-        screen, "Инициализация объектов игры...", font
-    )
-    paddle, ball, bricks, score = initialize_game_objects(
-        settings_manager
-    )
+    render_loading_message(screen, "Инициализация объектов игры...", font)
+    paddle, ball, bricks, score = initialize_game_objects(settings_manager)
     game_over = False
     game_started = False
 
     if training_mode:
-        render_loading_message(
-            screen, "Создание AI-системы...", font
-        )
+        render_loading_message(screen, "Создание AI-системы...", font)
         ai_player = create_ai_player_system(logger)
         render_loading_message(screen, "AI-система готова.", font)
 
@@ -205,18 +197,20 @@ def _initialize_game_environment(
         freeze_threshold_ms=100.0,
         critical_threshold_ms=500.0,
     )
-    logger.info(
-        "[FREEZE_MONITOR] Мониторинг зависаний инициализирован"
-    )
+    logger.info("[FREEZE_MONITOR] Мониторинг зависаний инициализирован")
 
     # P0.5.1 FIX: Асинхронное логирование через QueueHandler + QueueListener
-    # Разблокирует игровой цикл — логи записываются в отдельном потоке, не блокируя pygame loop
+    # Разблокирует игровой цикл — логи записываются в отдельном потоке, не
+    # блокируя pygame loop
     async_logger = get_async_logging_setup()
 
-    # Настраиваем асинхронное логирование для game logger (он НЕ имеет файлового handler)
+    # Настраиваем асинхронное логирование для game logger (он НЕ имеет
+    # файлового handler)
     import os
 
-    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    project_root = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..")
+    )
     base_logs_dir = os.path.join(project_root, "logs", "game")
     import re
     from datetime import datetime
@@ -227,7 +221,9 @@ def _initialize_game_environment(
         for item in os.listdir(base_logs_dir):
             item_path = os.path.join(base_logs_dir, item)
             if os.path.isdir(item_path):
-                pattern = re.compile(r"^" + re.escape(base_date_folder) + r"_(\d{4})$")
+                pattern = re.compile(
+                    r"^" + re.escape(base_date_folder) + r"_(\d{4})$"
+                )
                 match = pattern.match(item)
                 if match:
                     number = int(match.group(1))
@@ -237,7 +233,7 @@ def _initialize_game_environment(
 
     date_folder = f"{base_date_folder}_{max_number + 1:04d}"
     logs_dir = os.path.join(base_logs_dir, date_folder)
-    
+
     try:
         os.makedirs(logs_dir, exist_ok=True)
     except (OSError, PermissionError):
@@ -253,14 +249,17 @@ def _initialize_game_environment(
     )
     file_handler.setFormatter(formatter)
 
-    # Создаем очередь ПЕРЕД созданием QueueListener (критично для избежания race condition)
+    # Создаем очередь ПЕРЕД созданием QueueListener (критично для избежания
+    # race condition)
     async_logger.log_queue = queue.Queue(-1)
 
     # Настраиваем асинхронное логирование с QueueHandler + QueueListener
-    queue_listener: logging.handlers.QueueListener = logging.handlers.QueueListener(
-        async_logger.log_queue,
-        file_handler,
-        respect_handler_level=True,
+    queue_listener: logging.handlers.QueueListener = (
+        logging.handlers.QueueListener(
+            async_logger.log_queue,
+            file_handler,
+            respect_handler_level=True,
+        )
     )
 
     async_logger.setup_async_logging(
@@ -319,11 +318,27 @@ def main() -> None:
     ) = _initialize_game_environment(logger)
 
     run_game_loop(
-        screen, clock, font, big_font, settings_manager,
-        score, lives_left, game_over, game_started, running,
-        sound_enabled, training_mode, training_rounds, ai_player,
-        paddle, ball, bricks, game_start_time, frame_counter,
-        freeze_monitor, logger,
+        screen,
+        clock,
+        font,
+        big_font,
+        settings_manager,
+        score,
+        lives_left,
+        game_over,
+        game_started,
+        running,
+        sound_enabled,
+        training_mode,
+        training_rounds,
+        ai_player,
+        paddle,
+        ball,
+        bricks,
+        game_start_time,
+        frame_counter,
+        freeze_monitor,
+        logger,
     )
 
 
@@ -331,8 +346,6 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        logger.info(
-            "[GAME] Игра прервана пользователем (KeyboardInterrupt)"
-        )
+        logger.info("[GAME] Игра прервана пользователем (KeyboardInterrupt)")
         pygame.quit()
         sys.exit(0)

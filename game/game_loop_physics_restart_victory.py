@@ -2,12 +2,11 @@
 Victory/apply logic extracted from game_loop_physics_restart.py.
 """
 
-from .game_loop_physics_restart_training import handle_game_restart_training
-
 from typing import Any, Optional, Tuple
 
 from ai.ai_player import AIPlayer
 
+from .game_loop_physics_restart_training import handle_game_restart_training
 from .game_models import Ball, Paddle
 
 

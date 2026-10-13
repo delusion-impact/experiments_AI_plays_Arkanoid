@@ -11,8 +11,7 @@ class AIPlayerLoopHandlersFallbackMixin(AIPlayerProtocol):
     """Миксин fallback-обработчиков выхода из зацикливания."""
 
     def _apply_alternative_strategy(self, optimal_position: int) -> int:
-        strategy_index = \
-            self.loop_prevention_system["current_strategy_index"]
+        strategy_index = self.loop_prevention_system["current_strategy_index"]
         strategy = self.loop_prevention_system["alternative_strategies"][
             strategy_index
         ]

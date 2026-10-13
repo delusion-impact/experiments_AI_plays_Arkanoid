@@ -6,8 +6,8 @@
 """
 
 import logging
-import threading
 import queue
+import threading
 import time
 
 import pytest
@@ -41,15 +41,19 @@ class TestAsyncLoggingIntegration:
         assert async_logger.queue_handler is not None
         assert async_logger._is_setup is True
         assert isinstance(async_logger.log_queue, queue.Queue)
-        assert isinstance(async_logger.queue_handler, logging.handlers.QueueHandler)
+        assert isinstance(
+            async_logger.queue_handler, logging.handlers.QueueHandler
+        )
 
-    @pytest.mark.parametrize("log_level", [logging.DEBUG, logging.INFO, logging.WARNING])
+    @pytest.mark.parametrize(
+        "log_level", [logging.DEBUG, logging.INFO, logging.WARNING]
+    )
     def test_queue_handler_level(self, log_level):
         """QueueHandler должен наследовать уровень логгера.
 
         Критический тест для P0.5.1: проверка что QueueHandler получает
         правильный уровень от setup_async_logging(), а не наследует DEBUG по умолчанию.
-        
+
         Это проверяет исправление бага где queue_handler создавался внутри
         QueueListener и перезаписывал установленный level.
         """
@@ -58,9 +62,11 @@ class TestAsyncLoggingIntegration:
         async_logger = AsyncLogger()
         logger = logging.getLogger(f"test_module_{log_level}")
         file_handler = logging.FileHandler("tests/test.log", encoding="utf-8")
-        
+
         async_logger.setup_async_logging(
-            file_handler=file_handler, log_level=log_level, logger=logger,
+            file_handler=file_handler,
+            log_level=log_level,
+            logger=logger,
         )
 
         queue_h = async_logger.get_queue_handler()
@@ -70,7 +76,7 @@ class TestAsyncLoggingIntegration:
 
     def test_thread_not_blocking_main_loop(self):
         """Главный поток должен быть свободен во время записи логов.
-        
+
         Это критический тест: при синхронном логировании запись в файл
         блокирует основной цикл pygame, вызывая dropped frames.
         При асинхронном логировании записи идут в отдельном потоке
@@ -106,7 +112,9 @@ class TestAsyncLoggingIntegration:
         elapsed = time.time() - start
         # При асинхронном логировании сообщения должны уйти быстро (~0.1с для 100 шт)
         # Синхронный хендлер убрал бы эту проверку (блокировался бы на файловой записи)
-        assert elapsed < 2.0, f"Queue clearing took {elapsed:.2f}s — threading issue!"
+        assert (
+            elapsed < 2.0
+        ), f"Queue clearing took {elapsed:.2f}s — threading issue!"
 
     def test_multiple_loggers_shared_queue(self):
         """Несколько логгеров должны использовать одну очередь."""
@@ -115,57 +123,84 @@ class TestAsyncLoggingIntegration:
         async_logger = AsyncLogger()
         logger1 = logging.getLogger("game_logger")
         logger2 = logging.getLogger("ai_debug_logger")
-        
+
         file_handler = logging.FileHandler("tests/test.log", encoding="utf-8")
         async_logger.setup_async_logging(
-            file_handler=file_handler, log_level=logging.DEBUG, logger=logger1,
+            file_handler=file_handler,
+            log_level=logging.DEBUG,
+            logger=logger1,
         )
 
         # Второй логгер наследует ту же очередь через propagate=True по умолчанию
         assert len(logger2.handlers) > 0 or logger2.parent is not None
-        
+
         # Обе очереди должны быть одинаковыми объектами (один и тот же instance)
         queue1 = async_logger.get_queue()
         handler1 = async_logger.get_queue_handler()
-        
-        queue2 = logger2.queue if hasattr(logger2, 'queue') else getattr(
-            logger2.parent.handlers[0] if logger2.parent.handlers 
-            else None, 'queue', None
+        assert queue1 is not None
+        assert handler1 is not None
+        assert handler1.queue is queue1
+
+        queue2 = (
+            logger2.queue
+            if hasattr(logger2, "queue")
+            else getattr(
+                (
+                    logger2.parent.handlers[0]
+                    if logger2.parent.handlers
+                    else None
+                ),
+                "queue",
+                None,
+            )
         )
 
     def test_stop_async_logging(self):
         """Остановка должна корректно освобождать ресурсы.
 
         Тестируется сценарий когда listener передан как параметр (как в PyGameBall.py).
-        
+
         Важно: stop() останавливает ГЛОБАЛЬНЫЙ логгер, поэтому используем get_async_logging_setup().
         Это имитирует реальный сценарий из PyGameBall.py где async_logger = get_async_logging_setup().
         """
-        from ai.utils.loggers_async import AsyncLogger, get_async_logging_setup, stop_async_logging, _async_logging_setup
+        from ai.utils.loggers_async import (
+            _async_logging_setup,
+            get_async_logging_setup,
+            stop_async_logging,
+        )
 
         # Получаем ГЛОБАЛЬНЫЙ логгер (как это делается в PyGameBall.py)
         global_logger = get_async_logging_setup()
-        
+
         logger = logging.getLogger("test_stop")
-        file_handler = logging.FileHandler("tests/test_stop.log", encoding="utf-8")
-        
+        file_handler = logging.FileHandler(
+            "tests/test_stop.log", encoding="utf-8"
+        )
+
         queue_listener = logging.handlers.QueueListener(
-            global_logger.log_queue if hasattr(global_logger, "log_queue") else __import__("queue").Queue(),
-            file_handler, respect_handler_level=True
+            (
+                global_logger.log_queue
+                if hasattr(global_logger, "log_queue")
+                else __import__("queue").Queue()
+            ),
+            file_handler,
+            respect_handler_level=True,
         )
 
         global_logger.setup_async_logging(
-            file_handler=file_handler, 
-            log_level=logging.INFO, 
+            file_handler=file_handler,
+            log_level=logging.INFO,
             logger=logger,
-            queue_listener=queue_listener  # Переданный listener сохраняется внутри
+            queue_listener=queue_listener,  # Переданный listener сохраняется внутри
         )
 
         assert global_logger._is_setup is True
         stop_async_logging()
-        
+
         # Проверка что состояние сброшено — глобальный логгер должен быть очищен
-        assert _async_logging_setup is None, "Глобальный логгер не был сброшен после stop()"
+        assert (
+            _async_logging_setup is None
+        ), "Глобальный логгер не был сброшен после stop()"
 
 
 if __name__ == "__main__":

@@ -322,7 +322,9 @@ def _handle_paddle_collision(
     ):
         paddle_center = paddle_x
         relative_offset = (next_x - paddle_center) / (paddle_width / 2)
-        relative_offset = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, relative_offset))
+        relative_offset = max(
+            -PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, relative_offset)
+        )
 
         abs_offset = abs(relative_offset)
 
@@ -332,10 +334,9 @@ def _handle_paddle_collision(
                 - (abs_offset / PADDLE_OFFSET_MAX) * PADDLE_ANGLE_SPAN
             )
         elif relative_offset <= -PADDLE_CENTER_GAP:
-            angle_deg = (
-                PADDLE_ANGLE_LEFT_CENTER
-                + (abs_offset / PADDLE_OFFSET_MAX) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
-            )
+            angle_deg = PADDLE_ANGLE_LEFT_CENTER + (
+                abs_offset / PADDLE_OFFSET_MAX
+            ) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
         else:
             angle_deg = (
                 PADDLE_ANGLE_RIGHT_CENTER

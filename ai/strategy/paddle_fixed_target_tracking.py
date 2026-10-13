@@ -4,7 +4,10 @@ Final-zone tracking and stabilize helpers for _handle_fixed_target.
 
 from typing import Optional, Tuple
 
-from .paddle_constants import *
+from .paddle_constants import (
+    FINAL_INTERCEPT_DISTANCE_PX,
+    TARGET_STABILITY_THRESHOLD,
+)
 
 
 class PaddleFixedTargetTrackingMixin:
@@ -20,9 +23,7 @@ class PaddleFixedTargetTrackingMixin:
     ) -> Optional[int]:
         self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
         if ball_vel_y > 0:
-            self.separation_zone_tracker.ball_moving_downward_last_frame = (
-                True
-            )
+            self.separation_zone_tracker.ball_moving_downward_last_frame = True
         elif ball_vel_y <= 0:
             self.separation_zone_tracker.ball_moving_downward_last_frame = (
                 False
@@ -44,9 +45,7 @@ class PaddleFixedTargetTrackingMixin:
             )
             return None
 
-        distance_to_paddle_y = (
-            paddle_y - ball_y if ball_y < paddle_y else 0
-        )
+        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
         in_final_intercept_zone = (
             ball_vel_y > 0
             and 0 <= distance_to_paddle_y <= FINAL_INTERCEPT_DISTANCE_PX
@@ -68,9 +67,9 @@ class PaddleFixedTargetTrackingMixin:
                 _target = current_target
                 _dist = abs(_target - _paddle_x)
                 _dir = (
-                    'L' if _target < _paddle_x
-                    else 'R' if _target > _paddle_x
-                    else '='
+                    "L"
+                    if _target < _paddle_x
+                    else "R" if _target > _paddle_x else "="
                 )
                 self._logger.info(
                     f"[PADDLE DIAG] ball_y={ball_y:.0f} "
@@ -109,17 +108,13 @@ class PaddleFixedTargetTrackingMixin:
                 target_pos = prev
         self._prev_fixed_target = target_pos
 
-        distance_to_paddle_y = (
-            paddle_y - ball_y if ball_y < paddle_y else 0
-        )
+        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
 
         target_pos = self._clamp_paddle_position(target_pos)
 
         distance_to_target = abs(current_x - target_pos)
 
-        distance_to_paddle_y = (
-            paddle_y - ball_y if ball_y < paddle_y else 0
-        )
+        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
         is_critical = (
             distance_to_paddle_y < 50
             or target_pos < 100

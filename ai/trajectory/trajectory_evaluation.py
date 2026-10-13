@@ -93,7 +93,9 @@ class TrajectoryEvaluator:
         vel_x: float = 0.0,
     ) -> float:
         offset_raw = (landing_x - paddle_cx) / (paddle_width / 2)
-        offset_raw = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, offset_raw))
+        offset_raw = max(
+            -PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, offset_raw)
+        )
         abs_offset = abs(offset_raw)
 
         if offset_raw >= PADDLE_CENTER_GAP:
@@ -102,10 +104,9 @@ class TrajectoryEvaluator:
                 - (abs_offset / PADDLE_OFFSET_MAX) * PADDLE_ANGLE_SPAN
             )
         elif offset_raw <= -PADDLE_CENTER_GAP:
-            angle_deg = (
-                PADDLE_ANGLE_LEFT_CENTER
-                + (abs_offset / PADDLE_OFFSET_MAX) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
-            )
+            angle_deg = PADDLE_ANGLE_LEFT_CENTER + (
+                abs_offset / PADDLE_OFFSET_MAX
+            ) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
         else:
             angle_deg = (
                 PADDLE_ANGLE_RIGHT_CENTER
@@ -222,7 +223,7 @@ class TrajectoryEvaluator:
         learning_system,
         cluster_offset,
         ml_probas,
-        ) -> float:
+    ) -> float:
         """Fallback: перебор 11 кандидатов с полной симуляцией траектории."""
         best_position = intersection_point.x
         best_score = -1.0
@@ -259,7 +260,10 @@ class TrajectoryEvaluator:
                     ml_probas[test_x] = ml_prob
                     score += ml_prob * 2
 
-            if isinstance(cluster_offset, (int, float)) and cluster_offset != 0:
+            if (
+                isinstance(cluster_offset, (int, float))
+                and cluster_offset != 0
+            ):
                 distance_to_cluster = abs(test_x - cluster_offset)
                 cluster_bonus = max(0, 1.0 - distance_to_cluster / 100)
                 score += cluster_bonus

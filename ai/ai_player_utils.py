@@ -5,8 +5,7 @@
 """
 
 import logging
-from typing import Dict, Any
-
+from typing import Any, Dict
 
 from .ai_player_protocol import AIPlayerProtocol
 from .strategy import PaddleMovementStrategy
@@ -15,7 +14,8 @@ from .strategy import PaddleMovementStrategy
 class AIPlayerUtilsMixin(AIPlayerProtocol):
     """Миксин для утилитарных методов AIPlayer."""
 
-    # Protocol-compliant stub attributes (initialized elsewhere via composition)
+    # Protocol-compliant stub attributes (initialized elsewhere via
+    # composition)
     performance_metrics: Dict[str, Any] = {}  # type: ignore[assignment]
     current_game_stats: Dict[str, Any] = {}  # type: ignore[assignment]
 
@@ -29,7 +29,8 @@ class AIPlayerUtilsMixin(AIPlayerProtocol):
         if self.paddle_movement_strategy is None:
             # PaddleMovementStrategy является Protocol-абстракцией,
             # но на самом деле это композитный класс с множественным наследованием.
-            # Конкретная реализация подменяется в AIPlayer через mixin composition.
+            # Конкретная реализация подменяется в AIPlayer через mixin
+            # composition.
             self.paddle_movement_strategy = PaddleMovementStrategy(  # type: ignore[abstract]
                 screen_width=self.screen_width,
                 screen_height=self.screen_height,
@@ -53,7 +54,8 @@ class AIPlayerUtilsMixin(AIPlayerProtocol):
 
         # ✅ КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Копируем settings_manager из AIPlayer в PaddleMovementStrategy
         # PaddleMovementStrategy наследует AIPlayerLoopPreventionMixin, но является отдельным объектом.
-        # Без этой копии _get_setting() будет падать с RuntimeError ("settings_manager не передан").
+        # Без этой копии _get_setting() будет падать с RuntimeError
+        # ("settings_manager не передан").
         if hasattr(self, "settings_manager"):
             self.paddle_movement_strategy.settings_manager = (
                 self.settings_manager

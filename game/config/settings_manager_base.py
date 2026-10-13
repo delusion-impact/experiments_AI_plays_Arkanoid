@@ -7,7 +7,11 @@ from typing import Any, Dict, Optional
 
 from .level_settings import LevelSettingsManager
 from .settings_constants import SettingsConstants
-from .settings_io import FileSystemInterface, RealFileSystem, get_settings_file_path
+from .settings_io import (
+    FileSystemInterface,
+    RealFileSystem,
+    get_settings_file_path,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +32,7 @@ class SettingsManagerBase:
             else Path(get_settings_file_path())
         )
         from .settings_validator import SettingsValidator
+
         self._validator = SettingsValidator()
         self._fs = fs if fs is not None else RealFileSystem()
 
@@ -55,9 +60,7 @@ class SettingsManagerBase:
             self.load_settings()
             self._migrate_settings()
             self._loaded = True
-            self._apply_external_overrides(
-                getattr(self, "_cli_args", None)
-            )
+            self._apply_external_overrides(getattr(self, "_cli_args", None))
         return self._settings
 
     def _apply_external_overrides(

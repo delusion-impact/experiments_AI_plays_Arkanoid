@@ -4,7 +4,7 @@ Final zone movement and emergency exit mixin for _handle_fixed_target.
 
 from typing import Dict, Optional
 
-from .paddle_constants import *
+from .paddle_constants import HYSTERESIS_MULT
 from .paddle_fixed_target_checks import PaddleFixedTargetChecksMixin
 from .paddle_fixed_target_tracking import PaddleFixedTargetTrackingMixin
 
@@ -50,9 +50,7 @@ class PaddleFixedTargetFinalZoneMixin(
             current_vel_x = (
                 self.current_game_state.ball_velocity.x
                 if self.current_game_state
-                and hasattr(
-                    self.current_game_state, "ball_velocity"
-                )
+                and hasattr(self.current_game_state, "ball_velocity")
                 else 0
             )
             if (
@@ -74,9 +72,7 @@ class PaddleFixedTargetFinalZoneMixin(
                         "settled_trajectory_change"
                     )
                     self.target_tracker.reset_target_position(force=True)
-                    self.target_tracker.update_saved_velocity(
-                        current_vel_x
-                    )
+                    self.target_tracker.update_saved_velocity(current_vel_x)
                     return None
 
             self._logger.debug(
@@ -125,14 +121,23 @@ class PaddleFixedTargetFinalZoneMixin(
 
         target_pos, distance_to_target, tolerance, _ = (
             self._stabilize_and_get_tolerance(
-                current_x, paddle_speed, ball_y,
-                ball_vel_y, paddle_y, current_target
+                current_x,
+                paddle_speed,
+                ball_y,
+                ball_vel_y,
+                paddle_y,
+                current_target,
             )
         )
 
         return self._execute_hysteresis_movement(
-            current_x, ball_y, paddle_y, target_pos,
-            distance_to_target, tolerance, target_frozen
+            current_x,
+            ball_y,
+            paddle_y,
+            target_pos,
+            distance_to_target,
+            tolerance,
+            target_frozen,
         )
 
     def _process_emergency_exit(self, current_x: int) -> int:
@@ -188,15 +193,11 @@ class PaddleFixedTargetFinalZoneMixin(
 
             if hold_frames <= 0 or ball_passed:
                 self.loop_prevention_system["emergency_loop_exit"] = False
-                self.loop_prevention_system[
-                    "emergency_target_position"
-                ] = None
+                self.loop_prevention_system["emergency_target_position"] = None
                 self._emergency_log_guard = False
                 self.loop_prevention_system.pop(hold_key, None)
                 exit_count = (
-                    self.loop_prevention_system.get(
-                        "emergency_exit_count", 0
-                    )
+                    self.loop_prevention_system.get("emergency_exit_count", 0)
                     + 1
                 )
                 self.loop_prevention_system["emergency_exit_count"] = (
@@ -206,8 +207,9 @@ class PaddleFixedTargetFinalZoneMixin(
                 self.loop_prevention_system[hold_key] = next_hold
                 if hasattr(self, "_logger"):
                     _reason = (
-                        'Мяч пролетел мимо' if ball_passed
-                        else 'Таймаут hold_frames'
+                        "Мяч пролетел мимо"
+                        if ball_passed
+                        else "Таймаут hold_frames"
                     )
                     self._logger.critical(
                         f"[EMERGENCY LOOP EXIT] Завершён #{exit_count}. "

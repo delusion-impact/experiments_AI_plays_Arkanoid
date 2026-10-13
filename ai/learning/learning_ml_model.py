@@ -114,7 +114,11 @@ class LearningSystemMLModelMixin:
         X_list: List[List[float]] = []
         y_list: List[int] = []
 
-        factor_names = ["ball_speed", "paddle_distance", "prediction_confidence"]
+        factor_names = [
+            "ball_speed",
+            "paddle_distance",
+            "prediction_confidence",
+        ]
         min_len = 10
         first_len = 0
 

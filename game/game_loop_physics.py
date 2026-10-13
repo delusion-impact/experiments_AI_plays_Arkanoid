@@ -86,13 +86,13 @@ def process_ball_physics_and_collisions(
 ]:
     from .game_loop_physics_orchestrator import (
         _check_game_not_started,
-        _process_ball_movement_phase,
-        _handle_paddle_side_collision_phase,
-        _handle_ball_stuck_phase,
-        _handle_top_bounce_and_loss_detection,
         _decrease_ball_speed_on_loss,
         _handle_ball_loss_outcome,
+        _handle_ball_stuck_phase,
         _handle_bricks_and_victory_phase,
+        _handle_paddle_side_collision_phase,
+        _handle_top_bounce_and_loss_detection,
+        _process_ball_movement_phase,
     )
 
     result = _check_game_not_started(game_started)
@@ -100,15 +100,24 @@ def process_ball_physics_and_collisions(
         return result
 
     result = _process_ball_movement_phase(
-        ball, paddle, frame_counter, game_started, training_mode,
-        ai_player, logger,
+        ball,
+        paddle,
+        frame_counter,
+        game_started,
+        training_mode,
+        ai_player,
+        logger,
     )
     if result is not None:
         return result
 
     ball_hits_paddle_top, ball_hits_paddle_side, ball_stuck = (
         check_paddle_collisions(
-            ball, paddle, frame_counter, game_started, ai_player,
+            ball,
+            paddle,
+            frame_counter,
+            game_started,
+            ai_player,
             logger,
         )
     )
@@ -119,23 +128,44 @@ def process_ball_physics_and_collisions(
     )
 
     result = _handle_paddle_side_collision_phase(
-        ball, paddle, lives_left, game_over, frame_counter,
-        training_mode, ai_player, logger, bricks, score,
-        game_start_time, settings_manager, ball_hits_paddle_side,
+        ball,
+        paddle,
+        lives_left,
+        game_over,
+        frame_counter,
+        training_mode,
+        ai_player,
+        logger,
+        bricks,
+        score,
+        game_start_time,
+        settings_manager,
+        ball_hits_paddle_side,
     )
     if result is not None:
         return result
 
     result = _handle_ball_stuck_phase(
-        ball, paddle, frame_counter, game_started, ai_player,
-        logger, ball_stuck,
+        ball,
+        paddle,
+        frame_counter,
+        game_started,
+        ai_player,
+        logger,
+        ball_stuck,
     )
     if result is not None:
         return result
 
     ball_lost, should_reset_ball = _handle_top_bounce_and_loss_detection(
-        ball, paddle, frame_counter, ai_player, logger, bricks,
-        ball_hits_paddle_top, training_mode,
+        ball,
+        paddle,
+        frame_counter,
+        ai_player,
+        logger,
+        bricks,
+        ball_hits_paddle_top,
+        training_mode,
     )
 
     if ball_lost:
@@ -143,17 +173,42 @@ def process_ball_physics_and_collisions(
         if ai_player is not None:
             ai_player.on_ball_lost()
         _decrease_ball_speed_on_loss(
-            ball, ai_player, lives_left, game_over, training_mode,
+            ball,
+            ai_player,
+            lives_left,
+            game_over,
+            training_mode,
             logger,
         )
         return _handle_ball_loss_outcome(
-            ball, paddle, bricks, score, lives_left, game_over,
-            game_start_time, frame_counter, training_mode, ai_player,
-            logger, settings_manager, should_reset_ball,
+            ball,
+            paddle,
+            bricks,
+            score,
+            lives_left,
+            game_over,
+            game_start_time,
+            frame_counter,
+            training_mode,
+            ai_player,
+            logger,
+            settings_manager,
+            should_reset_ball,
         )
 
     return _handle_bricks_and_victory_phase(
-        ball, paddle, bricks, score, lives_left, game_over,
-        game_started, game_start_time, frame_counter, training_mode,
-        ai_player, logger, training_rounds, settings_manager,
+        ball,
+        paddle,
+        bricks,
+        score,
+        lives_left,
+        game_over,
+        game_started,
+        game_start_time,
+        frame_counter,
+        training_mode,
+        ai_player,
+        logger,
+        training_rounds,
+        settings_manager,
     )

@@ -3,7 +3,6 @@
 """
 
 import os
-from utils import CustomJSONEncoder
 import tempfile
 from unittest.mock import patch
 
@@ -12,6 +11,7 @@ import pytest
 
 from ai.game_state import Point
 from ai.utils.loggers import PerformanceLogger
+from utils import CustomJSONEncoder
 
 
 class TestCustomJSONEncoder:

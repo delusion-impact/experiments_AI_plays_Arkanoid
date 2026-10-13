@@ -2,6 +2,7 @@
 
 import json
 import logging
+
 from .settings_constants import SettingsConstants
 
 logger = logging.getLogger(__name__)
@@ -48,9 +49,7 @@ class SettingsManagerIO:
     def save_settings(self, force: bool = False) -> None:
         if not force:
             if not self._dirty:
-                logger.debug(
-                    "Настройки не изменены, пропускаем сохранение"
-                )
+                logger.debug("Настройки не изменены, пропускаем сохранение")
                 return
 
             if self._fs.exists(self._settings_file):
@@ -77,6 +76,7 @@ class SettingsManagerIO:
                 temp_file.replace(self._settings_file)
             except AttributeError:
                 import shutil
+
                 shutil.move(str(temp_file), str(self._settings_file))
 
             self._dirty = False
@@ -84,8 +84,7 @@ class SettingsManagerIO:
 
         except OSError as e:
             logger.error(
-                f"Ошибка сохранения настроек "
-                f"в {self._settings_file}: {e}"
+                f"Ошибка сохранения настроек " f"в {self._settings_file}: {e}"
             )
             temp_file = self._settings_file.with_suffix(".tmp")
             if self._fs.exists(temp_file):

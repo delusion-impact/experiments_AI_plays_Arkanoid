@@ -13,13 +13,9 @@
 
 from typing import Any, Dict, Optional
 
+from ..ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from ..config import AIConfig
 from ..game_state import GameState, Point
-
-
-# Система обучения удалена
-LearningSystem = Any
-from ..ai_player_loop_prevention import AIPlayerLoopPreventionMixin
 from .paddle_movement_adaptive import PaddleMovementAdaptiveMixin
 
 # Импортируем миксины
@@ -28,6 +24,9 @@ from .paddle_movement_fallback import PaddleMovementFallbackMixin
 from .paddle_movement_validation import PaddleMovementValidationMixin
 from .target_tracker import TargetTracker
 from .zone_handler import ZoneHandler
+
+# Система обучения удалена
+LearningSystem = Any
 
 
 class PaddleMovementStrategy(
@@ -204,7 +203,7 @@ class PaddleMovementStrategy(
             last_vel_y = self.separation_zone_tracker.last_ball_vel_y
             if last_vel_y is not None and last_vel_y > 0 and ball_vel_y < 0:
                 self._logger.debug(
-                    f"[EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы!"
+                    "[EARLY BOUNCE DETECTION] Мяч отскочил от верхней границы!"
                 )
                 self.target_tracker.on_ball_bounce(self._logger)
                 self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
@@ -230,7 +229,7 @@ class PaddleMovementStrategy(
             # Проверяем отскоки от блоков
             if brick_bounce_detected:
                 self._logger.debug(
-                    f"[BRICK BOUNCE RECOVERY] Мяч отскочил от блока!"
+                    "[BRICK BOUNCE RECOVERY] Мяч отскочил от блока!"
                 )
                 self.target_tracker.on_ball_bounce(self._logger)
                 self.separation_zone_tracker.last_ball_vel_y = ball_vel_y

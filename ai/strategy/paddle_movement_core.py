@@ -10,12 +10,12 @@ from typing import Any, Dict, Optional
 
 from ..config import AIConfig
 from ..game_state import GameState
-
-# Система обучения удалена
-LearningSystem = Any
 from ..positioning.position_optimizer import PositionOptimizer
 from .target_tracker import TargetTracker
 from .zone_handler import ZoneHandler
+
+# Система обучения удалена
+LearningSystem = Any
 
 
 class PaddleMovementStrategyBase:

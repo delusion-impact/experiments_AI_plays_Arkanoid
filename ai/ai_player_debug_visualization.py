@@ -128,7 +128,7 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 else:
                     info_lines.append("Reaction: -- (waiting for data)")
                     info_lines.append("Intercept: 0.0%")
-                    self._logger.debug(f"[HUD] ❌ Showing 0% - no events")
+                    self._logger.debug("[HUD] ❌ Showing 0% - no events")
             except Exception as e:
                 print(f"[REACTION ERROR] {e}")
 
@@ -158,7 +158,7 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
             else:
                 info_lines.append(f"Best: {best_time:.1f}s (50 blocks)")
         else:
-            info_lines.append(f"Best: -- (50 blocks)")
+            info_lines.append("Best: -- (50 blocks)")
 
     def _render_debug_panel(self, screen: Any, info_lines: List[str]) -> None:
         """Отрисовывает панель отладочной информации на экране"""
@@ -307,11 +307,11 @@ class AIPlayerDebugVisualizationMixin(AIPlayerProtocol):
                 # платформу на позицию TrajectoryEvaluator — они разные.
                 # Теперь пост-отскок считается от точки, где платформа реально стоит.
                 post_traj = (
-self.trajectory_predictor.predict_after_bounce_trajectory(
-    self.current_game_state,
-    bounce_pt,
-    intersection.x,
-)  # type: ignore[call-arg]
+                    self.trajectory_predictor.predict_after_bounce_trajectory(
+                        self.current_game_state,
+                        bounce_pt,
+                        intersection.x,
+                    )  # type: ignore[call-arg]
                 )
                 if post_traj:
                     apex = min(

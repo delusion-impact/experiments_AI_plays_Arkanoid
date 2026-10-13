@@ -3,8 +3,10 @@
 """
 
 from .ai_player_protocol import AIPlayerProtocol
-from .loop_prevention_constants import LOOP_POSITION_HISTORY_SIZE
-from .loop_prevention_constants import LOOP_TRAJECTORY_HISTORY_SIZE
+from .loop_prevention_constants import (
+    LOOP_POSITION_HISTORY_SIZE,
+    LOOP_TRAJECTORY_HISTORY_SIZE,
+)
 
 
 class AIPlayerLoopTrackingMixin(AIPlayerProtocol):

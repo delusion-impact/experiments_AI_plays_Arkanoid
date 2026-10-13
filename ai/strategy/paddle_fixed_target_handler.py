@@ -6,7 +6,7 @@ Inherits from PaddleFixedTargetFinalZoneMixin for all decomposed logic.
 
 from typing import Dict, Optional
 
-from .paddle_constants import *
+from .paddle_constants import DEFAULT_BALL_RADIUS
 from .paddle_fixed_target_final_zone import PaddleFixedTargetFinalZoneMixin
 
 
@@ -23,10 +23,7 @@ class PaddleFixedTargetHandlerMixin(PaddleFixedTargetFinalZoneMixin):
             and abs(current_vel_x - prev_saved_vel_x) > 1.0
         )
         if vel_x_changed and not target_frozen:
-            if (
-                self.loop_prevention_system.get("edge_hit_target")
-                is not None
-            ):
+            if self.loop_prevention_system.get("edge_hit_target") is not None:
                 self.loop_prevention_system["edge_hit_target"] = None
                 self._logger.debug(
                     f"[EDGE HIT #19] Сброшен edge_hit_target после bounce. "
@@ -137,9 +134,7 @@ class PaddleFixedTargetHandlerMixin(PaddleFixedTargetFinalZoneMixin):
                 f"(vel_y={last_vel_y:.1f}) "
                 f"на вниз (vel_y={ball_vel_y:.1f})"
             )
-            self.separation_zone_tracker.ball_moving_downward_last_frame = (
-                True
-            )
+            self.separation_zone_tracker.ball_moving_downward_last_frame = True
             self.separation_zone_tracker.last_ball_vel_y = ball_vel_y
             return None
 
@@ -190,9 +185,7 @@ class PaddleFixedTargetHandlerMixin(PaddleFixedTargetFinalZoneMixin):
             if ball_radius and hasattr(ball_radius, "radius")
             else DEFAULT_BALL_RADIUS
         )
-        distance_to_paddle_y = (
-            paddle_y - ball_y if ball_y < paddle_y else 0
-        )
+        distance_to_paddle_y = paddle_y - ball_y if ball_y < paddle_y else 0
         time_to_paddle = (
             distance_to_paddle_y / ball_vel_y
             if ball_vel_y > 0 and distance_to_paddle_y > 0
@@ -212,20 +205,24 @@ class PaddleFixedTargetHandlerMixin(PaddleFixedTargetFinalZoneMixin):
         ):
             if current_vel_x > 0:
                 if self._process_wall_check_right(
-                    current_x, current_vel_x, ball_x,
-                    ball_radius, time_to_paddle
+                    current_x,
+                    current_vel_x,
+                    ball_x,
+                    ball_radius,
+                    time_to_paddle,
                 ):
                     return None
             elif current_vel_x < 0:
                 if self._process_wall_check_left(
-                    current_x, current_vel_x, ball_x,
-                    ball_radius, time_to_paddle
+                    current_x,
+                    current_vel_x,
+                    ball_x,
+                    ball_radius,
+                    time_to_paddle,
                 ):
                     return None
 
-        result = self._detect_trajectory_change(
-            current_vel_x, target_frozen
-        )
+        result = self._detect_trajectory_change(current_vel_x, target_frozen)
         if result is not None:
             return result
 
@@ -244,6 +241,12 @@ class PaddleFixedTargetHandlerMixin(PaddleFixedTargetFinalZoneMixin):
             return result
 
         return self._process_final_zone_movement(
-            current_x, paddle_speed, ball_y, ball_vel_y, zones,
-            paddle_y, in_separation_zone, target_frozen
+            current_x,
+            paddle_speed,
+            ball_y,
+            ball_vel_y,
+            zones,
+            paddle_y,
+            in_separation_zone,
+            target_frozen,
         )

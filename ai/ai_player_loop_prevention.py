@@ -5,13 +5,13 @@
 а также отслеживания плавности движения.
 """
 
-from .loop_tracking import AIPlayerLoopTrackingMixin
 from .loop_detectors_movement import AIPlayerLoopDetectorsMovementMixin
 from .loop_detectors_position import AIPlayerLoopDetectorsPositionMixin
-from .loop_detectors_trajectory import AIPlayerLoopDetectorsTrajectoryMixin
 from .loop_detectors_timeout import AIPlayerLoopDetectorsTimeoutMixin
+from .loop_detectors_trajectory import AIPlayerLoopDetectorsTrajectoryMixin
 from .loop_handlers_core import AIPlayerLoopHandlersCoreMixin
 from .loop_handlers_fallback import AIPlayerLoopHandlersFallbackMixin
+from .loop_tracking import AIPlayerLoopTrackingMixin
 
 
 class AIPlayerLoopPreventionMixin(

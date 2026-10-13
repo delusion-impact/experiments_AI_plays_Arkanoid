@@ -17,8 +17,8 @@ from .reaction_metrics_models import (
 )
 from .reaction_metrics_tracker_stats import (
     calculate_metrics as _calculate_metrics,
-    print_summary as _print_summary,
 )
+from .reaction_metrics_tracker_stats import print_summary as _print_summary
 
 
 class ReactionTimeTracker:

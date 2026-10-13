@@ -204,7 +204,8 @@ class TrajectoryPredictor:
             return cached
 
         new_vel = self._calculate_bounce_velocity(
-            game_state, bounce_x,
+            game_state,
+            bounce_x,
         )
 
         after_bounce_state = GameState(
@@ -319,7 +320,8 @@ class TrajectoryPredictor:
                 p0 = trajectory[i - 1]
                 p1 = trajectory[i]
                 if (p0.y <= paddle_y <= p1.y) or (p1.y <= paddle_y <= p0.y):
-                    # Линейная интерполяция: t = (paddle_y - p0.y) / (p1.y - p0.y)
+                    # Линейная интерполяция: t = (paddle_y - p0.y) / (p1.y -
+                    # p0.y)
                     dy = p1.y - p0.y
                     if dy > 0.001:
                         t = (paddle_y - p0.y) / dy
@@ -330,7 +332,8 @@ class TrajectoryPredictor:
             if best_interp is not None:
                 result = best_interp
             else:
-                # Fallback: ближайшая точка (если мяч не пересекает paddle_y никогда).
+                # Fallback: ближайшая точка (если мяч не пересекает paddle_y
+                # никогда).
                 best_dist = float("inf")
                 best_x = None
                 for pt in trajectory:
@@ -352,7 +355,9 @@ class TrajectoryPredictor:
         relative_offset = (bounce_x - paddle_center) / (
             game_state.paddle_width / 2
         )
-        relative_offset = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, relative_offset))
+        relative_offset = max(
+            -PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, relative_offset)
+        )
 
         ball_speed = game_state.ball_speed
         abs_offset = abs(relative_offset)
@@ -363,10 +368,9 @@ class TrajectoryPredictor:
                 - (abs_offset / PADDLE_OFFSET_MAX) * PADDLE_ANGLE_SPAN
             )
         elif relative_offset <= -PADDLE_CENTER_GAP:
-            angle_deg = (
-                PADDLE_ANGLE_LEFT_CENTER
-                + (abs_offset / PADDLE_OFFSET_MAX) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
-            )
+            angle_deg = PADDLE_ANGLE_LEFT_CENTER + (
+                abs_offset / PADDLE_OFFSET_MAX
+            ) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
         else:
             angle_deg = (
                 PADDLE_ANGLE_RIGHT_CENTER

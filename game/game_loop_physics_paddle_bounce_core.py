@@ -32,9 +32,7 @@ _bounce_logger = logging.getLogger("bounce_debug")
 _magic_offset_logger = logging.getLogger("magic_offset_debug")
 
 
-def _calculate_bounce_offset(
-    ball: Ball, paddle: Paddle
-) -> tuple:
+def _calculate_bounce_offset(ball: Ball, paddle: Paddle) -> tuple:
     paddle_center = paddle.rect.centerx
     ball_center = ball.rect.centerx
     offset_px = ball_center - paddle_center
@@ -82,10 +80,9 @@ def _apply_bounce_angle(
             - (abs_offset / PADDLE_OFFSET_MAX) * PADDLE_ANGLE_SPAN
         )
     elif offset <= -PADDLE_CENTER_GAP:
-        angle_deg = (
-            PADDLE_ANGLE_LEFT_CENTER
-            + (abs_offset / PADDLE_OFFSET_MAX) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
-        )
+        angle_deg = PADDLE_ANGLE_LEFT_CENTER + (
+            abs_offset / PADDLE_OFFSET_MAX
+        ) * (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
     else:
         angle_deg = (
             PADDLE_ANGLE_RIGHT_CENTER

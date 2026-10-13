@@ -3,10 +3,11 @@ Main game loop extracted from PyGameBall.py.
 """
 
 import pygame
+
+from game.game_loop_ai import process_paddle_control
 from game.game_loop_events import process_keyboard_events
 from game.game_loop_physics import position_ball_on_paddle
 from game.game_loop_physics_orchestrator import process_physics_and_ai
-from game.game_loop_ai import process_paddle_control
 from game.game_loop_rendering import render_game_frame
 from game.game_loop_shutdown import finalize_game_exit
 
@@ -39,7 +40,8 @@ def run_game_loop(
 
         # P0.5.2 FIX: Убрали check_frame_time из основного цикла игры —
         # вызов в каждом кадре через асинхронный логгер блокировал игровой цикл.
-        # Мониторинг теперь только для диагностики (вызывается вручную при необходимости).
+        # Мониторинг теперь только для диагностики (вызывается вручную при
+        # необходимости).
 
         if frame_counter <= 3:
             logger.debug(
@@ -162,7 +164,8 @@ def run_game_loop(
         )
 
         # log_freeze_stats вызывается на каждом кадре и блокирует цикл через асинхронный логгер.
-        # Убираем для производительности — мониторинг работает только при диагностике.
+        # Убираем для производительности — мониторинг работает только при
+        # диагностике.
 
     finalize_game_exit(
         training_mode,

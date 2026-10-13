@@ -121,7 +121,8 @@ class GameState:
         """Возвращает кубики, которые находятся на траектории мяча"""
         bricks_in_path = []
 
-        # Простое определение траектории - проверяем пересечение с прямоугольниками
+        # Простое определение траектории - проверяем пересечение с
+        # прямоугольниками
         for brick in self.remaining_bricks:
             if self._will_ball_hit_brick(brick):
                 bricks_in_path.append(brick)
@@ -130,7 +131,8 @@ class GameState:
 
     def _will_ball_hit_brick(self, brick: pygame.Rect) -> bool:
         """Простое определение того, попадет ли мяч в кубик"""
-        # Упрощенная проверка - если кубик находится в направлении движения мяча
+        # Упрощенная проверка - если кубик находится в направлении движения
+        # мяча
         ball_dir_x = 1 if self.ball_velocity.x > 0 else -1
         ball_dir_y = 1 if self.ball_velocity.y > 0 else -1
 

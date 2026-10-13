@@ -39,8 +39,11 @@ class TestPaddleFixedTargetHandler:
     def test_no_target_set_returns_none(self, handler):
         handler.target_tracker.is_target_set = Mock(return_value=False)
         result = handler.handle_fixed_target(
-            400, 6, 300, 5, {"separation_zone_start": 250,
-                              "paddle_zone_start": 450},
+            400,
+            6,
+            300,
+            5,
+            {"separation_zone_start": 250, "paddle_zone_start": 450},
         )
         assert result is None
 
@@ -48,8 +51,11 @@ class TestPaddleFixedTargetHandler:
         handler.current_game_state = None
         handler.target_tracker.is_target_set = Mock(return_value=True)
         result = handler.handle_fixed_target(
-            400, 6, 300, 5, {"separation_zone_start": 250,
-                              "paddle_zone_start": 450},
+            400,
+            6,
+            300,
+            5,
+            {"separation_zone_start": 250, "paddle_zone_start": 450},
         )
         assert result is None
 
@@ -59,8 +65,11 @@ class TestPaddleFixedTargetHandler:
         handler.current_game_state = gs
         handler.target_tracker.is_target_set = Mock(return_value=True)
         result = handler.handle_fixed_target(
-            400, 6, 600, 5, {"separation_zone_start": 250,
-                              "paddle_zone_start": 450},
+            400,
+            6,
+            600,
+            5,
+            {"separation_zone_start": 250, "paddle_zone_start": 450},
         )
         assert result is None
 
@@ -73,8 +82,11 @@ class TestPaddleFixedTargetHandler:
         handler.target_tracker.is_target_set = Mock(return_value=True)
         handler.target_tracker.get_target_position = Mock(return_value=400)
         result = handler.handle_fixed_target(
-            400, 6, 300, 5, {"separation_zone_start": 250,
-                              "paddle_zone_start": 450},
+            400,
+            6,
+            300,
+            5,
+            {"separation_zone_start": 250, "paddle_zone_start": 450},
         )
         assert result is not None
 
@@ -87,7 +99,10 @@ class TestPaddleFixedTargetHandler:
         handler.target_tracker.is_target_set = Mock(return_value=True)
         handler.target_tracker.get_target_position = Mock(return_value=400)
         handler.handle_fixed_target(
-            400, 6, 300, 5, {"separation_zone_start": 250,
-                              "paddle_zone_start": 450},
+            400,
+            6,
+            300,
+            5,
+            {"separation_zone_start": 250, "paddle_zone_start": 450},
         )
         handler._calculate_movement_to_target.assert_called_once()

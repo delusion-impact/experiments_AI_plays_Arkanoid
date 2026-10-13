@@ -6,10 +6,10 @@
 
 import time
 
+from game.game_config import BALL_SPEED_MAX, BRICK_COLS, BRICK_ROWS
+
 from .ai_player_protocol import AIPlayerProtocol
 from .metrics.metric_b import GameStats, LevelSettings, MetricBCalculator
-
-from game.game_config import BALL_SPEED_MAX, BRICK_COLS, BRICK_ROWS
 
 
 class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
@@ -213,7 +213,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             f"   Эффективность: {avg_efficiency:.3f} (кубики/(время * штраф_за_жизни))"
         )
 
-        self._logger.info(f"\nТекущие параметры:")
+        self._logger.info("\nТекущие параметры:")
         self._logger.info(
             f"   Скорость мяча: {self.training_parameters['ball_speed']}"
         )
@@ -228,6 +228,7 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
             # через _console_print_metrics_table (в _print_ml_system_metrics)
             try:
                 from game.settings import SettingsManager
+
                 sm = SettingsManager(lazy_load=True)
                 if sm.get_ai_console_log_enabled():
                     return
@@ -267,4 +268,3 @@ class AIPlayerMatchProcessingMixin(AIPlayerProtocol):
 
         except Exception:
             pass
-

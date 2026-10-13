@@ -15,6 +15,7 @@ class SettingsManager(SettingsManagerBase, SettingsManagerIO):
             "max_blocks", SettingsConstants.DEFAULT_MAX_BLOCKS
         )
         from .settings_validator import SettingsValidator
+
         return SettingsValidator.validate_max_blocks(val)
 
     def set_max_blocks(self, value: int) -> None:

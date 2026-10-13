@@ -28,7 +28,7 @@ def handle_ball_loss(
 ) -> Tuple[bool, bool]:
     if ball.rect.bottom > paddle.rect.top and not ball_hits_paddle_top:
         if frame_counter <= 3:
-            logger.debug(f"[AI DEBUG] Мяч потерян! Обрабатываем...")
+            logger.debug("[AI DEBUG] Мяч потерян! Обрабатываем...")
 
         if training_mode and ai_player is not None:
             if not getattr(sys, "frozen", False):

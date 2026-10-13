@@ -4,7 +4,12 @@ _set_new_target mixin extracted from PaddleMovementAdaptiveMixin.
 
 from typing import Dict, Optional
 
-from .paddle_constants import *
+from .paddle_constants import (
+    DEFAULT_BALL_RADIUS,
+    FINAL_INTERCEPT_DISTANCE_PX,
+    TARGET_QUANTUM,
+    TARGET_STABILITY_THRESHOLD,
+)
 from .paddle_target_setter_helpers import PaddleTargetSetterHelpersMixin
 
 
@@ -132,8 +137,7 @@ class PaddleTargetSetterMixin(PaddleTargetSetterHelpersMixin):
                                 # Force recalc for few bricks even in final zone
                                 bricks_remaining = (
                                     len(
-                                        self.current_game_state
-                                        .remaining_bricks
+                                        self.current_game_state.remaining_bricks
                                     )
                                     if self.current_game_state
                                     else 999
@@ -312,6 +316,5 @@ class PaddleTargetSetterMixin(PaddleTargetSetterHelpersMixin):
         )
 
         return self._calculate_final_movement(
-            optimal_x, current_x, ball_y, paddle_y,
-            time_to_paddle, movement
+            optimal_x, current_x, ball_y, paddle_y, time_to_paddle, movement
         )

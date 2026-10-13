@@ -130,9 +130,7 @@ class PaddleMovementFallbackMixin:
         )
 
         if abs(distance) <= tolerance:
-            self._logger.debug(
-                f"[FALLBACK] В пределах tolerance, возвращаем 0"
-            )
+            self._logger.debug("[FALLBACK] В пределах tolerance, возвращаем 0")
             return 0
 
         movement = 1 if distance > 0 else -1

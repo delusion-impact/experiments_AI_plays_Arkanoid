@@ -48,14 +48,15 @@ def check_brick_collisions(
     # ball.rect.collidelist(bricks) проверяет ТОЛЬКО финальную позицию, пропуская кирпичи
     # на промежуточных позициях (т.н. tunneling).
     # Решение: делим траекторию на шаги по 8px (радиус мяча) и проверяем каждый шаг.
-    # Это гарантирует обнаружение любого пересечения с кирпичом независимо от скорости.
+    # Это гарантирует обнаружение любого пересечения с кирпичом независимо от
+    # скорости.
     prev_bottom = ball.rect.bottom - ball.vel_y
     if bricks and (
         prev_bottom <= SEPARATION_ZONE_TOP + 50
         or ball.rect.bottom <= SEPARATION_ZONE_TOP + 50
     ):
         if frame_counter <= 3:
-            logger.debug(f"[AI DEBUG] Проверяем столкновения с кубиками...")
+            logger.debug("[AI DEBUG] Проверяем столкновения с кубиками...")
         try:
             ball_radius = BALL_SIZE // 2
             step_px = max(1, ball_radius)
@@ -127,7 +128,7 @@ def check_brick_collisions(
         return 1, destroyed_brick
 
     if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Столкновений с кубиками нет")
+        logger.debug("[AI DEBUG] Столкновений с кубиками нет")
 
     if training_mode and ai_player is not None:
         # Пустой отскок считаем один раз — на кадре самого отскока от потолка.

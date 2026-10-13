@@ -5,8 +5,8 @@
 
 from .ai_player_protocol import AIPlayerProtocol
 from .loop_prevention_constants import (
-    LOOP_STRATEGY_CHANGE_COOLDOWN,
     LOOP_OFFSET_MAGNITUDE,
+    LOOP_STRATEGY_CHANGE_COOLDOWN,
 )
 
 
@@ -159,8 +159,8 @@ class AIPlayerLoopHandlersCoreMixin(AIPlayerProtocol):
 
             if target_position is not None:
                 self.loop_prevention_system["loop_exit_offset"] = 0
-                self.loop_prevention_system["emergency_target_position"] = (
-                    int(target_position)
+                self.loop_prevention_system["emergency_target_position"] = int(
+                    target_position
                 )
                 self.loop_prevention_system["loop_exit_cooldown"] = (
                     LOOP_STRATEGY_CHANGE_COOLDOWN
@@ -223,9 +223,7 @@ class AIPlayerLoopHandlersCoreMixin(AIPlayerProtocol):
             )
             if paddle_x is not None:
                 direction = 1 if ball_x > paddle_x else -1
-                offset = direction * max(
-                    60, abs(int(ball_x - paddle_x))
-                )
+                offset = direction * max(60, abs(int(ball_x - paddle_x)))
                 offset = max(-200, min(200, offset))
                 return offset
 
@@ -245,8 +243,8 @@ class AIPlayerLoopHandlersCoreMixin(AIPlayerProtocol):
             if timeout_fired:
                 if hasattr(self, "_logger"):
                     self._logger.warning(
-                        f"[LOOP DETECTOR] Таймер безопасности сработал без паттерн-детектора. "
-                        f"Стабильный дедлок — применяем emergency exit."
+                        "[LOOP DETECTOR] Таймер безопасности сработал без паттерн-детектора. "
+                        "Стабильный дедлок — применяем emergency exit."
                     )
             else:
                 return
@@ -292,5 +290,3 @@ class AIPlayerLoopHandlersCoreMixin(AIPlayerProtocol):
             return
 
         self._handle_intelligent_escape()
-
-

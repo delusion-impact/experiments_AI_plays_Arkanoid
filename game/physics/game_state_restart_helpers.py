@@ -53,7 +53,7 @@ def create_new_game_objects(
         except ImportError:
             ENABLE_LEVEL_GENERATION = False
 
-    level_settings = getattr(settings_manager, 'level_settings', None)
+    level_settings = getattr(settings_manager, "level_settings", None)
     if (
         is_victory
         and ENABLE_LEVEL_GENERATION

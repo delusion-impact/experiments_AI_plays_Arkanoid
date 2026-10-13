@@ -20,6 +20,7 @@ def create_base_mock_player(mixin_class, **extra_attrs):
 
 class MockPosition:
     """Mock for 2D position used across multiple test files."""
+
     x: float
     y: float
 

@@ -8,8 +8,6 @@
 import math
 from typing import Any
 
-from ..game_state import GameState
-
 from game.game_config import (
     PADDLE_ANGLE_LEFT_CENTER,
     PADDLE_ANGLE_LEFT_EDGE,
@@ -18,6 +16,8 @@ from game.game_config import (
     PADDLE_ANGLE_SPAN,
     PADDLE_OFFSET_MAX,
 )
+
+from ..game_state import GameState
 
 # Константы расчёта смещений
 DEFAULT_BRICK_WIDTH: int = 60
@@ -108,11 +108,25 @@ def _calculate_offset_for_last_brick(
     target_angle_deg = math.degrees(math.atan2(delta_y, delta_x))
 
     if delta_x >= 0:
-        target_clamped = max(PADDLE_ANGLE_RIGHT_EDGE, min(PADDLE_ANGLE_RIGHT_CENTER, target_angle_deg))
-        offset = (PADDLE_ANGLE_RIGHT_CENTER - target_clamped) / PADDLE_ANGLE_SPAN * PADDLE_OFFSET_MAX
+        target_clamped = max(
+            PADDLE_ANGLE_RIGHT_EDGE,
+            min(PADDLE_ANGLE_RIGHT_CENTER, target_angle_deg),
+        )
+        offset = (
+            (PADDLE_ANGLE_RIGHT_CENTER - target_clamped)
+            / PADDLE_ANGLE_SPAN
+            * PADDLE_OFFSET_MAX
+        )
     else:
-        target_clamped = max(PADDLE_ANGLE_LEFT_CENTER, min(PADDLE_ANGLE_LEFT_EDGE, target_angle_deg))
-        offset = -(target_clamped - PADDLE_ANGLE_LEFT_CENTER) / (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER) * PADDLE_OFFSET_MAX
+        target_clamped = max(
+            PADDLE_ANGLE_LEFT_CENTER,
+            min(PADDLE_ANGLE_LEFT_EDGE, target_angle_deg),
+        )
+        offset = (
+            -(target_clamped - PADDLE_ANGLE_LEFT_CENTER)
+            / (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
+            * PADDLE_OFFSET_MAX
+        )
 
     offset = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, offset))
     return offset
@@ -166,11 +180,25 @@ def _calculate_offset_for_multiple_bricks(
     target_angle_deg = math.degrees(math.atan2(delta_y, delta_x))
 
     if delta_x >= 0:
-        target_clamped = max(PADDLE_ANGLE_RIGHT_EDGE, min(PADDLE_ANGLE_RIGHT_CENTER, target_angle_deg))
-        offset = (PADDLE_ANGLE_RIGHT_CENTER - target_clamped) / PADDLE_ANGLE_SPAN * PADDLE_OFFSET_MAX
+        target_clamped = max(
+            PADDLE_ANGLE_RIGHT_EDGE,
+            min(PADDLE_ANGLE_RIGHT_CENTER, target_angle_deg),
+        )
+        offset = (
+            (PADDLE_ANGLE_RIGHT_CENTER - target_clamped)
+            / PADDLE_ANGLE_SPAN
+            * PADDLE_OFFSET_MAX
+        )
     else:
-        target_clamped = max(PADDLE_ANGLE_LEFT_CENTER, min(PADDLE_ANGLE_LEFT_EDGE, target_angle_deg))
-        offset = -(target_clamped - PADDLE_ANGLE_LEFT_CENTER) / (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER) * PADDLE_OFFSET_MAX
+        target_clamped = max(
+            PADDLE_ANGLE_LEFT_CENTER,
+            min(PADDLE_ANGLE_LEFT_EDGE, target_angle_deg),
+        )
+        offset = (
+            -(target_clamped - PADDLE_ANGLE_LEFT_CENTER)
+            / (PADDLE_ANGLE_LEFT_EDGE - PADDLE_ANGLE_LEFT_CENTER)
+            * PADDLE_OFFSET_MAX
+        )
 
     offset = max(-PADDLE_OFFSET_MAX, min(PADDLE_OFFSET_MAX, offset))
     offset = _apply_offset_corrections(offset, delta_x)

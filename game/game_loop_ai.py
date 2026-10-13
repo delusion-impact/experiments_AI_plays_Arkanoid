@@ -28,10 +28,10 @@ from .game_loop_ai_core import (  # noqa: F401
     initialize_ai_before_game_loop,
     update_ai_logic,
 )
-from .game_models import Ball, Paddle
 
 # Ре-экспорт для game_loop_physics_orchestrator.py
 from .game_loop_initialization import create_ai_player_system  # noqa: F401
+from .game_models import Ball, Paddle
 
 
 def _init_retarget_state(ai_player: AIPlayer) -> None:

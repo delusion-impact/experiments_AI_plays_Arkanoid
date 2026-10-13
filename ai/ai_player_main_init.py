@@ -41,11 +41,14 @@ class AIPlayerMainInitMixin(AIPlayerProtocol):
     ):
         self._init_basic_state(screen_width, screen_height, debug_mode)
         self._init_components(
-            trajectory_predictor, position_optimizer,
-            use_async_trajectory, async_max_workers,
+            trajectory_predictor,
+            position_optimizer,
+            use_async_trajectory,
+            async_max_workers,
         )
         self._init_learning(
-            learning_system, performance_logger,
+            learning_system,
+            performance_logger,
             enable_performance_monitoring,
         )
         self._init_state_and_metrics()
@@ -84,20 +87,20 @@ class AIPlayerMainInitMixin(AIPlayerProtocol):
                 )
 
                 self.trajectory_predictor = AsyncTrajectoryPredictor(
-                    self.screen_width, self.screen_height,
+                    self.screen_width,
+                    self.screen_height,
                     max_workers=async_max_workers,
                 )
             else:
                 self.trajectory_predictor = TrajectoryPredictor(
-                    self.screen_width, self.screen_height,
+                    self.screen_width,
+                    self.screen_height,
                 )
         else:
             self.trajectory_predictor = trajectory_predictor
-        self.position_optimizer = (
-            position_optimizer
-            or PositionOptimizer(
-                self.screen_width, self.screen_height,
-            )
+        self.position_optimizer = position_optimizer or PositionOptimizer(
+            self.screen_width,
+            self.screen_height,
         )
 
     def _init_learning(
@@ -115,13 +118,11 @@ class AIPlayerMainInitMixin(AIPlayerProtocol):
             self.performance_monitor = None
 
         enable_session_logging = self._get_env_bool(
-            "AI_ENABLE_SESSION_LOGGING", default=True,
+            "AI_ENABLE_SESSION_LOGGING",
+            default=True,
         )
-        self.performance_logger = (
-            performance_logger
-            or PerformanceLogger(
-                enable_session_logging=enable_session_logging,
-            )
+        self.performance_logger = performance_logger or PerformanceLogger(
+            enable_session_logging=enable_session_logging,
         )
 
     def _init_state_and_metrics(self) -> None:
@@ -161,8 +162,7 @@ class AIPlayerMainInitMixin(AIPlayerProtocol):
             "movement_history": [],
             "position_history": [],
             "trajectory_history": [],
-            "loop_detection_threshold":
-                self.config.loop_detection_threshold,
+            "loop_detection_threshold": self.config.loop_detection_threshold,
             "strategy_change_cooldown": 0,
             "loop_exit_cooldown": 0,
             "loop_exit_offset": 0,
@@ -187,8 +187,7 @@ class AIPlayerMainInitMixin(AIPlayerProtocol):
             "movement_changes": [],
             "jitter_threshold": 3,
             "jitter_window": 8,
-            "min_movement_distance":
-                self.config.paddle.min_movement_distance,
+            "min_movement_distance": self.config.paddle.min_movement_distance,
             "smoothness_penalty": 0.0,
             "consecutive_stops": 0,
         }
@@ -271,9 +270,7 @@ class AIPlayerMainInitMixin(AIPlayerProtocol):
             separation_zone_tracker=self.separation_zone_tracker,
         )
 
-        self.paddle_movement_strategy: Optional[
-            PaddleMovementStrategy
-        ] = None
+        self.paddle_movement_strategy: Optional[PaddleMovementStrategy] = None
 
     def _load_and_reset_metrics(self) -> None:
         self._load_performance_metrics()

@@ -22,9 +22,7 @@ class AIPlayerTargetPrecisionSingleBrickMixin(AIPlayerProtocol):
         if bricks_count == 1:
             target_brick = None
             if self.current_game_state.remaining_bricks:
-                target_brick = (
-                    self.current_game_state.remaining_bricks[0]
-                )
+                target_brick = self.current_game_state.remaining_bricks[0]
             if target_brick:
                 optimal_offset = (
                     self.position_calculator.calculate_optimal_offset(
@@ -56,9 +54,7 @@ class AIPlayerTargetPrecisionSingleBrickMixin(AIPlayerProtocol):
                     < zones["paddle_zone_start"]
                 )
                 if in_separation_zone:
-                    self.separation_zone_tracker.target_position_set = (
-                        False
-                    )
+                    self.separation_zone_tracker.target_position_set = False
                     self.separation_zone_tracker.target_position = None
                     self._set_target_position_if_needed(
                         int(optimal_position), "last_brick_precision"

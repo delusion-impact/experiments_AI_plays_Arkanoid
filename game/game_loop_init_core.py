@@ -76,11 +76,9 @@ def initialize_pygame() -> (
     return screen, clock, font, big_font
 
 
-
 def initialize_managers() -> SettingsManager:
     settings_manager = SettingsManager()
     return settings_manager
-
 
 
 def initialize_game_objects(
@@ -113,13 +111,13 @@ def initialize_game_variables() -> dict:
 
 
 def create_ai_player_system(logger: Any) -> Optional[AIPlayer]:
-    logger.debug(f"[AI DEBUG] Создание AIPlayer... training_mode=True")
+    logger.debug("[AI DEBUG] Создание AIPlayer... training_mode=True")
     try:
         ai_player = create_ai_player(
             SCREEN_WIDTH, SCREEN_HEIGHT, debug_mode=True
         )
         logger.debug(
-            f"[AI DEBUG] Новый AIPlayer создан. Обучение будет продолжено..."
+            "[AI DEBUG] Новый AIPlayer создан. Обучение будет продолжено..."
         )
         return ai_player
     except Exception as e:
@@ -135,7 +133,7 @@ def create_ai_player_system(logger: Any) -> Optional[AIPlayer]:
         except Exception:
             if not getattr(sys, "frozen", False):
                 print(
-                    f"[ERROR] Критическая ошибка: не удалось создать AIPlayer"
+                    "[ERROR] Критическая ошибка: не удалось создать AIPlayer"
                 )
             raise
 
@@ -159,7 +157,6 @@ def setup_ai_player_for_training(
 
     if hasattr(ai_player, "performance_metrics"):
         ai_player.performance_metrics["current_ball_speed"] = ball_speed
-
 
 
 def save_training_data_on_exit(
@@ -215,9 +212,12 @@ def finalize_game_setup(
 
     if not getattr(sys, "frozen", False):
         print()
-        print(f"[GAME START] Игра запущена!")
+        print("[GAME START] Игра запущена!")
         try:
-            from ai.ai_player_match_processing import AIPlayerMatchProcessingMixin
+            from ai.ai_player_match_processing import (
+                AIPlayerMatchProcessingMixin,
+            )
+
             AIPlayerMatchProcessingMixin._next_game_banner = (
                 f"[GAME START] Скорость: {ball.get_speed()}  "
                 f"Кирпичей: {BRICK_ROWS * BRICK_COLS}"
@@ -240,18 +240,20 @@ def setup_logging(logger_name: str = "game.PyGameBall") -> Any:
 
         logging.basicConfig(
             level=logging.DEBUG,
-            format="%(asctime)s - %(name)s - %(levelname)s - "
-                   "%(message)s",
+            format="%(asctime)s - %(name)s - %(levelname)s - " "%(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
         )
         logger = logging.getLogger(logger_name)
     return logger
 
 
-def init_pygame_and_display() -> (
-    Tuple[pygame.Surface, pygame.time.Clock, pygame.font.Font,
-          pygame.font.Font, Any]
-):
+def init_pygame_and_display() -> Tuple[
+    pygame.Surface,
+    pygame.time.Clock,
+    pygame.font.Font,
+    pygame.font.Font,
+    Any,
+]:
     screen, clock, font, big_font = initialize_pygame()
     settings_manager = initialize_managers()
     load_background_music()

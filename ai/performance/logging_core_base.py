@@ -148,7 +148,6 @@ class PerformanceLogger(PerformanceLoggerPart2Mixin):
 
         self.save_game_result(end_data)
 
-
     def save_session_log(self):
         if not self.enable_session_logging or not self.session_log_file:
             return

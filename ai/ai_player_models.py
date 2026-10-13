@@ -77,7 +77,8 @@ class SeparationZoneTracker:
     target_reset_count: int = 0  # Количество сбросов позиции
     target_reset_frame: int = 0  # Кадр последнего сброса
     MIN_RESET_INTERVAL: int = (
-        150  # Минимальный интервал между сбросами (мс) - защита от зацикливания
+        # Минимальный интервал между сбросами (мс) - защита от зацикливания
+        150
     )
 
     def reset(self) -> None:

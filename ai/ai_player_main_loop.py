@@ -26,9 +26,7 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
     ) -> int:
         import time
 
-        start_time_monitor = (
-            time.time() if self.performance_monitor else None
-        )
+        start_time_monitor = time.time() if self.performance_monitor else None
 
         try:
             result = self._apply_movement_strategy_part1(
@@ -49,26 +47,21 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
                 self.current_game_state.ball_velocity.y
                 if (
                     self.current_game_state
-                    and hasattr(
-                        self.current_game_state, "ball_velocity"
-                    )
+                    and hasattr(self.current_game_state, "ball_velocity")
                 )
                 else 0
             )
             separation_zone_start = (
                 self.separation_zone_tracker.separation_zone_start
             )
-            paddle_zone_start = (
-                self.separation_zone_tracker.paddle_zone_start
-            )
+            paddle_zone_start = self.separation_zone_tracker.paddle_zone_start
             paddle_y = (
                 self.current_game_state.paddle_position.y
                 if self.current_game_state
                 else paddle_zone_start
             )
             in_separation_zone = (
-                separation_zone_start <= ball_y < paddle_y
-                and ball_vel_y > 0
+                separation_zone_start <= ball_y < paddle_y and ball_vel_y > 0
             )
 
             result = self._apply_movement_strategy_part2(
@@ -99,9 +92,7 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
         except Exception as e:
             from .exceptions import InvalidStateError, PredictionError
 
-            if isinstance(
-                e, (InvalidStateError, PredictionError)
-            ):
+            if isinstance(e, (InvalidStateError, PredictionError)):
                 self._logger.error(
                     f"Ошибка при движении платформы: {e}",
                     exc_info=True,
@@ -115,9 +106,7 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
         self.loop_prevention_system["_emergency_exit_logged"] = False
         self._emergency_log_guard = False
 
-        exit_count = self.loop_prevention_system.get(
-            "emergency_exit_count", 0
-        )
+        exit_count = self.loop_prevention_system.get("emergency_exit_count", 0)
         if exit_count > 0:
             strategy_idx = self.loop_prevention_system.get(
                 "current_strategy_index", 0
@@ -127,9 +116,7 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
             )
             if strategies:
                 new_idx = (strategy_idx + 1) % len(strategies)
-                self.loop_prevention_system[
-                    "current_strategy_index"
-                ] = new_idx
+                self.loop_prevention_system["current_strategy_index"] = new_idx
                 self._logger.info(
                     "[OSCILLATION FIX] Emergency exit "
                     f"#{exit_count}: переключаем стратегию "
@@ -150,12 +137,8 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
         min_paddle_mult = 1.5
 
         if current_paddle_mult > min_paddle_mult:
-            new_mult = max(
-                min_paddle_mult, current_paddle_mult - 0.1
-            )
-            self.training_parameters[
-                "paddle_speed_multiplier"
-            ] = new_mult
+            new_mult = max(min_paddle_mult, current_paddle_mult - 0.1)
+            self.training_parameters["paddle_speed_multiplier"] = new_mult
             self._logger.info(
                 "[PADDLE SPEED] Скорость платформы уменьшена: "
                 f"{current_paddle_mult:.2f} -> {new_mult:.2f}"
@@ -170,10 +153,8 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
         vel_y = game_state.ball_velocity.y
 
         zones = {
-            "separation_zone_start":
-                self.separation_zone_tracker.separation_zone_start,
-            "paddle_zone_start":
-                self.separation_zone_tracker.paddle_zone_start,
+            "separation_zone_start": self.separation_zone_tracker.separation_zone_start,
+            "paddle_zone_start": self.separation_zone_tracker.paddle_zone_start,
         }
 
         landing_x = self._predict_exact_landing_position()
@@ -182,27 +163,16 @@ class AIPlayerMainLoopMixin(AIPlayerProtocol):
             ceiling_bounces = self.empty_bounce_tracker.get(
                 "ceiling_bounces", 0
             )
-            precision_priority = (
-                self.config.precision_priority_threshold
-            )
+            precision_priority = self.config.precision_priority_threshold
             bricks_count = (
-                len(
-                    self.current_game_state.remaining_bricks
-                )
+                len(self.current_game_state.remaining_bricks)
                 if self.current_game_state
                 else 0
             )
-            if (
-                ceiling_bounces >= 2
-                or bricks_count <= precision_priority
-            ):
+            if ceiling_bounces >= 2 or bricks_count <= precision_priority:
                 return self._calculate_target_position(
                     landing_x, ball_y, zones
                 )
             return self._handle_ceiling_bounce_positioning()
 
-        return self._calculate_target_position(
-            landing_x, ball_y, zones
-        )
-
-    
+        return self._calculate_target_position(landing_x, ball_y, zones)

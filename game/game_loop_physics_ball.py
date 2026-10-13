@@ -195,7 +195,7 @@ def update_ball_physics(
                         else None
                     )
                     if ft is not None:
-                        formula_target = f" formula=%3d" % ft
+                        formula_target = " formula=%3d" % ft
                 _traj_compare_logger.debug(
                     "frame=%-4d real=(%3d,%3d) vel=(%3d,%3d) "
                     "paddle_cx=%3d pred_land_x=%s%s",

@@ -97,7 +97,8 @@ class AIPlayerLearningCorePart1Mixin(AIPlayerProtocol):
                     self.empty_bounce_tracker["bounce_history"] = (
                         self.empty_bounce_tracker["bounce_history"][-5:]
                     )
-                # Пустой отскок — штрафуем стратегию: понижаем success и confidence
+                # Пустой отскок — штрафуем стратегию: понижаем success и
+                # confidence
                 enhanced_result["success"] = False
                 enhanced_result["confidence"] = max(
                     0.1, enhanced_result.get("confidence", 0.8) - 0.3

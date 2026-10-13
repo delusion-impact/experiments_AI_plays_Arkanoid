@@ -45,13 +45,9 @@ class PerformanceLoggerStorageMixin:
                 f"{self.session_log_file}: {e}"
             )
         except TypeError as e:
-            logger.warning(
-                f"Ошибка сериализации данных лога сессии: {e}"
-            )
+            logger.warning(f"Ошибка сериализации данных лога сессии: {e}")
 
-    def get_recent_actions(
-        self, count: int = 10
-    ) -> List[Dict[str, Any]]:
+    def get_recent_actions(self, count: int = 10) -> List[Dict[str, Any]]:
         return self.actions_log[-count:] if self.actions_log else []
 
     def save_game_result(self, game_result: Dict[str, Any]):
@@ -66,9 +62,7 @@ class PerformanceLoggerStorageMixin:
                 os.path.dirname(os.path.abspath(__file__)), "analysis"
             )
             os.makedirs(analysis_dir, exist_ok=True)
-        results_file = os.path.join(
-            analysis_dir, "all_game_results.json"
-        )
+        results_file = os.path.join(analysis_dir, "all_game_results.json")
 
         existing_results = []
         if os.path.exists(results_file):
@@ -105,6 +99,4 @@ class PerformanceLoggerStorageMixin:
                 f"{results_file}: {e}"
             )
         except TypeError as e:
-            logger.warning(
-                f"Ошибка сериализации результатов игр: {e}"
-            )
+            logger.warning(f"Ошибка сериализации результатов игр: {e}")

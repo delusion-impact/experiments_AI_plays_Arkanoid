@@ -2,8 +2,6 @@
 Tests for LearningSystem module.
 """
 
-
-
 import pytest
 
 from ai.learning.learning_core import LearningSystem, get_ai_directory

@@ -8,14 +8,13 @@ import threading
 from typing import Any, Dict, Optional
 
 from ..platform_utils import get_ai_directory
-
-from .learning_persistence import LearningSystemPersistenceMixin
-from .learning_strategy import LearningSystemStrategyMixin
-from .learning_trajectory import LearningSystemTrajectoryMixin
 from .learning_ml_model import LearningSystemMLModelMixin
 from .learning_paddle import LearningSystemPaddleMixin
+from .learning_persistence import LearningSystemPersistenceMixin
 from .learning_prompts import LearningSystemPromptsMixin
 from .learning_stats import LearningSystemStatsMixin
+from .learning_strategy import LearningSystemStrategyMixin
+from .learning_trajectory import LearningSystemTrajectoryMixin
 
 
 class LearningSystem(

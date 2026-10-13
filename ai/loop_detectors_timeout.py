@@ -4,8 +4,8 @@
 
 from .ai_player_protocol import AIPlayerProtocol
 from .loop_prevention_constants import (
-    LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC,
     LOOP_NO_BRICK_HIT_MAX_TIMEOUT_SEC,
+    LOOP_NO_BRICK_HIT_MIN_TIMEOUT_SEC,
 )
 
 

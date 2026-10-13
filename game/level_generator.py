@@ -338,7 +338,6 @@ class LevelGenerator:
         return distribution
 
 
-
 def get_level_generator(
     seed: Optional[int] = None,
     difficulty: int = 1,
@@ -380,7 +379,9 @@ def generate_new_level(
         if target_brick_count is None:
             target_brick_count = level_settings.get_brick_count()
         if min_distance_to_paddle is None or min_distance_to_paddle == 325:
-            min_distance_to_paddle = level_settings.get_min_distance_to_paddle()
+            min_distance_to_paddle = (
+                level_settings.get_min_distance_to_paddle()
+            )
         ls_seed = level_settings.get_level_seed()
         seed = ls_seed if ls_seed != 0 else None
         difficulty = level_settings.get_difficulty()
@@ -438,4 +439,3 @@ def handle_level_generation(new_bricks):
                 f"{len(new_bricks) if new_bricks else 0}"
             )
     return new_bricks
-

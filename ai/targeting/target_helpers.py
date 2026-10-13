@@ -48,12 +48,8 @@ class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
                     return int(landing_x)
                 elif time_to_paddle < 12:
                     max_deviation = int(_paddle_half)
-                    self._target_urgent_min_x = (
-                        int(landing_x) - max_deviation
-                    )
-                    self._target_urgent_max_x = (
-                        int(landing_x) + max_deviation
-                    )
+                    self._target_urgent_min_x = int(landing_x) - max_deviation
+                    self._target_urgent_max_x = int(landing_x) + max_deviation
                 else:
                     self._target_urgent_min_x = None
                     self._target_urgent_max_x = None
@@ -98,9 +94,7 @@ class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
         if bricks_count <= 15 and self.current_game_state:
             paddle_x = self.current_game_state.paddle_position.x
             near_left_wall = paddle_x < paddle_half * 3
-            near_right_wall = (
-                paddle_x > self.screen_width - paddle_half * 3
-            )
+            near_right_wall = paddle_x > self.screen_width - paddle_half * 3
             if near_left_wall or near_right_wall:
                 min_brick_dist = float("inf")
                 best_brick_center = None
@@ -151,11 +145,8 @@ class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
         if bricks_count <= 15:
             if not self.current_game_state:
                 return None
-            optimal_position = (
-                self.position_calculator
-                .calculate_position_for_max_destruction(
-                    landing_x, self.current_game_state
-                )
+            optimal_position = self.position_calculator.calculate_position_for_max_destruction(
+                landing_x, self.current_game_state
             )
             if optimal_position is not None and self.current_game_state:
                 action_plan = {
@@ -169,13 +160,11 @@ class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
                 success_prob = 1.0
                 if self.learning_system is not None:
                     success_prob = (
-                        self.learning_system
-                        .predict_success_probability(action_plan)
+                        self.learning_system.predict_success_probability(
+                            action_plan
+                        )
                     )
-                if (
-                    success_prob
-                    > self.config.success_probability_threshold
-                ):
+                if success_prob > self.config.success_probability_threshold:
                     safe_margin = 30
                     paddle_half_width = self.paddle_width / 2
                     min_position = paddle_half_width + safe_margin
@@ -185,10 +174,8 @@ class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
                         - safe_margin
                         - self.config.paddle.boundary_offset
                     )
-                    optimal_position = (
-                        self._ensure_safe_paddle_position(
-                            float(optimal_position), landing_x
-                        )
+                    optimal_position = self._ensure_safe_paddle_position(
+                        float(optimal_position), landing_x
                     )
                     optimal_position = max(
                         min_position,
@@ -227,8 +214,7 @@ class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
         )
         if target_brick:
             optimal_position = (
-                self.position_calculator
-                .calculate_position_with_target_brick(
+                self.position_calculator.calculate_position_with_target_brick(
                     landing_x, target_brick, game_state, zones
                 )
             )
@@ -277,7 +263,5 @@ class AIPlayerTargetHelpersMixin(AIPlayerProtocol):
             - safe_margin
             - self.config.paddle.boundary_offset
         )
-        paddle_center_x = max(
-            min_position, min(max_position, paddle_center_x)
-        )
+        paddle_center_x = max(min_position, min(max_position, paddle_center_x))
         return paddle_center_x

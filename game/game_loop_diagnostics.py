@@ -59,23 +59,17 @@ def _collect_diagnostic_data(
         data["gs_paddle_x"] = int(gs.paddle_position.x)
 
         predictor = ai_player.trajectory_predictor
-        traj = predictor.get_optimized_trajectory(
-            gs, max_relevant_points=2000
-        )
+        traj = predictor.get_optimized_trajectory(gs, max_relevant_points=2000)
         if not traj:
             return data
 
-        inter = predictor.predict_paddle_intersection(
-            gs, gs.paddle_position.y
-        )
+        inter = predictor.predict_paddle_intersection(gs, gs.paddle_position.y)
         if inter is None or not hasattr(inter, "x"):
             return data
 
         data["inter_x"] = inter.x
         paddle_top_y = (
-            inter.y
-            if hasattr(inter, "y")
-            else gs.paddle_position.y - 15
+            inter.y if hasattr(inter, "y") else gs.paddle_position.y - 15
         )
         predicted_cx = predictor.predict_paddle_center(gs, inter.x)
 
@@ -83,7 +77,10 @@ def _collect_diagnostic_data(
 
         bp = GSPt(inter.x, paddle_top_y)
         post_traj = predictor.predict_after_bounce_trajectory(
-            gs, bp, inter.x, paddle_center_x=predicted_cx,
+            gs,
+            bp,
+            inter.x,
+            paddle_center_x=predicted_cx,
         )
         if post_traj:
             mi = min(

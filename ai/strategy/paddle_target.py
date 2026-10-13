@@ -295,7 +295,7 @@ class PaddleTargetSetter:
                         pygame.time.get_ticks()
                         - self.separation_zone_tracker.target_reset_frame
                     )
-                except:
+                except Exception:
                     pass
 
             if frames_since < reset_interval:

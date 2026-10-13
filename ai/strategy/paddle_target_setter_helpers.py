@@ -21,9 +21,7 @@ class PaddleTargetSetterHelpersMixin:
         ):
             current_target = self.target_tracker.get_target_position()
             if current_target is not None:
-                current_paddle_speed = getattr(
-                    self.config.paddle, "speed", 60
-                )
+                current_paddle_speed = getattr(self.config.paddle, "speed", 60)
                 time_to_paddle_new = distance_to_paddle_y / ball_vel_y
                 distance_to_new_target = abs(optimal_x - current_x)
                 frames_needed = (
@@ -64,10 +62,7 @@ class PaddleTargetSetterHelpersMixin:
         if is_protected:
             current_target = self.target_tracker.get_target_position()
             if current_target is not None:
-                if (
-                    abs(current_target - optimal_x)
-                    < PROTECTED_SOURCE_MAX_DIFF
-                ):
+                if abs(current_target - optimal_x) < PROTECTED_SOURCE_MAX_DIFF:
                     self._logger.debug(
                         f"[NEW TARGET] Защита от зацикливания: "
                         f"сохраняем {current_source} позицию "
@@ -98,8 +93,7 @@ class PaddleTargetSetterHelpersMixin:
                         )
                     else:
                         if hasattr(
-                            self.separation_zone_tracker,
-                            "target_reset_frame"
+                            self.separation_zone_tracker, "target_reset_frame"
                         ):
                             try:
                                 frames_since = (
@@ -121,9 +115,7 @@ class PaddleTargetSetterHelpersMixin:
                             optimal_x = current_target
                             use_original_source = True
 
-        source_to_use = (
-            current_source if use_original_source else "new_target"
-        )
+        source_to_use = current_source if use_original_source else "new_target"
 
         optimal_x = self._clamp_paddle_position(int(optimal_x))
         self._last_anti_overshoot_target = optimal_x
@@ -141,14 +133,11 @@ class PaddleTargetSetterHelpersMixin:
         return 1 if distance > 0 else -1, distance
 
     def _calculate_final_movement(
-        self, optimal_x, current_x, ball_y, paddle_y,
-        time_to_paddle, movement
+        self, optimal_x, current_x, ball_y, paddle_y, time_to_paddle, movement
     ):
         distance = optimal_x - current_x
         if ball_y >= paddle_y or (
-            time_to_paddle < 0.3
-            and time_to_paddle > 0
-            and abs(distance) <= 2
+            time_to_paddle < 0.3 and time_to_paddle > 0 and abs(distance) <= 2
         ):
             return 0
 

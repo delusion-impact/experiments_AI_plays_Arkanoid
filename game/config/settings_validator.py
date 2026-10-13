@@ -53,7 +53,11 @@ class SettingsValidator:
 
     @staticmethod
     def validate_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
-        missing = [k for k in SettingsValidator.LOOP_REQUIRED_KEYS if k not in settings]
+        missing = [
+            k
+            for k in SettingsValidator.LOOP_REQUIRED_KEYS
+            if k not in settings
+        ]
         if missing:
             raise ValueError(
                 f"В файле настроек отсутствуют обязательные ключи: {missing}. "

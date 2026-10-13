@@ -2,8 +2,6 @@
 Collision/loss handling extracted from game_loop_physics_restart.py.
 """
 
-from .game_loop_physics_restart_training import handle_game_restart_training
-
 import sys
 import time
 from typing import Any, Optional, Tuple
@@ -16,6 +14,7 @@ from .game_config import (
     BRICK_ROWS,
     MAX_LIVES,
 )
+from .game_loop_physics_restart_training import handle_game_restart_training
 from .game_models import Ball, Paddle
 
 
@@ -74,7 +73,7 @@ def handle_paddle_side_collision(
     """
     if frame_counter <= 3:
         logger.debug(
-            f"[AI DEBUG] ball_hits_paddle_side=True, обрабатываем боковое столкновение"
+            "[AI DEBUG] ball_hits_paddle_side=True, обрабатываем боковое столкновение"
         )
     # Мяч попал на боковую сторону платформы - это потеря мяча
     new_lives_left = lives_left - 1
@@ -223,7 +222,7 @@ def handle_all_lives_lost_after_ball_loss(
     # КРИТИЧНО: Логируем окончание жизней
     if training_mode:
         if not getattr(sys, "frozen", False):
-            print(f"[GAME END] Все жизни потрачены. Игра перезапускается.")
+            print("[GAME END] Все жизни потрачены. Игра перезапускается.")
     new_game_over = True
     # Рассчитываем время игры и сохраняем результат
     game_time_seconds = int(time.time() - game_start_time)

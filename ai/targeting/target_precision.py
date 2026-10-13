@@ -44,17 +44,14 @@ class AIPlayerTargetPrecisionMixin(
             Позицию для точного прицеливания или None
         """
         optimal_position = (
-            self.position_calculator
-            .calculate_precise_position_for_few_bricks(
+            self.position_calculator.calculate_precise_position_for_few_bricks(
                 landing_x, self.current_game_state
             )
         )
         if optimal_position is None:
             if self.targeting_system.brick_coordinates:
-                optimal_position = (
-                    self._force_target_brick_from_coordinates(
-                        landing_x
-                    )
+                optimal_position = self._force_target_brick_from_coordinates(
+                    landing_x
                 )
                 if optimal_position is not None:
                     self._logger.warning(
@@ -90,9 +87,7 @@ class AIPlayerTargetPrecisionMixin(
                     dx = brick_center_x - landing_x
                     required_offset = max(
                         -1.5,
-                        min(
-                            1.5, dx / (paddle_half_width * 1.5)
-                        ),
+                        min(1.5, dx / (paddle_half_width * 1.5)),
                     )
                     optimal_position = landing_x - (
                         required_offset * paddle_half_width
@@ -129,14 +124,13 @@ class AIPlayerTargetPrecisionMixin(
             success_prob = 1.0
             if self.learning_system is not None:
                 success_prob = (
-                    self.learning_system
-                    .predict_success_probability(action_plan)
+                    self.learning_system.predict_success_probability(
+                        action_plan
+                    )
                 )
             if (
-                success_prob
-                > self.config.low_success_probability_threshold
-                or bricks_count
-                <= self.config.precision_priority_threshold
+                success_prob > self.config.low_success_probability_threshold
+                or bricks_count <= self.config.precision_priority_threshold
             ):
                 in_separation_zone = (
                     zones["separation_zone_start"]
@@ -168,10 +162,8 @@ class AIPlayerTargetPrecisionMixin(
                     and self.current_game_state
                 ):
                     brick_coords = [
-                        f"({b.get('x', 0):.0f},"
-                        f"{b.get('y', 0):.0f})"
-                        for b in self.targeting_system
-                        .brick_coordinates
+                        f"({b.get('x', 0):.0f}," f"{b.get('y', 0):.0f})"
+                        for b in self.targeting_system.brick_coordinates
                     ]
                     self._log_paddle_movement(
                         self.current_game_state.paddle_position.x,
@@ -213,14 +205,22 @@ class AIPlayerTargetPrecisionMixin(
                 landing_x, ball_y, zones, bricks_count
             )
         result = self._handle_single_brick_precision(
-            landing_x, ball_y, zones, bricks_count,
-            ball_speed, user_rules,
+            landing_x,
+            ball_y,
+            zones,
+            bricks_count,
+            ball_speed,
+            user_rules,
         )
         if result is not None:
             return result
         result = self._handle_few_bricks_fallback(
-            landing_x, ball_y, zones, bricks_count,
-            ball_speed, user_rules,
+            landing_x,
+            ball_y,
+            zones,
+            bricks_count,
+            ball_speed,
+            user_rules,
         )
         if result is not None:
             return result

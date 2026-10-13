@@ -52,16 +52,20 @@ class TestPerformanceLoggerActions:
         assert logger.actions_log[0]["type"] == "game_start"
 
 
-
-
 class TestPerformanceLoggerPart2:
     def test_log_ball_paddle_positions(self):
         logger = PerformanceLogger()
         logger.log_action = Mock()
 
         logger.log_ball_paddle_positions(
-            ball_x=400, ball_y=300, ball_vel_x=5, ball_vel_y=-3,
-            paddle_x=380, paddle_y=550, paddle_width=120, paddle_height=15,
+            ball_x=400,
+            ball_y=300,
+            ball_vel_x=5,
+            ball_vel_y=-3,
+            paddle_x=380,
+            paddle_y=550,
+            paddle_width=120,
+            paddle_height=15,
         )
 
         logger.log_action.assert_called_once()
@@ -132,8 +136,14 @@ class TestPerformanceLoggerPart2:
         logger.log_action = Mock()
 
         logger.log_ball_paddle_positions(
-            ball_x=440, ball_y=555, ball_vel_x=0, ball_vel_y=0,
-            paddle_x=380, paddle_y=550, paddle_width=120, paddle_height=15,
+            ball_x=440,
+            ball_y=555,
+            ball_vel_x=0,
+            ball_vel_y=0,
+            paddle_x=380,
+            paddle_y=550,
+            paddle_width=120,
+            paddle_height=15,
             event_type="frame_update",
         )
 
@@ -142,6 +152,7 @@ class TestPerformanceLoggerPart2:
 
     def test_calculate_prediction_accuracy(self):
         from types import SimpleNamespace
+
         logger = PerformanceLogger()
         actual = [SimpleNamespace(x=100, y=200), SimpleNamespace(x=300, y=400)]
         predicted = [SimpleNamespace(x=100, y=200)]
@@ -151,6 +162,7 @@ class TestPerformanceLoggerPart2:
 
     def test_calculate_prediction_accuracy_no_prediction(self):
         from types import SimpleNamespace
+
         logger = PerformanceLogger()
         actual = [SimpleNamespace(x=100, y=200)]
 
@@ -201,8 +213,8 @@ class TestPerformanceLoggerGameStartEnd:
 
 class TestCustomJSONEncoder:
     def test_encode_point(self):
-        from ai.performance.logging_core_utils import CustomJSONEncoder
         from ai.game_state import Point
+        from ai.performance.logging_core_utils import CustomJSONEncoder
 
         data = {"pos": Point(100, 200)}
         result = json.dumps(data, cls=CustomJSONEncoder)

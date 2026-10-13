@@ -107,6 +107,3 @@ class TestAIPlayerMovementCorePart1:
         )
         result = player._apply_movement_strategy_part1(400, 400, 15)
         assert result == 0
-
-
-

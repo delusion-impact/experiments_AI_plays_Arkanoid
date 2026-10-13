@@ -137,7 +137,9 @@ class TestTrajectoryCacheEviction:
         )  # 5 > max_size=4 triggers eviction
         assert cache.get_trajectory("t1") is None  # evicted
         assert cache.get_trajectory("t2") is not None  # kept
-        assert cache.get_intersection("i1") is not None  # separate cache, not evicted
+        assert (
+            cache.get_intersection("i1") is not None
+        )  # separate cache, not evicted
         assert (
             cache.get_intersection("i1") is not None
         )  # still present (separate cache)

@@ -23,7 +23,7 @@ def _track_reaction_time(
     ai_player: Optional[AIPlayer], ball: Ball, paddle: Paddle
 ) -> None:
     _reaction_logger.debug(
-        f"[GAME PHYSICS] 🏓 ПОПАЛИ В ПЛАТФОРМУ! Успешный отскок мяча!"
+        "[GAME PHYSICS] 🏓 ПОПАЛИ В ПЛАТФОРМУ! Успешный отскок мяча!"
     )
     _reaction_logger.debug(
         f"[GAME PHYSICS] Checking: ai_player={ai_player is not None}, "
@@ -37,19 +37,19 @@ def _track_reaction_time(
         and ai_player.reaction_time_tracker is not None
     ):
         _reaction_logger.debug(
-            f"[GAME PHYSICS] ✅ ВСЕ УСЛОВИЯ ПРОЙДЕНЫ! "
-            f"ВЫЗЫВАЕМ on_ball_intercepted(True)!"
+            "[GAME PHYSICS] ✅ ВСЕ УСЛОВИЯ ПРОЙДЕНЫ! "
+            "ВЫЗЫВАЕМ on_ball_intercepted(True)!"
         )
 
         ai_player.reaction_time_tracker.on_ball_intercepted(success=True)
         ai_player.reaction_time_tracker.on_ball_bounce()
 
         _reaction_logger.debug(
-            f"[GAME PHYSICS] ✅ ✅ ✅ УСПЕШНЫЙ ПЕРЕХВАТ ЗАРЕГИСТРИРОВАН!"
+            "[GAME PHYSICS] ✅ ✅ ✅ УСПЕШНЫЙ ПЕРЕХВАТ ЗАРЕГИСТРИРОВАН!"
         )
     else:
         _reaction_logger.debug(
-            f"[GAME PHYSICS] ❌ Условие не пройдено! Регистрация пропущена!"
+            "[GAME PHYSICS] ❌ Условие не пройдено! Регистрация пропущена!"
         )
 
     if ai_player is not None:
@@ -83,12 +83,9 @@ def _predict_bounce_landing(
                 and ai_player.current_game_state is not None
             ):
                 try:
-                    intersection_point = (
-                        ai_player.trajectory_predictor
-                        .predict_paddle_intersection(
-                            ai_player.current_game_state,
-                            paddle.rect.centery,
-                        )
+                    intersection_point = ai_player.trajectory_predictor.predict_paddle_intersection(
+                        ai_player.current_game_state,
+                        paddle.rect.centery,
                     )
                     if intersection_point:
                         predicted_landing_x = intersection_point.x
@@ -108,9 +105,7 @@ def _predict_bounce_landing(
 
             if predicted_landing_x is not None:
                 speed = ball.get_speed()
-                prediction_error = abs(
-                    actual_ball_x - predicted_landing_x
-                )
+                prediction_error = abs(actual_ball_x - predicted_landing_x)
                 logger.info(
                     f"[BALL BOUNCE SUCCESS] [OK] Мяч успешно отскочил "
                     f"от платформы! "
@@ -133,9 +128,7 @@ def _predict_bounce_landing(
                     f"Платформа: {actual_paddle_x:.1f}px"
                 )
         except Exception as e:
-            logger.debug(
-                f"[BALL BOUNCE LOG ERROR] Ошибка логирования: {e}"
-            )
+            logger.debug(f"[BALL BOUNCE LOG ERROR] Ошибка логирования: {e}")
 
 
 def _log_bounce_trajectory(
@@ -159,12 +152,11 @@ def _log_bounce_trajectory(
 
             gs = ai_player.current_game_state
             gs.paddle_position.x = paddle.rect.centerx
-            gs.ball_position = GSPoint(
-                ball.rect.centerx, ball.rect.centery
-            )
+            gs.ball_position = GSPoint(ball.rect.centerx, ball.rect.centery)
             trajectory = (
-                ai_player.trajectory_predictor
-                .get_optimized_trajectory(gs, 500)
+                ai_player.trajectory_predictor.get_optimized_trajectory(
+                    gs, 500
+                )
             )
             if trajectory:
                 post_count = 0
@@ -181,15 +173,13 @@ def _log_bounce_trajectory(
                     f"vel=({ball.vel_x},{ball.vel_y}) | "
                     f"5-я: ({fifth_above.x:.0f},{fifth_above.y:.0f})"
                     if fifth_above
-                    else
-                    f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | "
+                    else f"[TRAJECTORY DEBUG] Отскок кадр={frame_counter} | "
                     f"факт: offset={actual_offset:.3f} "
                     f"vel=({ball.vel_x},{ball.vel_y}) | НЕТ 5-й точки"
                 )
         except Exception:
             logger.debug(
-                "[BOUNCE] Trajectory debug logging failed "
-                "(non-critical)"
+                "[BOUNCE] Trajectory debug logging failed " "(non-critical)"
             )
 
 

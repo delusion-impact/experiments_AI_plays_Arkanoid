@@ -79,8 +79,7 @@ def calculate_precise_position_for_few_bricks(
                 for b in available_bricks
                 if abs(getattr(b, "x", 0.0) - mid_point.x)
                 < TRAJECTORY_ZONE_WIDTH
-                and (getattr(b, "y", 0.0) + brick_height / 2)
-                <= mid_point.y
+                and (getattr(b, "y", 0.0) + brick_height / 2) <= mid_point.y
             ]
             for candidate in sorted(
                 bricks_in_trajectory_zone,
@@ -140,9 +139,7 @@ def _find_safe_hit_position(
     max_position = (
         screen_width - paddle_half_width - SAFE_MARGIN - boundary_offset
     )
-    optimal_position = max(
-        min_position, min(max_position, optimal_position)
-    )
+    optimal_position = max(min_position, min(max_position, optimal_position))
 
     hit_side = getattr(target_brick, "hit_side", None)
     if isinstance(hit_side, str):

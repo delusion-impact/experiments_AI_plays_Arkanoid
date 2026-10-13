@@ -22,10 +22,7 @@ _bounce_logger = logging.getLogger("bounce_debug")
 
 
 def _check_sub_stepping(ball: Ball, paddle: Paddle) -> bool:
-    if (
-        ball.vel_y > 0
-        and abs(ball.vel_y) > BALL_SIZE // 2
-    ):
+    if ball.vel_y > 0 and abs(ball.vel_y) > BALL_SIZE // 2:
         step_px = BALL_SIZE // 2
         total_dy = ball.vel_y
         steps = max(1, (abs(total_dy) + step_px - 1) // step_px)
@@ -40,11 +37,7 @@ def _check_sub_stepping(ball: Ball, paddle: Paddle) -> bool:
                 + int(total_dy * (step - 1) / steps)
             )
             prev_step_bottom = prev_step_cy - BALL_SIZE // 2 + BALL_SIZE
-            if (
-                prev_step_bottom
-                <= paddle.rect.top
-                <= test_step_curr_bottom
-            ):
+            if prev_step_bottom <= paddle.rect.top <= test_step_curr_bottom:
                 return True
     return False
 
@@ -58,12 +51,11 @@ def _check_vertical_proximity(
     bounce_frame: int,
     frame_counter: int,
 ) -> bool:
-    ball_near_paddle_vertically = (
-        ball.rect.bottom >= paddle.rect.top - abs(ball.vel_y)
-        and (
-            ball.rect.bottom <= paddle.rect.top + abs(ball.vel_y)
-            or crossed_paddle_this_frame
-        )
+    ball_near_paddle_vertically = ball.rect.bottom >= paddle.rect.top - abs(
+        ball.vel_y
+    ) and (
+        ball.rect.bottom <= paddle.rect.top + abs(ball.vel_y)
+        or crossed_paddle_this_frame
     )
 
     edge_tolerance = BALL_SIZE // 2
@@ -134,10 +126,10 @@ def check_paddle_collisions(
     logger: Any,
 ) -> Tuple[bool, bool, bool]:
     if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Проверяем столкновения с платформой...")
+        logger.debug("[AI DEBUG] Проверяем столкновения с платформой...")
 
     if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Вычисляем ball_hits_paddle_top...")
+        logger.debug("[AI DEBUG] Вычисляем ball_hits_paddle_top...")
     try:
         just_bounced = getattr(ball, "_just_bounced", False)
         bounce_frame = getattr(ball, "_bounce_frame", -1)
@@ -155,9 +147,13 @@ def check_paddle_collisions(
             crossed_paddle_this_frame = _check_sub_stepping(ball, paddle)
 
         ball_hits_paddle_top = _check_vertical_proximity(
-            ball, paddle, prev_ball_bottom,
-            crossed_paddle_this_frame, just_bounced,
-            bounce_frame, frame_counter,
+            ball,
+            paddle,
+            prev_ball_bottom,
+            crossed_paddle_this_frame,
+            just_bounced,
+            bounce_frame,
+            frame_counter,
         )
 
         if frame_counter <= 3:
@@ -173,7 +169,7 @@ def check_paddle_collisions(
         raise
 
     if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Вычисляем ball_hits_paddle_side...")
+        logger.debug("[AI DEBUG] Вычисляем ball_hits_paddle_side...")
     try:
         ball_hits_paddle_side = _check_side_collision(
             ball, paddle, ball_hits_paddle_top
@@ -196,7 +192,7 @@ def check_paddle_collisions(
         )
 
     if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Проверяем прилипание мяча...")
+        logger.debug("[AI DEBUG] Проверяем прилипание мяча...")
     try:
         ball_stuck = (
             ball.rect.colliderect(paddle.rect)
@@ -226,7 +222,7 @@ def handle_ball_stuck(
     logger: Any,
 ) -> None:
     if frame_counter <= 3:
-        logger.debug(f"[AI DEBUG] Мяч прилип! Обрабатываем...")
+        logger.debug("[AI DEBUG] Мяч прилип! Обрабатываем...")
     if ai_player is not None:
         ai_player.performance_logger.log_ball_paddle_positions(
             ball.rect.centerx,

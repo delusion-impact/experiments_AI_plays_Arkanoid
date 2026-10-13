@@ -70,9 +70,7 @@ class AIPlayerTargetCalculationMixin(
             user_rules = self.learning_system.apply_user_prompt_rules(
                 current_situation
             )
-            self.learning_system.get_strategy_recommendation(
-                current_situation
-            )
+            self.learning_system.get_strategy_recommendation(current_situation)
         else:
             user_rules = {}
 
@@ -88,12 +86,8 @@ class AIPlayerTargetCalculationMixin(
         empty_bounces = self.empty_bounce_tracker.get(
             "consecutive_empty_bounces", 0
         )
-        ceiling_bounces = self.empty_bounce_tracker.get(
-            "ceiling_bounces", 0
-        )
-        max_empty = self.empty_bounce_tracker.get(
-            "max_empty_bounces", 3
-        )
+        ceiling_bounces = self.empty_bounce_tracker.get("ceiling_bounces", 0)
+        max_empty = self.empty_bounce_tracker.get("max_empty_bounces", 3)
         if empty_bounces >= max_empty or ceiling_bounces >= 2:
             precision_priority = True
             trigger_source = (
@@ -113,11 +107,8 @@ class AIPlayerTargetCalculationMixin(
                 return self._calculate_fallback_position(
                     landing_x, ball_y, zones, bricks_count
                 )
-            optimal_position = (
-                self.position_calculator
-                .calculate_precise_position_for_few_bricks(
-                    landing_x, self.current_game_state
-                )
+            optimal_position = self.position_calculator.calculate_precise_position_for_few_bricks(
+                landing_x, self.current_game_state
             )
             if optimal_position is None and bricks_count <= 3:
                 self._logger.warning(
@@ -130,9 +121,7 @@ class AIPlayerTargetCalculationMixin(
             if optimal_position is not None:
                 return self._clamp_brick(int(optimal_position))
 
-        wall_result = self._handle_wall_escape(
-            landing_x, bricks_count
-        )
+        wall_result = self._handle_wall_escape(landing_x, bricks_count)
         if wall_result is not None:
             return wall_result
 
@@ -172,18 +161,14 @@ class AIPlayerTargetCalculationMixin(
         )
 
         if target_brick:
-            optimal_offset = (
-                self.position_calculator.calculate_optimal_offset(
-                    landing_x, target_brick, game_state
-                )
+            optimal_offset = self.position_calculator.calculate_optimal_offset(
+                landing_x, target_brick, game_state
             )
             self.targeting_system.target_brick = target_brick
             self.targeting_system.optimal_offset = optimal_offset
 
             paddle_half_width = self.paddle_width / 2
-            optimal_position = landing_x - (
-                optimal_offset * paddle_half_width
-            )
+            optimal_position = landing_x - (optimal_offset * paddle_half_width)
 
             safe_margin = 30
             min_position = paddle_half_width + safe_margin
@@ -195,9 +180,7 @@ class AIPlayerTargetCalculationMixin(
                 else PaddleConfig.boundary_offset
             )
             max_position = (
-                self.screen_width
-                - paddle_half_width
-                - boundary_offset
+                self.screen_width - paddle_half_width - boundary_offset
             )
             optimal_position = max(
                 min_position, min(max_position, optimal_position)
@@ -206,44 +189,29 @@ class AIPlayerTargetCalculationMixin(
             paddle_left_edge = optimal_position - paddle_half_width
             paddle_right_edge = optimal_position + paddle_half_width
             if paddle_left_edge < safe_margin:
-                optimal_position = (
-                    safe_margin + paddle_half_width
-                )
+                optimal_position = safe_margin + paddle_half_width
             elif paddle_right_edge > self.screen_width - safe_margin:
                 optimal_position = (
-                    self.screen_width
-                    - safe_margin
-                    - paddle_half_width
+                    self.screen_width - safe_margin - paddle_half_width
                 )
 
             if self.learning_system is not None:
                 position_preference = (
-                    self.learning_system
-                    .get_optimal_position_preference(
+                    self.learning_system.get_optimal_position_preference(
                         int(optimal_position)
                     )
                 )
                 if position_preference < 0.4:
-                    if (
-                        not self.separation_zone_tracker
-                        .target_position_set
-                    ):
+                    if not self.separation_zone_tracker.target_position_set:
                         for offset in range(
                             self.config.paddle_zone_offset_range[0],
                             self.config.paddle_zone_offset_range[1],
                             self.config.paddle_zone_offset_step,
                         ):
                             test_x = int(optimal_position) + offset
-                            if (
-                                min_position
-                                <= test_x
-                                <= max_position
-                            ):
-                                pref = (
-                                    self.learning_system
-                                    .get_optimal_position_preference(
-                                        test_x
-                                    )
+                            if min_position <= test_x <= max_position:
+                                pref = self.learning_system.get_optimal_position_preference(
+                                    test_x
                                 )
                                 if pref > 0.6:
                                     return test_x
@@ -255,16 +223,13 @@ class AIPlayerTargetCalculationMixin(
             )
             if (
                 in_separation_zone
-                and not self.separation_zone_tracker
-                .target_position_set
+                and not self.separation_zone_tracker.target_position_set
                 and self.current_game_state
             ):
                 self.separation_zone_tracker.target_position = int(
                     optimal_position
                 )
-                self.separation_zone_tracker.target_position_set = (
-                    True
-                )
+                self.separation_zone_tracker.target_position_set = True
 
             if self.current_game_state:
                 self._log_paddle_movement(

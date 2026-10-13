@@ -34,7 +34,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
             table_lines.append("=" * 70)
 
             # Базовые метрики игры
-            table_lines.append(f"\n[РЕЗУЛЬТАТЫ] Результаты игры:")
+            table_lines.append("\n[РЕЗУЛЬТАТЫ] Результаты игры:")
             result_text = "[+] ПОБЕДА" if success else "[-] ПОРАЖЕНИЕ"
             table_lines.append(f"   Результат: {result_text}")
             table_lines.append(f"   Финальный счёт: {final_score}")
@@ -52,7 +52,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                 table_lines.append(f"   Процент побед: {win_rate:.1f}%")
 
             # Метрики текущей игры
-            table_lines.append(f"\n[МЕТРИКИ] Метрики текущей игры:")
+            table_lines.append("\n[МЕТРИКИ] Метрики текущей игры:")
             table_lines.append(
                 f"   Уничтожено кубиков: {self.current_game_stats['bricks_destroyed']}"
             )
@@ -87,7 +87,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                 and learning_progress.get("total_iterations", 0) > 0
             ):
                 table_lines.append(
-                    f"\n[ОБУЧЕНИЕ] Система обучения (scikit-learn):"
+                    "\n[ОБУЧЕНИЕ] Система обучения (scikit-learn):"
                 )
                 table_lines.append(
                     f"   Всего итераций обучения: {learning_progress.get('total_iterations', 0)}"
@@ -101,7 +101,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
 
                 # Кластеризация траекторий (KMeans)
                 table_lines.append(
-                    f"\n[КЛАСТЕРИЗАЦИЯ] Кластеризация траекторий (KMeans):"
+                    "\n[КЛАСТЕРИЗАЦИЯ] Кластеризация траекторий (KMeans):"
                 )
                 trajectory_clusters = (
                     self.learning_system.cluster_trajectories()
@@ -134,7 +134,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                             cluster_counts.get(cluster_id, 0) + 1
                         )
 
-                    table_lines.append(f"   Распределение по кластерам:")
+                    table_lines.append("   Распределение по кластерам:")
                     for cluster_id, count in sorted(cluster_counts.items()):
                         percentage = (count / len(trajectory_clusters)) * 100
                         table_lines.append(
@@ -142,12 +142,12 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                         )
                 else:
                     table_lines.append(
-                        f"   [ВНИМАНИЕ]  Недостаточно данных для кластеризации"
+                        "   [ВНИМАНИЕ]  Недостаточно данных для кластеризации"
                     )
 
                 # Модель предсказания успеха (RandomForestClassifier)
                 table_lines.append(
-                    f"\n[МОДЕЛЬ] Модель предсказания успеха (RandomForestClassifier):"
+                    "\n[МОДЕЛЬ] Модель предсказания успеха (RandomForestClassifier):"
                 )
                 model = self.learning_system.learning_data.get(
                     "success_prediction_model"
@@ -158,7 +158,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
 
                 if model is not None:
                     table_lines.append(
-                        f"   [+] Модель обучена и готова к использованию"
+                        "   [+] Модель обучена и готова к использованию"
                     )
 
                     model_accuracy = model_metrics.get("last_accuracy")
@@ -167,9 +167,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                             f"   Точность модели (accuracy): {model_accuracy:.2%}"
                         )
 
-                    training_samples = model_metrics.get(
-                        "training_samples", 0
-                    )
+                    training_samples = model_metrics.get("training_samples", 0)
                     test_samples = model_metrics.get("test_samples", 0)
                     features_count = model_metrics.get("features_count", 0)
 
@@ -184,20 +182,17 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                             f"   Количество признаков: {features_count}"
                         )
 
-                    success_factors = (
-                        self.learning_system.learning_data.get(
-                            "success_factors", {}
-                        )
+                    success_factors = self.learning_system.learning_data.get(
+                        "success_factors", {}
                     )
                     if success_factors:
-                        table_lines.append(f"   Факторы успеха:")
-                        for factor_name, factor_data in (
-                            success_factors.items()
-                        ):
+                        table_lines.append("   Факторы успеха:")
+                        for (
+                            factor_name,
+                            factor_data,
+                        ) in success_factors.items():
                             total = factor_data.get("total_cases", 0)
-                            successful = factor_data.get(
-                                "successful_cases", 0
-                            )
+                            successful = factor_data.get("successful_cases", 0)
                             if total > 0:
                                 success_rate = (successful / total) * 100
                                 table_lines.append(
@@ -205,12 +200,10 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                                 )
                 else:
                     table_lines.append(
-                        f"   [ВНИМАНИЕ]  Модель ещё не обучена (требуется минимум 100 итераций)"
+                        "   [ВНИМАНИЕ]  Модель ещё не обучена (требуется минимум 100 итераций)"
                     )
-                    success_factors = (
-                        self.learning_system.learning_data.get(
-                            "success_factors", {}
-                        )
+                    success_factors = self.learning_system.learning_data.get(
+                        "success_factors", {}
                     )
                     if success_factors:
                         total_cases = sum(
@@ -224,9 +217,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                             0,
                             100
                             - (
-                                learning_progress.get(
-                                    "total_iterations", 0
-                                )
+                                learning_progress.get("total_iterations", 0)
                                 % 100
                             ),
                         )
@@ -239,7 +230,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
                     "strategy_weights", {}
                 )
                 if strategy_weights:
-                    table_lines.append(f"\n[ВЕСА]  Веса стратегий:")
+                    table_lines.append("\n[ВЕСА]  Веса стратегий:")
                     for strategy, weight in strategy_weights.items():
                         bar_length = int(weight * 20)
                         bar = "█" * bar_length + "░" * (20 - bar_length)
@@ -249,14 +240,14 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
 
             else:
                 table_lines.append(
-                    f"\n[ВНИМАНИЕ]  Система обучения ещё не накопила достаточно данных"
+                    "\n[ВНИМАНИЕ]  Система обучения ещё не накопила достаточно данных"
                 )
                 table_lines.append(
-                    f"   Продолжайте играть для активации кластеризации и предсказания"
+                    "   Продолжайте играть для активации кластеризации и предсказания"
                 )
 
             # Общая оценка системы
-            table_lines.append(f"\n[ОЦЕНКА] Общая оценка системы:")
+            table_lines.append("\n[ОЦЕНКА] Общая оценка системы:")
             if isinstance(learning_progress, dict):
                 avg_accuracy = self.performance_metrics.get(
                     "average_accuracy", 0.0
@@ -315,23 +306,23 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
 
                     if system_score >= 80:
                         table_lines.append(
-                            f"   [ОТЛИЧНО] Система работает эффективно"
+                            "   [ОТЛИЧНО] Система работает эффективно"
                         )
                     elif system_score >= 60:
                         table_lines.append(
-                            f"   [ХОРОШО] Система работает стабильно"
+                            "   [ХОРОШО] Система работает стабильно"
                         )
                     elif system_score >= 40:
                         table_lines.append(
-                            f"   [УДОВЛЕТВОРИТЕЛЬНО] Система обучается"
+                            "   [УДОВЛЕТВОРИТЕЛЬНО] Система обучается"
                         )
                     else:
                         table_lines.append(
-                            f"   [ТРЕБУЕТ УЛУЧШЕНИЯ] Недостаточно данных"
+                            "   [ТРЕБУЕТ УЛУЧШЕНИЯ] Недостаточно данных"
                         )
                 else:
                     table_lines.append(
-                        f"   [ВНИМАНИЕ]  Недостаточно данных для комплексной оценки"
+                        "   [ВНИМАНИЕ]  Недостаточно данных для комплексной оценки"
                     )
 
             table_lines.append("=" * 70 + "\n")
@@ -370,6 +361,7 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
         """
         try:
             from game.settings import SettingsManager
+
             settings_mgr = SettingsManager(lazy_load=True)
             if not settings_mgr.get_ai_console_log_enabled():
                 return
@@ -427,9 +419,13 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
 
             # Skip unwanted lines
             skip_prefixes = [
-                "Всего игр:", "Побед:", "Процент побед:",
-                "Уничтожено кубиков:", "Средняя точность предсказаний:",
-                "Прогресс обучения:", "Оптимальных ходов:",
+                "Всего игр:",
+                "Побед:",
+                "Процент побед:",
+                "Уничтожено кубиков:",
+                "Средняя точность предсказаний:",
+                "Прогресс обучения:",
+                "Оптимальных ходов:",
             ]
             if any(s.startswith(p) for p in skip_prefixes):
                 continue
@@ -459,7 +455,10 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
         # --- OUTPUT ---
         banner = ""
         try:
-            from .ai_player_match_processing import AIPlayerMatchProcessingMixin
+            from .ai_player_match_processing import (
+                AIPlayerMatchProcessingMixin,
+            )
+
             banner = AIPlayerMatchProcessingMixin._next_game_banner
         except Exception:
             pass
@@ -470,27 +469,33 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
             print(f"{banner}")
             print()
         status = "[OK] ПОБЕДА" if "ПОБЕДА" in result_line else "[-] ПОРАЖЕНИЕ"
-        wp = self.performance_metrics.get('games_played', 0)
-        wr = (self.performance_metrics['games_won'] / max(wp, 1) * 100) if wp else 0
+        wp = self.performance_metrics.get("games_played", 0)
+        wr = (
+            (self.performance_metrics["games_won"] / max(wp, 1) * 100)
+            if wp
+            else 0
+        )
 
         score_display = score_line
         if score_line and score_line.isdigit():
             try:
                 from game.game_config import BRICK_COLS, BRICK_ROWS
+
                 total = BRICK_ROWS * BRICK_COLS
                 score_display = f"{score_line}/{total}"
             except Exception:
                 pass
 
         ball_speed = self.performance_metrics.get(
-            '_round_speed',
-            self.performance_metrics.get('current_ball_speed', 0)
+            "_round_speed",
+            self.performance_metrics.get("current_ball_speed", 0),
         )
 
         game_time_str = ""
         try:
             import time
-            st = self.current_game_stats.get('start_time')
+
+            st = self.current_game_stats.get("start_time")
             if st is not None:
                 elapsed = int(time.time() - st)
                 game_time_str = f"{elapsed}c"
@@ -498,9 +503,11 @@ class AIPlayerMetricsMixin(AIPlayerProtocol):
             pass
 
         print(f" {status} | Счет: {score_display}")
-        print(f" Игр: {self.performance_metrics['games_played']}"
-              f" | Побед: {self.performance_metrics['games_won']}"
-              f" | Винрейт: {wr:.1f}%")
+        print(
+            f" Игр: {self.performance_metrics['games_played']}"
+            f" | Побед: {self.performance_metrics['games_won']}"
+            f" | Винрейт: {wr:.1f}%"
+        )
         if game_time_str:
             print(f" Время матча: {game_time_str}")
         if ball_speed:

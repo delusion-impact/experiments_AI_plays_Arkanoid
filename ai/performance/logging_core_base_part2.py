@@ -21,27 +21,21 @@ class PerformanceLoggerPart2Mixin:
         paddle_centerx = paddle_x + paddle_width / 2
         paddle_centery = paddle_y + paddle_height / 2
 
-        horizontal_sync = (
-            abs(ball_x - paddle_centerx) < 5
-        )
-        vertical_stationary = (
-            abs(ball_vel_y) < 0.1
-        )
+        horizontal_sync = abs(ball_x - paddle_centerx) < 5
+        vertical_stationary = abs(ball_vel_y) < 0.1
         ball_inside_paddle = (
             paddle_x <= ball_x <= paddle_x + paddle_width
             and paddle_y <= ball_y <= paddle_y + paddle_height
         )
         ball_very_close = (
             abs(ball_x - paddle_centerx) < paddle_width / 2 + 10
-            and abs(ball_y - paddle_y)
-            < 20
+            and abs(ball_y - paddle_y) < 20
         )
 
         sticking_detected = (
             (horizontal_sync or ball_inside_paddle or ball_very_close)
             and vertical_stationary
-            and event_type
-            != "BALL_STUCK_FIXED"
+            and event_type != "BALL_STUCK_FIXED"
         )
 
         position_data = {
@@ -151,9 +145,7 @@ class PerformanceLoggerPart2Mixin:
         self.log_action(metrics_data)
 
     def _calculate_prediction_accuracy(
-        self,
-        actual_bricks: List[Dict],
-        predicted_bricks: Optional[List[Dict]]
+        self, actual_bricks: List[Dict], predicted_bricks: Optional[List[Dict]]
     ) -> float:
         if not predicted_bricks:
             return 0.0

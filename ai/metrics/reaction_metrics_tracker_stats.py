@@ -10,8 +10,8 @@ from game.game_config import BALL_SPEED_MAX
 
 from .reaction_metrics_models import (
     HUMAN_REACTION_TIME_AVG_MS,
-    HUMAN_REACTION_TIME_MIN_MS,
     HUMAN_REACTION_TIME_MAX_MS,
+    HUMAN_REACTION_TIME_MIN_MS,
     ReactionEvent,
     ReactionMetrics,
 )
@@ -65,15 +65,13 @@ def calculate_metrics(events: List[ReactionEvent]) -> ReactionMetrics:
         )
     else:
         metrics.intercept_success_rate = 0.0
-        logger.debug(f"[CALC] NO processed events!")
+        logger.debug("[CALC] NO processed events!")
 
     time_to_intercept_list = [
         e.time_to_intercept for e in events if e.time_to_intercept > 0
     ]
     if time_to_intercept_list:
-        metrics.avg_time_to_intercept = statistics.mean(
-            time_to_intercept_list
-        )
+        metrics.avg_time_to_intercept = statistics.mean(time_to_intercept_list)
 
     metrics.reaction_score = _calculate_reaction_score(metrics)
     metrics.relative_performance = _calculate_relative_performance(metrics)
@@ -94,18 +92,14 @@ def _calculate_reaction_score(metrics: ReactionMetrics) -> float:
         ideal_reaction = HUMAN_REACTION_TIME_AVG_MS / speed_factor
 
         if avg_reaction > ideal_reaction:
-            penalty = (
-                (avg_reaction - ideal_reaction) / ideal_reaction
-            ) * 30
+            penalty = ((avg_reaction - ideal_reaction) / ideal_reaction) * 30
             score -= min(penalty, 30.0)
 
     failure_rate = 1.0 - metrics.intercept_success_rate
     score -= failure_rate * 40
 
     if metrics.std_reaction_time_ms > 50:
-        variance_penalty = (
-            (metrics.std_reaction_time_ms - 50) / 50 * 10
-        )
+        variance_penalty = (metrics.std_reaction_time_ms - 50) / 50 * 10
         score -= min(variance_penalty, 10.0)
 
     return max(0.0, min(100.0, score))
@@ -115,9 +109,7 @@ def _calculate_relative_performance(metrics: ReactionMetrics) -> float:
     if metrics.avg_reaction_time_ms <= 0:
         return 0.0
 
-    relative = (
-        HUMAN_REACTION_TIME_AVG_MS / metrics.avg_reaction_time_ms
-    )
+    relative = HUMAN_REACTION_TIME_AVG_MS / metrics.avg_reaction_time_ms
     return relative
 
 
@@ -147,41 +139,36 @@ def print_summary(metrics: ReactionMetrics) -> None:
         print("=" * 60 + "\n")
         return
 
-    print(f"\n  [СТАТИСТИКА]")
+    print("\n  [СТАТИСТИКА]")
     print(f"  Всего событий реакции:    {metrics.total_events}")
     print(
-        f"  Успешных перехватов:    "
-        f"{metrics.intercept_success_rate:.1%}"
+        f"  Успешных перехватов:    " f"{metrics.intercept_success_rate:.1%}"
     )
 
-    print(f"\n  [ВРЕМЯ РЕАКЦИИ]")
+    print("\n  [ВРЕМЯ РЕАКЦИИ]")
     print(
         f"  Среднее время реакции:    "
         f"{metrics.avg_reaction_time_ms:.4f} мс"
     )
     print(
-        f"  Минимальное время:       "
-        f"{metrics.min_reaction_time_ms:.4f} мс"
+        f"  Минимальное время:       " f"{metrics.min_reaction_time_ms:.4f} мс"
     )
     print(
-        f"  Максимальное время:      "
-        f"{metrics.max_reaction_time_ms:.4f} мс"
+        f"  Максимальное время:      " f"{metrics.max_reaction_time_ms:.4f} мс"
     )
     print(
-        f"  Стандартное отклонение: "
-        f"{metrics.std_reaction_time_ms:.4f} мс"
+        f"  Стандартное отклонение: " f"{metrics.std_reaction_time_ms:.4f} мс"
     )
 
-    print(f"\n  [СКОРОСТЬ МЯЧА]")
+    print("\n  [СКОРОСТЬ МЯЧА]")
     print(f"  Средняя скорость:        {metrics.avg_ball_speed:.1f}")
 
-    print(f"\n  [СРАВНЕНИЕ С ЧЕЛОВЕКОМ]")
+    print("\n  [СРАВНЕНИЕ С ЧЕЛОВЕКОМ]")
     print(f"  Эталон мин. (спортсмен): {HUMAN_REACTION_TIME_MIN_MS} мс")
     print(f"  Эталон средний:          {HUMAN_REACTION_TIME_AVG_MS} мс")
     print(f"  Эталон макс.:            {HUMAN_REACTION_TIME_MAX_MS} мс")
     print(
-        f"  Относительная произв.:   "
-        f"{metrics.relative_performance:.2f}x"
+        f"  Относительная произв.:   " f"{metrics.relative_performance:.2f}x"
     )
 
     relative = metrics.relative_performance
@@ -193,11 +180,8 @@ def print_summary(metrics: ReactionMetrics) -> None:
         comparison = "медленнее человека"
     print(f"  Сравнение:               {comparison}")
 
-    print(f"\n  [ИТОГОВАЯ ОЦЕНКА]")
-    print(
-        f"  Комплексная оценка:      "
-        f"{metrics.reaction_score:.0f}/100"
-    )
+    print("\n  [ИТОГОВАЯ ОЦЕНКА]")
+    print(f"  Комплексная оценка:      " f"{metrics.reaction_score:.0f}/100")
     print(f"  Оценка:                  {metrics.performance_grade}")
 
     print("\n" + "=" * 60 + "\n")

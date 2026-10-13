@@ -1,0 +1,17 @@
+[flake8]
+max-line-length = 79
+extend-ignore = E203, W503
+exclude =
+    .git,
+    __pycache__,
+    .venv,
+    venv,
+    build,
+    dist,
+    *.egg-info,
+    tests,
+    utils
+per-file-ignores =
+    # Imports intentionally come after console-encoding setup and
+    # sys.dont_write_bytecode (see _setup_console_encoding docstring)
+    game/PyGameBall.py: E402

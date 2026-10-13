@@ -126,7 +126,8 @@ def simulate_trajectory(
         # Добавляем текущую точку (кроме шага с отскоком от платформы)
         trajectory.append(Point(sim_ball.x, sim_ball.y))
 
-        # Обработка отскока от боковых стен — с учётом BALL_RADIUS (как в PyGameBall.update)
+        # Обработка отскока от боковых стен — с учётом BALL_RADIUS (как в
+        # PyGameBall.update)
         min_x = BALL_RADIUS
         max_x = screen_width - BALL_RADIUS
         if next_x <= min_x:
@@ -141,7 +142,8 @@ def simulate_trajectory(
             next_y = BALL_RADIUS
             sim_vel.y *= -1
 
-        # Столкновение с блоками (как в игре — только flip vel_y, без коррекции позиции)
+        # Столкновение с блоками (как в игре — только flip vel_y, без коррекции
+        # позиции)
         if sim_bricks.remaining:
             next_x, next_y, sim_vel = _handle_brick_collision(
                 sim_bricks, next_x, next_y, sim_vel

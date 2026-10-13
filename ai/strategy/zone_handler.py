@@ -143,7 +143,7 @@ class ZoneHandler:
                 )
 
                 _logger.debug(
-                    f"[REACTION CALLBACK] ball_entered_separation_zone becoming True!"
+                    "[REACTION CALLBACK] ball_entered_separation_zone becoming True!"
                 )
 
                 # ✅ Вызываем callback для reaction_time_tracker
@@ -184,7 +184,7 @@ class ZoneHandler:
                         separation_zone_bottom=int(paddle_zone_start),
                         frame_number=frame_num,
                     )
-                    _logger.debug(f"[REACTION CALLBACK] Callback completed!")
+                    _logger.debug("[REACTION CALLBACK] Callback completed!")
                 else:
                     _logger.debug(
                         f"[REACTION CALLBACK] SKIPPED - tracker={self.reaction_time_tracker}, has_method={hasattr(self.reaction_time_tracker, 'on_ball_enter_separation_zone') if self.reaction_time_tracker else 'N/A'}"

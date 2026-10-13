@@ -33,9 +33,7 @@ class PerformanceLogger(AsyncLogger, PerformanceLoggerStorageMixin):
         self.actions_log: List[Dict[str, Any]] = []
         self.game_results: List[Dict[str, Any]] = []
         self.enable_session_logging = enable_session_logging
-        self.MAX_LOG_BUFFER_SIZE = (
-            1000
-        )
+        self.MAX_LOG_BUFFER_SIZE = 1000
 
         self.logs_dir = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -104,7 +102,7 @@ class PerformanceLogger(AsyncLogger, PerformanceLoggerStorageMixin):
 
         if len(self.actions_log) > self.MAX_LOG_BUFFER_SIZE:
             self.actions_log = self.actions_log[
-                -self.MAX_LOG_BUFFER_SIZE // 2:
+                -self.MAX_LOG_BUFFER_SIZE // 2 :
             ]
 
         if len(self.actions_log) % 100 == 0:
@@ -257,5 +255,3 @@ class PerformanceLogger(AsyncLogger, PerformanceLoggerStorageMixin):
     def log_performance_metrics(self, metrics: Dict[str, float]):
         metrics_data = {"type": "performance_metrics", **metrics}
         self.log_action(metrics_data)
-
-

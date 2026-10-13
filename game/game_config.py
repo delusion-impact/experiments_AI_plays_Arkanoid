@@ -48,7 +48,8 @@ BRICK_OFFSET_TOP: int = 60
 MAX_LIVES: int = 3  # Максимальное количество жизней
 
 # Зона разделения - область между кубиками и платформой
-# Платформа должна двигаться только когда мяч находится в этой зоне и движется вниз
+# Платформа должна двигаться только когда мяч находится в этой зоне и
+# движется вниз
 SEPARATION_ZONE_TOP: int = 226  # Верхняя граница зоны разделения
 SEPARATION_ZONE_BOTTOM: int = (
     540  # Нижняя граница зоны разделения (высота платформы)
@@ -102,13 +103,19 @@ RANDOM_BALL_START_DIRECTION: bool = (
 )
 
 # Углы отскока от платформы (новая угловая модель)
-PADDLE_ANGLE_RIGHT_CENTER: float = 89.0   # градусов от оси X, почти вертикально (offset→0+)
-PADDLE_ANGLE_RIGHT_EDGE: float = 28.0    # градусов, пологий угол (offset→0.88)
-PADDLE_ANGLE_LEFT_CENTER: float = 91.0   # градусов, почти вертикально (offset→0-)
-PADDLE_ANGLE_LEFT_EDGE: float = 152.0   # градусов, пологий налево (offset→-0.88)
-PADDLE_ANGLE_SPAN: float = 61.0          # span: 89-28 = 61 (правая половина)
-PADDLE_OFFSET_MAX: float = 0.88          # макс offset (безопасность от вылета)
-PADDLE_CENTER_GAP: float = 0.01          # gap у центра, offset в ±0.01 не используется
+PADDLE_ANGLE_RIGHT_CENTER: float = (
+    89.0  # градусов от оси X, почти вертикально (offset→0+)
+)
+PADDLE_ANGLE_RIGHT_EDGE: float = 28.0  # градусов, пологий угол (offset→0.88)
+PADDLE_ANGLE_LEFT_CENTER: float = (
+    91.0  # градусов, почти вертикально (offset→0-)
+)
+PADDLE_ANGLE_LEFT_EDGE: float = (
+    152.0  # градусов, пологий налево (offset→-0.88)
+)
+PADDLE_ANGLE_SPAN: float = 61.0  # span: 89-28 = 61 (правая половина)
+PADDLE_OFFSET_MAX: float = 0.88  # макс offset (безопасность от вылета)
+PADDLE_CENTER_GAP: float = 0.01  # gap у центра, offset в ±0.01 не используется
 ENABLE_LEVEL_GENERATION: bool = True  # Включить генерацию уровней после победы
 MIN_BRICKS_PER_LEVEL: int = 3  # Минимальное количество кирпичей
 MAX_BRICKS_PER_LEVEL: int = (

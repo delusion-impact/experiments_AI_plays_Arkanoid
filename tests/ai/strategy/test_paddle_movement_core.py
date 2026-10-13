@@ -59,13 +59,21 @@ class TestPaddleMovementStrategyBaseInit:
         game_state.ball_position.y = 300
 
         s = PaddleMovementStrategyBase(
-            screen_width=800, screen_height=600, paddle_width=120,
-            config=config, position_optimizer=Mock(),
-            learning_system=Mock(), zone_handler=Mock(),
-            target_tracker=Mock(), get_optimal_paddle_position_func=Mock(),
-            loop_prevention_system={}, smoothness_system={},
-            separation_zone_tracker=Mock(), logger=Mock(),
-            log_paddle_movement_func=Mock(), should_log_debug_func=Mock(),
+            screen_width=800,
+            screen_height=600,
+            paddle_width=120,
+            config=config,
+            position_optimizer=Mock(),
+            learning_system=Mock(),
+            zone_handler=Mock(),
+            target_tracker=Mock(),
+            get_optimal_paddle_position_func=Mock(),
+            loop_prevention_system={},
+            smoothness_system={},
+            separation_zone_tracker=Mock(),
+            logger=Mock(),
+            log_paddle_movement_func=Mock(),
+            should_log_debug_func=Mock(),
             current_game_state=game_state,
         )
         assert s.current_game_state is game_state

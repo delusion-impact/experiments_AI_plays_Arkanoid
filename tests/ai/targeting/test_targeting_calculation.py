@@ -2,7 +2,7 @@
 Tests for AIPlayerTargetingCalculationMixin (targeting_calculation.py).
 """
 
-from unittest.mock import Mock, MagicMock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
@@ -16,8 +16,9 @@ class TestAIPlayerTargetingCalculationMixin:
 
     @pytest.fixture
     def player(self):
-        from tests.ai.conftest import create_base_mock_player
         from types import SimpleNamespace
+
+        from tests.ai.conftest import create_base_mock_player
 
         config = SimpleNamespace()
         config.brick = SimpleNamespace()
@@ -51,6 +52,7 @@ class TestAIPlayerTargetingCalculationMixin:
 
     def _make_brick(self, x, y, w=60, h=30):
         from types import SimpleNamespace
+
         return SimpleNamespace(x=x, y=y, width=w, height=h)
 
     def test_find_best_target_brick_no_state(self, player):

@@ -132,7 +132,7 @@ def _print_loss_diagnostic_report(
     data: Dict[str, Any], ai_player: Optional[AIPlayer]
 ) -> None:
     """Выводит подробный диагностический отчет при потере мяча"""
-    print(f"[BALL LOST] ========== ДИАГНОСТИКА ПОТЕРИ МЯЧА ==========")
+    print("[BALL LOST] ========== ДИАГНОСТИКА ПОТЕРИ МЯЧА ==========")
     print(
         f"  Мяч: pos=({data['ball_x']:.1f}, {data['ball_y']:.1f}) bottom={data['ball_bottom']:.1f} vel=({data['ball_vel_x']:.1f}, {data['ball_vel_y']:.1f}) speed={data['ball_speed']:.1f}"
     )
@@ -167,7 +167,7 @@ def _print_loss_diagnostic_report(
             f"  [ПРЕДСКАЗАНИЕ] Мяч пролетел мимо на: {abs(data['ball_x'] - data['paddle_x']):.1f}px от центра платформы"
         )
     else:
-        print(f"  [ПРЕДСКАЗАНИЕ] Предсказанная позиция НЕ ДОСТУПНА")
+        print("  [ПРЕДСКАЗАНИЕ] Предсказанная позиция НЕ ДОСТУПНА")
 
     print(
         f"  Скорость платформы: base={data['base_speed']} adjusted={data['adjusted_speed']}"
@@ -191,7 +191,7 @@ def _print_loss_diagnostic_report(
                 f"  Сохраненная целевая позиция: {target_pos:.1f} distance={abs(data['paddle_x'] - target_pos):.1f}px"
             )
 
-    print(f"========================================================")
+    print("========================================================")
 
 
 def _log_loss_to_file(

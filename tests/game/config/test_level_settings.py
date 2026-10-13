@@ -83,8 +83,14 @@ class TestLevelSettingsValidator:
     def test_validate_level_settings_invalid_difficulty(self):
         settings = {"difficulty": 99, "brick_count": 200}
         validated = LevelSettingsValidator.validate_level_settings(settings)
-        assert validated["difficulty"] == LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY
-        assert validated["brick_count"] == LevelSettingsConstants.DEFAULT_BRICK_COUNT
+        assert (
+            validated["difficulty"]
+            == LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY
+        )
+        assert (
+            validated["brick_count"]
+            == LevelSettingsConstants.DEFAULT_BRICK_COUNT
+        )
 
 
 class TestLevelSettingsManager:
@@ -98,10 +104,22 @@ class TestLevelSettingsManager:
 
     def test_default_settings(self):
         manager = self._make_manager()
-        assert manager.get_difficulty() == LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY
-        assert manager.get_brick_count() == LevelSettingsConstants.DEFAULT_BRICK_COUNT
-        assert manager.get_min_distance_to_paddle() == LevelSettingsConstants.DEFAULT_MIN_DISTANCE_TO_PADDLE
-        assert manager.get_level_seed() == LevelSettingsConstants.DEFAULT_LEVEL_SEED
+        assert (
+            manager.get_difficulty()
+            == LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY
+        )
+        assert (
+            manager.get_brick_count()
+            == LevelSettingsConstants.DEFAULT_BRICK_COUNT
+        )
+        assert (
+            manager.get_min_distance_to_paddle()
+            == LevelSettingsConstants.DEFAULT_MIN_DISTANCE_TO_PADDLE
+        )
+        assert (
+            manager.get_level_seed()
+            == LevelSettingsConstants.DEFAULT_LEVEL_SEED
+        )
 
     def test_set_and_get_difficulty(self):
         manager = self._make_manager()
@@ -150,7 +168,10 @@ class TestLevelSettingsManager:
         mock_fs.exists.return_value = False
         manager = self._make_manager(mock_fs)
         manager.load_settings()
-        assert manager.get_difficulty() == LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY
+        assert (
+            manager.get_difficulty()
+            == LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY
+        )
 
     def test_load_settings_file_too_large(self):
         mock_fs = MagicMock(spec=LevelFileSystemInterface)
@@ -158,7 +179,10 @@ class TestLevelSettingsManager:
         mock_fs.get_size.return_value = 10 * 1024 * 1024
         manager = self._make_manager(mock_fs)
         manager.load_settings()
-        assert manager.get_difficulty() == LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY
+        assert (
+            manager.get_difficulty()
+            == LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY
+        )
 
     def test_save_settings_atomic(self):
         mock_fs = MagicMock(spec=LevelFileSystemInterface)
@@ -166,7 +190,7 @@ class TestLevelSettingsManager:
         manager = self._make_manager(mock_fs)
         manager._settings["difficulty"] = 9
         manager._dirty = True
-        with patch.object(Path, 'replace'):
+        with patch.object(Path, "replace"):
             manager.save_settings()
         mock_fs.write_json.assert_called_once()
         args, _ = mock_fs.write_json.call_args

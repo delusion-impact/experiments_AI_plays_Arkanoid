@@ -11,12 +11,12 @@ import random
 import sys
 import warnings
 from contextlib import contextmanager
-from typing import Generator, List, Optional, Tuple
+from typing import Generator, List, Tuple
 
 import pygame  # type: ignore[reportMissingImports]
 
 try:
-    from game.game_models import Ball, Paddle
+    from game.game_models import Ball
 except ImportError:
     pass  # type: ignore[no-redef]
 
@@ -56,7 +56,8 @@ def resource_path(relative_path: str) -> str:
         # В exe ресурсы находятся в .resources/ (как указано в --add-data)
         resources_path = os.path.join(base_path, ".resources")
     except AttributeError:
-        # В режиме разработки файл находится в game/, нужно подняться на уровень вверх и войти в .resources/
+        # В режиме разработки файл находится в game/, нужно подняться на
+        # уровень вверх и войти в .resources/
         current_dir = os.path.dirname(os.path.abspath(__file__))  # game/
         project_root = os.path.dirname(current_dir)  # корень проекта
         resources_path = os.path.join(

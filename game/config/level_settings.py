@@ -60,8 +60,7 @@ class LevelSettingsManager:
             "version": LevelSettingsConstants.LEVEL_SETTINGS_VERSION,
             "difficulty": LevelSettingsConstants.DEFAULT_LEVEL_DIFFICULTY,
             "brick_count": LevelSettingsConstants.DEFAULT_BRICK_COUNT,
-            "min_distance_to_paddle":
-                LevelSettingsConstants.DEFAULT_MIN_DISTANCE_TO_PADDLE,
+            "min_distance_to_paddle": LevelSettingsConstants.DEFAULT_MIN_DISTANCE_TO_PADDLE,
             "level_seed": LevelSettingsConstants.DEFAULT_LEVEL_SEED,
         }
 
@@ -99,9 +98,7 @@ class LevelSettingsManager:
             self._settings.update(validated)
             self._dirty = False
 
-            logger.debug(
-                f"Настройки уровня загружены из {self._level_file}"
-            )
+            logger.debug(f"Настройки уровня загружены из {self._level_file}")
 
         except json.JSONDecodeError as e:
             logger.warning(
@@ -134,9 +131,7 @@ class LevelSettingsManager:
                 shutil.move(str(temp_file), str(self._level_file))
 
             self._dirty = False
-            logger.debug(
-                f"Настройки уровня сохранены в {self._level_file}"
-            )
+            logger.debug(f"Настройки уровня сохранены в {self._level_file}")
 
         except OSError as e:
             logger.error(f"Ошибка сохранения настроек уровня: {e}")

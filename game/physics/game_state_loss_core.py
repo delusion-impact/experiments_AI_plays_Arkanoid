@@ -87,7 +87,7 @@ def handle_all_lives_lost_after_ball_loss(
 
     if training_mode:
         if not getattr(sys, "frozen", False):
-            print(f"[GAME END] Все жизни потрачены. Игра перезапускается.")
+            print("[GAME END] Все жизни потрачены. Игра перезапускается.")
 
     new_game_over = True
     game_time_seconds = int(time.time() - game_start_time)

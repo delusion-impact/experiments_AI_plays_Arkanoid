@@ -94,7 +94,7 @@ class TargetTracker:
                         import pygame
 
                         current_frame = pygame.time.get_ticks()
-                    except:
+                    except Exception:
                         pass
                     ms_since_last_reset = (
                         current_frame
@@ -170,7 +170,7 @@ class TargetTracker:
             import pygame
 
             current_frame = pygame.time.get_ticks()
-        except:
+        except Exception:
             pass
 
         if not force and hasattr(
@@ -278,7 +278,7 @@ class TargetTracker:
         if self.is_target_set():
             if logger:
                 logger.debug(
-                    f"[BALL BOUNCE] Обнаружен отскок мяча, сбрасываем целевую позицию для пересчета"
+                    "[BALL BOUNCE] Обнаружен отскок мяча, сбрасываем целевую позицию для пересчета"
                 )
             self.reset_target_position()
 

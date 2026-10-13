@@ -19,13 +19,14 @@
 """
 
 import logging
-
 from typing import Any
 
 # Реэкспорт из нового модуля для обратной совместимости
-from .utils.loggers import ReactionTimeTracker
+from .utils.loggers import (  # noqa: F401 - re-export
+    ReactionTimeTracker,
+)
 from .utils.loggers import __all__ as _utils_all
-from .utils.loggers import create_reaction_time_tracker  # noqa: F401 - re-export
+from .utils.loggers import create_reaction_time_tracker  # noqa: F401
 
 # Создаем локальный logger
 _logger = logging.getLogger("reaction_metrics")
@@ -69,7 +70,7 @@ def integrate_with_game_state(
     # Если мяч ВХОДИТ в зону разделения
     if in_separation_zone and not integrate_with_game_state._last_in_zone:
         _logger.debug(
-            f"[INTEGRATE] Ball ENTERING zone! Calling on_ball_enter_separation_zone"
+            "[INTEGRATE] Ball ENTERING zone! Calling on_ball_enter_separation_zone"
         )
         tracker.on_ball_enter_separation_zone(
             ball_speed=ball_speed,
@@ -105,7 +106,7 @@ def integrate_with_game_state(
 
     # Если мяч ВЫХОДИТ из зоны разделения (движется к платформе)
     elif not in_separation_zone and integrate_with_game_state._last_in_zone:
-        _logger.debug(f"[INTEGRATE] Ball EXITING zone!")
+        _logger.debug("[INTEGRATE] Ball EXITING zone!")
         # Событие уже создано при входе в зону, не нужно добавлять снова
         # Просто сбрасываем состояние для следующего цикла
         tracker._ball_in_separation_zone = False
@@ -127,7 +128,6 @@ def on_ball_intercepted(
     ball_x: float, ball_y: float, paddle_x: float, paddle_y: float
 ):
     """Вызывается при успешном ударе мяча о платформу. Обновляет последнее событие."""
-    global _tracker_ref
     if _tracker_ref is None:
         return
 
@@ -158,7 +158,6 @@ def on_ball_lost_callback(
     ball_x: float, ball_y: float, paddle_x: float, paddle_y: float
 ):
     """Вызывается при потере мяча. Обновляет последнее событие."""
-    global _tracker_ref
     if _tracker_ref is None:
         return
 

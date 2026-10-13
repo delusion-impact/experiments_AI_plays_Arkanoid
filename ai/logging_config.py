@@ -109,7 +109,8 @@ def setup_root_logger() -> None:
     root_logger = logging.getLogger()
 
     # Устанавливаем уровень для root logger
-    # Это критически важно - все дочерние логгеры будут наследовать этот уровень
+    # Это критически важно - все дочерние логгеры будут наследовать этот
+    # уровень
     root_logger.setLevel(log_level)
 
     # Удаляем старые StreamHandler

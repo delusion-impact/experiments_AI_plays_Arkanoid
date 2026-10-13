@@ -5,14 +5,10 @@ Checks mixin for _handle_fixed_target — early-return / guard methods.
 from typing import Optional
 
 
-
-
 class PaddleFixedTargetChecksMixin:
     """Mixin with early-return checks for _handle_fixed_target."""
 
-    def _process_edge_hit_target(
-        self, current_x: int
-    ) -> Optional[int]:
+    def _process_edge_hit_target(self, current_x: int) -> Optional[int]:
         edge_hit_target = self.loop_prevention_system.get("edge_hit_target")
         if edge_hit_target is None:
             return None
@@ -80,9 +76,7 @@ class PaddleFixedTargetChecksMixin:
         ):
             _tgt = self.target_tracker.get_target_position()
             if _tgt is not None:
-                ball_past = (
-                    current_vel_x > 0 and ball_x > _tgt + 30
-                ) or (
+                ball_past = (current_vel_x > 0 and ball_x > _tgt + 30) or (
                     current_vel_x < 0 and ball_x < _tgt - 30
                 )
                 if ball_past:
@@ -92,13 +86,9 @@ class PaddleFixedTargetChecksMixin:
                         f"Сброс."
                     )
                     self.target_tracker.reset_target_position()
-                    self.loop_prevention_system[
-                        "_anti_stuck_cooldown"
-                    ] = 5
+                    self.loop_prevention_system["_anti_stuck_cooldown"] = 5
 
-    def _handle_target_freeze(
-        self, time_to_paddle: float
-    ) -> bool:
+    def _handle_target_freeze(self, time_to_paddle: float) -> bool:
         target_frozen = (
             time_to_paddle != float("inf")
             and 0 < time_to_paddle < 5
@@ -126,17 +116,11 @@ class PaddleFixedTargetChecksMixin:
         None)."""
         WALL_BOUNCE_THRESHOLD = 3.5
         wall_debounce_key = "_wall_check_debounce_right"
-        wall_debounce = self.loop_prevention_system.get(
-            wall_debounce_key, 0
-        )
+        wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
         if wall_debounce > 0:
-            self.loop_prevention_system[wall_debounce_key] = (
-                wall_debounce - 1
-            )
+            self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
             return False
-        distance_to_right_wall = (
-            self.screen_width - ball_radius - ball_x
-        )
+        distance_to_right_wall = self.screen_width - ball_radius - ball_x
         if distance_to_right_wall > 0:
             time_to_right_wall = (
                 distance_to_right_wall / current_vel_x
@@ -147,9 +131,7 @@ class PaddleFixedTargetChecksMixin:
                 0 < time_to_right_wall < WALL_BOUNCE_THRESHOLD
                 and time_to_right_wall < time_to_paddle
             ):
-                self.loop_prevention_system[
-                    wall_debounce_key
-                ] = 5
+                self.loop_prevention_system[wall_debounce_key] = 5
                 self._logger.debug(
                     f"[FIXED TARGET WALL CHECK] "
                     f"Мяч очень близко к правой стене! "
@@ -161,9 +143,7 @@ class PaddleFixedTargetChecksMixin:
                     "wall_proximity"
                 )
                 self.target_tracker.reset_target_position()
-                self.target_tracker.update_saved_velocity(
-                    current_vel_x
-                )
+                self.target_tracker.update_saved_velocity(current_vel_x)
                 return True
         return False
 
@@ -179,13 +159,9 @@ class PaddleFixedTargetChecksMixin:
         None)."""
         WALL_BOUNCE_THRESHOLD = 3.5
         wall_debounce_key = "_wall_check_debounce_left"
-        wall_debounce = self.loop_prevention_system.get(
-            wall_debounce_key, 0
-        )
+        wall_debounce = self.loop_prevention_system.get(wall_debounce_key, 0)
         if wall_debounce > 0:
-            self.loop_prevention_system[wall_debounce_key] = (
-                wall_debounce - 1
-            )
+            self.loop_prevention_system[wall_debounce_key] = wall_debounce - 1
             return False
         distance_to_left_wall = ball_x - ball_radius
         if distance_to_left_wall > 0:
@@ -198,9 +174,7 @@ class PaddleFixedTargetChecksMixin:
                 0 < time_to_left_wall < WALL_BOUNCE_THRESHOLD
                 and time_to_left_wall < time_to_paddle
             ):
-                self.loop_prevention_system[
-                    wall_debounce_key
-                ] = 5
+                self.loop_prevention_system[wall_debounce_key] = 5
                 self._logger.debug(
                     f"[FIXED TARGET WALL CHECK] "
                     f"Мяч очень близко к левой стене! "
@@ -211,8 +185,6 @@ class PaddleFixedTargetChecksMixin:
                 self.separation_zone_tracker.last_reset_reason = (
                     "wall_proximity"
                 )
-                self.target_tracker.update_saved_velocity(
-                    current_vel_x
-                )
+                self.target_tracker.update_saved_velocity(current_vel_x)
                 return True
         return False

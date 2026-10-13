@@ -9,7 +9,6 @@ import json
 import logging
 import logging.handlers
 import queue
-import threading
 from typing import Any, Optional
 
 from ..platform_utils import get_ai_directory
@@ -31,7 +30,9 @@ class AsyncLogger:
     def __init__(self):
         self.log_queue: Optional[queue.Queue] = None
         self.queue_handler: Optional[logging.handlers.QueueHandler] = None
-        self._listener_provided: bool = False  # Флаг что listener был передан извне
+        self._listener_provided: bool = (
+            False  # Флаг что listener был передан извне
+        )
         self._is_setup: bool = False
 
     def setup_async_logging(
@@ -237,9 +238,11 @@ if __name__ == "__main__":
     file_handler = logging.FileHandler("test_stop.log", encoding="utf-8")
 
     queue_listener = logging.handlers.QueueListener(
-        async_logger.log_queue
-        if hasattr(async_logger, "log_queue")
-        else __import__("queue").Queue(),
+        (
+            async_logger.log_queue
+            if hasattr(async_logger, "log_queue")
+            else __import__("queue").Queue()
+        ),
         file_handler,
         respect_handler_level=True,
     )
