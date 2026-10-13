@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Arkanoid game (pygame) with an ML-powered autopilot. Python 3.11+, Windows-first
-(bat scripts, `pygame-ce` on Windows, `pygame` elsewhere). Docs are in Russian
-(README.md, `.docs/docs/`).
+Arkanoid game (pygame) with an ML-powered autopilot. **Python 3.15+**,
+Windows-first (bat scripts, `pygame-ce` on Windows, `pygame` elsewhere).
+Docs are in Russian (README.md, `.docs/docs/`).
 
 ## Setup & Run
 
@@ -43,15 +43,12 @@ Arkanoid game (pygame) with an ML-powered autopilot. Python 3.11+, Windows-first
   `game/PyGameBall.py` has intentional E402 (encoding setup before imports).
 - Known debt: ~528 E501 (long Russian f-string log messages). Do NOT try
   `autopep8 --aggressive --aggressive` to fix them — it splits f-strings into
-  PEP 701 syntax valid only on Python 3.12+ (project requires 3.11; black then
-  can't even parse the files). Fix E501 manually per-line if touching a file.
-- mypy is effectively broken by the environment: numpy 2.5.3 stubs use PEP 695
-  `type` syntax (3.12+), and `[tool.mypy] python_version = "3.11"` cannot parse
-  them; `follow_imports = "skip"` does not help (direct imports are always
-  parsed). On Python 3.11 with an older numpy it would work. Don't "fix" this by
-  raising mypy's python_version — that would allow 3.12+ syntax into the code.
-  Under 3.13 mypy reports ~854 legacy errors (`disallow_untyped_defs` etc.).
-- **pyright is the working typechecker**: run
+  PEP 701 syntax (invalid inside f-string braces on this codebase; produces
+  files black can't parse). Fix E501 manually per-line if touching a file.
+- mypy works now (config targets 3.15, which parses numpy 2.5 stubs).
+  Known debt: ~854 errors, mostly `no-untyped-def` (missing annotations) —
+  accepted as-is; don't mass-fix. Run: `python -m mypy ai game`.
+- **pyright is the strict typechecker**: run
   `python -m pyright --pythonpath .venv/Scripts/python.exe` (without the flag it
   doesn't see the venv and reports ~9 false "pygame could not be resolved").
   Expect 0 errors, 1 known warning (`reportUnsupportedDunderAll` in

@@ -4,7 +4,7 @@ version = "2.3.162"
 description = "Игра Арканоид"
 authors = [{name = "Developer", email = "dadbarn@gmail.com"}]
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.15"
 dependencies = [
     "pygame-ce>=2.5.0; platform_system=='Windows'",
     "pygame>=2.5.2; platform_system!='Windows'",
@@ -30,7 +30,7 @@ where = ["."]
 include = ["ai*", "game*", "utils*"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.15"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -70,7 +70,7 @@ exclude = [
 ]
 reportMissingImports = true
 reportMissingTypeStubs = false
-pythonVersion = "3.11"
+pythonVersion = "3.15"
 typeCheckingMode = "basic"
 # Отключаем строгие проверки для легаси проекта
 reportUnusedVariable = "none"

@@ -21,7 +21,7 @@ if exist ".venv\Scripts\python.exe" (
     if %ERRORLEVEL% NEQ 0 (
         python --version >nul 2>&1
         if %ERRORLEVEL% NEQ 0 (
-            echo Python не найден! Установите Python 3.11-3.14
+            echo Python не найден! Установите Python 3.15
             echo Убедитесь, что Python добавлен в PATH
             pause
             exit /b 1
@@ -122,7 +122,7 @@ echo УСТАНОВКА НЕ УДАЛАСЬ
 echo ========================================
 echo.
 echo РЕШЕНИЕ ПРОБЛЕМ:
-echo 1. Установите Python 3.11-3.14
+echo 1. Установите Python 3.15
 echo 2. Добавьте Python в PATH
 echo 3. Запустите скрипт от имени Администратора
 echo 4. Или установите вручную:

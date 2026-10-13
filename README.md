@@ -22,7 +22,7 @@
 
 ## 📋 Требования
 
-- Python 3.11+
+- Python 3.15+
 - Зависимости: pygame, numpy, scikit-learn, pyglet, pillow
 
 ## 📁 Структура проекта
