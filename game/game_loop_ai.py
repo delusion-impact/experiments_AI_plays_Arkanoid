@@ -280,29 +280,57 @@ def update_ai_paddle_movement(
         # ОПТИМИЗАЦИЯ: перебор позиций платформы для попадания в блоки
         from ai.game_state import Point as GSPoint
         from ai.trajectory.ball_simulation import BALL_RADIUS
+        from ai.trajectory.brick_utils import bricks_signature
         from ai.trajectory.trajectory_evaluation import TrajectoryEvaluator
 
         half = PADDLE_WIDTH // 2
         paddle_top_y = paddle.rect.centery - PADDLE_HEIGHT // 2 - BALL_RADIUS
         inter_pt = GSPoint(landing_x, paddle_top_y)
 
-        evaluator = TrajectoryEvaluator(
-            screen_width=SCREEN_WIDTH, paddle_half=half
+        # ✅ Кэш прицела: brute-force перебор 11 позиций с полной симуляцией
+        # траектории — самая дорогая часть кадра. Его результат зависит только
+        # от точки падения, раскладки блоков, скорости мяча и знака vel_x,
+        # поэтому при неизменных входах (мяч летит по той же траектории) он
+        # пересчитывается РОВНО один раз. Это выравнивает время кадра между
+        # полётом вниз и вверх и убирает «рывки» визуальной скорости мяча.
+        gs = ai_player.current_game_state
+        _aim_cache = getattr(ai_player, "_aim_cache", None)
+        if _aim_cache is None:
+            _aim_cache = {}
+            ai_player._aim_cache = _aim_cache
+        _aim_key = (
+            round(landing_x),
+            round(paddle_top_y),
+            bricks_signature(getattr(gs, "remaining_bricks", None)),
+            getattr(gs, "ball_speed", 0),
+            ball.vel_x,
         )
-        learning_system = getattr(ai_player, "learning_system", None)
-        if learning_system is not None:
-            try:
-                learning_system = learning_system.learning_system
-            except Exception:
-                learning_system = None
-        optimized_x = evaluator.find_optimal_bounce_position(
-            inter_pt,
-            ai_player.current_game_state,
-            ai_player.trajectory_predictor,
-            learning_system=learning_system,
-            ball_vel_x=ball.vel_x,
-            paddle_top_y=paddle_top_y,
-        )
+        if _aim_key in _aim_cache:
+            optimized_x, last_aim_hits = _aim_cache[_aim_key]
+        else:
+            evaluator = TrajectoryEvaluator(
+                screen_width=SCREEN_WIDTH, paddle_half=half
+            )
+            learning_system = getattr(ai_player, "learning_system", None)
+            if learning_system is not None:
+                try:
+                    learning_system = learning_system.learning_system
+                except Exception:
+                    learning_system = None
+            optimized_x = evaluator.find_optimal_bounce_position(
+                inter_pt,
+                gs,
+                ai_player.trajectory_predictor,
+                learning_system=learning_system,
+                ball_vel_x=ball.vel_x,
+                paddle_top_y=paddle_top_y,
+            )
+            last_aim_hits = int(getattr(evaluator, "last_aim_hits", 0))
+            # Ограничиваем кэш, чтобы не расти бесконечно за матч.
+            if len(_aim_cache) > 64:
+                _aim_cache.clear()
+            _aim_cache[_aim_key] = (optimized_x, last_aim_hits)
+
         # Fallback: статическая формула
         bricks_count = _get_bricks_count(ai_player)
         offset_px = min(35, max(15, int(15 + (50 - bricks_count) * 0.4)))
@@ -316,7 +344,7 @@ def update_ai_paddle_movement(
         # в центральный кирпич. При offset=0 _apply_bounce_angle вычислит
         # ближайший целочисленный вектор отскока, а не round(0)→нулевой vx.
         # has_aim = прицел реально попадает в блок (см. last_aim_hits).
-        has_aim = bool(getattr(evaluator, "last_aim_hits", 0))
+        has_aim = bool(last_aim_hits)
         if optimized_x is not None:
             new_target = optimized_x
         else:

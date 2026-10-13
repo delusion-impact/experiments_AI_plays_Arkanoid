@@ -162,6 +162,11 @@ class AIPlayerLearningCorePart2Mixin(AIPlayerProtocol):
         self.smoothness_system["smoothness_penalty"] = 0.0
         self.smoothness_system["consecutive_stops"] = 0
 
+        # Кэш прицела в блоки (см. game_loop_ai.update_ai_paddle_movement).
+        # Сбрасываем, чтобы новая раскладка блоков не дала устаревший прицел.
+        if hasattr(self, "_aim_cache"):
+            self._aim_cache = {}
+
     def _reset_current_game_stats(self) -> None:
         """Сбрасывает статистику текущей игры."""
         self.current_game_stats = {

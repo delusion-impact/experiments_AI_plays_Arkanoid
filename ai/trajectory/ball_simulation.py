@@ -69,7 +69,11 @@ def simulate_ball_trajectory(
         )
         next_y, sim_vel.y = _handle_wall_bounce_y(next_y, sim_vel.y)
 
-        paddle_x_est = paddle_x + paddle_vel_x * step_idx / 60
+        # Paddle teleports (>2000px/frame), so constant-velocity feed-forward
+        # is invalid and previously destabilised the landing prediction
+        # (amplified paddle_vel_x by ~1000s of px). The ball's pre-contact
+        # path is independent of the paddle x, so keep it fixed.
+        paddle_x_est = paddle_x
 
         hit, next_x, next_y, sim_vel = _handle_paddle_collision(
             next_x,
