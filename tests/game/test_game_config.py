@@ -59,9 +59,11 @@ class TestGameConfig:
     def test_ball_config(self):
         """Тест конфигурации мяча."""
         assert BALL_SIZE == 16
-        assert BALL_SPEED_DEFAULT == 30
+        # Значения соответствуют game/game_config.py (единый источник
+        # скорости мяча с v2.3.162)
+        assert BALL_SPEED_DEFAULT == 10
         assert BALL_SPEED_MIN == 1
-        assert BALL_SPEED_MAX == 60
+        assert BALL_SPEED_MAX == 100
         assert BALL_SPEED_MIN <= BALL_SPEED_DEFAULT <= BALL_SPEED_MAX
 
     def test_brick_config(self):
