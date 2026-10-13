@@ -68,6 +68,56 @@ class AIPlayerLoopHandlersCoreMixin(AIPlayerProtocol):
             f"emergency_target={emergency_target}px ({offset_desc})"
         )
 
+    def _handle_confirmed_bounce_loop(self) -> None:
+        """Принудительный выход, если подтверждён цикл без сбитых блоков.
+
+        Этот паттерн (paddle↔угол/потолок) самовоспроизводится идеально, а
+        цель прицела при этом может оставаться «продуктивной» по мнению
+        evaluator (``has_aim=True``), из-за чего штатная подмена цели не
+        срабатывает. Поэтому здесь дополнительно СБРАСЫВАЕМ прицел (меняем
+        точку отскока), чтобы разорвать геометрию цикла.
+        """
+        import time
+
+        self.loop_prevention_system["last_brick_hit_time"] = time.time()
+        self.loop_prevention_system["_no_brick_timeout_detected"] = False
+        self.loop_prevention_system["emergency_loop_exit"] = True
+        self.loop_prevention_system["emergency_hold_frames"] = 60
+
+        screen_width = getattr(self, "screen_width", 800)
+        paddle_half = getattr(self, "paddle_width", 120) // 2
+        target = None
+        if self.current_game_state and hasattr(
+            self.current_game_state, "ball_position"
+        ):
+            ball_x = self.current_game_state.ball_position.x
+            # Сдвигаем цель на ПОЛОВИНУ платформы от мяча, чтобы сменить угол
+            # отскока и выйти из геометрии цикла.
+            direction = -1 if ball_x >= screen_width / 2 else 1
+            target = int(ball_x + direction * paddle_half)
+        if target is None:
+            target = screen_width // 2
+
+        target = max(
+            paddle_half + 10, min(screen_width - paddle_half - 10, target)
+        )
+        self.loop_prevention_system["emergency_target_position"] = target
+        self.loop_prevention_system["loop_exit_offset"] = 0
+        self.loop_prevention_system["loop_exit_cooldown"] = 300
+        self.loop_prevention_system["strategy_change_cooldown"] = 300
+
+        if hasattr(self, "target_tracker"):
+            self.target_tracker.reset_target_position()
+        if hasattr(self, "_logger"):
+            self._logger.warning(
+                f"[LOOP PREVENTION] ЦИКЛ БЕЗ БЛОКОВ: "
+                f"цель сдвинута на {target}px"
+            )
+        print(
+            f"⚡⚡ [LOOP PREVENTION] BOUNCE LOOP CONFIRMED: "
+            f"emergency_target={target}px"
+        )
+
     def _handle_timeout_emergency(self) -> None:
         """Обрабатывает таймаут без сбитых блоков — emergency exit."""
         import time
@@ -277,6 +327,29 @@ class AIPlayerLoopHandlersCoreMixin(AIPlayerProtocol):
                 print(
                     "  → ДЕЙСТВИЕ ЗАБЛОКИРОВАНО: emergency_loop_exit_enabled=false"
                 )
+            return
+
+        # Цикл без сбитых блоков (paddle↔угол/потолок): цель могла оставаться
+        # «продуктивной» для evaluator, поэтому обрабатываем ДО общей ветки
+        # emergency и принудительно меняем точку отскока. Один раз за цикл —
+        # далее держим аварийную цель через emergency_hold_frames, чтобы не
+        # пересчитывать её каждый кадр по движущемуся мячу.
+        if self.loop_prevention_system.get(
+            "_bounce_without_brick_detected", False
+        ):
+            emergency_enabled = True
+            try:
+                emergency_enabled = self._get_setting(
+                    "emergency_loop_exit_enabled"
+                )
+            except Exception:
+                pass
+            if emergency_enabled and not cooldown_active:
+                self._handle_confirmed_bounce_loop()
+            elif not emergency_enabled:
+                self.loop_prevention_system[
+                    "_bounce_without_brick_detected"
+                ] = False
             return
 
         is_emergency_eligible = self.loop_prevention_system[

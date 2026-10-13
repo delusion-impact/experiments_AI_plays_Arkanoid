@@ -88,6 +88,9 @@ class SettingsManager(SettingsManagerBase, SettingsManagerIO):
     def get_loop_detector_no_brick_hit_timeout(self) -> bool:
         return bool(self._settings["loop_detector_no_brick_hit_timeout"])
 
+    def get_loop_detector_bounce_without_brick(self) -> bool:
+        return bool(self._settings["loop_detector_bounce_without_brick"])
+
     def get_emergency_loop_exit_enabled(self) -> bool:
         return bool(self._settings["emergency_loop_exit_enabled"])
 

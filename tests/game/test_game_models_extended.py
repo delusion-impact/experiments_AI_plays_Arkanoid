@@ -18,6 +18,47 @@ from game.game_models import Ball, GameState, Paddle
 class TestBallExtended:
     """Расширенные тесты для класса Ball."""
 
+    def _ceiling_bounce_count(self, vel_y, start_center, frames=60):
+        """Прогоняет физику мяча и возвращает счётчик потолочных отскоков."""
+        from game.game_loop_physics_ball import update_ball_physics
+
+        class _Perf:
+            def log_ball_paddle_positions(self, *args, **kwargs):
+                pass
+
+        class _FakeAI:
+            def __init__(self):
+                self.empty_bounce_tracker = {
+                    "ceiling_bounces": 0,
+                    "ceiling_bounce_this_frame": False,
+                }
+                self.performance_logger = _Perf()
+
+        ball = Ball()
+        ball.rect.centerx = 400
+        ball.rect.centery = start_center
+        ball.vel_x = 0
+        ball.vel_y = vel_y
+        paddle = Paddle()
+        paddle.rect.centerx = 400
+        paddle.rect.top = 540
+        ai = _FakeAI()
+        for frame in range(frames):
+            update_ball_physics(ball, paddle, frame, True, True, ai, None)
+        return ai.empty_bounce_tracker["ceiling_bounces"]
+
+    def test_ceiling_bounce_counter_high_speed(self):
+        """При speed=10 счётчик потолочных отскоков всё равно растёт.
+
+        Регрессия: раньше условие top<=0 ДО update() при vy=8 никогда не
+        выполнялось, и детекторы потолка молчали.
+        """
+        assert self._ceiling_bounce_count(vel_y=-8, start_center=40) >= 1
+
+    def test_ceiling_bounce_counter_low_speed(self):
+        """При малой скорости счётчик тоже растёт (не сломан фиксом)."""
+        assert self._ceiling_bounce_count(vel_y=-3, start_center=40) >= 1
+
     def test_update_wall_collision_left(self):
         """Тест столкновения с левой стеной."""
         ball = Ball()

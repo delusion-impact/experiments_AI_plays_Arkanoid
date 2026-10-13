@@ -42,6 +42,7 @@ def update_ball_physics(
     """
     # КРИТИЧНО: Проверяем отскок от потолка БЕЗ попадания в кубики ПЕРЕД обновлением мяча
     ball_was_at_top = ball.rect.top <= 0 and ball.vel_y < 0
+    prev_vel_y = ball.vel_y
 
     # Сохраняем предыдущее положение мяча ДО обновления для диагностики туннелирования
     # и для точного вычисления prev_ball_bottom в check_paddle_collisions
@@ -164,7 +165,19 @@ def update_ball_physics(
     # Отскок от потолка (для empty_bounce_tracker).
     # Счётчик НАКАПЛИВАЕТСЯ до попадания в блок/сброса уровня — иначе детектор
     # потолочного зацикливания (порог >= 2) не может сработать.
-    if ball_was_at_top and ball.vel_y > 0:
+    #
+    # ВАЖНО: проверять по `ball_was_at_top` (top<=0 ДО update) нельзя — при
+    # speed>=10 мяч за кадр уходит от потолка на 8px, поэтому до-апдейтный
+    # `top<=0 and vy<0` почти никогда не истинно, и счётчик не растёт (баг:
+    # детекторы потолка молчали). Надёжный признак — сам факт отскока от
+    # потолка, зафиксированный в Ball.update() (last_bounce_type/frame).
+    ceiling_bounced_now = (
+        ball.last_bounce_type == "ceiling"
+        and ball.last_bounce_frame == frame_counter
+    )
+    if (ball_was_at_top and ball.vel_y > 0) or (
+        ceiling_bounced_now and prev_vel_y < 0
+    ):
         if training_mode and ai_player is not None:
             tracker = ai_player.empty_bounce_tracker
             tracker["ceiling_bounces"] = tracker.get("ceiling_bounces", 0) + 1

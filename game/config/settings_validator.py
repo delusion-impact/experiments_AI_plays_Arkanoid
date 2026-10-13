@@ -23,6 +23,7 @@ class SettingsValidator:
         "loop_detector_vertical_bounce_loop",
         "loop_detector_no_brick_hit_timeout",
         "loop_detector_paddle_oscillation",
+        "loop_detector_bounce_without_brick",
         "emergency_loop_exit_enabled",
     ]
 

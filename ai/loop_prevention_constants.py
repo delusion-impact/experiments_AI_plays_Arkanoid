@@ -9,6 +9,14 @@ LOOP_MIN_CEILING_BOUNCES: int = 2
 LOOP_Y_POSITION_MIN_HISTORY: int = 8
 LOOP_Y_VARIANCE_THRESHOLD: int = 100
 LOOP_DISTANCE_THRESHOLD: int = 80
+
+# Детектор повторяющегося отскока мяча от платформы без сбитых блоков.
+# Ловит геометрический цикл «платформа → угол/потолок → та же точка платформы»,
+# который не виден по x платформы (она почти стоит) и не виден потолочному
+# детектору, если он не накопил счётчик.
+LOOP_BOUNCE_HISTORY_SIZE: int = 10
+LOOP_BOUNCE_MIN_REPEATS: int = 3
+LOOP_BOUNCE_X_TOLERANCE: int = 15
 LOOP_STRATEGY_CHANGE_COOLDOWN: int = 8
 LOOP_MOVEMENT_HISTORY_SIZE: int = 40
 LOOP_POSITION_HISTORY_SIZE: int = 30

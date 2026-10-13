@@ -114,8 +114,13 @@ def _apply_loop_exit_target(
     if not isinstance(loop, dict):
         return target_x
 
+    # Подтверждённый цикл без сбитых блоков важнее финального подлёта: иначе
+    # вся фаза спуска (которая и есть «финальный подлёт») снова ставит
+    # платформу в точку цикла, и петля не рвётся.
+    confirmed_loop = bool(loop.get("_bounce_without_brick_detected"))
+
     if ball is not None and paddle is not None:
-        if _is_final_approach(ball, paddle):
+        if _is_final_approach(ball, paddle) and not confirmed_loop:
             return target_x
 
     if (
@@ -173,8 +178,15 @@ def _tick_emergency_exit(
         return
 
     # На финальном подлёте цель принудительно ставится под мяч, поэтому
-    # аварийное удержание снимаем, чтобы оно не «залипало».
-    if ball is not None and _is_final_approach(ball, paddle):
+    # аварийное удержание снимаем, чтобы оно не «залипало». НО при
+    # подтверждённом цикле без блоков удержание не снимаем — иначе петля
+    # снова встанет в ту же точку.
+    confirmed_loop = bool(loop.get("_bounce_without_brick_detected"))
+    if (
+        ball is not None
+        and _is_final_approach(ball, paddle)
+        and not confirmed_loop
+    ):
         loop["emergency_loop_exit"] = False
         loop["emergency_target_position"] = None
         return
@@ -362,7 +374,16 @@ def update_ai_paddle_movement(
         # ✅ АНТИ-ЛУП: подмена цели допустима ТОЛЬКО когда нет прицела в блоки.
         # Если evaluator рассчитал точку отскока в блок, подмена уводит
         # платформу с неё → мяч летит мимо блоков.
-        if not has_aim:
+        # ИСКЛЮЧЕНИЕ: подтверждённый цикл без сбитых блоков
+        # (_bounce_without_brick) — прицел ошибочно считается продуктивным
+        # (has_aim=True), но мяч раз за разом возвращается в ту же точку.
+        # Здесь подмена обязательна.
+        confirmed_bounce_loop = bool(
+            getattr(ai_player, "loop_prevention_system", {}).get(
+                "_bounce_without_brick_detected", False
+            )
+        )
+        if not has_aim or confirmed_bounce_loop:
             new_target = _apply_loop_exit_target(
                 ai_player, int(new_target), ball, paddle
             )

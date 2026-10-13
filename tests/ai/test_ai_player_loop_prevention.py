@@ -72,6 +72,7 @@ class TestAIPlayerLoopPreventionMixin:
             "loop_detector_vertical_bounce_loop": True,
             "loop_detector_no_brick_hit_timeout": True,
             "loop_detector_paddle_oscillation": True,
+            "loop_detector_bounce_without_brick": True,
             "emergency_loop_exit_enabled": True,
         }
 
@@ -127,6 +128,94 @@ class TestAIPlayerLoopPreventionMixin:
         )
 
         return player
+
+    def test_check_bounce_without_brick_detects_cycle(self):
+        """Детектор ловит цикл из повторяющихся пустых отскоков."""
+        player = self._create_mock_player()
+        player.settings_manager.settings[
+            "loop_detector_bounce_without_brick"
+        ] = True
+        player.empty_bounce_tracker = {
+            "bounce_history": [
+                {"position": 362, "bricks_remaining": 30, "time": i}
+                for i in range(4)
+            ]
+        }
+
+        assert player._check_bounce_without_brick() is True
+        assert (
+            player.loop_prevention_system["_bounce_without_brick_detected"]
+            is True
+        )
+
+    def test_check_bounce_without_brick_resets_on_brick_hit(self):
+        """Сбитый блок (изменился bricks_remaining) сбрасывает детектор."""
+        player = self._create_mock_player()
+        player.settings_manager.settings[
+            "loop_detector_bounce_without_brick"
+        ] = True
+        player.empty_bounce_tracker = {
+            "bounce_history": [
+                {"position": 362, "bricks_remaining": c, "time": i}
+                for i, c in enumerate([30, 30, 30, 29])
+            ]
+        }
+
+        assert player._check_bounce_without_brick() is False
+        assert (
+            player.loop_prevention_system["_bounce_without_brick_detected"]
+            is False
+        )
+
+    def test_check_bounce_without_brick_ignores_wide_spread(self):
+        """Разные точки отскока — это не цикл."""
+        player = self._create_mock_player()
+        player.settings_manager.settings[
+            "loop_detector_bounce_without_brick"
+        ] = True
+        player.empty_bounce_tracker = {
+            "bounce_history": [
+                {"position": x, "bricks_remaining": 30, "time": i}
+                for i, x in enumerate([100, 300, 500, 700])
+            ]
+        }
+
+        assert player._check_bounce_without_brick() is False
+
+    def test_confirmed_bounce_loop_creates_emergency_target(self):
+        """Подтверждённый цикл без блоков задаёт аварийную цель."""
+        player = self._create_mock_player()
+        player.current_game_state = Mock()
+        player.current_game_state.ball_position.x = 100
+        player.loop_prevention_system["_bounce_without_brick_detected"] = True
+
+        player._handle_confirmed_bounce_loop()
+
+        assert player.loop_prevention_system["emergency_loop_exit"] is True
+        target = player.loop_prevention_system["emergency_target_position"]
+        assert target is not None
+        # Мяч слева (x=100 < 400) — цель смещается вправо от мяча.
+        assert target > 100
+
+    def test_change_strategy_prefers_confirmed_bounce_loop(self):
+        """При подтверждённом цикле без блоков вызывается его обработчик."""
+        player = self._create_mock_player()
+        player._detect_loop_pattern = Mock(return_value=True)
+        player._check_no_brick_hit_timeout = Mock(return_value=False)
+        player.loop_prevention_system["_bounce_without_brick_detected"] = True
+        player.current_game_state = Mock()
+        player.current_game_state.ball_position.x = 400
+
+        called = {"n": 0}
+
+        def _spy():
+            called["n"] += 1
+
+        player._handle_confirmed_bounce_loop = _spy
+
+        player._change_strategy_if_looping()
+
+        assert called["n"] == 1
 
     def test_detect_loop_pattern_insufficient_data(self):
         """Тест когда недостаточно данных."""
@@ -585,6 +674,33 @@ class TestAIPlayerLoopPreventionMixin:
 
         player._check_no_brick_hit_timeout()
 
+        assert player.loop_prevention_system.get("emergency_hold_timer") == 20
+
+    def test_check_no_brick_hit_timeout_does_not_reset_clock(self):
+        """Регрессия: PRE-TIMEOUT НЕ сбрасывает часы последнего блока.
+
+        Раньше PRE-TIMEOUT каждые 3с обнулял last_brick_hit_time, поэтому
+        `time_since_last_hit > adaptive_timeout` (до 15с) никогда не
+        выполнялось и таймаут-страховка молчала в цикле paddle↔потолок.
+        """
+        player = self._create_mock_player()
+        import time
+
+        past = time.time() - 4.0
+        player.loop_prevention_system["last_brick_hit_time"] = past
+        player.loop_prevention_system["last_brick_count"] = 30
+        player.current_game_state = Mock()
+        player.current_game_state.ball_velocity.y = 8
+        player.current_game_state.remaining_bricks = [Mock()] * 30
+        player.current_game_state.ball_position = Mock()
+        player.current_game_state.ball_position.y = 300
+        player.current_game_state.paddle_position = Mock()
+        player.current_game_state.paddle_position.y = 550
+
+        player._check_no_brick_hit_timeout()
+
+        # Часы не должны сдвигаться вперёд: иначе таймаут недостижим.
+        assert player.loop_prevention_system["last_brick_hit_time"] == past
         assert player.loop_prevention_system.get("emergency_hold_timer") == 20
 
     def test_check_no_brick_hit_timeout_pretimeout_resets_emergency_exit(self):

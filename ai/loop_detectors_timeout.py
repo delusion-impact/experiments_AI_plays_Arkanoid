@@ -128,16 +128,28 @@ class AIPlayerLoopDetectorsTimeoutMixin(AIPlayerProtocol):
             and bricks_remaining > 0
             and self.current_game_state
         ):
-            self.loop_prevention_system["emergency_hold_timer"] = 20
-            self.loop_prevention_system["last_brick_hit_time"] = current_time
-            self.loop_prevention_system["emergency_loop_exit"] = False
-            self.loop_prevention_system["emergency_target_position"] = None
-            if hasattr(self, "_logger"):
-                self._logger.info(
-                    f"[PRE-TIMEOUT HOLD] Мяч не бьёт блоки {time_since_last_hit:.0f}с "
-                    f"(blocks={bricks_remaining}). Paddle следует за мячом. "
-                    f"hold=20 кадров."
+            # ⚠️ ВАЖНО: НЕ сбрасываем last_brick_hit_time — иначе часы
+            # обнуляются каждые 3с, а `detected` ниже требует
+            # adaptive_timeout (до 15с), и таймаут-страховка
+            # «мяч не бьёт блоки» НИКОГДА не срабатывает
+            # (баг: в цикле paddle↔потолок детекторы молчали).
+            # Вместо сброса — отдельный троттл для предупреждения.
+            last_warn = self.loop_prevention_system.get(
+                "_pretimeout_warn_time", 0.0
+            )
+            if current_time - last_warn >= 3.0:
+                self.loop_prevention_system["_pretimeout_warn_time"] = (
+                    current_time
                 )
+                self.loop_prevention_system["emergency_hold_timer"] = 20
+                self.loop_prevention_system["emergency_loop_exit"] = False
+                self.loop_prevention_system["emergency_target_position"] = None
+                if hasattr(self, "_logger"):
+                    self._logger.info(
+                        f"[PRE-TIMEOUT HOLD] Мяч не бьёт блоки {time_since_last_hit:.0f}с "
+                        f"(blocks={bricks_remaining}). Paddle следует за мячом. "
+                        f"hold=20 кадров."
+                    )
 
         detected = time_since_last_hit > adaptive_timeout
 
@@ -181,6 +193,9 @@ class AIPlayerLoopDetectorsTimeoutMixin(AIPlayerProtocol):
             return True
 
         if self._check_ceiling_bounces():
+            return True
+
+        if self._check_bounce_without_brick():
             return True
 
         if self._check_y_position_loop():

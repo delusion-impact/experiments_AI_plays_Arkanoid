@@ -27,6 +27,7 @@ class TestSettingsValidator:
             "loop_detector_vertical_bounce_loop": True,
             "loop_detector_no_brick_hit_timeout": True,
             "loop_detector_paddle_oscillation": True,
+            "loop_detector_bounce_without_brick": True,
             "emergency_loop_exit_enabled": True,
             "ai_console_log_enabled": True,
         }

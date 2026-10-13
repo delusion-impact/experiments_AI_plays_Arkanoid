@@ -4,6 +4,9 @@
 
 from .ai_player_protocol import AIPlayerProtocol
 from .loop_prevention_constants import (
+    LOOP_BOUNCE_HISTORY_SIZE,
+    LOOP_BOUNCE_MIN_REPEATS,
+    LOOP_BOUNCE_X_TOLERANCE,
     LOOP_DETECTION_MIN_HISTORY,
     LOOP_DISTANCE_THRESHOLD,
     LOOP_MIN_CEILING_BOUNCES,
@@ -17,6 +20,88 @@ from .loop_prevention_constants import (
 
 class AIPlayerLoopDetectorsTrajectoryMixin(AIPlayerProtocol):
     """Миксин детекторов зацикливания по траектории мяча."""
+
+    def _check_bounce_without_brick(self) -> bool:
+        """Детектор геометрического цикла мяча без сбитых блоков.
+
+        Ловит паттерн «платформа → угол/потолок → та же точка платформы»:
+        несколько подряд пустых отскоков от платформы из почти одной и той же
+        точки, при неизменном числе блоков. Именно такой цикл (paddle↔потолок)
+        не виден позиционным детекторам (платформа почти стоит) и потолочному
+        детектору, если тот не накопил счётчик.
+
+        В отличие от прочих детекторов этот ставит флаг НАПРЯМУЮ (без
+        ``was_detected``-гистерезиса), чтобы он сам сбрасывался, как только
+        цикл разорван (сбит блок или изменилась точка отскока).
+        """
+        if not self._get_setting("loop_detector_bounce_without_brick"):
+            self.loop_prevention_system["_bounce_without_brick_detected"] = (
+                False
+            )
+            return False
+
+        tracker = getattr(self, "empty_bounce_tracker", None)
+        if not isinstance(tracker, dict):
+            return False
+
+        history = tracker.get("bounce_history") or []
+        if len(history) < LOOP_BOUNCE_MIN_REPEATS:
+            self.loop_prevention_system["_bounce_without_brick_detected"] = (
+                False
+            )
+            return False
+
+        recent = history[-LOOP_BOUNCE_HISTORY_SIZE:]
+        positions = [
+            h.get("position") for h in recent if h.get("position") is not None
+        ]
+        bricks = [
+            h.get("bricks_remaining")
+            for h in recent
+            if h.get("bricks_remaining") is not None
+        ]
+        if len(positions) < LOOP_BOUNCE_MIN_REPEATS:
+            self.loop_prevention_system["_bounce_without_brick_detected"] = (
+                False
+            )
+            return False
+
+        # Любое изменение числа блоков за окно => блок был сбит, это не цикл.
+        if bricks and max(bricks) != min(bricks):
+            self.loop_prevention_system["_bounce_without_brick_detected"] = (
+                False
+            )
+            return False
+
+        # Все пустые отскоки должны быть из почти одной точки платформы.
+        spread = max(positions) - min(positions)
+        detected = (
+            spread <= LOOP_BOUNCE_X_TOLERANCE
+            and len(positions) >= LOOP_BOUNCE_MIN_REPEATS
+        )
+
+        was_detected = self.loop_prevention_system.get(
+            "_bounce_without_brick_detected", False
+        )
+        self.loop_prevention_system["_bounce_without_brick_detected"] = (
+            detected
+        )
+
+        if detected and not was_detected:
+            if hasattr(self, "_logger"):
+                self._logger.warning(
+                    f"[LOOP DETECTOR] ЦИКЛ БЕЗ СБИТЫХ БЛОКОВ! "
+                    f"Пустых отскоков={len(positions)}, "
+                    f"x={min(positions):.0f}..{max(positions):.0f} "
+                    f"(разброс={spread:.0f}px), "
+                    f"блоков={bricks[0] if bricks else '?'}"
+                )
+            print(
+                f"⚡ [LOOP DETECTOR] BOUNCE WITHOUT BRICK: "
+                f"{len(positions)} empty bounces around x={positions[-1]:.0f}"
+            )
+
+        return detected
 
     def _check_vertical_trajectories(self) -> bool:
         if not self._get_setting("loop_detector_vertical_trajectories"):
