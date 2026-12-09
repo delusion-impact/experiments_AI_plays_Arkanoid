@@ -446,3 +446,8 @@ settings_manager = SettingsManager(cli_args=cli_overrides)
 | Бирюзовая стрелка | Угол отскока при текущей позиции платформы |
 | Зелёные стрелки | Векторы прицеливания до всех блоков |
 | Красная стрелка | Выбранный блок для атаки |
+
+## Структура
+
+[![Architecture diagram of delusion-impact/experiments_ai_plays_arkanoid](https://gitdiagram.com/delusion-impact/experiments_ai_plays_arkanoid/diagram.png)](https://gitdiagram.com/delusion-impact/experiments_ai_plays_arkanoid?utm_source=readme&utm_medium=picture)
+
